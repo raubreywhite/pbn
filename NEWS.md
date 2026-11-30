@@ -1,5 +1,6 @@
 # pbn 2026.12.14
 
+- Behaviour change: `check_one_file()` takes two doubles of the results as the same when they differ by at most 1e-6 of the larger absolute value, or by at most `sqrt(.Machine$double.eps)`, about 1.5e-8. Before, the relative limit was also 1.5e-8. An `lme4::lmer()` fit stops at its own convergence tolerance, so an estimate differed by 6.3e-8 relative between the project and the file, and gave FAIL.
 - New rule set `house_2026_11_28`: the set `house_2026_11_27` with the rule `results_current` at `fail`, and the key `not_applicable` of a checklist entry. A project on an older set sees no change. The line for a new `pbn.yml` and `create_project()` now name `house_2026_11_28`.
 - New rule `results_current` fails each `vNN_results/<scenario>/results.qs2` of the newest version on the disk, also when git ignores it, whose `manifest$source_md5` differs from the md5 of the code on the disk now. The detail names the scenario and the first file that differs. The rule reads the manifest only.
 - From `house_2026_11_28`, an entry of a project copy of `guidelines/<x>.yml` MAY have the key `not_applicable: "<reason>"`. `guidelines_valid` fails a value that is not one non-empty string. `guidelines_covered` gives no WARN for such a result item, and one WARN for a block that names it.

@@ -76,11 +76,12 @@
 #' `<version>_functions/formatters.R` out of `source_md5`, also for results
 #' of an older pbn that hold them. Every other
 #' element MUST be the same, also `source_md5`, `data_files` and
-#' `cache_key`. Two doubles are the same when they differ by at most
-#' `sqrt(.Machine$double.eps)`, about 1.5e-8, of the larger absolute value.
-#' That is the default tolerance of [all.equal()]. Below that size, the limit
-#' is that absolute difference. The same model in two R sessions MAY differ
-#' in the last digits, and no printed number shows it. Every other value
+#' `cache_key`. Two doubles are the same when they differ by at most 1e-6 of
+#' the larger absolute value, or by at most `sqrt(.Machine$double.eps)`,
+#' about 1.5e-8, the tolerance of [all.equal()], which counts near zero. The same model in two R sessions MAY differ in the last digits,
+#' and an iterative fit such as [lme4::lmer()] MAY differ in the eighth
+#' digit, because it stops at its own convergence tolerance. No printed
+#' number shows it. Every other value
 #' MUST be identical, also a double with a class, such as a `Date` or a
 #' `POSIXct`. The attributes MUST be identical too, in any order. So the results do not depend on the place of the project
 #' and of its folders. The copies keep the modification times of the files,
@@ -481,17 +482,22 @@ comparable_results <- function(x) {
   return(x)
 }
 
-# The relative tolerance of first_difference() for doubles, that of
-# all.equal(). The same computation in two R sessions MAY differ in the last
-# digits, for example through the order of a sum.
-one_file_tolerance <- sqrt(.Machine$double.eps)
+# The relative tolerance of first_difference() for doubles. The same
+# computation in two R sessions MAY differ in the last digits, for example
+# through the order of a sum. An iterative fit, such as lme4::lmer(), stops
+# at its own convergence tolerance, so it MAY differ in the eighth digit.
+one_file_tolerance <- 1e-6
+
+# The absolute limit of first_difference() for doubles near zero, the
+# tolerance of all.equal(). So two small p-values MUST still agree closely.
+one_file_floor <- sqrt(.Machine$double.eps)
 
 # The first place where `a`, of the project, and `b`, of the file of
 # to_one_file(), differ, as text that starts with the path `path`, or NULL
 # when they are the same. Lists and data.frames are compared element by
 # element, and an atomic vector value by value. Two doubles are the same when
 # they differ by at most one_file_tolerance of the larger absolute value, or
-# by at most one_file_tolerance when that value is below one_file_tolerance.
+# by at most one_file_floor.
 # Every other value MUST be identical, also a double with a class, and so
 # MUST the attributes.
 first_difference <- function(a, b, path) {
@@ -546,7 +552,7 @@ value_difference <- function(a, b, path) {
     y <- as.vector(b)
     ok <- is.finite(x) & is.finite(y)
     size <- pmax(abs(x), abs(y))
-    limit <- one_file_tolerance * ifelse(size < one_file_tolerance, 1, size)
+    limit <- pmax(one_file_tolerance * size, one_file_floor)
     same <- same | (ok & abs(x - y) <= limit)
   }
   if (all(same)) {

@@ -56,6 +56,7 @@
 <li>
 <code>docx_lines()</code>, which <code><a href="../reference/make_checklists.html">make_checklists()</a></code> and <code>display_numbering</code> use, no longer reads the text of a tracked deletion <code>&lt;w:del&gt;</code> or of moved text <code>&lt;w:moveFrom&gt;</code> of a <code>.docx</code> file. Before, such text in <code>&lt;w:t&gt;</code> counted.</li>
 <li>The output function of <code><a href="../reference/create_project.html">create_project()</a></code> writes <code>nonum_risk_difference.csv</code>, so that a new project passes <code>display_numbering</code>.</li>
+<li>Behaviour change: the rules of <code><a href="../reference/check_project.html">check_project()</a></code> that read the code or the results of a version read only the newest version, in every rule set. <code><a href="../reference/check_project.html">?check_project</a></code> names the 17 rules, and <code>unknown_path</code> reads only the <code>vNN_results/</code> of the newest version. A frozen version cannot change, so its files no longer fail them. An <code>.R</code> file outside the version items, such as <code>adhoc/x.R</code>, is still read. The PASS lines of these rules name the newest version.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.12" id="pbn-20261212">pbn 2026.12.12<a class="anchor" aria-label="anchor" href="#pbn-20261212"></a></h2>

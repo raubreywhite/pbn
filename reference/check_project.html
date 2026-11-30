@@ -89,6 +89,18 @@ the tracked files, and the untracked files that git does not ignore.</p></li>
 <li><p>Otherwise, the list is every file and folder on disk.</p></li>
 </ul><p>Both lists leave out <code>.DS_Store</code>, <code>.Rhistory</code>, <code>.RData</code>, the Word lock
 files <code>~$*</code>, and everything in <code>.git/</code> or <code>.Rproj.user/</code>.</p>
+<p>A version older than the newest is frozen and cannot change. So these
+rules read only the files of the newest version, the <code>vNN</code> with the
+largest <code>NN</code>: <code>run_script_initialises</code>, <code>results_contract</code>,
+<code>scenario_checks</code>, <code>comment_share</code>, <code>no_local_copy_of_pbn_function</code>,
+<code>loc_per_file</code>, <code>cyclomatic_complexity</code>, <code>no_environment_variables</code>,
+<code>no_cross_version_reads</code>, <code>no_escape_hatches</code>, <code>no_local_assign</code>,
+<code>no_absolute_paths</code>, <code>no_plot_title</code>, <code>no_plot_subtitle</code>,
+<code>no_plot_caption</code>, <code>blocks_list</code> and <code>real_results_are_fake</code>. The rules
+that read each <code>.R</code> file still read an <code>.R</code> file outside the version
+items, such as <code>adhoc/x.R</code>. In <code>vNN_results/</code>, <code>unknown_path</code> reads only
+the folder of the newest version. <code>frozen_versions_unchanged</code> checks the
+older versions.</p>
 <p>The rules, with their level in the set <code>house_2026_11_27</code>, are below.
 The set <code>house_2026_11_26</code> has the same rules at the same levels, without
 <code>display_numbering</code>.
@@ -630,34 +642,34 @@ of the house layout, is there twice, or is a file.</p></li>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu">check_project</span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rules: house_2026_11_25, 0 overrides, 0 allowed paths (pbn.yml)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  lower_case_names  no capital letter in a name</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  run_script_initialises  every vNN_run.R calls pbn::initialize_project() with its own version</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  run_script_initialises  the newest vNN_run.R calls pbn::initialize_project() with its own version</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  version_items_complete  every vNN_run.R has a vNN_functions/, and the reverse</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  frozen_versions_unchanged  every version but the newest has a vNN_frozen.md5, and no file of a frozen version changed after pbn::freeze_version()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNN for every version</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  changelog_with_code  the project is not a git repository, so nothing to compare</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  results_contract  every vNN_results/&lt;scenario&gt;/results.qs2 and each vNN_results/&lt;scenario&gt;/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  results_contract  in the newest version, every vNN_results/&lt;scenario&gt;/results.qs2 and each vNN_results/&lt;scenario&gt;/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  gitexclude_not_tracked  the project is not a git repository, so nothing to check</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  scenario_checks  every vNN_results/&lt;scenario&gt;/check.csv passes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  scenario_checks  every vNN_results/&lt;scenario&gt;/check.csv of the newest version passes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  manual_manuscript_names  every file in manuscript/manual/ is named vNN_&lt;INITIALS&gt;.docx or vNN_&lt;INITIALS&gt;_&lt;suffix&gt;.docx</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  manuscript_reads_real  manuscript/built/ reads only the real results</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  built_reads_own_version  every read_results() call in manuscript/built/vNN/ reads the version vNN</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  built_has_run  every folder manuscript/built/vNN/ has a vNN_run.R</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  manual_not_ahead  every manuscript/manual/vNN_&lt;INITIALS&gt;.docx is older than the newest run version</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  fake_data_names  every file in an output_fake_data/ folder, and no file elsewhere, has a name that starts with fake_data_</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_local_copy_of_pbn_function  no vNN_functions/ file defines a pbn export</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  loc_per_file  no .R file has more than 1000 code lines</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  cyclomatic_complexity  no function of an .R file has a cyclomatic complexity above 15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  comment_share  no run script or .R file of a functions folder has more than 25% comment lines</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_environment_variables  no Sys.getenv or Sys.setenv in a run script or a functions folder</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_cross_version_reads  no string in a run script or a functions folder names another version or adhoc/</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses &lt;&lt;- or -&gt;&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_escape_hatches  no run script or functions folder calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string, outside the arguments of pbn::initialize_project()</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_title  no .R file gives a figure a title</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_subtitle  no .R file gives a figure a subtitle</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_caption  no .R file gives a figure a caption</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  blocks_list  blocks, when a functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  real_results_are_fake  no real results on the disk come from fake real data</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_local_copy_of_pbn_function  no file of the newest vNN_functions/ defines a pbn export</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  loc_per_file  no .R file outside the older versions has more than 1000 code lines</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  cyclomatic_complexity  no function of an .R file outside the older versions has a cyclomatic complexity above 15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  comment_share  neither the run script nor an .R file of the functions folder of the newest version has more than 25% comment lines</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_environment_variables  no Sys.getenv or Sys.setenv in the run script or the functions folder of the newest version</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_cross_version_reads  no string in the run script or the functions folder of the newest version names another version or adhoc/</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_local_assign  no .R file outside the older versions calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses &lt;&lt;- or -&gt;&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_escape_hatches  neither the run script nor the functions folder of the newest version calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_absolute_paths  no .R file outside the older versions has an absolute path or a file.path() from a string, outside the arguments of pbn::initialize_project()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_title  no .R file outside the older versions gives a figure a title</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_subtitle  no .R file outside the older versions gives a figure a subtitle</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_caption  no .R file outside the older versions gives a figure a caption</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  blocks_list  blocks, when the newest functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  real_results_are_fake  no real results of the newest version come from fake real data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  unknown_path  the house layout names every top-level path</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 30 PASS, 0 WARN, 0 FAIL, 0 OFF</span>
 <span class="r-in"><span></span></span>

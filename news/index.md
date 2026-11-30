@@ -29,6 +29,16 @@
   [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
   writes `nonum_risk_difference.csv`, so that a new project passes
   `display_numbering`.
+- Behaviour change: the rules of
+  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
+  that read the code or the results of a version read only the newest
+  version, in every rule set.
+  [`?check_project`](https://www.rwhite.no/pbn/reference/check_project.md)
+  names the 17 rules, and `unknown_path` reads only the `vNN_results/`
+  of the newest version. A frozen version cannot change, so its files no
+  longer fail them. An `.R` file outside the version items, such as
+  `adhoc/x.R`, is still read. The PASS lines of these rules name the
+  newest version.
 
 ## pbn 2026.12.12
 

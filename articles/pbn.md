@@ -465,7 +465,7 @@ prints the assertions. This chunk counts the lines of the data:
 
 ``` r
 out <- utils::capture.output(source(file.path(home, "v01_run.R"), chdir = TRUE))
-#> Sourcing all code inside /tmp/RtmpNd7yae/pbn_get_started/project/v01_functions into R_GlobalEnv
+#> Sourcing all code inside /tmp/Rtmplv8kLo/pbn_get_started/project/v01_functions into R_GlobalEnv
 data_lines <- grep("^pbn: data", out, value = TRUE)
 table(sub("^pbn: data d, [a-z]+ sim_[0-9]{4}: ", "", data_lines))
 #> 
@@ -498,7 +498,7 @@ value of the worker:
 
 ``` r
 by_hand <- p$run_one("confounded__sim_0003__models__1")
-#> pbn: data d, confounded sim_0003: reused the cache of 2026-11-27 14:59.
+#> pbn: data d, confounded sim_0003: reused the cache of 2026-11-30 07:12.
 identical(by_hand, r[["confounded__sim_0003__models__1"]])
 #> [1] TRUE
 ```
@@ -759,7 +759,7 @@ file.rename(private, file.path(root, "kept.qs2"))
 #> [1] TRUE
 names(pbn::read_results("v01", home = home))
 #> Warning: The manifest names the analysis kinds predicted in
-#> /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/fake/results_gitexclude.qs2,
+#> /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/fake/results_gitexclude.qs2,
 #> and that file is missing, for example in a clone of the repository.
 #> read_results() returns the other elements.
 #> [1] "manifest"   "exclusions" "table1"     "models"
@@ -808,7 +808,7 @@ cat(log[seq_len(grep("^## Exclusions", log) - 1)], sep = "\n")
     #> 
     #> ## When
     #> 
-    #> The run started 2026-11-27 14:59:07 +0000. This section and the sections Timings and History change in every run. The other sections change when the code, the data, the cache, the packages or the files on the disk change.
+    #> The run started 2026-11-30 07:12:33 +0000. This section and the sections Timings and History change in every run. The other sections change when the code, the data, the cache, the packages or the files on the disk change.
     #> 
     #> ## Run
     #> 
@@ -872,13 +872,13 @@ cat(log[seq(grep("^## Timings", log), grep("^## History", log) - 1)], sep = "\n"
 #> 
 #> | Step                                               | Wall seconds |
 #> |----------------------------------------------------|-------------:|
-#> | run_plan()                                         |         9.32 |
-#> | save_results(): build, write and stack the results |         1.45 |
-#> | save_results(): the checks of check_results()      |         0.80 |
+#> | run_plan()                                         |        10.85 |
+#> | save_results(): build, write and stack the results |         1.68 |
+#> | save_results(): the checks of check_results()      |         0.95 |
 #> | save_results(): the expect_ functions              |         0.01 |
-#> | save_results() in total                            |         2.35 |
-#> | make_outputs(): real                               |         1.07 |
-#> | make_outputs(): known                              |         0.33 |
+#> | save_results() in total                            |         2.74 |
+#> | make_outputs(): real                               |         1.19 |
+#> | make_outputs(): known                              |         0.30 |
 #> 
 #> ### Scenarios
 #> 
@@ -886,31 +886,31 @@ cat(log[seq(grep("^## Timings", log), grep("^## History", log) - 1)], sep = "\n"
 #> 
 #> | Scenario   | Wall seconds |
 #> |------------|-------------:|
-#> | real       |         0.47 |
-#> | known      |         0.09 |
-#> | null       |         3.90 |
-#> | confounded |         4.01 |
+#> | real       |         0.57 |
+#> | known      |         0.10 |
+#> | null       |         4.72 |
+#> | confounded |         4.51 |
 #> 
 #> ### Data steps
 #> 
 #> | Data | Scenario   | Step         | Calls | Median | Maximum | Share |
 #> |------|------------|--------------|------:|-------:|--------:|------:|
-#> | d    | real       | raw          |     1 |   0.01 |    0.01 |  0.2% |
-#> | d    | real       | clean        |     1 |   0.26 |    0.26 |  3.8% |
+#> | d    | real       | raw          |     1 |   0.02 |    0.02 |  0.2% |
+#> | d    | real       | clean        |     1 |   0.30 |    0.30 |  4.0% |
 #> | d    | real       | cohort       |     1 |   0.01 |    0.01 |  0.1% |
-#> | d    | real       | after_cohort |     1 |   0.01 |    0.01 |  0.2% |
+#> | d    | real       | after_cohort |     1 |   0.02 |    0.02 |  0.2% |
 #> | d    | known      | raw          |     1 |   0.00 |    0.00 |  0.0% |
 #> | d    | known      | clean        |     1 |   0.01 |    0.01 |  0.1% |
 #> | d    | known      | cohort       |     1 |   0.00 |    0.00 |  0.0% |
 #> | d    | known      | after_cohort |     1 |   0.00 |    0.00 |  0.0% |
-#> | d    | null       | raw          |   140 |   0.00 |    0.01 |  0.7% |
-#> | d    | null       | clean        |   140 |   0.00 |    0.14 |   12% |
-#> | d    | null       | cohort       |   140 |   0.00 |    0.01 |  1.5% |
-#> | d    | null       | after_cohort |   140 |   0.00 |    0.01 |  6.6% |
+#> | d    | null       | raw          |   140 |   0.00 |    0.02 |  0.8% |
+#> | d    | null       | clean        |   140 |   0.01 |    0.17 |   13% |
+#> | d    | null       | cohort       |   140 |   0.00 |    0.01 |  1.7% |
+#> | d    | null       | after_cohort |   140 |   0.00 |    0.02 |  6.6% |
 #> | d    | confounded | raw          |   140 |   0.00 |    0.00 |  0.5% |
-#> | d    | confounded | clean        |   140 |   0.00 |    0.01 |   11% |
-#> | d    | confounded | cohort       |   140 |   0.00 |    0.00 |  1.4% |
-#> | d    | confounded | after_cohort |   140 |   0.00 |    0.01 |  6.3% |
+#> | d    | confounded | clean        |   140 |   0.01 |    0.01 |   11% |
+#> | d    | confounded | cohort       |   140 |   0.00 |    0.01 |  1.4% |
+#> | d    | confounded | after_cohort |   140 |   0.00 |    0.01 |  5.9% |
 #> 
 #> ### Analysis kinds
 #> 
@@ -919,18 +919,18 @@ cat(log[seq(grep("^## Timings", log), grep("^## History", log) - 1)], sep = "\n"
 #> | real       | table1    |        1 |   0.00 |    0.00 |  0.1% |
 #> | real       | models    |        1 |   0.02 |    0.02 |  0.3% |
 #> | real       | predicted |        1 |   0.00 |    0.00 |  0.0% |
-#> | known      | table1    |        1 |   0.00 |    0.00 |  0.0% |
+#> | known      | table1    |        1 |   0.01 |    0.01 |  0.1% |
 #> | known      | models    |        1 |   0.00 |    0.00 |  0.1% |
-#> | known      | crude     |        1 |   0.00 |    0.00 |  0.0% |
+#> | known      | crude     |        1 |   0.00 |    0.00 |  0.1% |
 #> | known      | predicted |        1 |   0.00 |    0.00 |  0.0% |
-#> | null       | table1    |      140 |   0.00 |    0.01 |  4.7% |
-#> | null       | models    |      140 |   0.00 |    0.02 |  9.8% |
-#> | null       | crude     |      140 |   0.00 |    0.01 |  9.3% |
-#> | null       | predicted |      140 |   0.00 |    0.01 |  2.9% |
-#> | confounded | table1    |      140 |   0.00 |    0.01 |  4.7% |
-#> | confounded | models    |      140 |   0.00 |    0.01 |   10% |
-#> | confounded | crude     |      140 |   0.00 |    0.02 |  9.9% |
-#> | confounded | predicted |      140 |   0.00 |    0.01 |  3.4% |
+#> | null       | table1    |      140 |   0.00 |    0.01 |  4.8% |
+#> | null       | models    |      140 |   0.00 |    0.02 |   11% |
+#> | null       | crude     |      140 |   0.00 |    0.01 |  9.2% |
+#> | null       | predicted |      140 |   0.00 |    0.01 |  3.1% |
+#> | confounded | table1    |      140 |   0.00 |    0.01 |  4.8% |
+#> | confounded | models    |      140 |   0.01 |    0.01 |  9.6% |
+#> | confounded | crude     |      140 |   0.00 |    0.01 |  8.6% |
+#> | confounded | predicted |      140 |   0.00 |    0.01 |  3.0% |
 #> 
 #> Median and Maximum are the seconds of one call. Share is the part of the seconds of all data steps and analyses of the run.
 ```
@@ -1055,8 +1055,8 @@ writeLines(code, file)
 grep("rhs <-", readLines(file), value = TRUE)
 #> [1] "    rhs <- if (argset$adjust == \"none\") paste0(\"group + x_\", k) else \"group\""
 red <- run_lines(status = 1)
-#> pbn: data d, real sim_0001: reused the cache of 2026-11-27 14:59.
-#> pbn: data d, known sim_0001: reused the cache of 2026-11-27 14:59.
+#> pbn: data d, real sim_0001: reused the cache of 2026-11-30 07:12.
+#> pbn: data d, known sim_0001: reused the cache of 2026-11-30 07:12.
 cat(readLines(file.path(home, "v01_results", "known", "check.csv")), sep = "\n")
 #> "assertion","expected","observed","pass"
 #> "outcome events in group b",6,6,TRUE
@@ -1074,7 +1074,7 @@ stops on them:
 ``` r
 pbn::read_results("v01", scenario = "known", home = home)
 #> Error:
-#> ! /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/known/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/known/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpNd7yae/pbn_get_started/project/v01_results/known/results.qs2").
+#> ! /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/known/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/known/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/known/results.qs2").
 ```
 
 The same code gave the real results of this run, so
@@ -1087,7 +1087,7 @@ records each fake scenario with a failed assertion in
 ``` r
 pbn::read_results("v01", home = home)
 #> Error:
-#> ! manifest$failed_fake_checks of /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/fake/results.qs2 names a fake scenario with a failed assertion: "known". Its assertions are in /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/known/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpNd7yae/pbn_get_started/project/v01_results/fake/results.qs2").
+#> ! manifest$failed_fake_checks of /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/fake/results.qs2 names a fake scenario with a failed assertion: "known". Its assertions are in /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/known/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/fake/results.qs2").
 ```
 
 Put the copy back, and run the script again. Its assertions pass.
@@ -1096,8 +1096,8 @@ Put the copy back, and run the script again. Its assertions pass.
 file.copy(file.path(root, "fit_models_copy.R"), file, overwrite = TRUE)
 #> [1] TRUE
 green <- run_lines()
-#> pbn: data d, real sim_0001: reused the cache of 2026-11-27 14:59.
-#> pbn: data d, known sim_0001: reused the cache of 2026-11-27 14:59.
+#> pbn: data d, real sim_0001: reused the cache of 2026-11-30 07:12.
+#> pbn: data d, known sim_0001: reused the cache of 2026-11-30 07:12.
 ```
 
 ### A cleaning step that drops a row
@@ -1159,8 +1159,8 @@ code <- readLines(file)
 code <- sub("upper = mean(est) + z * se)", "upper = mean(est) + z * se, n_imp = length(est))", code, fixed = TRUE)
 writeLines(code, file)
 third <- run_lines()
-#> pbn: data d, real sim_0001: reused the cache of 2026-11-27 14:59.
-#> pbn: data d, known sim_0001: reused the cache of 2026-11-27 14:59.
+#> pbn: data d, real sim_0001: reused the cache of 2026-11-30 07:12.
+#> pbn: data d, known sim_0001: reused the cache of 2026-11-30 07:12.
 pbn::read_results("v01", home = home)$models
 #>   adjust    term estimate        se     lower     upper n_imp
 #> 1      x group b 0.560694 0.2267864 0.1876635 0.9337245     3
@@ -1187,12 +1187,12 @@ log <- readLines(file.path(home, "v01_results", "run.md"))
 cat(log[seq(grep("^## History", log) + 4, length(log))], sep = "\n")
 #> | Started             | Result                                   | Scenarios   |   Workers | run_plan() | save_results() | make_outputs() | pbn        |
 #> |---------------------|------------------------------------------|-------------|----------:|-----------:|---------------:|---------------:|------------|
-#> | 2026-11-27 14:59:07 | All 9 assertions passed, fake real data  | 4           |         2 |       9.32 |           2.35 |           1.40 | 2026.12.13 |
-#> | 2026-11-27 14:59:21 | 1 of 2 assertions failed, fake real data | real, known |         2 |       1.23 |           0.03 |                | 2026.12.13 |
-#> | 2026-11-27 14:59:23 | All 2 assertions passed, fake real data  | real, known |         2 |       1.23 |           0.03 |           1.04 | 2026.12.13 |
-#> | 2026-11-27 14:59:26 | 9 of 9 analyses failed, fake real data   | real, known |         2 |       1.25 |                |                | 2026.12.13 |
-#> | 2026-11-27 14:59:28 | All 2 assertions passed, fake real data  | real, known |         2 |       1.15 |           0.03 |           1.04 | 2026.12.13 |
-#> | 2026-11-27 14:59:30 | All 2 assertions passed, fake real data  | real, known |         2 |       1.35 |           0.03 |           1.07 | 2026.12.13 |
+#> | 2026-11-30 07:12:33 | All 9 assertions passed, fake real data  | 4           |         2 |      10.85 |           2.74 |           1.50 | 2026.12.13 |
+#> | 2026-11-30 07:12:50 | 1 of 2 assertions failed, fake real data | real, known |         2 |       1.36 |           0.03 |                | 2026.12.13 |
+#> | 2026-11-30 07:12:52 | All 2 assertions passed, fake real data  | real, known |         2 |       1.37 |           0.03 |           1.25 | 2026.12.13 |
+#> | 2026-11-30 07:12:55 | 9 of 9 analyses failed, fake real data   | real, known |         2 |       1.54 |                |                | 2026.12.13 |
+#> | 2026-11-30 07:12:57 | All 2 assertions passed, fake real data  | real, known |         2 |       1.37 |           0.04 |           1.27 | 2026.12.13 |
+#> | 2026-11-30 07:13:00 | All 2 assertions passed, fake real data  | real, known |         2 |       1.60 |           0.03 |           1.24 | 2026.12.13 |
 ```
 
 The cache key holds the md5 of each `data_*.R` file of `v01_functions/`,
@@ -1237,7 +1237,7 @@ is `TRUE`, so the first lines load that analysis:
 ``` r
 upto <- script[seq_len(grep("run_plan", script) - 1)]
 withr::with_dir(home, eval(parse(text = upto)))
-#> Sourcing all code inside /tmp/RtmpNd7yae/pbn_get_started/project/v01_functions into R_GlobalEnv
+#> Sourcing all code inside /tmp/Rtmplv8kLo/pbn_get_started/project/v01_functions into R_GlobalEnv
 argset <- pbn::get_argset(p, "confounded", 3, "models")
 data <- pbn::get_data(p, "confounded", 3)
 #> pbn: data d, confounded sim_0003: computed, because v01_functions/data_impute.R, the function given as `after_cohort` changed.
@@ -1351,34 +1351,34 @@ in the manuscript.
 pbn::check_project(home)
 #> Rules: house_2026_11_25, 0 overrides, 0 allowed paths (pbn.yml)
 #> PASS  lower_case_names  no capital letter in a name
-#> PASS  run_script_initialises  every vNN_run.R calls pbn::initialize_project() with its own version
+#> PASS  run_script_initialises  the newest vNN_run.R calls pbn::initialize_project() with its own version
 #> PASS  version_items_complete  every vNN_run.R has a vNN_functions/, and the reverse
 #> PASS  frozen_versions_unchanged  every version but the newest has a vNN_frozen.md5, and no file of a frozen version changed after pbn::freeze_version()
 #> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNN for every version
 #> PASS  changelog_with_code  the project is not a git repository, so nothing to compare
-#> PASS  results_contract  every vNN_results/<scenario>/results.qs2 and each vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()
+#> PASS  results_contract  in the newest version, every vNN_results/<scenario>/results.qs2 and each vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()
 #> PASS  gitexclude_not_tracked  the project is not a git repository, so nothing to check
-#> PASS  scenario_checks  every vNN_results/<scenario>/check.csv passes
+#> PASS  scenario_checks  every vNN_results/<scenario>/check.csv of the newest version passes
 #> PASS  manual_manuscript_names  every file in manuscript/manual/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx
 #> PASS  manuscript_reads_real  manuscript/built/ reads only the real results
 #> PASS  built_reads_own_version  every read_results() call in manuscript/built/vNN/ reads the version vNN
 #> PASS  built_has_run  every folder manuscript/built/vNN/ has a vNN_run.R
 #> PASS  manual_not_ahead  every manuscript/manual/vNN_<INITIALS>.docx is older than the newest run version
 #> PASS  fake_data_names  every file in an output_fake_data/ folder, and no file elsewhere, has a name that starts with fake_data_
-#> PASS  no_local_copy_of_pbn_function  no vNN_functions/ file defines a pbn export
-#> PASS  loc_per_file  no .R file has more than 1000 code lines
-#> PASS  cyclomatic_complexity  no function of an .R file has a cyclomatic complexity above 15
-#> PASS  comment_share  no run script or .R file of a functions folder has more than 25% comment lines
-#> PASS  no_environment_variables  no Sys.getenv or Sys.setenv in a run script or a functions folder
-#> PASS  no_cross_version_reads  no string in a run script or a functions folder names another version or adhoc/
-#> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
-#> PASS  no_escape_hatches  no run script or functions folder calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
-#> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string, outside the arguments of pbn::initialize_project()
-#> PASS  no_plot_title  no .R file gives a figure a title
-#> PASS  no_plot_subtitle  no .R file gives a figure a subtitle
-#> PASS  no_plot_caption  no .R file gives a figure a caption
-#> PASS  blocks_list  blocks, when a functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file
-#> PASS  real_results_are_fake  no real results on the disk come from fake real data
+#> PASS  no_local_copy_of_pbn_function  no file of the newest vNN_functions/ defines a pbn export
+#> PASS  loc_per_file  no .R file outside the older versions has more than 1000 code lines
+#> PASS  cyclomatic_complexity  no function of an .R file outside the older versions has a cyclomatic complexity above 15
+#> PASS  comment_share  neither the run script nor an .R file of the functions folder of the newest version has more than 25% comment lines
+#> PASS  no_environment_variables  no Sys.getenv or Sys.setenv in the run script or the functions folder of the newest version
+#> PASS  no_cross_version_reads  no string in the run script or the functions folder of the newest version names another version or adhoc/
+#> PASS  no_local_assign  no .R file outside the older versions calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
+#> PASS  no_escape_hatches  neither the run script nor the functions folder of the newest version calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
+#> PASS  no_absolute_paths  no .R file outside the older versions has an absolute path or a file.path() from a string, outside the arguments of pbn::initialize_project()
+#> PASS  no_plot_title  no .R file outside the older versions gives a figure a title
+#> PASS  no_plot_subtitle  no .R file outside the older versions gives a figure a subtitle
+#> PASS  no_plot_caption  no .R file outside the older versions gives a figure a caption
+#> PASS  blocks_list  blocks, when the newest functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file
+#> PASS  real_results_are_fake  no real results of the newest version come from fake real data
 #> PASS  unknown_path  the house layout names every top-level path
 #> 30 PASS, 0 WARN, 0 FAIL, 0 OFF
 ```
@@ -1420,34 +1420,34 @@ writeLines("notes", file.path(home, "adhoc", "Notes.txt"))
 pbn::check_project(home)
 #> Rules: house_2026_11_25, 2 overrides, 1 allowed path (pbn.yml)
 #> WARN  lower_case_names  adhoc/Notes.txt: the name has a capital letter (allowed). Fix: rename it in lower case.
-#> PASS  run_script_initialises  every vNN_run.R calls pbn::initialize_project() with its own version
+#> PASS  run_script_initialises  the newest vNN_run.R calls pbn::initialize_project() with its own version
 #> PASS  version_items_complete  every vNN_run.R has a vNN_functions/, and the reverse
 #> PASS  frozen_versions_unchanged  every version but the newest has a vNN_frozen.md5, and no file of a frozen version changed after pbn::freeze_version()
 #> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNN for every version
 #> PASS  changelog_with_code  the project is not a git repository, so nothing to compare
-#> PASS  results_contract  every vNN_results/<scenario>/results.qs2 and each vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()
+#> PASS  results_contract  in the newest version, every vNN_results/<scenario>/results.qs2 and each vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()
 #> PASS  gitexclude_not_tracked  the project is not a git repository, so nothing to check
-#> PASS  scenario_checks  every vNN_results/<scenario>/check.csv passes
+#> PASS  scenario_checks  every vNN_results/<scenario>/check.csv of the newest version passes
 #> PASS  manual_manuscript_names  every file in manuscript/manual/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx
 #> PASS  manuscript_reads_real  manuscript/built/ reads only the real results
 #> PASS  built_reads_own_version  every read_results() call in manuscript/built/vNN/ reads the version vNN
 #> PASS  built_has_run  every folder manuscript/built/vNN/ has a vNN_run.R
 #> PASS  manual_not_ahead  every manuscript/manual/vNN_<INITIALS>.docx is older than the newest run version
 #> PASS  fake_data_names  every file in an output_fake_data/ folder, and no file elsewhere, has a name that starts with fake_data_
-#> PASS  no_local_copy_of_pbn_function  no vNN_functions/ file defines a pbn export
-#> PASS  loc_per_file  no .R file has more than 1000 code lines
-#> PASS  cyclomatic_complexity  no function of an .R file has a cyclomatic complexity above 25
-#> PASS  comment_share  no run script or .R file of a functions folder has more than 25% comment lines
-#> PASS  no_environment_variables  no Sys.getenv or Sys.setenv in a run script or a functions folder
-#> PASS  no_cross_version_reads  no string in a run script or a functions folder names another version or adhoc/
-#> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
-#> PASS  no_escape_hatches  no run script or functions folder calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
-#> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string, outside the arguments of pbn::initialize_project()
-#> PASS  no_plot_title  no .R file gives a figure a title
-#> PASS  no_plot_subtitle  no .R file gives a figure a subtitle
-#> PASS  no_plot_caption  no .R file gives a figure a caption
-#> PASS  blocks_list  blocks, when a functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file
-#> PASS  real_results_are_fake  no real results on the disk come from fake real data
+#> PASS  no_local_copy_of_pbn_function  no file of the newest vNN_functions/ defines a pbn export
+#> PASS  loc_per_file  no .R file outside the older versions has more than 1000 code lines
+#> PASS  cyclomatic_complexity  no function of an .R file outside the older versions has a cyclomatic complexity above 25
+#> PASS  comment_share  neither the run script nor an .R file of the functions folder of the newest version has more than 25% comment lines
+#> PASS  no_environment_variables  no Sys.getenv or Sys.setenv in the run script or the functions folder of the newest version
+#> PASS  no_cross_version_reads  no string in the run script or the functions folder of the newest version names another version or adhoc/
+#> PASS  no_local_assign  no .R file outside the older versions calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
+#> PASS  no_escape_hatches  neither the run script nor the functions folder of the newest version calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
+#> PASS  no_absolute_paths  no .R file outside the older versions has an absolute path or a file.path() from a string, outside the arguments of pbn::initialize_project()
+#> PASS  no_plot_title  no .R file outside the older versions gives a figure a title
+#> PASS  no_plot_subtitle  no .R file outside the older versions gives a figure a subtitle
+#> PASS  no_plot_caption  no .R file outside the older versions gives a figure a caption
+#> PASS  blocks_list  blocks, when the newest functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file
+#> PASS  real_results_are_fake  no real results of the newest version come from fake real data
 #> OFF  unknown_path  off in pbn.yml
 #> 28 PASS, 1 WARN, 0 FAIL, 1 OFF
 ```
@@ -1519,7 +1519,7 @@ fake scenarios only:
 new_home <- file.path(root, "new_project")
 dir.create(new_home)
 pbn::create_project(home = new_home, folders = c(main = "../data"))
-#> create_project(): wrote 14 files in /tmp/RtmpNd7yae/pbn_get_started/new_project. The project is at version v01. Run pbn::verify("v01") in that folder.
+#> create_project(): wrote 14 files in /tmp/Rtmplv8kLo/pbn_get_started/new_project. The project is at version v01. Run pbn::verify("v01") in that folder.
 list.files(new_home, recursive = TRUE, all.files = TRUE)
 #>  [1] ".gitignore"                          "AGENTS.md"                          
 #>  [3] "CHANGELOG.md"                        "check_project.R"                    
@@ -1831,7 +1831,7 @@ withr::with_dir(home, pbn::initialize_project(
   one_file_home = "N:/durable/project",
   one_file_folders = c(main = "N:/durable/data")
 ))
-#> Sourcing all code inside /tmp/RtmpNd7yae/pbn_get_started/project/v01_functions into R_GlobalEnv
+#> Sourcing all code inside /tmp/Rtmplv8kLo/pbn_get_started/project/v01_functions into R_GlobalEnv
 ```
 
 The run wrote a `blocks.qs2` for each scenario. The scenario `real` of
@@ -1855,9 +1855,9 @@ the raw value from the real `blocks.qs2` and formats it:
 ``` r
 pbn::txt("Results para 1: exclusions", version = "v01", home = home)
 #> Warning: The numbers of v01 are fake: there is no
-#> /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/real/blocks.qs2, because
+#> /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/real/blocks.qs2, because
 #> pbn::import_blocks() has not run. pbn returns
-#> /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/fake/blocks.qs2.
+#> /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/fake/blocks.qs2.
 #> [1] "388 (97.0%)"
 ```
 
@@ -1902,14 +1902,14 @@ writeLines(c(
   paste("Of the people,", pbn::txt("Results para 1: exclusions", version = "v01", home = home), "stayed in the analysis.")
 ), file.path(home, "manuscript", "built", "v01", "paper.md"))
 #> Warning: The numbers of v01 are fake: there is no
-#> /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/real/blocks.qs2, because
+#> /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/real/blocks.qs2, because
 #> pbn::import_blocks() has not run. pbn returns
-#> /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/fake/blocks.qs2.
+#> /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/fake/blocks.qs2.
 checklist <- pbn::make_checklists("v01", home = home)
 #> Warning: The numbers of v01 are fake: there is no
-#> /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/real/blocks.qs2, because
+#> /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/real/blocks.qs2, because
 #> pbn::import_blocks() has not run. pbn returns
-#> /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/fake/blocks.qs2.
+#> /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/fake/blocks.qs2.
 checklist[, c("Item", "Reported in", "Status")]
 #>   Item Reported in
 #> 1    4            
@@ -1948,7 +1948,7 @@ file before the first full run:
 
 ``` r
 withr::with_dir(home, pbn::to_one_file())
-#> pbn: wrote v01_one_file.R in the project folder /tmp/RtmpNd7yae/pbn_get_started/project: 239 lines, 8837 bytes, the longest line 138 characters.
+#> pbn: wrote v01_one_file.R in the project folder /tmp/Rtmplv8kLo/pbn_get_started/project: 239 lines, 8837 bytes, the longest line 138 characters.
 ```
 
 The file starts with a header and the call of
@@ -1961,7 +1961,7 @@ cat(one[seq_len(grep("^pbn::initialize_project\\(", one) + 9)], sep = "\n")
 #> # v01_one_file.R: the run of the real data of the project project, version v01,
 #> # as one file for a computer without the project folder.
 #> #
-#> # pbn 2026.12.13 generated it on 2026-11-27 from the project folder project.
+#> # pbn 2026.12.13 generated it on 2026-11-30 from the project folder project.
 #> # Do not edit: change the project and generate again with pbn::to_one_file().
 #> #
 #> # The md5 of each file in this file, as pbn computes it for the manifest:
@@ -2113,7 +2113,7 @@ These are the index and block 1 of this project:
 
 ``` r
 pbn::show_blocks()
-#> pbn: 3 blocks of v01, from the real results of 2026-11-27:
+#> pbn: 3 blocks of v01, from the real results of 2026-11-30:
 #> FAKE REAL DATA
 #>   1  Table 1                              6 rows, 1 page
 #>   2  Results para 1: exclusions           1 row, 1 page
@@ -2123,7 +2123,7 @@ pbn::show_block(1)
 #> [1] Table 1
 #> FAKE REAL DATA
 #> page 1 of 1, rows 1 to 6 of 6
-#> v01, run 2026-11-27
+#> v01, run 2026-11-30
 #> 
 #>  variable group   n       value
 #>   outcome   All 388 113 (29.1%)
@@ -2153,7 +2153,7 @@ each header line also ends with the token `fake`:
 ``` r
 pages <- utils::capture.output(pbn::export_blocks())
 cat(utils::head(pages, 6), sep = "\n")
-#> pbn-blocks v01 run 2026-11-27 block 1/3 page 1/1 md5 3cff0f7e fake
+#> pbn-blocks v01 run 2026-11-30 block 1/3 page 1/1 md5 3cff0f7e fake
 #> list(`Table 1` = structure(list(variable = c("outcome", "outcome",
 #> "outcome", "x", "x", "x"), group = c("All", "a", "b", "All",
 #> "a", "b"), n = c(388L, 196L, 192L, 368L, 188L, 180L), events = c(113L,
@@ -2169,7 +2169,7 @@ checks the md5 of each page, and writes `v01_results/real/blocks.qs2`:
 ``` r
 writeLines(pages, file.path(home, "v01_results", "real", "export_blocks.txt"))
 pbn::import_blocks("v01", home = home)
-#> pbn: wrote /tmp/RtmpNd7yae/pbn_get_started/project/v01_results/real/blocks.qs2 from 3 pages of 3 blocks, marked fake.
+#> pbn: wrote /tmp/Rtmplv8kLo/pbn_get_started/project/v01_results/real/blocks.qs2 from 3 pages of 3 blocks, marked fake.
 ```
 
 It stops on a page with one wrong character, and the error names the

@@ -42,6 +42,19 @@ Every rule reads one list of files and their folders:
 Both lists leave out `.DS_Store`, `.Rhistory`, `.RData`, the Word lock
 files `~$*`, and everything in `.git/` or `.Rproj.user/`.
 
+A version older than the newest is frozen and cannot change. So these
+rules read only the files of the newest version, the `vNN` with the
+largest `NN`: `run_script_initialises`, `results_contract`,
+`scenario_checks`, `comment_share`, `no_local_copy_of_pbn_function`,
+`loc_per_file`, `cyclomatic_complexity`, `no_environment_variables`,
+`no_cross_version_reads`, `no_escape_hatches`, `no_local_assign`,
+`no_absolute_paths`, `no_plot_title`, `no_plot_subtitle`,
+`no_plot_caption`, `blocks_list` and `real_results_are_fake`. The rules
+that read each `.R` file still read an `.R` file outside the version
+items, such as `adhoc/x.R`. In `vNN_results/`, `unknown_path` reads only
+the folder of the newest version. `frozen_versions_unchanged` checks the
+older versions.
+
 The rules, with their level in the set `house_2026_11_27`, are below.
 The set `house_2026_11_26` has the same rules at the same levels,
 without `display_numbering`. The set `house_2026_11_25` also does not
@@ -827,34 +840,34 @@ writeLines(c("# Changelog", "", "## v01"), file.path(home, "CHANGELOG.md"))
 pbn::check_project(home)
 #> Rules: house_2026_11_25, 0 overrides, 0 allowed paths (pbn.yml)
 #> PASS  lower_case_names  no capital letter in a name
-#> PASS  run_script_initialises  every vNN_run.R calls pbn::initialize_project() with its own version
+#> PASS  run_script_initialises  the newest vNN_run.R calls pbn::initialize_project() with its own version
 #> PASS  version_items_complete  every vNN_run.R has a vNN_functions/, and the reverse
 #> PASS  frozen_versions_unchanged  every version but the newest has a vNN_frozen.md5, and no file of a frozen version changed after pbn::freeze_version()
 #> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNN for every version
 #> PASS  changelog_with_code  the project is not a git repository, so nothing to compare
-#> PASS  results_contract  every vNN_results/<scenario>/results.qs2 and each vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()
+#> PASS  results_contract  in the newest version, every vNN_results/<scenario>/results.qs2 and each vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()
 #> PASS  gitexclude_not_tracked  the project is not a git repository, so nothing to check
-#> PASS  scenario_checks  every vNN_results/<scenario>/check.csv passes
+#> PASS  scenario_checks  every vNN_results/<scenario>/check.csv of the newest version passes
 #> PASS  manual_manuscript_names  every file in manuscript/manual/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx
 #> PASS  manuscript_reads_real  manuscript/built/ reads only the real results
 #> PASS  built_reads_own_version  every read_results() call in manuscript/built/vNN/ reads the version vNN
 #> PASS  built_has_run  every folder manuscript/built/vNN/ has a vNN_run.R
 #> PASS  manual_not_ahead  every manuscript/manual/vNN_<INITIALS>.docx is older than the newest run version
 #> PASS  fake_data_names  every file in an output_fake_data/ folder, and no file elsewhere, has a name that starts with fake_data_
-#> PASS  no_local_copy_of_pbn_function  no vNN_functions/ file defines a pbn export
-#> PASS  loc_per_file  no .R file has more than 1000 code lines
-#> PASS  cyclomatic_complexity  no function of an .R file has a cyclomatic complexity above 15
-#> PASS  comment_share  no run script or .R file of a functions folder has more than 25% comment lines
-#> PASS  no_environment_variables  no Sys.getenv or Sys.setenv in a run script or a functions folder
-#> PASS  no_cross_version_reads  no string in a run script or a functions folder names another version or adhoc/
-#> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
-#> PASS  no_escape_hatches  no run script or functions folder calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
-#> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string, outside the arguments of pbn::initialize_project()
-#> PASS  no_plot_title  no .R file gives a figure a title
-#> PASS  no_plot_subtitle  no .R file gives a figure a subtitle
-#> PASS  no_plot_caption  no .R file gives a figure a caption
-#> PASS  blocks_list  blocks, when a functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file
-#> PASS  real_results_are_fake  no real results on the disk come from fake real data
+#> PASS  no_local_copy_of_pbn_function  no file of the newest vNN_functions/ defines a pbn export
+#> PASS  loc_per_file  no .R file outside the older versions has more than 1000 code lines
+#> PASS  cyclomatic_complexity  no function of an .R file outside the older versions has a cyclomatic complexity above 15
+#> PASS  comment_share  neither the run script nor an .R file of the functions folder of the newest version has more than 25% comment lines
+#> PASS  no_environment_variables  no Sys.getenv or Sys.setenv in the run script or the functions folder of the newest version
+#> PASS  no_cross_version_reads  no string in the run script or the functions folder of the newest version names another version or adhoc/
+#> PASS  no_local_assign  no .R file outside the older versions calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
+#> PASS  no_escape_hatches  neither the run script nor the functions folder of the newest version calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
+#> PASS  no_absolute_paths  no .R file outside the older versions has an absolute path or a file.path() from a string, outside the arguments of pbn::initialize_project()
+#> PASS  no_plot_title  no .R file outside the older versions gives a figure a title
+#> PASS  no_plot_subtitle  no .R file outside the older versions gives a figure a subtitle
+#> PASS  no_plot_caption  no .R file outside the older versions gives a figure a caption
+#> PASS  blocks_list  blocks, when the newest functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file
+#> PASS  real_results_are_fake  no real results of the newest version come from fake real data
 #> PASS  unknown_path  the house layout names every top-level path
 #> 30 PASS, 0 WARN, 0 FAIL, 0 OFF
 

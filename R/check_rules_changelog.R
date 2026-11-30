@@ -13,6 +13,12 @@ project_versions <- function(path) {
   return(sort(versions, method = "radix"))
 }
 
+# The newest version of project_versions(), or character(0) when the project
+# has no version.
+newest_version <- function(path) {
+  return(utils::tail(project_versions(path), 1))
+}
+
 # The versions that need a section "## vNN" in CHANGELOG.md under the set
 # `set`: those of project_versions(). From the set house_2026_11_20, the
 # versions of manuscript/manual/vNN_<INITIALS>.docx too.
@@ -202,7 +208,7 @@ rule_comment_share <- function(path, limit) {
 # rules of the project.
 comment_share_pass_detail <- function(entry) {
   return(paste0(
-    "no run script or .R file of a functions folder has more than ",
+    "neither the run script nor an .R file of the functions folder of the newest version has more than ",
     percent_text(entry$limit),
     " comment lines"
   ))

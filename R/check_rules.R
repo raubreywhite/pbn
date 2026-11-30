@@ -282,7 +282,7 @@ rule_lower_case_names <- function(path) {
 rule_run_script_initialises <- function(path) {
   rule <- "run_script_initialises"
   out <- list()
-  for (s in run_scripts(path)) {
+  for (s in newest_only(path, run_scripts(path))) {
     version <- substr(s, 1, 3)
     exprs <- parse_or_null(file.path(path, s))
     if (is.null(exprs)) {
@@ -394,7 +394,7 @@ rule_version_items_complete <- function(path) {
 
 rule_results_contract <- function(path) {
   rule <- "results_contract"
-  entries <- project_entries(path, ignore = character(0))
+  entries <- newest_only(path, project_entries(path, ignore = character(0)))
   is_file <- !dir.exists(file.path(path, entries))
   files <- entries[
     grepl(
@@ -536,7 +536,7 @@ rule_no_local_copy_of_pbn_function <- function(
   rule <- "no_local_copy_of_pbn_function"
   exports <- setdiff(set_exports(set), local_copy_allowed)
   out <- list()
-  for (f in functions_files(path)) {
+  for (f in newest_only(path, functions_files(path))) {
     exprs <- parse_or_null(file.path(path, f))
     if (is.null(exprs)) {
       out[[f]] <- project_row(rule, "FAIL", f, paste0(f, ": R cannot parse it"))
@@ -700,7 +700,7 @@ is_list_assignment <- function(e) {
 
 rule_no_environment_variables <- function(path) {
   rule <- "no_environment_variables"
-  files <- c(run_scripts(path), functions_files(path))
+  files <- newest_only(path, c(run_scripts(path), functions_files(path)))
   out <- list()
   for (f in files) {
     exprs <- parse_or_null(file.path(path, f), keep_source = TRUE)
@@ -782,13 +782,13 @@ rule_unknown_path <- function(path, set = "house_2026_11_17") {
   ))
 }
 
-# The files directly in a folder vNN_results/ of `entries` that the house
-# layout does not name. It names the scenario folders, and the run log
-# run.md with its PDF run.pdf and its errors file. results_contract fails an old results.qs2
-# there.
+# The files of `entries` directly in the folder vNN_results/ of the newest
+# version, see newest_only(), that the house layout does not name. It names
+# the scenario folders, and the run log run.md with its PDF run.pdf and its
+# errors file. results_contract fails an old results.qs2 there.
 unknown_in_results <- function(path, entries) {
   inside <- entries[grepl("^v[0-9]{2}_results/[^/]+$", entries)]
-  files <- inside[!dir.exists(file.path(path, inside))]
+  files <- newest_only(path, inside[!dir.exists(file.path(path, inside))])
   return(files[
     !basename(files) %in%
       c("run.md", "run.pdf", errors_file_name, "results.qs2")
@@ -814,7 +814,7 @@ project_rules <- function() {
     ),
     run_script_initialises = list(
       rule_run_script_initialises,
-      "every vNN_run.R calls pbn::initialize_project() with its own version",
+      "the newest vNN_run.R calls pbn::initialize_project() with its own version",
       "call pbn::initialize_project(version = \"vNN\") in it"
     ),
     version_items_complete = list(
@@ -855,7 +855,7 @@ project_rules <- function() {
     results_contract = list(
       rule_results_contract,
       paste(
-        "every vNN_results/<scenario>/results.qs2 and each",
+        "in the newest version, every vNN_results/<scenario>/results.qs2 and each",
         "vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk",
         "passes check_results()"
       ),
@@ -874,7 +874,7 @@ project_rules <- function() {
     ),
     scenario_checks = list(
       rule_scenario_checks,
-      "every vNN_results/<scenario>/check.csv passes",
+      "every vNN_results/<scenario>/check.csv of the newest version passes",
       paste(
         "correct the analysis, and run the scenario again with pbn::run_plan()",
         "and pbn::save_results()"
@@ -969,7 +969,7 @@ project_rules <- function() {
     ),
     no_local_copy_of_pbn_function = list(
       rule_no_local_copy_of_pbn_function,
-      "no vNN_functions/ file defines a pbn export",
+      "no file of the newest vNN_functions/ defines a pbn export",
       paste(
         "rename the function, or use the pbn export and correct any fault in",
         "pbn"
@@ -979,7 +979,7 @@ project_rules <- function() {
       rule_loc_per_file,
       function(entry) {
         return(paste0(
-          "no .R file has more than ",
+          "no .R file outside the older versions has more than ",
           entry$limit,
           " code lines"
         ))
@@ -990,7 +990,7 @@ project_rules <- function() {
       rule_cyclomatic_complexity,
       function(entry) {
         return(paste0(
-          "no function of an .R file has a cyclomatic complexity above ",
+          "no function of an .R file outside the older versions has a cyclomatic complexity above ",
           entry$limit
         ))
       },
@@ -1003,7 +1003,7 @@ project_rules <- function() {
     ),
     no_environment_variables = list(
       rule_no_environment_variables,
-      "no Sys.getenv or Sys.setenv in a run script or a functions folder",
+      "no Sys.getenv or Sys.setenv in the run script or the functions folder of the newest version",
       paste(
         "put the value in CFG, and the folder of data in the argument",
         "folders of pbn::initialize_project()"
@@ -1012,8 +1012,8 @@ project_rules <- function() {
     no_cross_version_reads = list(
       rule_no_cross_version_reads,
       paste(
-        "no string in a run script or a functions folder names another",
-        "version or adhoc/"
+        "no string in the run script or the functions folder of the newest",
+        "version names another version or adhoc/"
       ),
       "move the shared code into the functions folder of this version"
     ),
@@ -1025,7 +1025,7 @@ project_rules <- function() {
     no_escape_hatches = list(
       rule_no_escape_hatches,
       paste(
-        "no run script or functions folder calls",
+        "neither the run script nor the functions folder of the newest version calls",
         or_list(paste0(names(escape_hatch_calls), "()"))
       ),
       paste(
@@ -1036,7 +1036,7 @@ project_rules <- function() {
     no_absolute_paths = list(
       rule_no_absolute_paths,
       paste(
-        "no .R file has an absolute path or a file.path() from a string,",
+        "no .R file outside the older versions has an absolute path or a file.path() from a string,",
         "outside the arguments of pbn::initialize_project()"
       ),
       paste(
@@ -1046,7 +1046,7 @@ project_rules <- function() {
     ),
     no_plot_title = list(
       rule_no_plot_title,
-      "no .R file gives a figure a title",
+      "no .R file outside the older versions gives a figure a title",
       paste(
         "remove the title, because the legend of a figure belongs in the",
         "manuscript, or allow the path in pbn.yml"
@@ -1054,7 +1054,7 @@ project_rules <- function() {
     ),
     no_plot_subtitle = list(
       rule_no_plot_subtitle,
-      "no .R file gives a figure a subtitle",
+      "no .R file outside the older versions gives a figure a subtitle",
       paste(
         "remove the subtitle, because the legend of a figure belongs in the",
         "manuscript, or allow the path in pbn.yml"
@@ -1062,7 +1062,7 @@ project_rules <- function() {
     ),
     no_plot_caption = list(
       rule_no_plot_caption,
-      "no .R file gives a figure a caption",
+      "no .R file outside the older versions gives a figure a caption",
       paste(
         "remove the caption, because the legend of a figure belongs in the",
         "manuscript, or allow the path in pbn.yml"
@@ -1071,7 +1071,7 @@ project_rules <- function() {
     blocks_list = list(
       rule_blocks_list,
       paste(
-        "blocks, when a functions folder has it, is a list of named",
+        "blocks, when the newest functions folder has it, is a list of named",
         "functions in vNN_functions/blocks.R, and no other code uses a name",
         "of that file"
       ),
@@ -1083,7 +1083,7 @@ project_rules <- function() {
     ),
     real_results_are_fake = list(
       rule_real_results_are_fake,
-      "no real results on the disk come from fake real data",
+      "no real results of the newest version come from fake real data",
       paste(
         "run the scenario \"real\" again with",
         "pbn::initialize_project(fake_real_data = FALSE)"

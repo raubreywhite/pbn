@@ -238,7 +238,7 @@ test_that("comment_share passes a file at the limit, a section marker, a # in a 
     data.frame(
       status = "PASS",
       detail = paste(
-        "no run script or .R file of a functions folder has more than",
+        "neither the run script nor an .R file of the functions folder of the newest version has more than",
         "25% comment lines"
       )
     ),
@@ -311,7 +311,7 @@ test_that("comment_share takes a limit from pbn.yml, and stops on a limit that i
   expect_identical(
     changelog_rows(p$home, "comment_share")$detail,
     paste(
-      "no run script or .R file of a functions folder has more than",
+      "neither the run script nor an .R file of the functions folder of the newest version has more than",
       "50% comment lines"
     )
   )

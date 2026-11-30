@@ -7,13 +7,14 @@ one_file_pattern <- "^v[0-9]{2}_one_file\\.R$"
 
 # The .R files that the code rules read, relative to `path`: each .R file of
 # the project but the file of to_one_file(), which holds the paths of the
-# server by design and which pbn writes.
+# server by design and which pbn writes, and but the vNN_ files of an older
+# version, see newest_only().
 code_files <- function(path) {
   entries <- project_entries(path)
   keep <- grepl("\\.[rR]$", entries) &
     !grepl(one_file_pattern, entries) &
     !dir.exists(file.path(path, entries))
-  return(entries[keep])
+  return(newest_only(path, entries[keep]))
 }
 
 # The functions whose arguments MAY hold an absolute path: the place where a
@@ -228,7 +229,8 @@ has_ancestor <- function(id, parents, ids) {
   return(FALSE)
 }
 
-# The rule blocks_list, for each functions folder vNN_functions/ of `path`:
+# The rule blocks_list, for the functions folder vNN_functions/ of the
+# newest version of `path`, see newest_only():
 # - only the file vNN_functions/blocks.R assigns `blocks`, at its top level,
 #   and it assigns it once. pbn leaves that file out of manifest$source_md5,
 #   so a change of the blocks does not make the results stale.
@@ -246,7 +248,8 @@ has_ancestor <- function(id, parents, ids) {
 # A folder without blocks.R and without blocks passes.
 rule_blocks_list <- function(path, set = "house_2026_11_17") {
   rows <- list()
-  for (folder in sort(functions_folders(path), method = "radix")) {
+  folders <- newest_only(path, functions_folders(path))
+  for (folder in sort(folders, method = "radix")) {
     found <- blocks_folder_problems(path, folder, set)
     rows <- c(
       rows,

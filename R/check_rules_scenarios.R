@@ -6,7 +6,7 @@
 
 rule_scenario_checks <- function(path) {
   rule <- "scenario_checks"
-  entries <- project_entries(path)
+  entries <- newest_only(path, project_entries(path))
   files <- entries[
     grepl("^v[0-9]{2}_results/[^/]+/check\\.csv$", entries) &
       !dir.exists(file.path(path, entries))
@@ -617,13 +617,14 @@ rule_fake_data_names <- function(path) {
   ))
 }
 
-# The rule real_results_are_fake: a finding for each
-# vNN_results/real/results.qs2 whose manifest has fake_real_data TRUE. The
+# The rule real_results_are_fake: a finding for the
+# vNN_results/real/results.qs2 of the newest version, see newest_only(),
+# whose manifest has fake_real_data TRUE. The
 # run of such results had initialize_project(fake_real_data = TRUE), so its
 # numbers are not the numbers of the real data.
 rule_real_results_are_fake <- function(path) {
   rule <- "real_results_are_fake"
-  entries <- project_entries(path)
+  entries <- newest_only(path, project_entries(path))
   files <- entries[grepl("^v[0-9]{2}_results/real/results\\.qs2$", entries)]
   out <- list()
   for (f in files) {

@@ -445,7 +445,7 @@ test_that("no_escape_hatches passes the words in a comment or a string, a variab
     data.frame(
       status = "PASS",
       detail = paste(
-        "no run script or functions folder calls suppressWarnings(),",
+        "neither the run script nor the functions folder of the newest version calls suppressWarnings(),",
         "suppressMessages(), try(), tryCatch() or withCallingHandlers()"
       )
     ),
@@ -520,8 +520,8 @@ test_that("no_cross_version_reads passes the own version, a comment, a column su
     data.frame(
       status = "PASS",
       detail = paste(
-        "no string in a run script or a functions folder names another",
-        "version or adhoc/"
+        "no string in the run script or the functions folder of the newest",
+        "version names another version or adhoc/"
       )
     ),
     ignore_attr = TRUE

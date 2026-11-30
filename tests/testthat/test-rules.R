@@ -601,6 +601,16 @@ test_that("pbn.yml cannot weaken or allow a locked rule, or a rule of check_resu
   expect_identical(read_rules(p$home)$rules$results_contract$level, "fail")
 })
 
+# The rules of the fixture check_project_before_rules.txt that read only the
+# newest version since pbn 2026.12.13.
+newest_only_rules <- c(
+  "run_script_initialises",
+  "results_contract",
+  "scenario_checks",
+  "no_local_copy_of_pbn_function",
+  "no_environment_variables"
+)
+
 # The rules of the house set that came after the output of the fixture
 # check_project_before_rules.txt.
 rules_after_fixture <- c(
@@ -643,7 +653,37 @@ test_that("a project with only extends gives the output of pbn before pbn.yml, w
       "the name must be vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx",
       before
     )
+    before <- new_pass_lines(before)
     n <- length(before)
+    # Since pbn 2026.12.13 the rules of the code and the results read only
+    # the newest version. In the variant findings, v02_functions/ makes v02
+    # the newest, so each FAIL of v01 of these rules is now a PASS line.
+    older <- grepl(
+      paste0("^FAIL  (", paste(newest_only_rules, collapse = "|"), ")  v01_"),
+      before
+    ) &
+      dir.exists(file.path(p$home, "v02_functions"))
+    moved <- sub("^FAIL  ([a-z_]+)  .*$", "\\1", before[older])
+    before[older] <- paste0(
+      "PASS  ",
+      moved,
+      "  ",
+      vapply(
+        project_rules()[moved],
+        function(d) return(d[[2]]),
+        character(1),
+        USE.NAMES = FALSE
+      ),
+      recycle0 = TRUE
+    )
+    counts <- regmatches(before[n], gregexpr("[0-9]+", before[n]))[[1]]
+    counts <- as.integer(counts)
+    before[n] <- sprintf(
+      "%d PASS, %d WARN, %d FAIL",
+      counts[1] + sum(older),
+      counts[2],
+      counts[3] - sum(older)
+    )
     expect_identical(
       out[1],
       paste0(
@@ -792,14 +832,14 @@ test_that("an override merges into the house entry, and each parameter changes i
         c("loc_per_file", "cyclomatic_complexity", "no_local_assign")
     ],
     c(
-      "no .R file has more than 40 code lines",
-      "no function of an .R file has a cyclomatic complexity above 25",
-      "no .R file uses <<-"
+      "no .R file outside the older versions has more than 40 code lines",
+      "no function of an .R file outside the older versions has a cyclomatic complexity above 25",
+      "no .R file outside the older versions uses <<-"
     )
   )
   expect_identical(
     local_assign_pass_detail(c("assign()", "local()")),
-    "no .R file calls local or assign"
+    "no .R file outside the older versions calls local or assign"
   )
 })
 

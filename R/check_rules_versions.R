@@ -260,12 +260,26 @@ unfrozen_versions <- function(path, frozen) {
   ))
 }
 
-# The run scripts and the files of the functions folders in `path`, the
-# files of no_environment_variables, named by their version.
+# The run script and the files of the functions folder of the newest
+# version in `path`, the files of no_environment_variables, named by their
+# version.
 version_files <- function(path) {
-  files <- c(run_scripts(path), functions_files(path))
+  files <- newest_only(path, c(run_scripts(path), functions_files(path)))
   files <- sort(files, method = "radix")
   return(stats::setNames(files, substr(files, 1, 3)))
+}
+
+# The paths of `files` but those of an older version: a path that starts
+# with vNN_ stays only when vNN is newest_version(). A frozen version cannot
+# change, so the rules of its code and results read the newest version only.
+# Without a version, each path stays.
+newest_only <- function(path, files) {
+  newest <- newest_version(path)
+  if (length(newest) == 0) {
+    return(files)
+  }
+  older <- grepl("^v[0-9]{2}_", files) & substr(files, 1, 3) != newest
+  return(files[!older])
 }
 
 # The functions that the rule no_escape_hatches warns on a call of, each

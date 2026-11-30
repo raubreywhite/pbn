@@ -37,6 +37,19 @@ the tracked files, and the untracked files that git does not ignore.
 Both lists leave out \code{.DS_Store}, \code{.Rhistory}, \code{.RData}, the Word lock
 files \verb{~$*}, and everything in \verb{.git/} or \verb{.Rproj.user/}.
 
+A version older than the newest is frozen and cannot change. So these
+rules read only the files of the newest version, the \code{vNN} with the
+largest \code{NN}: \code{run_script_initialises}, \code{results_contract},
+\code{scenario_checks}, \code{comment_share}, \code{no_local_copy_of_pbn_function},
+\code{loc_per_file}, \code{cyclomatic_complexity}, \code{no_environment_variables},
+\code{no_cross_version_reads}, \code{no_escape_hatches}, \code{no_local_assign},
+\code{no_absolute_paths}, \code{no_plot_title}, \code{no_plot_subtitle},
+\code{no_plot_caption}, \code{blocks_list} and \code{real_results_are_fake}. The rules
+that read each \code{.R} file still read an \code{.R} file outside the version
+items, such as \code{adhoc/x.R}. In \verb{vNN_results/}, \code{unknown_path} reads only
+the folder of the newest version. \code{frozen_versions_unchanged} checks the
+older versions.
+
 The rules, with their level in the set \code{house_2026_11_27}, are below.
 The set \code{house_2026_11_26} has the same rules at the same levels, without
 \code{display_numbering}.

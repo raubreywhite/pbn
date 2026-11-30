@@ -90,6 +90,10 @@ findings_md5 <- function(home) {
   if (inherits(f, "error")) {
     return(c(n = "error", md5 = conditionMessage(f)))
   }
+  # The PASS details of pbn 2026.12.13 that name the newest version get the
+  # text of before, so that the hashes stay those of pbn at 78488c5.
+  pass <- f$status == "PASS"
+  f$detail[pass] <- map_pass_details(f$rule[pass], f$detail[pass], 2, 1)
   lines <- paste(
     f$rule,
     f$status,

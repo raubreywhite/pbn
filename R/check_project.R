@@ -22,6 +22,19 @@
 #' Both lists leave out `.DS_Store`, `.Rhistory`, `.RData`, the Word lock
 #' files `~$*`, and everything in `.git/` or `.Rproj.user/`.
 #'
+#' A version older than the newest is frozen and cannot change. So these
+#' rules read only the files of the newest version, the `vNN` with the
+#' largest `NN`: `run_script_initialises`, `results_contract`,
+#' `scenario_checks`, `comment_share`, `no_local_copy_of_pbn_function`,
+#' `loc_per_file`, `cyclomatic_complexity`, `no_environment_variables`,
+#' `no_cross_version_reads`, `no_escape_hatches`, `no_local_assign`,
+#' `no_absolute_paths`, `no_plot_title`, `no_plot_subtitle`,
+#' `no_plot_caption`, `blocks_list` and `real_results_are_fake`. The rules
+#' that read each `.R` file still read an `.R` file outside the version
+#' items, such as `adhoc/x.R`. In `vNN_results/`, `unknown_path` reads only
+#' the folder of the newest version. `frozen_versions_unchanged` checks the
+#' older versions.
+#'
 #' The rules, with their level in the set `house_2026_11_27`, are below.
 #' The set `house_2026_11_26` has the same rules at the same levels, without
 #' `display_numbering`.

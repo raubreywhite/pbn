@@ -94,9 +94,9 @@ test_that("a project on house_2026_11_25 without a figure text passes every rule
   expect_identical(
     found$detail[found$rule %in% rules_2026_11_25],
     c(
-      "no .R file gives a figure a title",
-      "no .R file gives a figure a subtitle",
-      "no .R file gives a figure a caption"
+      "no .R file outside the older versions gives a figure a title",
+      "no .R file outside the older versions gives a figure a subtitle",
+      "no .R file outside the older versions gives a figure a caption"
     )
   )
 })

@@ -29,7 +29,10 @@ local_assign_pass_detail <- function(forbid) {
     if (length(calls) > 0) paste("calls", or_list(calls)),
     if (length(ops) > 0) paste("uses", or_list(ops))
   )
-  return(paste("no .R file", paste(parts, collapse = ", or ")))
+  return(paste(
+    "no .R file outside the older versions",
+    paste(parts, collapse = ", or ")
+  ))
 }
 
 # The strings `x` as one list in prose: "a", "a or b", "a, b or c".

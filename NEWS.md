@@ -6,6 +6,7 @@
 - A list of citations follows the Oxford comma: "Figures 1 and 2", or "Figures 1, 2, and 3". `display_numbering` fails "Figures 1, 2 and 3", and a comma after one item ends the citation, so "Figures 1 and 2, 25 and 30 persons" cites two figures.
 - `docx_lines()`, which `make_checklists()` and `display_numbering` use, no longer reads the text of a tracked deletion `<w:del>` or of moved text `<w:moveFrom>` of a `.docx` file. Before, such text in `<w:t>` counted.
 - The output function of `create_project()` writes `nonum_risk_difference.csv`, so that a new project passes `display_numbering`.
+- Behaviour change: the rules of `check_project()` that read the code or the results of a version read only the newest version, in every rule set. `?check_project` names the 17 rules, and `unknown_path` reads only the `vNN_results/` of the newest version. A frozen version cannot change, so its files no longer fail them. An `.R` file outside the version items, such as `adhoc/x.R`, is still read. The PASS lines of these rules name the newest version.
 
 # pbn 2026.12.12
 

@@ -344,8 +344,12 @@ test_that("the paths of the server and the commented calls change no source_md5,
   )))
   expect_true(any(grepl("| real (fake real data) |", after$log, fixed = TRUE)))
   expect_false(any(grepl("v01_results/real/", after$log, fixed = TRUE)))
+  # The size of results.qs2 differs by chance between the two runs, because
+  # the manifest differs in fake_real_data, so its size goes.
   relabel <- function(log) {
     log <- grep("ran on fake real data", log, value = TRUE, invert = TRUE)
+    qs2 <- grepl("/results.qs2 ", log, fixed = TRUE)
+    log[qs2] <- gsub("[0-9]+\\.[0-9] (kB|MB)", "<size>", log[qs2])
     log <- gsub("v01_results/(fake|real)/", "v01_results/<real>/", log)
     log <- gsub("real (fake real data)", "real", log, fixed = TRUE)
     return(gsub("[ -]+", " ", log))

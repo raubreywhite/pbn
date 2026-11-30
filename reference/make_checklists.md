@@ -101,6 +101,18 @@ Recommendation is the full key `text` of the item. The Status is one of:
 
 - `to fill`: a prose or an author item.
 
+- `not applicable: <reason>`: an item of any kind whose entry has the
+  key `not_applicable: "<reason>"`. `make_checklists()` reads no block
+  of such an item.
+
+A project copy of a checklist file MAY give an entry the key
+`not_applicable`. Its value is one string: the reason why the item does
+not apply to the project. The checklist schema of the methods repository
+does not have this key. Only the rule set `house_2026_11_28` or later of
+`pbn.yml` has it. Under an older set, the rule `guidelines_valid` of
+[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
+fails it, and `make_checklists()` stops on it.
+
 The files `checklist_*.md` are never part of the text. A `manuscript`
 path whose name matches `checklist_*.md` is an error.
 
@@ -114,6 +126,9 @@ path whose name matches `checklist_*.md` is an error.
 
 - a checklist file breaks the schema of
   [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md).
+
+- an entry has the key `not_applicable`, and the rule set of `pbn.yml`
+  is older than `house_2026_11_28`.
 
 ## See also
 

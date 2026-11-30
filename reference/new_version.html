@@ -11,7 +11,7 @@ rule frozen_versions_unchanged of check_project()."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -146,11 +146,11 @@ writes <code>CHANGELOG.md</code> and <code>pbn.yml</code> back as they were. So 
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">home</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"pbn_new_version_example"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="create_project.html">create_project</a></span><span class="op">(</span>home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> create_project(): wrote 14 files in /tmp/RtmppDKDzr/pbn_new_version_example. The project is at version v01. Run pbn::verify("v01") in that folder.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> create_project(): wrote 14 files in /tmp/RtmpIQfLHl/pbn_new_version_example. The project is at version v01. Run pbn::verify("v01") in that folder.</span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu">new_version</span><span class="op">(</span><span class="st">"v01"</span>, home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> new_version(): v01 is now frozen in v01_frozen.md5. Wrote v02_run.R and v02_functions/. Added the section ## v02 to CHANGELOG.md.</span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="check_project.html">check_project</a></span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Rules: house_2026_11_27, 0 overrides, 0 allowed paths (pbn.yml)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Rules: house_2026_11_28, 0 overrides, 0 allowed paths (pbn.yml)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  lower_case_names  no capital letter in a name</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  run_script_initialises  the newest vNN_run.R calls pbn::initialize_project() with its own version</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  version_items_complete  every vNN_run.R has a vNN_functions/, and the reverse</span>
@@ -158,6 +158,7 @@ writes <code>CHANGELOG.md</code> and <code>pbn.yml</code> back as they were. So 
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNN for every version</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  changelog_with_code  the project is not a git repository, so nothing to compare</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  results_contract  in the newest version, every vNN_results/&lt;scenario&gt;/results.qs2 and each vNN_results/&lt;scenario&gt;/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  results_current  in the newest version, every vNN_results/&lt;scenario&gt;/results.qs2 comes from the run script and the functions folder on the disk now</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  gitexclude_not_tracked  the project is not a git repository, so nothing to check</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  scenario_checks  every vNN_results/&lt;scenario&gt;/check.csv of the newest version passes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  manual_manuscript_names  every file in manuscript/manual/ is named vNN_&lt;INITIALS&gt;.docx or vNN_&lt;INITIALS&gt;_&lt;suffix&gt;.docx</span>
@@ -187,7 +188,7 @@ writes <code>CHANGELOG.md</code> and <code>pbn.yml</code> back as they were. So 
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  guidelines_covered  every result item of guidelines/*.yml has a block, and every item of a block is in guidelines/*.yml</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  display_numbering  every output name and sheet name has a number or nonum_, and there is no manuscript to match</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  unknown_path  the house layout names every top-level path</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 36 PASS, 0 WARN, 0 FAIL, 0 OFF</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37 PASS, 0 WARN, 0 FAIL, 0 OFF</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">home</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 </code></pre></div>

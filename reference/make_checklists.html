@@ -13,7 +13,7 @@ that names it occurs in the manuscript text."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -138,12 +138,23 @@ string that the text does not hold. The blocks are in the order of
 <code>blocks</code>.</p></li>
 <li><p><code>no block</code>: a result item that no block names.</p></li>
 <li><p><code>to fill</code>: a prose or an author item.</p></li>
-</ul><p>The files <code>checklist_*.md</code> are never part of the text. A <code>manuscript</code>
+<li><p><code>not applicable: &lt;reason&gt;</code>: an item of any kind whose entry has the key
+<code>not_applicable: "&lt;reason&gt;"</code>. <code>make_checklists()</code> reads no block of
+such an item.</p></li>
+</ul><p>A project copy of a checklist file MAY give an entry the key
+<code>not_applicable</code>. Its value is one string: the reason why the item does
+not apply to the project. The checklist schema of the methods repository does not
+have this key. Only the rule set <code>house_2026_11_28</code> or later of <code>pbn.yml</code>
+has it. Under an older set, the rule <code>guidelines_valid</code> of
+<code><a href="check_project.html">check_project()</a></code> fails it, and <code>make_checklists()</code> stops on it.</p>
+<p>The files <code>checklist_*.md</code> are never part of the text. A <code>manuscript</code>
 path whose name matches <code>checklist_*.md</code> is an error.</p>
 <p><code>make_checklists()</code> stops in each of these cases:</p><ul><li><p>a block of <code><a href="block.html">block()</a></code> has no string <code>format</code> or no literal <code>items</code>.</p></li>
 <li><p>a block that names a result item is not in the real <code>blocks.qs2</code>, or
 that file is missing.</p></li>
 <li><p>a checklist file breaks the schema of <code><a href="check_project.html">check_project()</a></code>.</p></li>
+<li><p>an entry has the key <code>not_applicable</code>, and the rule set of <code>pbn.yml</code> is
+older than <code>house_2026_11_28</code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

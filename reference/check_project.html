@@ -11,7 +11,7 @@ it quits with status 1 when any rule fails."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,6 +92,7 @@ files <code>~$*</code>, and everything in <code>.git/</code> or <code>.Rproj.use
 <p>A version older than the newest is frozen and cannot change. So these
 rules read only the files of the newest version, the <code>vNN</code> with the
 largest <code>NN</code>: <code>run_script_initialises</code>, <code>results_contract</code>,
+<code>results_current</code>,
 <code>scenario_checks</code>, <code>comment_share</code>, <code>no_local_copy_of_pbn_function</code>,
 <code>loc_per_file</code>, <code>cyclomatic_complexity</code>, <code>no_environment_variables</code>,
 <code>no_cross_version_reads</code>, <code>no_escape_hatches</code>, <code>no_local_assign</code>,
@@ -101,8 +102,10 @@ that read each <code>.R</code> file still read an <code>.R</code> file outside t
 items, such as <code>adhoc/x.R</code>. In <code>vNN_results/</code>, <code>unknown_path</code> reads only
 the folder of the newest version. <code>frozen_versions_unchanged</code> checks the
 older versions.</p>
-<p>The rules, with their level in the set <code>house_2026_11_27</code>, are below.
-The set <code>house_2026_11_26</code> has the same rules at the same levels, without
+<p>The rules, with their level in the set <code>house_2026_11_28</code>, are below.
+The set <code>house_2026_11_27</code> has the same rules at the same levels, without
+<code>results_current</code>, and its <code>guidelines_valid</code> fails the key
+<code>not_applicable</code>. The set <code>house_2026_11_26</code> also does not have
 <code>display_numbering</code>.
 The set <code>house_2026_11_25</code> also does not have
 <code>built_reads_source</code>, <code>manual_has_supplement</code>, <code>manual_si_has_main</code>,
@@ -176,6 +179,16 @@ needs none.</p>
 <code>sim_NNNN.qs2</code>, also when git ignores it. It fails when the file does
 not hold exactly the analysis kinds that the manifest of the results
 file puts there. <code><a href="check_results.html">check_results()</a></code> does not check it.</p></li>
+<li><p><code>results_current</code> (FAIL): a <code>vNN_results/&lt;scenario&gt;/results.qs2</code> of the
+newest version comes from other code than the files on the disk now.
+The rule finds the files on the disk, also when git ignores them.
+The rule compares <code>manifest$source_md5</code> with the md5 of <code>vNN_run.R</code> and
+of each file of <code>vNN_functions/</code> now. The two lists, sorted by file
+name, MUST be identical, so a file name twice in the manifest fails. The files that cannot change the
+results do not count, such as <code>blocks.R</code>. The detail names the scenario
+and the first file that differs, in the C locale. The rule reads only
+the manifest of <code>results.qs2</code>, and never <code>results_gitexclude.qs2</code>. A
+file that <code>results_contract</code> fails for its shape gives no FAIL here.</p></li>
 <li><p><code>gitexclude_not_tracked</code> (FAIL): git tracks a path with <code>gitexclude</code> in
 its name, from <code>git ls-files</code> in <code>path</code>. Such a path holds data for each
 person. When git is not installed or <code>path</code> is not in a git repository,
@@ -436,7 +449,10 @@ valid file has. Each such item and each such tag gives one WARN. The
 rule reads the literal <code>items</code> of each <code><a href="block.html">block()</a></code> in the <code>blocks.R</code> of
 the newest functions folder, without running code. A tag of a file
 that fails <code>guidelines_valid</code> gives no WARN. <code><a href="make_checklists.html">make_checklists()</a></code> then
-checks the manuscript text against the formatted strings of the blocks.</p></li>
+checks the manuscript text against the formatted strings of the blocks.
+From the set <code>house_2026_11_28</code>, a result item with the key
+<code>not_applicable</code> needs no block. A block that names such an item gives
+one WARN: it is tagged but marked not applicable.</p></li>
 <li><p><code>display_numbering</code> (FAIL): the numbered figures and tables of the
 outputs, of the manuscript and of its citations do not agree. The rule
 reads the output folders <code>vNN_results/&lt;scenario&gt;/output/</code> and
@@ -530,6 +546,12 @@ design, so it passes.</p></li>
 </ul><p>A project copy MAY add the key <code>design</code>, such as <code>design: cohort</code>. pbn
 then keeps the entries whose <code>designs</code> include it, and the entries
 without <code>designs</code>.</p>
+<p>From the set <code>house_2026_11_28</code>, an entry of a project copy MAY have the
+key <code>not_applicable: "&lt;reason&gt;"</code>. The reason tells why the item does not
+apply to the project. Its value MUST be one string that is not empty, and
+<code>guidelines_valid</code> fails any other value. The checklist schema of the
+methods repository does not have this key. <code><a href="make_checklists.html">make_checklists()</a></code> gives the
+item the status <code>not applicable: &lt;reason&gt;</code>.</p>
 <p>The R parser, not a regular expression, finds the calls, the assignments
 and the symbols.</p>
 <p><code>vNN_one_file.R</code> at the top level is the file of <code><a href="to_one_file.html">to_one_file()</a></code>. It holds

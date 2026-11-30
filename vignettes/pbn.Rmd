@@ -830,6 +830,26 @@ writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
 unlink(file.path(home, "adhoc"), recursive = TRUE)
 ```
 
+From the set `house_2026_11_28`, the rule `results_current` fails each `results.qs2` of the newest version whose `manifest$source_md5` differs from the code on the disk now. Here a comment goes into `analyses.R` after the run, and `check_project.R` runs in a new R session:
+
+```{r}
+writeLines("extends: house_2026_11_28", file.path(home, "pbn.yml"))
+fit_file <- file.path(home, "v01_functions", "analyses.R")
+fit_bytes <- readBin(fit_file, "raw", file.size(fit_file))
+cat("# A new comment\n", file = fit_file, append = TRUE)
+out <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
+stale <- grep("results_current", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE)
+cat(stale, sep = "\n")
+```
+
+```{r, include = FALSE}
+stopifnot(out$status == 1, length(stale) > 0, all(startsWith(stale, "FAIL  results_current  ")), all(endsWith(stale, "The first file that differs is v01_functions/analyses.R. Fix: run vNN_run.R again.")))
+writeBin(fit_bytes, fit_file)
+writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
+```
+
+The fix is to run `v01_run.R` again. The rule reads the manifest only, and never `results_gitexclude.qs2`.
+
 ## Verifying a version
 
 `pbn::verify("v01")` runs `v01_run.R` in a new R session, as `Rscript v01_run.R` does from the project folder. Then it checks the project with the rules of `check_project()`. It prints the output of the run, and then a short verdict. These are the last lines:
@@ -1121,6 +1141,23 @@ stopifnot(identical(checklist$Status[1:2], c("to fill", "numbers found")), ident
 It wrote the same table, with the full text of each item, to `manuscript/built/v01/checklist_strobe.md`. Item 13a is `numbers found`, because the text holds each formatted string of its blocks. Reported in names the heading of each string. `numbers found` does not prove that the text answers the item, so a reader confirms each item. Item 16a gives the first string that the text does not hold. Item 4 is prose, so the authors fill it in.
 
 The set `house_2026_11_26` also checks the items of the blocks. Its rule `guidelines_covered` warns about each result item that no block names, and about each item of a block that no checklist has.
+
+An item can be outside the scope of a study. From the set `house_2026_11_28`, the project copy of the checklist MAY give its entry the key `not_applicable`, one string with the reason. `guidelines_covered` then needs no block for it. The methods repository does not have the key. Here item 16a gets it, on the set `house_2026_11_28`:
+
+```{r}
+writeLines("extends: house_2026_11_28", file.path(home, "pbn.yml"))
+strobe_file <- file.path(home, "guidelines", "strobe.yml")
+strobe <- readLines(strobe_file)
+at <- grep("topic: \"Main results\"", strobe, fixed = TRUE)
+writeLines(append(strobe, "    not_applicable: \"The study reports no adjusted estimate\"", after = at), strobe_file)
+checklist <- pbn::make_checklists("v01", home = home)
+checklist[, c("Item", "Status")]
+```
+
+```{r, include = FALSE}
+stopifnot(identical(checklist$Status[3], "not applicable: The study reports no adjusted estimate"))
+writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
+```
 
 ```{r, include = FALSE}
 # The sections below need the project without the checklist.

@@ -81,7 +81,17 @@ string that the text does not hold. The blocks are in the order of
 \code{blocks}.
 \item \verb{no block}: a result item that no block names.
 \item \verb{to fill}: a prose or an author item.
+\item \verb{not applicable: <reason>}: an item of any kind whose entry has the key
+\code{not_applicable: "<reason>"}. \code{make_checklists()} reads no block of
+such an item.
 }
+
+A project copy of a checklist file MAY give an entry the key
+\code{not_applicable}. Its value is one string: the reason why the item does
+not apply to the project. The checklist schema of the methods repository does not
+have this key. Only the rule set \code{house_2026_11_28} or later of \code{pbn.yml}
+has it. Under an older set, the rule \code{guidelines_valid} of
+\code{\link[=check_project]{check_project()}} fails it, and \code{make_checklists()} stops on it.
 
 The files \code{checklist_*.md} are never part of the text. A \code{manuscript}
 path whose name matches \code{checklist_*.md} is an error.
@@ -92,6 +102,8 @@ path whose name matches \code{checklist_*.md} is an error.
 \item a block that names a result item is not in the real \code{blocks.qs2}, or
 that file is missing.
 \item a checklist file breaks the schema of \code{\link[=check_project]{check_project()}}.
+\item an entry has the key \code{not_applicable}, and the rule set of \code{pbn.yml} is
+older than \code{house_2026_11_28}.
 }
 }
 \seealso{

@@ -20,6 +20,11 @@ guideline_keys <- c(
 )
 guideline_item_keys <- c("item", "section", "topic", "kind", "designs", "text")
 
+# The key of an entry of a project copy, from the set house_2026_11_28: the
+# reason why the item does not apply to the project. The checklist schema of
+# the methods repository does not have it.
+guideline_na_key <- "not_applicable"
+
 # The top-level keys that MAY be missing. A key of these that is there MUST
 # have a value.
 guideline_optional_keys <- c(
@@ -83,7 +88,9 @@ is_string_list <- function(x) {
 # - items: NULL when there is a problem, else the data.frame of the entries
 #   that the key design keeps, with the columns of read_guidelines().
 # - id: the key id when it is one string, else NA.
-read_guideline_file <- function(home, file) {
+# With `na = TRUE`, an entry MAY have the key not_applicable, and items has
+# the column not_applicable, NA for an entry without it.
+read_guideline_file <- function(home, file, na = FALSE) {
   full <- file.path(home, file)
   y <- tryCatch(
     yaml::yaml.load(
@@ -109,7 +116,7 @@ read_guideline_file <- function(home, file) {
     ))
   }
   problems <- guideline_top_problems(y)
-  entries <- guideline_entries(y)
+  entries <- guideline_entries(y, na)
   problems <- c(problems, entries$problems)
   id <- if (is_nonempty_string(y[["id"]])) y[["id"]] else NA_character_
   if (length(problems) > 0) {
@@ -121,7 +128,7 @@ read_guideline_file <- function(home, file) {
   items$file_md5 <- rep(unname(tools::md5sum(full)), nrow(items))
   return(list(
     problems = character(0),
-    items = items[, guideline_columns],
+    items = items[, guideline_columns_of(na)],
     id = id
   ))
 }
@@ -213,8 +220,9 @@ guideline_items_problems <- function(y) {
 # The entries of the key items of the parsed checklist file `y` that the key
 # design keeps, and the problems of all entries. An entry without the key
 # designs belongs to each design of the file. The key design keeps the
-# entries of that design. Returns list(problems, items).
-guideline_entries <- function(y) {
+# entries of that design. Returns list(problems, items). `na` is that of
+# read_guideline_file().
+guideline_entries <- function(y, na = FALSE) {
   entries <- y[["items"]]
   if (!is.list(entries) || !is.null(names(entries))) {
     return(list(problems = character(0), items = NULL))
@@ -229,16 +237,21 @@ guideline_entries <- function(y) {
   rows <- list()
   for (i in seq_along(entries)) {
     e <- entries[[i]]
-    found <- guideline_entry_problems(e, all_designs)
+    found <- guideline_entry_problems(e, all_designs, na)
     problems <- c(
       problems,
       paste0(guideline_entry_label(e, i), ": ", found, recycle0 = TRUE)
     )
     if (length(found) == 0) {
-      rows[[length(rows) + 1]] <- guideline_entry_row(e, all_designs, design)
+      rows[[length(rows) + 1]] <- guideline_entry_row(
+        e,
+        all_designs,
+        design,
+        na
+      )
     }
   }
-  items <- guideline_entry_rows(rows)
+  items <- guideline_entry_rows(rows, na)
   return(list(
     problems = c(problems, guideline_duplicates(items)),
     items = items
@@ -257,54 +270,64 @@ guideline_entry_label <- function(e, i) {
 # The row of items of the valid entry `e`, or NULL when the key design
 # `design` of the file, NULL for none, leaves it out. `all_designs` holds
 # the key designs of the file, and an entry without designs has them all.
-guideline_entry_row <- function(e, all_designs, design) {
+# With `na = TRUE`, the row has the column not_applicable.
+guideline_entry_row <- function(e, all_designs, design, na = FALSE) {
   d <- if (is.null(e[["designs"]])) all_designs else unlist(e[["designs"]])
   if (!is.null(design) && !design %in% d) {
     return(NULL)
   }
-  return(data.frame(
+  row <- data.frame(
     item = e[["item"]],
     section = e[["section"]],
     topic = e[["topic"]],
     kind = e[["kind"]],
     text = e[["text"]],
     designs = if (is.null(design)) paste(d, collapse = ", ") else design
-  ))
+  )
+  if (na) {
+    reason <- e[[guideline_na_key]]
+    row[[guideline_na_key]] <- if (is.null(reason)) NA_character_ else reason
+  }
+  return(row)
 }
 
 # The rows `rows` of guideline_entry_row() as one data.frame, with the
-# columns of an empty one when there is no row.
-guideline_entry_rows <- function(rows) {
+# columns of an empty one when there is no row. `na` is that of
+# read_guideline_file().
+guideline_entry_rows <- function(rows, na = FALSE) {
   if (length(rows) == 0) {
-    return(empty_guidelines()[, c(
+    return(empty_guidelines(na)[, c(
       "item",
       "section",
       "topic",
       "kind",
       "text",
-      "designs"
+      "designs",
+      if (na) guideline_na_key
     )])
   }
   return(do.call(rbind, rows))
 }
 
 # The problems of the entry `e` of items. `all_designs` holds the key designs
-# of the file.
-guideline_entry_problems <- function(e, all_designs) {
+# of the file. `na` is that of read_guideline_file().
+guideline_entry_problems <- function(e, all_designs, na = FALSE) {
   if (!is.list(e) || is.null(names(e))) {
     return("it is not a YAML map")
   }
   return(c(
-    guideline_entry_key_problems(e),
+    guideline_entry_key_problems(e, na),
     guideline_entry_design_problems(e, all_designs)
   ))
 }
 
 # The problems of the keys of the entry `e`, a YAML map: a key outside the
-# keys of an item, a missing key, and an unknown kind.
-guideline_entry_key_problems <- function(e) {
+# keys of an item, a missing key, and an unknown kind. With `na = TRUE`,
+# not_applicable is a key of an item, and it MUST be one string.
+guideline_entry_key_problems <- function(e, na = FALSE) {
   out <- character(0)
-  unknown <- setdiff(names(e), guideline_item_keys)
+  keys <- c(guideline_item_keys, if (na) guideline_na_key)
+  unknown <- setdiff(names(e), keys)
   if (length(unknown) > 0) {
     out <- c(out, paste0("the key ", unknown, " is not a key of an item"))
   }
@@ -319,7 +342,18 @@ guideline_entry_key_problems <- function(e) {
       paste0("the kind ", e[["kind"]], " is not result, prose or author")
     )
   }
-  return(out)
+  return(c(out, if (na) guideline_na_problems(e)))
+}
+
+# The problem of the key not_applicable of the entry `e`, a YAML map: it is
+# there and is not one string. Nothing when it is missing.
+guideline_na_problems <- function(e) {
+  if (
+    guideline_na_key %in% names(e) && !is_nonempty_string(e[[guideline_na_key]])
+  ) {
+    return("the key not_applicable is not one string")
+  }
+  return(character(0))
 }
 
 # The problems of the key designs of the entry `e`, a YAML map.
@@ -365,13 +399,17 @@ guideline_duplicates <- function(items) {
   ))
 }
 
-# A data.frame with the columns of read_guidelines() and no row.
-empty_guidelines <- function() {
+# The columns of read_guidelines(): with `na = TRUE`, also not_applicable.
+guideline_columns_of <- function(na = FALSE) {
+  return(c(guideline_columns, if (na) guideline_na_key))
+}
+
+# A data.frame with the columns of read_guidelines() and no row. `na` is
+# that of read_guideline_file().
+empty_guidelines <- function(na = FALSE) {
+  columns <- guideline_columns_of(na)
   out <- as.data.frame(
-    stats::setNames(
-      rep(list(character(0)), length(guideline_columns)),
-      guideline_columns
-    )
+    stats::setNames(rep(list(character(0)), length(columns)), columns)
   )
   return(out)
 }
@@ -379,10 +417,13 @@ empty_guidelines <- function() {
 # Reads each checklist file guidelines/<x>.yml of the project in `home`, and
 # checks it. Returns a list with one element per file, named by the file, as
 # read_guideline_file() gives it. A second file with the id of a file before
-# it, in sorted order, gets a problem.
-check_guidelines <- function(home) {
+# it, in sorted order, gets a problem. `na` is that of read_guideline_file().
+check_guidelines <- function(home, na = FALSE) {
   files <- guideline_files(home)
-  out <- stats::setNames(lapply(files, read_guideline_file, home = home), files)
+  out <- stats::setNames(
+    lapply(files, read_guideline_file, home = home, na = na),
+    files
+  )
   ids <- vapply(out, function(x) return(x[["id"]]), character(1))
   for (i in seq_along(out)) {
     first <- match(ids[i], ids)
@@ -414,9 +455,12 @@ check_guidelines <- function(home) {
 #   with the key design gives that design. A file without designs gives "".
 # - file: the path of the file, such as guidelines/strobe.yml.
 # - file_md5: the md5 of the bytes of the file.
+# - not_applicable, only with `na = TRUE`: the key not_applicable of the
+#   entry, or NA. Without it, the key fails as in the sets before
+#   house_2026_11_28.
 # With no checklist file, the data.frame has these columns and no row.
-read_guidelines <- function(home) {
-  checked <- check_guidelines(home)
+read_guidelines <- function(home, na = FALSE) {
+  checked <- check_guidelines(home, na)
   bad <- Filter(function(x) return(length(x[["problems"]]) > 0), checked)
   if (length(bad) > 0) {
     first <- vapply(bad, function(x) return(x[["problems"]][1]), character(1))
@@ -427,7 +471,7 @@ read_guidelines <- function(home) {
     )
   }
   items <- lapply(checked, function(x) return(x[["items"]]))
-  out <- do.call(rbind, c(list(empty_guidelines()), unname(items)))
+  out <- do.call(rbind, c(list(empty_guidelines(na)), unname(items)))
   rownames(out) <- NULL
   return(out)
 }
@@ -438,9 +482,10 @@ guideline_problems_shown <- 3
 
 # The rule guidelines_valid: each file guidelines/<x>.yml of
 # guideline_files() follows the checklist schema. One FAIL per file that
-# breaks it.
-rule_guidelines_valid <- function(path) {
-  checked <- check_guidelines(path)
+# breaks it. From the set house_2026_11_28 of `set`, an entry MAY have the
+# key not_applicable.
+rule_guidelines_valid <- function(path, set = "house_2026_11_26") {
+  checked <- check_guidelines(path, set_is_from(set, "house_2026_11_28"))
   bad <- Filter(function(x) return(length(x[["problems"]]) > 0), checked)
   detail <- vapply(
     names(bad),
@@ -471,8 +516,13 @@ rule_guidelines_valid <- function(path) {
 # gives none either. Returns one WARN per result item without a block, with
 # the path of its checklist file, and one WARN per tag with no item, with
 # the path of the blocks.R.
-rule_guidelines_covered <- function(path) {
-  checked <- check_guidelines(path)
+#
+# From the set house_2026_11_28 of `set`, a result item with the key
+# not_applicable needs no block. A tag of an item with that key gives one
+# WARN, with the path of the blocks.R.
+rule_guidelines_covered <- function(path, set = "house_2026_11_26") {
+  na <- set_is_from(set, "house_2026_11_28")
+  checked <- check_guidelines(path, na)
   ok <- vapply(
     checked,
     function(x) return(length(x[["problems"]]) == 0),
@@ -481,13 +531,16 @@ rule_guidelines_covered <- function(path) {
   items <- do.call(
     rbind,
     c(
-      list(empty_guidelines()),
+      list(empty_guidelines(na)),
       unname(lapply(checked[ok], function(x) return(x[["items"]])))
     )
   )
   broken <- vapply(checked[!ok], function(x) return(x[["id"]]), character(1))
   tags <- covered_tags(path)
   known <- paste0(items$id, ":", items$item, recycle0 = TRUE)
+  where <- if (is.na(tags$file)) "vNN_functions/blocks.R" else tags$file
+  skipped <- not_applicable_tags(items, tags, where)
+  items <- items[!known %in% skipped$tags, , drop = FALSE]
   result <- items[items$kind == "result", , drop = FALSE]
   result_tags <- paste0(result$id, ":", result$item, recycle0 = TRUE)
   result <- result[!duplicated(result_tags), , drop = FALSE]
@@ -496,7 +549,6 @@ rule_guidelines_covered <- function(path) {
     ,
     drop = FALSE
   ]
-  where <- if (is.na(tags$file)) "vNN_functions/blocks.R" else tags$file
   rows <- project_row(
     "guidelines_covered",
     "WARN",
@@ -528,7 +580,36 @@ rule_guidelines_covered <- function(path) {
       recycle0 = TRUE
     )
   )
-  return(rbind(rows, extra))
+  return(rbind(rows, extra, skipped$rows))
+}
+
+# The tags "<id>:<item>" of the items `items` of guidelines_covered with the
+# key not_applicable, and one WARN of guidelines_covered for each tag of the
+# blocks `tags` of covered_tags() that names such an item. `where` is the
+# path of the blocks.R. Items without the column not_applicable give none.
+not_applicable_tags <- function(items, tags, where) {
+  na <- if (is.null(items[[guideline_na_key]])) {
+    rep(FALSE, nrow(items))
+  } else {
+    !is.na(items[[guideline_na_key]])
+  }
+  skip <- unique(paste0(items$id[na], ":", items$item[na], recycle0 = TRUE))
+  hit <- tags$tag %in% skip
+  rows <- project_row(
+    "guidelines_covered",
+    "WARN",
+    rep(where, sum(hit)),
+    paste0(
+      where,
+      ": the block \"",
+      tags$block[hit],
+      "\" names ",
+      tags$tag[hit],
+      ", which is tagged but marked not applicable in guidelines/*.yml",
+      recycle0 = TRUE
+    )
+  )
+  return(list(tags = skip, rows = rows))
 }
 
 # The tags of the blocks of the newest functions folder of the project in

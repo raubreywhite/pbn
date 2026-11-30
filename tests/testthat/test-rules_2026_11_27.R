@@ -222,7 +222,7 @@ pass_match <- function(folder = paste0(real_out, "/")) {
   ))
 }
 
-test_that("house_2026_11_27 is house_2026_11_26 with display_numbering at fail, and a new pbn.yml names it", {
+test_that("house_2026_11_27 is house_2026_11_26 with display_numbering at fail, and a new pbn.yml names house_2026_11_28", {
   old <- read_house_set("house_2026_11_26")
   new <- read_house_set("house_2026_11_27")
   expect_identical(new[names(old)], old)
@@ -233,9 +233,9 @@ test_that("house_2026_11_27 is house_2026_11_26 with display_numbering at fail, 
   )
   expect_identical(new$display_numbering$level, "fail")
   expect_identical(new$display_numbering$locked, FALSE)
-  expect_identical(starter_line(), "extends: house_2026_11_27")
-  # create_project() names house_2026_11_27: its template passes the set.
-  expect_identical(create_project_set, "house_2026_11_27")
+  expect_identical(starter_line(), "extends: house_2026_11_28")
+  # create_project() names house_2026_11_28: its template passes the set.
+  expect_identical(create_project_set, "house_2026_11_28")
 })
 
 test_that("a project on house_2026_11_26 gives no display_numbering line, and a project on house_2026_11_27 without outputs and a manuscript passes it", {

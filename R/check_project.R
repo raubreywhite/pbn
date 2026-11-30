@@ -25,6 +25,7 @@
 #' A version older than the newest is frozen and cannot change. So these
 #' rules read only the files of the newest version, the `vNN` with the
 #' largest `NN`: `run_script_initialises`, `results_contract`,
+#' `results_current`,
 #' `scenario_checks`, `comment_share`, `no_local_copy_of_pbn_function`,
 #' `loc_per_file`, `cyclomatic_complexity`, `no_environment_variables`,
 #' `no_cross_version_reads`, `no_escape_hatches`, `no_local_assign`,
@@ -35,8 +36,10 @@
 #' the folder of the newest version. `frozen_versions_unchanged` checks the
 #' older versions.
 #'
-#' The rules, with their level in the set `house_2026_11_27`, are below.
-#' The set `house_2026_11_26` has the same rules at the same levels, without
+#' The rules, with their level in the set `house_2026_11_28`, are below.
+#' The set `house_2026_11_27` has the same rules at the same levels, without
+#' `results_current`, and its `guidelines_valid` fails the key
+#' `not_applicable`. The set `house_2026_11_26` also does not have
 #' `display_numbering`.
 #' The set `house_2026_11_25` also does not have
 #' `built_reads_source`, `manual_has_supplement`, `manual_si_has_main`,
@@ -113,6 +116,16 @@
 #'   `sim_NNNN.qs2`, also when git ignores it. It fails when the file does
 #'   not hold exactly the analysis kinds that the manifest of the results
 #'   file puts there. [check_results()] does not check it.
+#' - `results_current` (FAIL): a `vNN_results/<scenario>/results.qs2` of the
+#'   newest version comes from other code than the files on the disk now.
+#'   The rule finds the files on the disk, also when git ignores them.
+#'   The rule compares `manifest$source_md5` with the md5 of `vNN_run.R` and
+#'   of each file of `vNN_functions/` now. The two lists, sorted by file
+#'   name, MUST be identical, so a file name twice in the manifest fails. The files that cannot change the
+#'   results do not count, such as `blocks.R`. The detail names the scenario
+#'   and the first file that differs, in the C locale. The rule reads only
+#'   the manifest of `results.qs2`, and never `results_gitexclude.qs2`. A
+#'   file that `results_contract` fails for its shape gives no FAIL here.
 #' - `gitexclude_not_tracked` (FAIL): git tracks a path with `gitexclude` in
 #'   its name, from `git ls-files` in `path`. Such a path holds data for each
 #'   person. When git is not installed or `path` is not in a git repository,
@@ -394,6 +407,9 @@
 #'   the newest functions folder, without running code. A tag of a file
 #'   that fails `guidelines_valid` gives no WARN. [make_checklists()] then
 #'   checks the manuscript text against the formatted strings of the blocks.
+#'   From the set `house_2026_11_28`, a result item with the key
+#'   `not_applicable` needs no block. A block that names such an item gives
+#'   one WARN: it is tagged but marked not applicable.
 #' - `display_numbering` (FAIL): the numbered figures and tables of the
 #'   outputs, of the manuscript and of its citations do not agree. The rule
 #'   reads the output folders `vNN_results/<scenario>/output/` and
@@ -494,6 +510,13 @@
 #' A project copy MAY add the key `design`, such as `design: cohort`. pbn
 #' then keeps the entries whose `designs` include it, and the entries
 #' without `designs`.
+#'
+#' From the set `house_2026_11_28`, an entry of a project copy MAY have the
+#' key `not_applicable: "<reason>"`. The reason tells why the item does not
+#' apply to the project. Its value MUST be one string that is not empty, and
+#' `guidelines_valid` fails any other value. The checklist schema of the
+#' methods repository does not have this key. [make_checklists()] gives the
+#' item the status `not applicable: <reason>`.
 #'
 #' The R parser, not a regular expression, finds the calls, the assignments
 #' and the symbols.

@@ -40,6 +40,7 @@ files \verb{~$*}, and everything in \verb{.git/} or \verb{.Rproj.user/}.
 A version older than the newest is frozen and cannot change. So these
 rules read only the files of the newest version, the \code{vNN} with the
 largest \code{NN}: \code{run_script_initialises}, \code{results_contract},
+\code{results_current},
 \code{scenario_checks}, \code{comment_share}, \code{no_local_copy_of_pbn_function},
 \code{loc_per_file}, \code{cyclomatic_complexity}, \code{no_environment_variables},
 \code{no_cross_version_reads}, \code{no_escape_hatches}, \code{no_local_assign},
@@ -50,8 +51,10 @@ items, such as \code{adhoc/x.R}. In \verb{vNN_results/}, \code{unknown_path} rea
 the folder of the newest version. \code{frozen_versions_unchanged} checks the
 older versions.
 
-The rules, with their level in the set \code{house_2026_11_27}, are below.
-The set \code{house_2026_11_26} has the same rules at the same levels, without
+The rules, with their level in the set \code{house_2026_11_28}, are below.
+The set \code{house_2026_11_27} has the same rules at the same levels, without
+\code{results_current}, and its \code{guidelines_valid} fails the key
+\code{not_applicable}. The set \code{house_2026_11_26} also does not have
 \code{display_numbering}.
 The set \code{house_2026_11_25} also does not have
 \code{built_reads_source}, \code{manual_has_supplement}, \code{manual_si_has_main},
@@ -131,6 +134,16 @@ The rule also reads each \code{results_gitexclude.qs2} beside a
 \code{sim_NNNN.qs2}, also when git ignores it. It fails when the file does
 not hold exactly the analysis kinds that the manifest of the results
 file puts there. \code{\link[=check_results]{check_results()}} does not check it.
+\item \code{results_current} (FAIL): a \verb{vNN_results/<scenario>/results.qs2} of the
+newest version comes from other code than the files on the disk now.
+The rule finds the files on the disk, also when git ignores them.
+The rule compares \code{manifest$source_md5} with the md5 of \code{vNN_run.R} and
+of each file of \verb{vNN_functions/} now. The two lists, sorted by file
+name, MUST be identical, so a file name twice in the manifest fails. The files that cannot change the
+results do not count, such as \code{blocks.R}. The detail names the scenario
+and the first file that differs, in the C locale. The rule reads only
+the manifest of \code{results.qs2}, and never \code{results_gitexclude.qs2}. A
+file that \code{results_contract} fails for its shape gives no FAIL here.
 \item \code{gitexclude_not_tracked} (FAIL): git tracks a path with \code{gitexclude} in
 its name, from \verb{git ls-files} in \code{path}. Such a path holds data for each
 person. When git is not installed or \code{path} is not in a git repository,
@@ -426,6 +439,9 @@ rule reads the literal \code{items} of each \code{\link[=block]{block()}} in the
 the newest functions folder, without running code. A tag of a file
 that fails \code{guidelines_valid} gives no WARN. \code{\link[=make_checklists]{make_checklists()}} then
 checks the manuscript text against the formatted strings of the blocks.
+From the set \code{house_2026_11_28}, a result item with the key
+\code{not_applicable} needs no block. A block that names such an item gives
+one WARN: it is tagged but marked not applicable.
 \item \code{display_numbering} (FAIL): the numbered figures and tables of the
 outputs, of the manuscript and of its citations do not agree. The rule
 reads the output folders \verb{vNN_results/<scenario>/output/} and
@@ -531,6 +547,13 @@ design, so it passes.
 A project copy MAY add the key \code{design}, such as \code{design: cohort}. pbn
 then keeps the entries whose \code{designs} include it, and the entries
 without \code{designs}.
+
+From the set \code{house_2026_11_28}, an entry of a project copy MAY have the
+key \code{not_applicable: "<reason>"}. The reason tells why the item does not
+apply to the project. Its value MUST be one string that is not empty, and
+\code{guidelines_valid} fails any other value. The checklist schema of the
+methods repository does not have this key. \code{\link[=make_checklists]{make_checklists()}} gives the
+item the status \verb{not applicable: <reason>}.
 
 The R parser, not a regular expression, finds the calls, the assignments
 and the symbols.

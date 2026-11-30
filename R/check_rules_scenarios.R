@@ -647,3 +647,87 @@ rule_real_results_are_fake <- function(path) {
   }
   return(bind_rows(out))
 }
+
+# The rule results_current of the set house_2026_11_28: a finding for each
+# vNN_results/<scenario>/results.qs2 of the newest version on the disk, see
+# newest_results_on_disk(), whose manifest$source_md5 differs from the md5
+# of the run script and the functions folder on the disk now. Both sides go
+# through manifest_md5_of() under the set `set`, so the files that cannot
+# change the results do not count, also in the manifest of an older pbn.
+# The two vectors, sorted by name, MUST be identical, so a name twice in
+# the manifest fails too. first_changed_file() only names the file. The rule keeps
+# only the manifest of results.qs2, and never reads a file
+# results_gitexclude.qs2, which MAY hold data for each person. A file that
+# qs2 cannot read, or a manifest without md5 values, gives no finding here,
+# because results_contract checks the shape.
+rule_results_current <- function(path, set = "house_2026_11_28") {
+  rule <- "results_current"
+  files <- newest_results_on_disk(path)
+  out <- list()
+  for (f in files) {
+    recorded <- tryCatch(
+      qs2::qs_read(file.path(path, f))[["manifest"]][["source_md5"]],
+      error = function(e) return(NULL)
+    )
+    if (!is_data_md5(recorded)) {
+      next
+    }
+    version <- substr(f, 1, 3)
+    now <- manifest_md5_of(path, version, source_md5(path, version), set)
+    recorded <- manifest_md5_of(path, version, recorded, set)
+    if (!identical(by_name(recorded), by_name(now))) {
+      first <- first_changed_file(recorded, now)
+      out[[f]] <- project_row(
+        rule,
+        "FAIL",
+        f,
+        paste0(
+          f,
+          ": the results of the scenario ",
+          basename(dirname(f)),
+          " come from other code than the files on the disk now. The first ",
+          "file that differs is ",
+          first
+        )
+      )
+    }
+  }
+  return(bind_rows(out))
+}
+
+# The vNN_results/<scenario>/results.qs2 files of the newest version of
+# the project in `path`, relative to `path`, as list.files() finds them on
+# the disk. git does not decide: a file that git ignores is there too. A
+# project without a version has none.
+newest_results_on_disk <- function(path) {
+  newest <- newest_version(path)
+  if (length(newest) == 0) {
+    return(character(0))
+  }
+  folder <- paste0(newest, "_results")
+  scenarios <- list.files(file.path(path, folder))
+  files <- file.path(folder, scenarios, "results.qs2", fsep = "/")
+  keep <- file.exists(file.path(path, files)) &
+    !dir.exists(file.path(path, files))
+  return(sort(files[keep], method = "radix"))
+}
+
+# The named md5 values `x` sorted by name in the C locale. Two values of
+# one name keep their order.
+by_name <- function(x) {
+  return(x[order(names(x), method = "radix")])
+}
+
+# The first path, in the C locale, of the named md5 values `recorded` and
+# `now` that is in one of them only, that comes twice in one of them, or
+# that has two different md5 values. Empty when there is no such path.
+first_changed_file <- function(recorded, now) {
+  both <- intersect(names(now), names(recorded))
+  changed <- c(
+    setdiff(union(names(now), names(recorded)), both),
+    names(recorded)[duplicated(names(recorded))],
+    names(now)[duplicated(names(now))],
+    both[now[both] != recorded[both]]
+  )
+  return(utils::head(sort(changed, method = "radix"), 1))
+}

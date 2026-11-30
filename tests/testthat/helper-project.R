@@ -239,6 +239,13 @@ rules_2026_11_26 <- c(
   "guidelines_covered"
 )
 
+# The rule that the set house_2026_11_28 adds to house_2026_11_27.
+rules_2026_11_28 <- "results_current"
+
+# The two supplement rules of house_2026_11_26. rules_2026_11_26 has them
+# too.
+supplement_rules <- c("manual_has_supplement", "manual_si_has_main")
+
 local_project <- function(env = parent.frame(), counter = NULL) {
   root <- tempfile("pbntest")
   dir.create(root)
@@ -286,6 +293,15 @@ local_project <- function(env = parent.frame(), counter = NULL) {
   write_lines(home, "pbn.yml", house_line)
 
   return(list(home = home, root = root, data_default = data_default))
+}
+
+# A synthetic project of local_project() on the set house_2026_11_26, without
+# the manual manuscript that manual_not_ahead fails.
+local_project_26 <- function(env = parent.frame()) {
+  p <- local_project(env = env)
+  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
+  unlink(file.path(p$home, "manuscript", "manual", "v01_AB.docx"))
+  return(p)
 }
 
 # Writes the pbn.yml of the project in `home`: the line of house_line, and

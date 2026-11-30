@@ -64,6 +64,16 @@
 #'   `blocks`.
 #' - `no block`: a result item that no block names.
 #' - `to fill`: a prose or an author item.
+#' - `not applicable: <reason>`: an item of any kind whose entry has the key
+#'   `not_applicable: "<reason>"`. `make_checklists()` reads no block of
+#'   such an item.
+#'
+#' A project copy of a checklist file MAY give an entry the key
+#' `not_applicable`. Its value is one string: the reason why the item does
+#' not apply to the project. The checklist schema of the methods repository does not
+#' have this key. Only the rule set `house_2026_11_28` or later of `pbn.yml`
+#' has it. Under an older set, the rule `guidelines_valid` of
+#' [check_project()] fails it, and `make_checklists()` stops on it.
 #'
 #' The files `checklist_*.md` are never part of the text. A `manuscript`
 #' path whose name matches `checklist_*.md` is an error.
@@ -74,6 +84,8 @@
 #' - a block that names a result item is not in the real `blocks.qs2`, or
 #'   that file is missing.
 #' - a checklist file breaks the schema of [check_project()].
+#' - an entry has the key `not_applicable`, and the rule set of `pbn.yml` is
+#'   older than `house_2026_11_28`.
 #' @return The table of all checklists, invisibly. It is a data.frame with
 #'   one row per item and the columns Guideline (the key `id`), Section,
 #'   Item, Recommendation, Reported in and Status. Its cells are the text
@@ -87,12 +99,18 @@ make_checklists <- function(version = NULL, manuscript = NULL, home = NULL) {
   built <- file.path("manuscript", "built", version)
   files <- checklist_manuscript_files(home, built, manuscript)
   text <- manuscript_text(files)
-  items <- read_guidelines(home)
-  strings <- tagged_strings(home, version, items)
+  items <- checklist_items(home)
+  applies <- is.na(items[[guideline_na_key]])
+  strings <- tagged_strings(home, version, items[applies, , drop = FALSE])
   out <- checklist_rows(items, strings, text)
   if (nrow(items) > 0) {
     dir.create(file.path(home, built), recursive = TRUE, showWarnings = FALSE)
   }
+  out$Status[!applies] <- paste0(
+    "not applicable: ",
+    items[[guideline_na_key]][!applies],
+    recycle0 = TRUE
+  )
   for (id in unique(items$id)) {
     rows <- out[out$Guideline == id, , drop = FALSE]
     first <- items[items$id == id, , drop = FALSE][1, ]
@@ -103,6 +121,34 @@ make_checklists <- function(version = NULL, manuscript = NULL, home = NULL) {
     )
   }
   return(invisible(out))
+}
+
+# The items of read_guidelines(na = TRUE) for make_checklists() in `home`.
+# Only the rule set house_2026_11_28 or later of pbn.yml has the key
+# not_applicable. Under an older set, guidelines_valid fails an entry with
+# the key, so make_checklists() stops on it. pbn.yml is read, as
+# check_project() reads it, only when an entry has the key.
+checklist_items <- function(home) {
+  items <- read_guidelines(home, na = TRUE)
+  marked <- !is.na(items[[guideline_na_key]])
+  if (!any(marked)) {
+    return(items)
+  }
+  set <- read_rules(home)$set
+  if (!set_is_from(set, "house_2026_11_28")) {
+    stop(
+      items$file[marked][1],
+      ": item ",
+      items$item[marked][1],
+      " has the key not_applicable, and the rule guidelines_valid of the ",
+      "set ",
+      set,
+      " fails it. Use extends: house_2026_11_28 or later in pbn.yml, or ",
+      "remove the key.",
+      call. = FALSE
+    )
+  }
+  return(items)
 }
 
 # The version and the project folder of make_checklists(), as txt_where()

@@ -122,19 +122,21 @@ The comparison also leaves `<version>_functions/blocks.R` and
 `<version>_functions/formatters.R` out of `source_md5`, also for results
 of an older pbn that hold them. Every other element MUST be the same,
 also `source_md5`, `data_files` and `cache_key`. Two doubles are the
-same when they differ by at most `sqrt(.Machine$double.eps)`, about
-1.5e-8, of the larger absolute value. That is the default tolerance of
-[`all.equal()`](https://rdrr.io/r/base/all.equal.html). Below that size,
-the limit is that absolute difference. The same model in two R sessions
-MAY differ in the last digits, and no printed number shows it. Every
-other value MUST be identical, also a double with a class, such as a
-`Date` or a `POSIXct`. The attributes MUST be identical too, in any
-order. So the results do not depend on the place of the project and of
-its folders. The copies keep the modification times of the files, with
-`file.copy(copy.date = TRUE)`. That is why `data_files` and the cache
-key agree. pbn reads no content of a data file, so a copy with new times
-looks like changed data. The times are whole seconds, so a copy that
-loses a part of a second, as on Windows, still agrees.
+same when they differ by at most 1e-6 of the larger absolute value, or
+by at most `sqrt(.Machine$double.eps)`, about 1.5e-8, the tolerance of
+[`all.equal()`](https://rdrr.io/r/base/all.equal.html), which counts
+near zero. The same model in two R sessions MAY differ in the last
+digits, and an iterative fit such as `lme4::lmer()` MAY differ in the
+eighth digit, because it stops at its own convergence tolerance. No
+printed number shows it. Every other value MUST be identical, also a
+double with a class, such as a `Date` or a `POSIXct`. The attributes
+MUST be identical too, in any order. So the results do not depend on the
+place of the project and of its folders. The copies keep the
+modification times of the files, with `file.copy(copy.date = TRUE)`.
+That is why `data_files` and the cache key agree. pbn reads no content
+of a data file, so a copy with new times looks like changed data. The
+times are whole seconds, so a copy that loses a part of a second, as on
+Windows, still agrees.
 
 When the run of the file stops with an error, `check_one_file()` prints
 FAIL with the exit status and the last 20 lines of the output of the

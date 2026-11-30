@@ -143,11 +143,12 @@ checks it on the real results of the project.</p></li>
 <code>&lt;version&gt;_functions/formatters.R</code> out of <code>source_md5</code>, also for results
 of an older pbn that hold them. Every other
 element MUST be the same, also <code>source_md5</code>, <code>data_files</code> and
-<code>cache_key</code>. Two doubles are the same when they differ by at most
-<code>sqrt(.Machine$double.eps)</code>, about 1.5e-8, of the larger absolute value.
-That is the default tolerance of <code><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal()</a></code>. Below that size, the limit
-is that absolute difference. The same model in two R sessions MAY differ
-in the last digits, and no printed number shows it. Every other value
+<code>cache_key</code>. Two doubles are the same when they differ by at most 1e-6 of
+the larger absolute value, or by at most <code>sqrt(.Machine$double.eps)</code>,
+about 1.5e-8, the tolerance of <code><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal()</a></code>, which counts near zero. The same model in two R sessions MAY differ in the last digits,
+and an iterative fit such as <code>lme4::lmer()</code> MAY differ in the eighth
+digit, because it stops at its own convergence tolerance. No printed
+number shows it. Every other value
 MUST be identical, also a double with a class, such as a <code>Date</code> or a
 <code>POSIXct</code>. The attributes MUST be identical too, in any order. So the results do not depend on the place of the project
 and of its folders. The copies keep the modification times of the files,

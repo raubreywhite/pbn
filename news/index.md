@@ -2,6 +2,14 @@
 
 ## pbn 2026.12.14
 
+- Behaviour change:
+  [`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)
+  takes two doubles of the results as the same when they differ by at
+  most 1e-6 of the larger absolute value, or by at most
+  `sqrt(.Machine$double.eps)`, about 1.5e-8. Before, the relative limit
+  was also 1.5e-8. An `lme4::lmer()` fit stops at its own convergence
+  tolerance, so an estimate differed by 6.3e-8 relative between the
+  project and the file, and gave FAIL.
 - New rule set `house_2026_11_28`: the set `house_2026_11_27` with the
   rule `results_current` at `fail`, and the key `not_applicable` of a
   checklist entry. A project on an older set sees no change. The line

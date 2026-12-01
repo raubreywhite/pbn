@@ -53,12 +53,14 @@ rule_scenario_checks <- function(path) {
   return(bind_rows(out))
 }
 
-# The .R, .qmd and .Rmd files in manuscript/built/, relative to `path`.
+# The .R, .qmd and .Rmd files in manuscript/built/, relative to `path`,
+# but the copies of the output, see is_built_output_copy().
 manuscript_files <- function(path) {
   entries <- project_entries(path)
   return(entries[
     startsWith(entries, "manuscript/built/") &
       grepl("\\.(R|r|qmd|Rmd)$", entries) &
+      !is_built_output_copy(entries) &
       !dir.exists(file.path(path, entries))
   ])
 }

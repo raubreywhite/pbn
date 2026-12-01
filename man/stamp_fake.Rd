@@ -45,6 +45,8 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 \seealso{
 Other output:
-\code{\link[=make_outputs]{make_outputs()}}
+\code{\link[=copy_outputs]{copy_outputs()}},
+\code{\link[=make_outputs]{make_outputs()}},
+\code{\link[=panel_numbers]{panel_numbers()}}
 }
 \concept{output}

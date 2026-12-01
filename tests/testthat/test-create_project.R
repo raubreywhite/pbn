@@ -31,7 +31,7 @@ new_project_files <- c(
   "v01_run.R"
 )
 
-test_that("create_project writes the files of a project that passes every rule of house_2026_11_28 without a WARN", {
+test_that("create_project writes the files of a project that passes every rule of house_2026_12_01 without a WARN", {
   home <- local_empty_home()
   written <- suppressMessages(create_project(
     home = home,
@@ -49,11 +49,11 @@ test_that("create_project writes the files of a project that passes every rule o
   expect_identical(unique(found$status), "PASS")
   expect_identical(
     unique(found$rule),
-    names(read_house_set("house_2026_11_28"))
+    names(read_house_set("house_2026_12_01"))
   )
   expect_identical(
     readLines(file.path(home, "pbn.yml")),
-    "extends: house_2026_11_28"
+    "extends: house_2026_12_01"
   )
   expect_identical(readLines(file.path(home, ".gitignore")), "*gitexclude*")
   expect_identical(
@@ -89,6 +89,16 @@ test_that("the AGENTS.md template holds the rules for an agent", {
     readLines(system.file("templates", "AGENTS.md", package = "pbn")),
     c(
       "# AGENTS.md",
+      "",
+      paste(
+        "Before you write code, run `Rscript -e 'pbn::rules()'`. It prints",
+        "the rules this project is checked against."
+      ),
+      "",
+      paste(
+        "- Run `pbn::verify(\"vNN\")` on the newest version before you change",
+        "anything. Then you know which findings were there before you."
+      ),
       "",
       paste(
         "This project uses the R package pbn. Before you change any code,",
@@ -142,6 +152,12 @@ test_that("the AGENTS.md template holds the rules for an agent", {
       "",
       "## Manuscripts",
       "",
+      paste(
+        "- `vNN_run.R` calls `pbn::copy_outputs(\"vNN\")` after",
+        "`pbn::make_outputs()`. Then `manuscript/built/vNN/` holds the figures",
+        "and the tables, and the built manuscript reads them from its own",
+        "folder."
+      ),
       paste(
         "- Save your own draft as `manuscript/draft/vNN_<INITIALS>.docx`, and",
         "its supporting information as",
@@ -299,7 +315,17 @@ test_that("new_version freezes the old version, copies it, changes the version o
     new_run[1],
     sub("\"v01\"", "\"v02\"", old_run[1], fixed = TRUE)
   )
-  expect_identical(new_run[-1], old_run[-1])
+  # The call pbn::copy_outputs() changes its version too.
+  expect_identical(
+    new_run[-1],
+    sub(
+      "pbn::copy_outputs(\"v01\")",
+      "pbn::copy_outputs(\"v02\")",
+      old_run[-1],
+      fixed = TRUE
+    )
+  )
+  expect_true("pbn::copy_outputs(\"v02\")" %in% new_run)
   expect_identical(
     readLines(file.path(home, "CHANGELOG.md")),
     c(

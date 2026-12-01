@@ -63,6 +63,10 @@ local_two_versions <- function(set, env = parent.frame()) {
   home <- p$home
   write_lines(home, "pbn.yml", paste0("extends: ", set))
   unlink(file.path(home, "manuscript", "manual", "v01_AB.docx"))
+  # AGENTS.md, and the call of copy_outputs() that v02_run.R gets as v02.
+  if (set_is_from(set, "house_2026_12_01")) {
+    meet_house_2026_12_01(home)
+  }
   for (f in c(
     "v01_run.R",
     file.path("v01_functions", dir(file.path(home, "v01_functions")))

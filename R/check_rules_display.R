@@ -201,6 +201,14 @@ display_kind <- function(name) {
   return(kind)
 }
 
+# TRUE for each name `name` that display_numbering allows in an output
+# folder: a figure, tables.xlsx, data_behind_figures.xlsx, an external item
+# or nonum_. copy_outputs() and built_outputs_current read it too.
+is_output_name <- function(name) {
+  allowed <- c("figure", "tables", "figure_data", "external", "nonum")
+  return(display_kind(name) %in% allowed)
+}
+
 # The key of each name `x` that starts with a key, such as fig_1 of
 # fig_1_gap.png or of the sheet fig_1_cutoffs, and fig_ed4 of fig_ed4_x.pdf.
 display_key <- function(x) {
@@ -396,8 +404,8 @@ display_figure_data_rows <- function(path, outputs) {
 # The manuscript of the newest manuscript version NN among the files
 # `files`: each manuscript/manual/vNN_<INITIALS>.docx, then each
 # vNN_<INITIALS>_si.docx, each in name order, then each
-# manuscript/built/vNN/*.md but the checklist files. character(0) when there
-# is none.
+# manuscript/built/vNN/*.md but the checklist files and the copies of the
+# output, see is_built_output_copy(). character(0) when there is none.
 display_manuscript_files <- function(files) {
   manual <- files[
     dirname(files) == "manuscript/manual" &
@@ -407,7 +415,8 @@ display_manuscript_files <- function(files) {
   manual <- manual[main | grepl("_si\\.docx$", basename(manual))]
   built <- files[
     grepl("^manuscript/built/v[0-9]{2}/[^/]+\\.md$", files) &
-      !grepl(checklist_file_pattern, basename(files), ignore.case = TRUE)
+      !grepl(checklist_file_pattern, basename(files), ignore.case = TRUE) &
+      !is_built_output_copy(files)
   ]
   n_manual <- version_number(basename(manual))
   n_built <- version_number(sub("^manuscript/built/", "", built))

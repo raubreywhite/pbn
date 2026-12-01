@@ -1,3 +1,14 @@
+# pbn 2026.12.16
+
+- New `panel_numbers()` draws a table of numbers as a ggplot, with an outline on each cell. It goes under a figure with the same x scale, with patchwork.
+- New `copy_outputs("vNN")` copies `vNN_results/real/output/` into `manuscript/built/vNN/`, and deletes a stale output name there. Call it in `vNN_run.R` after `make_outputs()`. `new_version()` changes its version too.
+- New `rules()` prints the rules of the set of `pbn.yml`: the level, what each rule needs, and the fix. It runs no check.
+- New rule set `house_2026_12_01`: the set `house_2026_11_28` with the rules `agents_points_to_rules` and `built_outputs_current` at `fail`. A project on an older set sees no change. The line for a new `pbn.yml` and `create_project()` now name `house_2026_12_01`.
+- New rule `built_outputs_current` fails the newest `vNN_run.R` without `pbn::copy_outputs("vNN")` after `pbn::make_outputs()`. It also fails a copy in `manuscript/built/vNN/` that is missing or differs, and a stale output name there.
+- New rule `agents_points_to_rules` fails a project whose `AGENTS.md` does not tell an agent to run `Rscript -e 'pbn::rules()'` before it writes code.
+- The `AGENTS.md` of `create_project()` starts with that line, and tells an agent to run `pbn::verify()` before it changes anything. Its section on manuscripts names `copy_outputs()`.
+- Behaviour change: in each set, a file with an output name at the top of `manuscript/built/vNN/`, such as `nonum_notes.md`, is not a manuscript or code. The rules that read a manuscript or an `.R` file skip it, and `make_checklists()` skips it too.
+
 # pbn 2026.12.15
 
 - `display_numbering` has an Extended Data series: `fig_edN_<name>` figures, sheets `tab_edN` and `fig_edN_<name>`, and `_external.txt` items. "Extended Data Fig. 4" and "Extended Data Table 1" cite this series, with their own order 1, 2, 3. An Extended Data caption MAY use "Fig." and "|", as in "Extended Data Fig. 4 |". The FAIL details that list the allowed names now name the `ed` forms.

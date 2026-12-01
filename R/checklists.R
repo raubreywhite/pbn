@@ -178,7 +178,8 @@ checklists_where <- function(version, home) {
 checklist_file_pattern <- "^checklist_.*\\.md$"
 
 # The manuscript files of make_checklists(): `manuscript`, checked, or each
-# .md file of the folder `built` of `home` without the checklist files.
+# .md file of the folder `built` of `home` without the checklist files and
+# without the copies of the output of copy_outputs().
 checklist_manuscript_files <- function(home, built, manuscript) {
   if (!is.null(manuscript)) {
     if (!is_nonempty_string(manuscript)) {
@@ -213,6 +214,7 @@ checklist_manuscript_files <- function(home, built, manuscript) {
     character(0)
   }
   names <- names[!grepl(checklist_file_pattern, names, ignore.case = TRUE)]
+  names <- names[!is_output_name(names)]
   names <- names[!dir.exists(file.path(folder, names))]
   if (length(names) == 0) {
     stop(

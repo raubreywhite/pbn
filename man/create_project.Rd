@@ -24,9 +24,11 @@ the folder \code{home}. The project passes \code{\link[=check_project]{check_pro
 \details{
 \code{create_project()} writes these files:
 \itemize{
-\item \code{pbn.yml}, with the line \code{extends: house_2026_11_28}.
+\item \code{pbn.yml}, with the line \code{extends: house_2026_12_01}.
 \item \code{v01_run.R}, the run script. Its data steps are \code{raw}, \code{clean} and
-\code{cohort}, and it has one analysis kind, \code{risk_difference}.
+\code{cohort}, and it has one analysis kind, \code{risk_difference}. After
+\code{\link[=make_outputs]{make_outputs()}}, it ends without the real data, and otherwise calls
+\code{\link[=copy_outputs]{copy_outputs()}}.
 \item \verb{v01_functions/}, with \verb{_cfg.R}, the data steps \code{data_raw.R},
 \code{data_clean.R} and \code{data_cohort.R}, the analysis
 \code{fit_risk_difference.R}, the checks \code{expect_known.R} and the output
@@ -81,6 +83,7 @@ Other project setup:
 \code{\link[=folder]{folder()}},
 \code{\link[=initialize_project]{initialize_project()}},
 \code{\link[=new_version]{new_version()}},
+\code{\link[=rules]{rules()}},
 \code{\link[=scenarios]{scenarios()}}
 }
 \concept{project setup}

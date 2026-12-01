@@ -8,11 +8,13 @@ one_file_pattern <- "^v[0-9]{2}_one_file\\.R$"
 # The .R files that the code rules read, relative to `path`: each .R file of
 # the project but the file of to_one_file(), which holds the paths of the
 # server by design and which pbn writes, and but the vNN_ files of an older
-# version, see newest_only().
+# version, see newest_only(), and but the copies of the output in
+# manuscript/built/vNN/, see is_built_output_copy().
 code_files <- function(path) {
   entries <- project_entries(path)
   keep <- grepl("\\.[rR]$", entries) &
     !grepl(one_file_pattern, entries) &
+    !is_built_output_copy(entries) &
     !dir.exists(file.path(path, entries))
   return(newest_only(path, entries[keep]))
 }

@@ -105,7 +105,7 @@ test_that("the checklist fixtures are the files of the methods repository", {
   )
 })
 
-test_that("house_2026_11_26 is house_2026_11_25 with built_reads_source, manual_has_supplement, manual_si_has_main and guidelines_valid at fail and guidelines_covered at warn, and a new pbn.yml names house_2026_11_28", {
+test_that("house_2026_11_26 is house_2026_11_25 with built_reads_source, manual_has_supplement, manual_si_has_main and guidelines_valid at fail and guidelines_covered at warn, and a new pbn.yml names house_2026_12_01", {
   old <- read_house_set("house_2026_11_25")
   new <- read_house_set("house_2026_11_26")
   expect_identical(new[names(old)], old)
@@ -136,9 +136,9 @@ test_that("house_2026_11_26 is house_2026_11_25 with built_reads_source, manual_
     function(r) return(identical(r$locked, FALSE)),
     logical(1)
   )))
-  expect_identical(starter_line(), "extends: house_2026_11_28")
-  # create_project() names house_2026_11_28: its template passes the set.
-  expect_identical(create_project_set, "house_2026_11_28")
+  expect_identical(starter_line(), "extends: house_2026_12_01")
+  # create_project() names house_2026_12_01: its template passes the set.
+  expect_identical(create_project_set, "house_2026_12_01")
 })
 
 test_that("valid checklist files pass guidelines_valid, guidelines_covered WARNs each result item without a block, and guidelines/ is a known path", {

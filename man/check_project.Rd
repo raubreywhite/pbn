@@ -40,7 +40,7 @@ files \verb{~$*}, and everything in \verb{.git/} or \verb{.Rproj.user/}.
 A version older than the newest is frozen and cannot change. So these
 rules read only the files of the newest version, the \code{vNN} with the
 largest \code{NN}: \code{run_script_initialises}, \code{results_contract},
-\code{results_current},
+\code{results_current}, \code{built_outputs_current},
 \code{scenario_checks}, \code{comment_share}, \code{no_local_copy_of_pbn_function},
 \code{loc_per_file}, \code{cyclomatic_complexity}, \code{no_environment_variables},
 \code{no_cross_version_reads}, \code{no_escape_hatches}, \code{no_local_assign},
@@ -51,8 +51,10 @@ items, such as \code{adhoc/x.R}. In \verb{vNN_results/}, \code{unknown_path} rea
 the folder of the newest version. \code{frozen_versions_unchanged} checks the
 older versions.
 
-The rules, with their level in the set \code{house_2026_11_28}, are below.
-The set \code{house_2026_11_27} has the same rules at the same levels, without
+The rules, with their level in the set \code{house_2026_12_01}, are below.
+The set \code{house_2026_11_28} has the same rules at the same levels, without
+\code{agents_points_to_rules} and \code{built_outputs_current}.
+The set \code{house_2026_11_27} also does not have
 \code{results_current}, and its \code{guidelines_valid} fails the key
 \code{not_applicable}. The set \code{house_2026_11_26} also does not have
 \code{display_numbering}.
@@ -110,6 +112,11 @@ what the project is, how to run it and why its code is as it is.
 \code{CHANGELOG.md} says what changed in each version. The detail is
 \code{README.md: missing}, \code{CHANGELOG.md: missing} or
 \verb{CHANGELOG.md: no section "## vNN"}.
+\item \code{agents_points_to_rules} (FAIL): \code{AGENTS.md} is not at the top level,
+or it does not hold the sentence
+\verb{Before you write code, run `Rscript -e 'pbn::rules()'`.}. A line
+break or a run of spaces counts as one space. \code{\link[=rules]{rules()}} prints the
+rules of the project.
 \item \code{changelog_with_code} (WARN): in a git repository, a \code{vNN_run.R} or a
 file under \verb{vNN_functions/} differs from the last commit, and
 \code{CHANGELOG.md} does not. A change is staged or not staged, or the file
@@ -185,6 +192,20 @@ does. It does not read a file outside a folder \verb{vNN/}.
 \code{vNN_run.R} at the top level. In a git repository, an empty folder is
 not in the list of files, so the rule does not see it. The detail is
 \verb{manuscript/built/vNN: there is no vNN_run.R}.
+\item \code{built_outputs_current} (FAIL): the newest run version \code{vNN} does not
+keep a current copy of \verb{vNN_results/real/output/} in
+\verb{manuscript/built/vNN/}. \code{vNN_run.R} fails without a call
+\code{pbn::copy_outputs("vNN")}, without a call of \code{pbn::make_outputs()},
+and when each such call comes before the first call of
+\code{pbn::make_outputs()}. The rule parses the script and runs nothing.
+Each file of the output folder fails without a copy of the same name
+and md5 in the built folder. A missing built folder holds no copy. A
+file of the built folder fails when it has an output name of
+\code{display_numbering} and the output folder does not have it, also when
+there is no output folder. The rule reads the disk, also when git ignores the files.
+\code{\link[=copy_outputs]{copy_outputs()}} writes the copies. In each set, the rules that read a
+manuscript or an \code{.R} file skip such a file at the top of
+\verb{manuscript/built/vNN/}.
 \item \code{manual_not_ahead} (FAIL): a file
 \verb{manuscript/manual/vNN_<INITIALS>.docx} has \code{NN} at or above \code{MM}, the
 largest version of a \code{vMM_run.R}. The run scripts and the manuscripts

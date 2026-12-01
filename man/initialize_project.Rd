@@ -313,6 +313,7 @@ Other project setup:
 \code{\link[=end_unless_real]{end_unless_real()}},
 \code{\link[=folder]{folder()}},
 \code{\link[=new_version]{new_version()}},
+\code{\link[=rules]{rules()}},
 \code{\link[=scenarios]{scenarios()}}
 }
 \concept{project setup}

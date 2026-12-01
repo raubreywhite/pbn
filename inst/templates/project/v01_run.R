@@ -8,3 +8,5 @@ r <- pbn::run_plan(p)
 pbn::save_results(r, p, scenarios)
 
 pbn::make_outputs(make_output, scenarios)
+pbn::end_unless_real(scenarios)
+pbn::copy_outputs("v01")

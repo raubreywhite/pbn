@@ -40,6 +40,19 @@ project_rules <- function() {
       ),
       "create the missing file, or add the missing section ## vNN to CHANGELOG.md"
     ),
+    agents_points_to_rules = list(
+      rule_agents_points_to_rules,
+      paste(
+        "AGENTS.md tells an agent to run Rscript -e 'pbn::rules()' before it",
+        "writes code"
+      ),
+      paste0(
+        "add the line \"",
+        agents_rules_sentence,
+        " It prints the rules this project is checked against.\" at the top ",
+        "of AGENTS.md"
+      )
+    ),
     changelog_with_code = list(
       rule_changelog_with_code,
       paste(
@@ -126,6 +139,19 @@ project_rules <- function() {
       paste(
         "move the folder to the version of the run that it reads, or create",
         "the run script of the version"
+      )
+    ),
+    built_outputs_current = list(
+      rule_built_outputs_current,
+      paste(
+        "the newest vNN_run.R calls pbn::copy_outputs(\"vNN\") after",
+        "pbn::make_outputs(), every file of vNN_results/real/output/ has a",
+        "copy of the same md5 in manuscript/built/vNN/, and no other file",
+        "there has an output name"
+      ),
+      paste(
+        "call pbn::copy_outputs(\"vNN\") in vNN_run.R after",
+        "pbn::make_outputs(), and run vNN_run.R again"
       )
     ),
     manual_not_ahead = list(

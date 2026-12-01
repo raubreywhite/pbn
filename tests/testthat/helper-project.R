@@ -242,6 +242,37 @@ rules_2026_11_26 <- c(
 # The rule that the set house_2026_11_28 adds to house_2026_11_27.
 rules_2026_11_28 <- "results_current"
 
+# The rule that the set house_2026_12_01 adds to house_2026_11_28.
+rules_2026_12_01 <- c("agents_points_to_rules", "built_outputs_current")
+
+# The line of AGENTS.md that the rule agents_points_to_rules of
+# house_2026_12_01 needs.
+agents_line <- paste(
+  "Before you write code, run `Rscript -e 'pbn::rules()'`. It prints the",
+  "rules this project is checked against."
+)
+
+# Makes the project in `home` pass the rules that house_2026_12_01 adds:
+# AGENTS.md gets agents_line, and v01_run.R the calls of write_copy_call().
+meet_house_2026_12_01 <- function(home) {
+  write_lines(home, "AGENTS.md", c("# Agents", "", agents_line))
+  return(write_copy_call(home))
+}
+
+# Adds the calls pbn::make_outputs() and pbn::copy_outputs() of `version` at
+# the end of the run script of `version` in `home`, so that the script
+# passes the rule built_outputs_current of house_2026_12_01.
+write_copy_call <- function(home, version = "v01") {
+  run <- file.path(home, paste0(version, "_run.R"))
+  lines <- c(
+    readLines(run),
+    "pbn::make_outputs(function(results, dir) NULL, scenarios)",
+    paste0("pbn::copy_outputs(\"", version, "\")")
+  )
+  writeLines(lines, run)
+  return(invisible(run))
+}
+
 # The two supplement rules of house_2026_11_26. rules_2026_11_26 has them
 # too.
 supplement_rules <- c("manual_has_supplement", "manual_si_has_main")

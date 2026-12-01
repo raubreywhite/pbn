@@ -40,6 +40,7 @@ Other project setup:
 \code{\link[=folder]{folder()}},
 \code{\link[=initialize_project]{initialize_project()}},
 \code{\link[=new_version]{new_version()}},
+\code{\link[=rules]{rules()}},
 \code{\link[=scenarios]{scenarios()}}
 }
 \concept{project setup}

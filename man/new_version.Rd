@@ -34,7 +34,8 @@ does not exist. When it exists and no file of \code{from} changed after it,
 \item It copies \verb{<from>_run.R} to \verb{<to>_run.R}, and each file under
 \verb{<from>_functions/} to \verb{<to>_functions/}.
 \item It changes the argument \code{version} of the call
-\code{pbn::initialize_project()} in \verb{<to>_run.R} from \code{from} to \code{to}. It
+\code{pbn::initialize_project()} in \verb{<to>_run.R} from \code{from} to \code{to}, and
+the argument \code{version} \code{from} of each call \code{pbn::copy_outputs()}. It
 changes no other text of the file.
 \item It adds an entry \verb{<to>_functions/<path>} to each list under \verb{allow:}
 of \code{pbn.yml} that has the entry \verb{<from>_functions/<path>}, so the
@@ -96,6 +97,7 @@ Other project setup:
 \code{\link[=end_unless_real]{end_unless_real()}},
 \code{\link[=folder]{folder()}},
 \code{\link[=initialize_project]{initialize_project()}},
+\code{\link[=rules]{rules()}},
 \code{\link[=scenarios]{scenarios()}}
 }
 \concept{project setup}

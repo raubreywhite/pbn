@@ -114,6 +114,8 @@ another folder.
 a function.
 
 Other output:
+\code{\link[=copy_outputs]{copy_outputs()}},
+\code{\link[=panel_numbers]{panel_numbers()}},
 \code{\link[=stamp_fake]{stamp_fake()}}
 }
 \concept{output}

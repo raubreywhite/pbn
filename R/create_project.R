@@ -4,7 +4,7 @@
 
 # The rule set that the pbn.yml of create_project() names. The files of
 # inst/templates/project/ pass each rule of this set.
-create_project_set <- "house_2026_11_28"
+create_project_set <- "house_2026_12_01"
 
 #' Create a new project
 #'
@@ -17,9 +17,11 @@ create_project_set <- "house_2026_11_28"
 #'   for [initialize_project()]. The run script gets them as they are given.
 #' @details
 #' `create_project()` writes these files:
-#' - `pbn.yml`, with the line `extends: house_2026_11_28`.
+#' - `pbn.yml`, with the line `extends: house_2026_12_01`.
 #' - `v01_run.R`, the run script. Its data steps are `raw`, `clean` and
-#'   `cohort`, and it has one analysis kind, `risk_difference`.
+#'   `cohort`, and it has one analysis kind, `risk_difference`. After
+#'   [make_outputs()], it ends without the real data, and otherwise calls
+#'   [copy_outputs()].
 #' - `v01_functions/`, with `_cfg.R`, the data steps `data_raw.R`,
 #'   `data_clean.R` and `data_cohort.R`, the analysis
 #'   `fit_risk_difference.R`, the checks `expect_known.R` and the output
@@ -213,7 +215,8 @@ write_text <- function(file, lines) {
 #' 2. It copies `<from>_run.R` to `<to>_run.R`, and each file under
 #'    `<from>_functions/` to `<to>_functions/`.
 #' 3. It changes the argument `version` of the call
-#'    `pbn::initialize_project()` in `<to>_run.R` from `from` to `to`. It
+#'    `pbn::initialize_project()` in `<to>_run.R` from `from` to `to`, and
+#'    the argument `version` `from` of each call `pbn::copy_outputs()`. It
 #'    changes no other text of the file.
 #' 4. It adds an entry `<to>_functions/<path>` to each list under `allow:`
 #'    of `pbn.yml` that has the entry `<from>_functions/<path>`, so the
@@ -496,21 +499,26 @@ run_script_with_version <- function(file, from, to) {
       call. = FALSE
     )
   }
-  line <- lines[token$line1]
-  lines[token$line1] <- paste0(
-    substr(line, 1, token$col1 - 1),
-    "\"",
-    to,
-    "\"",
-    substring(line, token$col2 + 1)
-  )
+  # Each call pbn::copy_outputs() of `from` changes too. A version is
+  # always vNN, so a change keeps the columns of the other tokens.
+  token <- rbind(token, init_version_token(file, from, "copy_outputs"))
+  for (i in seq_len(nrow(token))) {
+    line <- lines[token$line1[i]]
+    lines[token$line1[i]] <- paste0(
+      substr(line, 1, token$col1[i] - 1),
+      "\"",
+      to,
+      "\"",
+      substring(line, token$col2[i] + 1)
+    )
+  }
   return(lines)
 }
 
 # The parse data of each string `version` that is the argument version of a
-# call pbn::initialize_project() in the file `file`. The argument is named
-# version, or it is the first argument without a name.
-init_version_token <- function(file, version) {
+# call pbn::`fn`() in the file `file`, by default pbn::initialize_project().
+# The argument is named version, or it is the first argument without a name.
+init_version_token <- function(file, version, fn = "initialize_project") {
   tokens <- file_tokens(file)
   terms <- tokens[tokens$terminal, , drop = FALSE]
   ns <- which(terms$token == "NS_GET")
@@ -518,7 +526,7 @@ init_version_token <- function(file, version) {
   calls <- ns[
     terms$text[ns - 1] == "pbn" &
       terms$token[ns + 1] == "SYMBOL_FUNCTION_CALL" &
-      terms$text[ns + 1] == "initialize_project"
+      terms$text[ns + 1] == fn
   ]
   out <- tokens[0, , drop = FALSE]
   for (i in calls) {

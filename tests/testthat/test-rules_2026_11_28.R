@@ -113,18 +113,18 @@ write_effect_block <- function(home, tags, version = "v01") {
   ))
 }
 
-test_that("house_2026_11_28 is house_2026_11_27 with results_current at fail, and a new pbn.yml names it", {
+test_that("house_2026_11_28 is house_2026_11_27 with results_current at fail, and a new pbn.yml names house_2026_12_01", {
   old <- read_house_set("house_2026_11_27")
   new <- read_house_set("house_2026_11_28")
   expect_identical(new[names(old)], old)
   expect_identical(setdiff(names(new), names(old)), "results_current")
   expect_identical(rules_2026_11_28, "results_current")
-  expect_identical(names(new), names(project_rules()))
+  expect_identical(names(new), setdiff(names(project_rules()), rules_2026_12_01))
   expect_identical(new$results_current$level, "fail")
   expect_identical(new$results_current$locked, FALSE)
-  expect_identical(starter_line(), "extends: house_2026_11_28")
-  # create_project() names house_2026_11_28: its template passes the set.
-  expect_identical(create_project_set, "house_2026_11_28")
+  expect_identical(starter_line(), "extends: house_2026_12_01")
+  # create_project() names house_2026_12_01: its template passes the set.
+  expect_identical(create_project_set, "house_2026_12_01")
 })
 
 test_that("a project on house_2026_11_27 gives no results_current line, and the PASS line of house_2026_11_28 names the newest version", {

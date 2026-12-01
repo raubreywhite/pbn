@@ -94,6 +94,7 @@ Other project setup:
 [`folder()`](https://www.rwhite.no/pbn/reference/folder.md),
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
 [`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md),
+[`real_data_is_fake()`](https://www.rwhite.no/pbn/reference/real_data_is_fake.md),
 [`rules()`](https://www.rwhite.no/pbn/reference/rules.md),
 [`scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md)
 
@@ -103,7 +104,7 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_create_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 14 files in /tmp/RtmpExfyvc/pbn_create_example. The project is at version v01. Run pbn::verify("v01") in that folder.
+#> create_project(): wrote 14 files in /tmp/Rtmp4v4bQ1/pbn_create_example. The project is at version v01. Run pbn::verify("v01") in that folder.
 pbn::check_project(home)
 #> Rules: house_2026_12_01, 0 overrides, 0 allowed paths (pbn.yml)
 #> PASS  lower_case_names  no capital letter in a name

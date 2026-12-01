@@ -1,5 +1,28 @@
 # Changelog
 
+## pbn 2026.12.18
+
+- New
+  [`real_data_is_fake()`](https://www.rwhite.no/pbn/reference/real_data_is_fake.md)
+  is `TRUE` while the scenario `real` runs on fake real data, also in
+  the run of
+  [`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md).
+  It is `FALSE` in the file of
+  [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+  on the server.
+  [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
+  sets it before it sources the functions folder, so `_cfg.R` can read
+  it.
+- [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
+  has the argument `packages_missing_ok`, which it gives to
+  [`org::initialize_project()`](https://www.rwhite.no/org/reference/initialize_project.html).
+  The file of
+  [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+  never holds it, so the server needs each package. pbn now needs org
+  2026.12.01 or later.
+- From `house_2026_12_01`, the rule `no_local_copy_of_pbn_function`
+  fails a local function `real_data_is_fake`.
+
 ## pbn 2026.12.17
 
 - The `AGENTS.md` of

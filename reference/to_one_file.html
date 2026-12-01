@@ -11,7 +11,7 @@ there and runs it from the top to the end."><meta property="og:image" content="h
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.17</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.18</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,8 +95,9 @@ version. It also gives the md5 of each file in it and the workers.</p></li>
 <code><a href="initialize_project.html">pbn::initialize_project()</a></code> gets the paths of the server as <code>home</code> and
 <code>folders</code>, and the argument <code>generated</code>. <code>generated</code> holds the code of
 each <code>.R</code> file of the functions folder, in the order that org sources
-them. The call has no <code>one_file_home</code>, <code>one_file_folders</code> or
-<code>fake_real_data</code>. The call <code>pbn::scenarios(CFG)</code> becomes
+them. The call has no <code>one_file_home</code>, <code>one_file_folders</code>,
+<code>fake_real_data</code> or <code>packages_missing_ok</code>, so the server needs each
+package. The call <code>pbn::scenarios(CFG)</code> becomes
 <code>pbn::scenarios(CFG, only = "real")</code>. A line with only a comment such
 as <code># pbn::to_one_file()</code> is not in the file. The section The md5 of
 the run script of <code><a href="initialize_project.html">initialize_project()</a></code> gives the rule.</p></li>

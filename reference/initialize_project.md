@@ -15,7 +15,8 @@ initialize_project(
   fake_real_data = FALSE,
   one_file_home = NULL,
   one_file_folders = NULL,
-  generated = NULL
+  generated = NULL,
+  packages_missing_ok = character()
 )
 ```
 
@@ -79,6 +80,18 @@ initialize_project(
   [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
   gives a value here. Do not write it by hand. See the section One file.
 
+- packages_missing_ok:
+
+  The packages that MAY be missing on this computer, as a character
+  vector, for example `"qs"`. `initialize_project()` gives it to
+  [`org::initialize_project()`](https://www.rwhite.no/org/reference/initialize_project.html),
+  whose check of the packages of the functions folder then leaves them
+  out. The default
+  [`character()`](https://rdrr.io/r/base/character.html) leaves out no
+  package. The file of
+  [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+  never gives it, so the server needs each package.
+
 ## Value
 
 Invisibly, a list with `version`, `home`, `results` and `folders`.
@@ -123,10 +136,13 @@ folders.
 4.  It calls
     [`org::initialize_project()`](https://www.rwhite.no/org/reference/initialize_project.html)
     with `folders_to_be_sourced` set to `<version>_functions` and
-    `max_loc_per_file = Inf`, because step 1 checks the code lines. pbn
-    gives org no folder of `folders`, so
+    `max_loc_per_file = Inf`, because step 1 checks the code lines, and
+    with `packages_missing_ok`. pbn gives org no folder of `folders`, so
     [`org::project`](https://www.rwhite.no/org/reference/project.html)
-    holds `home`, `computer_id` and `env` only.
+    holds `home`, `computer_id` and `env` only. Before this step, it
+    sets the value of
+    [`real_data_is_fake()`](https://www.rwhite.no/pbn/reference/real_data_is_fake.md),
+    so the functions folder can read it.
 
 Project code finds a folder with
 [`folder()`](https://www.rwhite.no/pbn/reference/folder.md), for example
@@ -230,6 +246,8 @@ session with it never marks results from real data.
 reads such results as usual. The file of
 [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
 never gives `fake_real_data`, because the server holds the real data.
+Project code reads the flag with
+[`real_data_is_fake()`](https://www.rwhite.no/pbn/reference/real_data_is_fake.md).
 `fake_real_data = TRUE` together with `generated` stops.
 
 ## The folder fake/
@@ -363,6 +381,7 @@ Other project setup:
 [`end_unless_real()`](https://www.rwhite.no/pbn/reference/end_unless_real.md),
 [`folder()`](https://www.rwhite.no/pbn/reference/folder.md),
 [`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md),
+[`real_data_is_fake()`](https://www.rwhite.no/pbn/reference/real_data_is_fake.md),
 [`rules()`](https://www.rwhite.no/pbn/reference/rules.md),
 [`scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md)
 
@@ -385,11 +404,11 @@ p <- pbn::initialize_project(
   env = env
 )
 #> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/RtmpExfyvc/pbn_initialize_example/v01_functions into 
+#> Sourcing all code inside /tmp/Rtmp4v4bQ1/pbn_initialize_example/v01_functions into 
 p$results
-#> [1] "/tmp/RtmpExfyvc/pbn_initialize_example/v01_results"
+#> [1] "/tmp/Rtmp4v4bQ1/pbn_initialize_example/v01_results"
 pbn::folder("main")
-#> [1] "/tmp/RtmpExfyvc/pbn_initialize_example/data"
+#> [1] "/tmp/Rtmp4v4bQ1/pbn_initialize_example/data"
 env$CFG$scenarios
 #>   scenario sims
 #> 1     real    1

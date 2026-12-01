@@ -116,6 +116,8 @@ Set up a new R analysis project with the R package pbn, in this folder.
   : Start a project version
 - [`folder()`](https://www.rwhite.no/pbn/reference/folder.md) : The path
   of a folder of the project
+- [`real_data_is_fake()`](https://www.rwhite.no/pbn/reference/real_data_is_fake.md)
+  : Whether the real data of this run are fake
 - [`scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md) :
   Choose the scenarios of a run
 - [`end_unless_real()`](https://www.rwhite.no/pbn/reference/end_unless_real.md)

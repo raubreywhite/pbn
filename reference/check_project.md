@@ -589,19 +589,20 @@ the project does not have prints no line.
   It reads each name there without the prefix `fake_data_`. Each name
   MUST be one of these:
 
-  - `fig_N_<name>` or `fig_sN_<name>`, a figure, with any extension. `N`
-    is a whole number from 1, and `s` marks a supplementary figure.
+  - `fig_N_<name>`, `fig_sN_<name>` or `fig_edN_<name>`, a figure, with
+    any extension. `N` is a whole number from 1. `s` marks a
+    supplementary figure, and `ed` marks an Extended Data figure.
 
-  - `tables.xlsx`, with one sheet `tab_N` or `tab_sN` for each numbered
-    table.
+  - `tables.xlsx`, with one sheet `tab_N`, `tab_sN` or `tab_edN` for
+    each numbered table.
 
   - `data_behind_figures.xlsx`, with the plotted data in sheets
-    `fig_N_<name>` or `fig_sN_<name>`. A figure MAY have more than one
-    sheet.
+    `fig_N_<name>`, `fig_sN_<name>` or `fig_edN_<name>`. A figure MAY
+    have more than one sheet.
 
-  - `fig_N_<name>_external.txt`, `fig_sN_<name>_external.txt`,
-    `tab_N_<name>_external.txt` or `tab_sN_<name>_external.txt`, an item
-    that the output function does not make, such as a flow chart.
+  - `fig_N_<name>_external.txt` or `tab_N_<name>_external.txt`, an item
+    that the output function does not make, such as a flow chart. `sN`
+    or `edN` MAY replace `N`.
 
   - `nonum_<name>`, anything else.
 
@@ -616,22 +617,26 @@ the project does not have prints no line.
   `manuscript/manual/vNN_<INITIALS>.docx`, then its `_si` files, and the
   files `manuscript/built/vNN/*.md`. Without a manuscript, the rule
   checks the names only. A citation is "Figure 1", "Fig. 1", "Table 1",
-  "Figure S1" or "Supplementary Figure 1", which is Figure S1. A range
-  such as "Tables 1-3" cites each number of it. A list needs the plural
-  word, and it follows the Oxford comma. It has two items, as in
-  "Figures 1 and 2", or three or more that end in ", and", as in
-  "Figures 1, 2, and 3". A range MAY be an item. A list such as "Figures
-  1, 2 and 3" fails, and its items still count as citations. A comma
-  after one item ends the citation, so "Figures 1 and 2, 25 and 30
-  persons" cites Figures 1 and 2 only. The text of a tracked deletion
-  and of the old place of moved text in a `.docx` file does not count.
-  There are four series: the figures, the tables, the supplementary
-  figures and the supplementary tables. In each series, the first
-  citations MUST come in the order 1, 2, 3, with no gap. A paragraph
-  that starts with "Figure 2." or "Table S1:" is a caption. So is
-  "**Figure 2.**" in Markdown emphasis, and "![](figures/fig.png)", the
-  text of an image. The text MUST cite each captioned item outside its
-  own caption.
+  "Figure S1" or "Supplementary Figure 1", which is Figure S1. "Extended
+  Data Fig. 4", "Extended Data Figure 4" and "Extended Data Table 1"
+  cite the Extended Data series, also in the plural. A range such as
+  "Tables 1-3" cites each number of it. A list needs the plural word,
+  and it follows the Oxford comma. It has two items, as in "Figures 1
+  and 2", or three or more that end in ", and", as in "Figures 1, 2, and
+  3". A range MAY be an item. A list such as "Figures 1, 2 and 3" fails,
+  and its items still count as citations. A comma after one item ends
+  the citation, so "Figures 1 and 2, 25 and 30 persons" cites Figures 1
+  and 2 only. The text of a tracked deletion and of the old place of
+  moved text in a `.docx` file does not count. There are six series: the
+  figures, the tables, the supplementary figures, the supplementary
+  tables, the Extended Data figures and the Extended Data tables. In
+  each series, the first citations MUST come in the order 1, 2, 3, with
+  no gap. A paragraph that starts with "Figure 2." or "Table S1:" is a
+  caption. So is "**Figure 2.**" in Markdown emphasis, and
+  "![](figures/fig.png)", the text of an image. An Extended Data caption
+  also accepts "Fig." and the delimiter "\|", as in "**Extended Data
+  Fig. 4 \|** The gap". The text MUST cite each captioned item outside
+  its own caption.
 
   The numbered items of the outputs are the figure files, the sheets
   `tab_` of `tables.xlsx` and the `_external.txt` items of

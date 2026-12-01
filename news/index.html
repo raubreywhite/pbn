@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,11 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.15" id="pbn-20261215">pbn 2026.12.15<a class="anchor" aria-label="anchor" href="#pbn-20261215"></a></h2>
+<ul><li>
+<code>display_numbering</code> has an Extended Data series: <code>fig_edN_&lt;name&gt;</code> figures, sheets <code>tab_edN</code> and <code>fig_edN_&lt;name&gt;</code>, and <code>_external.txt</code> items. “Extended Data Fig. 4” and “Extended Data Table 1” cite this series, with their own order 1, 2, 3. An Extended Data caption MAY use “Fig.” and “|”, as in “Extended Data Fig. 4 |”. The FAIL details that list the allowed names now name the <code>ed</code> forms.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.14" id="pbn-20261214">pbn 2026.12.14<a class="anchor" aria-label="anchor" href="#pbn-20261214"></a></h2>
 <ul><li>Behaviour change: <code><a href="../reference/check_one_file.html">check_one_file()</a></code> takes two doubles of the results as the same when they differ by at most 1e-6 of the larger absolute value, or by at most <code>sqrt(.Machine$double.eps)</code>, about 1.5e-8. Before, the relative limit was also 1.5e-8. An <code>lme4::lmer()</code> fit stops at its own convergence tolerance, so an estimate differed by 6.3e-8 relative between the project and the file, and gave FAIL.</li>

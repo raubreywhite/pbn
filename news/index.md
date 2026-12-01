@@ -1,5 +1,14 @@
 # Changelog
 
+## pbn 2026.12.15
+
+- `display_numbering` has an Extended Data series: `fig_edN_<name>`
+  figures, sheets `tab_edN` and `fig_edN_<name>`, and `_external.txt`
+  items. “Extended Data Fig. 4” and “Extended Data Table 1” cite this
+  series, with their own order 1, 2, 3. An Extended Data caption MAY use
+  “Fig.” and “\|”, as in “Extended Data Fig. 4 \|”. The FAIL details
+  that list the allowed names now name the `ed` forms.
+
 ## pbn 2026.12.14
 
 - Behaviour change:

@@ -1,5 +1,18 @@
 # Changelog
 
+## pbn 2026.12.17
+
+- The `AGENTS.md` of
+  [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  holds no rule. A line that a rule checks is gone, because
+  [`pbn::rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints
+  that rule. The other lines moved to the sections “What a person
+  decides” and “Notes”, and the line that points to
+  [`pbn::rules()`](https://www.rwhite.no/pbn/reference/rules.md) stays
+  first. The tests of pbn now fail when a rule of
+  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
+  has no fixture that makes it fail, or none that makes it pass.
+
 ## pbn 2026.12.16
 
 - New

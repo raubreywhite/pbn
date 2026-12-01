@@ -449,16 +449,17 @@ reads the output folders \verb{vNN_results/<scenario>/output/} and
 It reads each name there without the prefix \code{fake_data_}. Each name
 MUST be one of these:
 \itemize{
-\item \verb{fig_N_<name>} or \verb{fig_sN_<name>}, a figure, with any extension. \code{N}
-is a whole number from 1, and \code{s} marks a supplementary figure.
-\item \code{tables.xlsx}, with one sheet \code{tab_N} or \code{tab_sN} for each numbered
-table.
+\item \verb{fig_N_<name>}, \verb{fig_sN_<name>} or \verb{fig_edN_<name>}, a figure, with
+any extension. \code{N} is a whole number from 1. \code{s} marks a
+supplementary figure, and \code{ed} marks an Extended Data figure.
+\item \code{tables.xlsx}, with one sheet \code{tab_N}, \code{tab_sN} or \code{tab_edN} for each
+numbered table.
 \item \code{data_behind_figures.xlsx}, with the plotted data in sheets
-\verb{fig_N_<name>} or \verb{fig_sN_<name>}. A figure MAY have more than one
-sheet.
-\item \verb{fig_N_<name>_external.txt}, \verb{fig_sN_<name>_external.txt},
-\verb{tab_N_<name>_external.txt} or \verb{tab_sN_<name>_external.txt}, an item
-that the output function does not make, such as a flow chart.
+\verb{fig_N_<name>}, \verb{fig_sN_<name>} or \verb{fig_edN_<name>}. A figure MAY have
+more than one sheet.
+\item \verb{fig_N_<name>_external.txt} or \verb{tab_N_<name>_external.txt}, an item
+that the output function does not make, such as a flow chart. \code{sN} or
+\code{edN} MAY replace \code{N}.
 \item \verb{nonum_<name>}, anything else.
 }
 
@@ -472,7 +473,9 @@ The manuscript is the newest version \code{NN} of
 \verb{manuscript/manual/vNN_<INITIALS>.docx}, then its \verb{_si} files, and the
 files \verb{manuscript/built/vNN/*.md}. Without a manuscript, the rule checks
 the names only. A citation is "Figure 1", "Fig. 1", "Table 1", "Figure
-S1" or "Supplementary Figure 1", which is Figure S1. A range such as
+S1" or "Supplementary Figure 1", which is Figure S1. "Extended Data
+Fig. 4", "Extended Data Figure 4" and "Extended Data Table 1" cite the
+Extended Data series, also in the plural. A range such as
 "Tables 1-3" cites each number of it. A list needs the plural word, and
 it follows the Oxford comma. It has two items, as in "Figures 1 and 2",
 or three or more that end in ", and", as in "Figures 1, 2, and 3". A
@@ -481,11 +484,14 @@ items still count as citations. A comma after one item ends the
 citation, so "Figures 1 and 2, 25 and 30 persons" cites Figures 1 and 2
 only. The text of a tracked deletion and
 of the old place of moved text in a \code{.docx} file does not count. There
-are four series: the figures, the tables, the supplementary figures and
-the supplementary tables. In each series, the first citations MUST come
-in the order 1, 2, 3, with no gap. A paragraph that starts with "Figure
-2." or "Table S1:" is a caption. So is "\strong{Figure 2.}" in Markdown
-emphasis, and "\figure{fig.png}", the text of an image. The
+are six series: the figures, the tables, the supplementary figures, the
+supplementary tables, the Extended Data figures and the Extended Data
+tables. In each series, the first citations MUST come in the order 1,
+2, 3, with no gap. A paragraph that starts with "Figure 2." or "Table
+S1:" is a caption. So is "\strong{Figure 2.}" in Markdown emphasis, and
+"\figure{fig.png}", the text of an image. An Extended Data
+caption also accepts "Fig." and the delimiter "|", as in "\strong{Extended
+Data Fig. 4 |} The gap". The
 text MUST cite each captioned item outside its own caption.
 
 The numbered items of the outputs are the figure files, the sheets

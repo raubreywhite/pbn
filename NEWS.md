@@ -1,3 +1,7 @@
+# pbn 2026.12.15
+
+- `display_numbering` has an Extended Data series: `fig_edN_<name>` figures, sheets `tab_edN` and `fig_edN_<name>`, and `_external.txt` items. "Extended Data Fig. 4" and "Extended Data Table 1" cite this series, with their own order 1, 2, 3. An Extended Data caption MAY use "Fig." and "|", as in "Extended Data Fig. 4 |". The FAIL details that list the allowed names now name the `ed` forms.
+
 # pbn 2026.12.14
 
 - Behaviour change: `check_one_file()` takes two doubles of the results as the same when they differ by at most 1e-6 of the larger absolute value, or by at most `sqrt(.Machine$double.eps)`, about 1.5e-8. Before, the relative limit was also 1.5e-8. An `lme4::lmer()` fit stops at its own convergence tolerance, so an estimate differed by 6.3e-8 relative between the project and the file, and gave FAIL.

@@ -2,23 +2,25 @@
 # house_2026_11_27. The numbered figures and tables of the outputs, of the
 # manuscript and of its citations agree.
 #
-# A key names one numbered item: fig_1, fig_s1, tab_1 or tab_s1. Its series
-# is the key without the number: fig_, fig_s, tab_ or tab_s.
+# A key names one numbered item: fig_1, fig_s1, fig_ed1, tab_1, tab_s1 or
+# tab_ed1. Its series is the key without the number: fig_, fig_s, fig_ed,
+# tab_, tab_s or tab_ed. The series ed is Extended Data.
 
 # The names of an output file, after the prefix fake_data_.
-display_external_pattern <- "^(fig|tab)_s?[1-9][0-9]*_.*_external\\.txt$"
-display_figure_pattern <- "^fig_s?[1-9][0-9]*_"
-display_table_file_pattern <- "^tab_s?[1-9][0-9]*_"
+display_external_pattern <- "^(fig|tab)_(s|ed)?[1-9][0-9]*_.*_external\\.txt$"
+display_figure_pattern <- "^fig_(s|ed)?[1-9][0-9]*_"
+display_table_file_pattern <- "^tab_(s|ed)?[1-9][0-9]*_"
 display_nonum_pattern <- "^nonum_"
 display_tables_file <- "tables.xlsx"
 display_figure_data_file <- "data_behind_figures.xlsx"
 
 # The names of a sheet of tables.xlsx and of data_behind_figures.xlsx.
-display_table_sheet_pattern <- "^tab_s?[1-9][0-9]*$"
-display_figure_sheet_pattern <- "^fig_s?[1-9][0-9]*_"
+display_table_sheet_pattern <- "^tab_(s|ed)?[1-9][0-9]*$"
+display_figure_sheet_pattern <- "^fig_(s|ed)?[1-9][0-9]*_"
 
-# A citation: an optional "Supplementary", the word, and a number or a
-# range, such as "Figure 2", "Tables 1-3" or "Supplementary Figure 1". After
+# A citation: an optional "Supplementary" or "Extended Data", the word, and
+# a number or a range, such as "Figure 2", "Tables 1-3", "Supplementary
+# Figure 1" or "Extended Data Fig. 4". After
 # the plural word, a list follows the Oxford comma: two items, "Figures 1
 # and 2", or three or more, "Figures 1, 2, and 3". A list without the Oxford
 # comma, "Figures 1, 2 and 3", counts too, and display_oxford_rows() fails
@@ -43,7 +45,12 @@ display_list_part <- paste0(
   display_item,
   ")?"
 )
-display_supplementary <- "(?:([Ss]upplementary)\\s+)?"
+display_extended <- "[Ee]xtended\\s+[Dd]ata"
+display_supplementary <- paste0(
+  "(?:([Ss]upplementary|",
+  display_extended,
+  ")\\s+)?"
+)
 display_cite_pattern <- paste0(
   "\\b",
   display_supplementary,
@@ -58,11 +65,21 @@ display_cite_pattern <- paste0(
 )
 # A caption: a paragraph that starts with "Figure 2." or "Table S1:", also
 # in Markdown emphasis, such as "**Figure 2.**", or as the text of an image,
-# such as "![Figure 2. The gap](fig.png)".
+# such as "![Figure 2. The gap](fig.png)". An Extended Data caption also
+# takes "Fig." and the delimiter "|", with spaces before the delimiter, such
+# as "**Extended Data Fig. 4 |**" or "Extended Data Table 1:".
 display_caption_pattern <- paste0(
   "^\\s*(?:!\\[\\s*)?(?:\\*{1,2}|_{1,2})?",
+  "(?:",
   "(?:([Ss]upplementary)\\s+)?(Figure|Table)\\s+(S?[0-9]+)",
-  "(?:\\*{1,2}|_{1,2})?[.:](?:\\*{1,2}|_{1,2})?"
+  "(?:\\*{1,2}|_{1,2})?[.:]",
+  "|",
+  "(",
+  display_extended,
+  ")\\s+(Figure|Fig\\.|Table)\\s+([0-9]+)",
+  "(?:\\*{1,2}|_{1,2})?\\s*[.:|]",
+  ")",
+  "(?:\\*{1,2}|_{1,2})?"
 )
 
 # The rule display_numbering. It checks the names of the outputs of the
@@ -185,9 +202,9 @@ display_kind <- function(name) {
 }
 
 # The key of each name `x` that starts with a key, such as fig_1 of
-# fig_1_gap.png or of the sheet fig_1_cutoffs.
+# fig_1_gap.png or of the sheet fig_1_cutoffs, and fig_ed4 of fig_ed4_x.pdf.
 display_key <- function(x) {
-  return(sub("^((fig|tab)_s?[0-9]+)(_.*)?$", "\\1", x))
+  return(sub("^((fig|tab)_(s|ed)?[0-9]+)(_.*)?$", "\\1", x))
 }
 
 display_name_rows <- function(outputs) {
@@ -199,7 +216,7 @@ display_name_rows <- function(outputs) {
       table_file,
       paste0(
         table_file,
-        ": a numbered table MUST be a sheet tab_N or tab_sN of ",
+        ": a numbered table MUST be a sheet tab_N, tab_sN or tab_edN of ",
         "tables.xlsx, or an item tab_N_<name>_external.txt",
         recycle0 = TRUE
       )
@@ -208,9 +225,9 @@ display_name_rows <- function(outputs) {
       unknown,
       paste0(
         unknown,
-        ": an output name MUST start with fig_N_, fig_sN_ or nonum_, end ",
-        "with _external.txt after tab_N_ or tab_sN_, or be tables.xlsx or ",
-        "data_behind_figures.xlsx",
+        ": an output name MUST start with fig_N_, fig_sN_, fig_edN_ or ",
+        "nonum_, end with _external.txt after tab_N_, tab_sN_ or tab_edN_, ",
+        "or be tables.xlsx or data_behind_figures.xlsx",
         recycle0 = TRUE
       )
     )
@@ -311,7 +328,11 @@ display_workbook_rows <- function(path, outputs) {
         ": the sheet \"",
         bad$sheet,
         "\" MUST be named ",
-        ifelse(bad$kind == "tables", "tab_N or tab_sN", "fig_N_<name>"),
+        ifelse(
+          bad$kind == "tables",
+          "tab_N, tab_sN or tab_edN",
+          "fig_N_<name>, fig_sN_<name> or fig_edN_<name>"
+        ),
         " or nonum_<name>",
         recycle0 = TRUE
       )
@@ -424,7 +445,9 @@ display_paragraphs <- function(path, file) {
 }
 
 # The keys of the citations of the text `x`, in their order. A list gives
-# each number, and a range gives each number from its first to its last.
+# each number, and a range gives each number from its first to its last. An
+# Extended Data citation gives keys of the series ed, also for a number
+# with S.
 display_cited_keys <- function(x) {
   hits <- regmatches(x, gregexpr(display_cite_pattern, x, perl = TRUE))[[1]]
   return(unlist(lapply(hits, display_hit_keys)))
@@ -432,7 +455,9 @@ display_cited_keys <- function(x) {
 
 display_hit_keys <- function(hit) {
   supplementary <- grepl("^[Ss]upplementary\\s", hit)
+  extended <- grepl(paste0("^", display_extended, "\\s"), hit)
   hit <- sub("^[Ss]upplementary\\s+", "", hit)
+  hit <- sub(paste0("^", display_extended, "\\s+"), "", hit)
   series <- if (grepl("^[Tt]", hit)) "tab_" else "fig_"
   list_part <- sub("^[A-Za-z]+\\.?\\s+", "", hit, perl = TRUE)
   tokens <- regmatches(
@@ -454,7 +479,7 @@ display_hit_keys <- function(hit) {
   supplement <- supplementary | startsWith(out, "S")
   return(paste0(
     series,
-    ifelse(supplement, "s", ""),
+    ifelse(extended, "ed", ifelse(supplement, "s", "")),
     as.integer(sub("^S", "", out))
   ))
 }
@@ -556,13 +581,16 @@ display_caption_key <- function(p) {
   if (length(m) == 0) {
     return(NA_character_)
   }
-  return(display_hit_keys(trimws(paste(m[2], m[3], m[4]))))
+  return(display_hit_keys(gsub("\\s+", " ", trimws(paste(m[-1], collapse = " ")))))
 }
 
-# "Figure 1", "Figure S1", "Table 1" or "Table S1" for each key `key`.
+# "Figure 1", "Figure S1", "Extended Data Figure 1", "Table 1", "Table S1"
+# or "Extended Data Table 1" for each key `key`.
 display_label <- function(key) {
   word <- ifelse(startsWith(key, "fig_"), "Figure ", "Table ")
-  number <- sub("^(fig|tab)_", "", key)
+  extended <- grepl("^(fig|tab)_ed", key)
+  word <- ifelse(extended, paste0("Extended Data ", word), word)
+  number <- sub("^(fig|tab)_(ed)?", "", key)
   return(paste0(word, toupper(number)))
 }
 
@@ -573,7 +601,7 @@ display_order_rows <- function(cites) {
   series <- sub("[0-9]+$", "", first$key)
   rows <- lapply(unique(series), function(s) {
     these <- first[series == s, , drop = FALSE]
-    n <- as.integer(sub("^.*_s?", "", these$key))
+    n <- as.integer(sub("^.*_(s|ed)?", "", these$key))
     wrong <- which(n != seq_along(n))
     if (length(wrong) == 0) {
       return(display_row(character(0), character(0)))
@@ -600,8 +628,10 @@ display_series_name <- function(s) {
   names <- c(
     fig_ = "the figures",
     fig_s = "the supplementary figures",
+    fig_ed = "the Extended Data figures",
     tab_ = "the tables",
-    tab_s = "the supplementary tables"
+    tab_s = "the supplementary tables",
+    tab_ed = "the Extended Data tables"
   )
   return(unname(names[s]))
 }

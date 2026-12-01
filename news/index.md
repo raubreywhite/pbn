@@ -1,5 +1,20 @@
 # Changelog
 
+## pbn 2026.12.20
+
+- From `house_2026_12_02`, a prose or an author item of
+  `guidelines/<x>.yml` MAY have the key `reported_in`, one string with
+  its location.
+  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
+  writes it in Reported in, with the status `reported`.
+  `guidelines_valid` fails the key on a result item, with
+  `not_applicable`, or under an older set.
+- From `house_2026_12_02`, with `manuscript/built/vNN/resources/`,
+  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
+  and `display_numbering` read only each `resources/<stem>.md` with a
+  `resources/<stem>.qmd`. The other `.md` files there are notes, such as
+  `DISPLAY.md`, and do not count.
+
 ## pbn 2026.12.19
 
 - New [`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md)

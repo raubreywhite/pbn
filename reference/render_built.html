@@ -13,7 +13,7 @@ the top of that folder holds only what a reader opens."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.19</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.20</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,7 +97,7 @@ folder <code>resources/</code>.</p></li>
 <li><p>in <code>resources/</code>: everything else, such as the <code>.qmd</code> and <code>.md</code> files,
 <code>_setup.R</code>, <code>references.bib</code>, <code>reference.docx</code> and notes.</p></li>
 </ul><p>The rule <code>built_layout</code> of <code><a href="check_project.html">check_project()</a></code> fails another file at the
-top. <code><a href="make_checklists.html">make_checklists()</a></code> reads the <code>.md</code> files of <code>resources/</code>.</p>
+top. <code><a href="make_checklists.html">make_checklists()</a></code> reads each <code>&lt;stem&gt;.md</code> of <code>resources/</code> that has a <code>&lt;stem&gt;.qmd</code>.</p>
 <p><code>render_built()</code> stops when <code>resources/</code> is missing or holds no <code>.qmd</code>
 file, and when <code>quarto</code> is not on the <code>PATH</code>. It also stops when a render
 ends with a status other than 0. The <code>.docx</code> file of that render does not

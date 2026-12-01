@@ -13,7 +13,7 @@ that names it occurs in the manuscript text."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.19</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.20</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,9 +76,10 @@ version of the last <code><a href="initialize_project.html">initialize_project()
 
 <dt id="arg-manuscript">manuscript<a class="anchor" aria-label="anchor" href="#arg-manuscript"></a></dt>
 <dd><p>The path of one <code>.md</code> or <code>.docx</code> file, relative to the
-working folder. The default <code>NULL</code> is each <code>.md</code> file in
-<code>manuscript/built/&lt;version&gt;/resources/</code> of <code>home</code> when that folder
-exists and <code>pbn.yml</code> extends <code>house_2026_12_02</code> or later. Else it is
+working folder. The default <code>NULL</code> is each file <code>&lt;stem&gt;.md</code> with a file
+<code>&lt;stem&gt;.qmd</code> in <code>manuscript/built/&lt;version&gt;/resources/</code> of <code>home</code> when
+that folder exists and <code>pbn.yml</code> extends <code>house_2026_12_02</code> or later.
+The other <code>.md</code> files there are notes, such as <code>DISPLAY.md</code>. Else it is
 each <code>.md</code> file in <code>manuscript/built/&lt;version&gt;/</code>. The files
 <code>checklist_*.md</code> are left out.</p></dd>
 
@@ -147,7 +148,9 @@ item.</p></li>
 string that the text does not hold. The blocks are in the order of
 <code>blocks</code>.</p></li>
 <li><p><code>no block</code>: a result item that no block names.</p></li>
-<li><p><code>to fill</code>: a prose or an author item.</p></li>
+<li><p><code>reported</code>: a prose or an author item whose entry has the key
+<code>reported_in</code>.</p></li>
+<li><p><code>to fill</code>: a prose or an author item without the key <code>reported_in</code>.</p></li>
 <li><p><code>not applicable: &lt;reason&gt;</code>: an item of any kind whose entry has the key
 <code>not_applicable: "&lt;reason&gt;"</code>. <code>make_checklists()</code> reads no block of
 such an item.</p></li>
@@ -157,6 +160,12 @@ not apply to the project. The checklist schema of the methods repository does no
 have this key. Only the rule set <code>house_2026_11_28</code> or later of <code>pbn.yml</code>
 has it. Under an older set, the rule <code>guidelines_valid</code> of
 <code><a href="check_project.html">check_project()</a></code> fails it, and <code>make_checklists()</code> stops on it.</p>
+<p>From the rule set <code>house_2026_12_02</code>, a prose or an author entry of a
+project copy MAY have the key <code>reported_in</code>. Its value is one string: the
+location in the manuscript that the authors give, such as
+<code>"Methods, Statistical analysis; Figure S1"</code>. <code>make_checklists()</code> writes
+it in the column Reported in. Under an older set, <code>guidelines_valid</code>
+fails the key, and <code>make_checklists()</code> stops on it.</p>
 <p>The files <code>checklist_*.md</code> are never part of the text. A <code>manuscript</code>
 path whose name matches <code>checklist_*.md</code> is an error.</p>
 <p><code>make_checklists()</code> stops in each of these cases:</p><ul><li><p>a block of <code><a href="block.html">block()</a></code> has no string <code>format</code> or no literal <code>items</code>.</p></li>
@@ -165,6 +174,11 @@ that file is missing.</p></li>
 <li><p>a checklist file breaks the schema of <code><a href="check_project.html">check_project()</a></code>.</p></li>
 <li><p>an entry has the key <code>not_applicable</code>, and the rule set of <code>pbn.yml</code> is
 older than <code>house_2026_11_28</code>.</p></li>
+<li><p>an entry has the key <code>reported_in</code>, and the rule set of <code>pbn.yml</code> is
+older than <code>house_2026_12_02</code>.</p></li>
+<li><p><code>resources/</code> exists, the set is <code>house_2026_12_02</code> or later, and
+<code>resources/</code> holds no file <code>&lt;stem&gt;.md</code> with a file <code>&lt;stem&gt;.qmd</code> other
+than <code>checklist_*.md</code>.</p></li>
 <li><p><code>resources/</code> exists, and <code>pbn.yml</code> is missing or not valid, as for
 <code><a href="check_project.html">check_project()</a></code>.</p></li>
 <li><p><code>resources/</code> exists, the set is <code>house_2026_12_02</code> or later, and

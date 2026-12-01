@@ -23,10 +23,11 @@ make_checklists(version = NULL, manuscript = NULL, home = NULL)
 - manuscript:
 
   The path of one `.md` or `.docx` file, relative to the working folder.
-  The default `NULL` is each `.md` file in
-  `manuscript/built/<version>/resources/` of `home` when that folder
-  exists and `pbn.yml` extends `house_2026_12_02` or later. Else it is
-  each `.md` file in `manuscript/built/<version>/`. The files
+  The default `NULL` is each file `<stem>.md` with a file `<stem>.qmd`
+  in `manuscript/built/<version>/resources/` of `home` when that folder
+  exists and `pbn.yml` extends `house_2026_12_02` or later. The other
+  `.md` files there are notes, such as `DISPLAY.md`. Else it is each
+  `.md` file in `manuscript/built/<version>/`. The files
   `checklist_*.md` are left out.
 
 - home:
@@ -116,7 +117,10 @@ Status is one of:
 
 - `no block`: a result item that no block names.
 
-- `to fill`: a prose or an author item.
+- `reported`: a prose or an author item whose entry has the key
+  `reported_in`.
+
+- `to fill`: a prose or an author item without the key `reported_in`.
 
 - `not applicable: <reason>`: an item of any kind whose entry has the
   key `not_applicable: "<reason>"`. `make_checklists()` reads no block
@@ -129,6 +133,13 @@ does not have this key. Only the rule set `house_2026_11_28` or later of
 `pbn.yml` has it. Under an older set, the rule `guidelines_valid` of
 [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
 fails it, and `make_checklists()` stops on it.
+
+From the rule set `house_2026_12_02`, a prose or an author entry of a
+project copy MAY have the key `reported_in`. Its value is one string:
+the location in the manuscript that the authors give, such as
+`"Methods, Statistical analysis; Figure S1"`. `make_checklists()` writes
+it in the column Reported in. Under an older set, `guidelines_valid`
+fails the key, and `make_checklists()` stops on it.
 
 The files `checklist_*.md` are never part of the text. A `manuscript`
 path whose name matches `checklist_*.md` is an error.
@@ -146,6 +157,13 @@ path whose name matches `checklist_*.md` is an error.
 
 - an entry has the key `not_applicable`, and the rule set of `pbn.yml`
   is older than `house_2026_11_28`.
+
+- an entry has the key `reported_in`, and the rule set of `pbn.yml` is
+  older than `house_2026_12_02`.
+
+- `resources/` exists, the set is `house_2026_12_02` or later, and
+  `resources/` holds no file `<stem>.md` with a file `<stem>.qmd` other
+  than `checklist_*.md`.
 
 - `resources/` exists, and `pbn.yml` is missing or not valid, as for
   [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md).

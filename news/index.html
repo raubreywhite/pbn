@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.19</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.20</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,11 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.20" id="pbn-20261220">pbn 2026.12.20<a class="anchor" aria-label="anchor" href="#pbn-20261220"></a></h2>
+<ul><li>From <code>house_2026_12_02</code>, a prose or an author item of <code>guidelines/&lt;x&gt;.yml</code> MAY have the key <code>reported_in</code>, one string with its location. <code><a href="../reference/make_checklists.html">make_checklists()</a></code> writes it in Reported in, with the status <code>reported</code>. <code>guidelines_valid</code> fails the key on a result item, with <code>not_applicable</code>, or under an older set.</li>
+<li>From <code>house_2026_12_02</code>, with <code>manuscript/built/vNN/resources/</code>, <code><a href="../reference/make_checklists.html">make_checklists()</a></code> and <code>display_numbering</code> read only each <code>resources/&lt;stem&gt;.md</code> with a <code>resources/&lt;stem&gt;.qmd</code>. The other <code>.md</code> files there are notes, such as <code>DISPLAY.md</code>, and do not count.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.19" id="pbn-20261219">pbn 2026.12.19<a class="anchor" aria-label="anchor" href="#pbn-20261219"></a></h2>
 <ul><li>New <code><a href="../reference/plot_dag.html">plot_dag()</a></code> draws a causal diagram with no estimates, and a legend of the kinds of box. New <code><a href="../reference/plot_path_model.html">plot_path_model()</a></code> draws a fitted path diagram with an estimate on each arrow. An optional <code>title</code> column puts a bold title above each estimate. Both draw rounded boxes and arrows from box edge to box edge.</li>

@@ -11,7 +11,7 @@ it quits with status 1 when any rule fails."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.19</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.20</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -106,7 +106,8 @@ older versions.</p>
 The set <code>house_2026_12_01</code> has the same rules at the same levels, without
 <code>pbn_yml_committed</code>, <code>draft_manuscript_names</code>, <code>built_layout</code> and
 <code>real_folder_from_server</code>. Its <code>readme_and_changelog</code> and
-<code>display_numbering</code> do not read what this set adds to them.
+<code>display_numbering</code> do not read what this set adds to them, and its
+<code>guidelines_valid</code> fails the key <code>reported_in</code>.
 The set <code>house_2026_11_28</code> also does not have
 <code>agents_points_to_rules</code> and <code>built_outputs_current</code>.
 The set <code>house_2026_11_27</code> also does not have
@@ -542,8 +543,10 @@ folder. Each sheet <code>fig_N_</code> MUST have a figure file of its number the
 <p>The manuscript is the newest version <code>NN</code> of
 <code>manuscript/manual/vNN_&lt;INITIALS&gt;.docx</code>, then its <code>_si</code> files, and the
 files <code>manuscript/built/vNN/*.md</code>. From the set <code>house_2026_12_02</code>, it
-is also the files <code>manuscript/built/vNN/resources/*.md</code> but
-<code>checklist_*.md</code>. Without a manuscript, the rule checks
+is also each file <code>manuscript/built/vNN/resources/&lt;stem&gt;.md</code> with a file
+<code>resources/&lt;stem&gt;.qmd</code>, but <code>checklist_*.md</code>. The other <code>.md</code> files of
+<code>resources/</code> are notes, such as <code>DISPLAY.md</code>, and their citations do
+not count. Without a manuscript, the rule checks
 the names only. A citation is "Figure 1", "Fig. 1", "Table 1", "Figure
 S1" or "Supplementary Figure 1", which is Figure S1. "Extended Data
 Fig. 4", "Extended Data Figure 4" and "Extended Data Table 1" cite the
@@ -624,6 +627,13 @@ apply to the project. Its value MUST be one string that is not empty, and
 <code>guidelines_valid</code> fails any other value. The checklist schema of the
 methods repository does not have this key. <code><a href="make_checklists.html">make_checklists()</a></code> gives the
 item the status <code>not applicable: &lt;reason&gt;</code>.</p>
+<p>From the set <code>house_2026_12_02</code>, a prose or an author entry of a project
+copy MAY have the key <code>reported_in: "&lt;location&gt;"</code>. The location is where
+the manuscript answers the item, such as <code>"Methods, Statistical analysis; Figure S1"</code>. Its value MUST be one string that is not empty.
+<code>guidelines_valid</code> fails any other value. It also fails the key on a
+result entry, whose location comes from its blocks, and on an entry with
+<code>not_applicable</code>. <code><a href="make_checklists.html">make_checklists()</a></code> writes the location in the column
+Reported in, with the status <code>reported</code>.</p>
 <p>The R parser, not a regular expression, finds the calls, the assignments
 and the symbols.</p>
 <p><code>vNN_one_file.R</code> at the top level is the file of <code><a href="to_one_file.html">to_one_file()</a></code>. It holds

@@ -50,7 +50,7 @@ The rule `built_layout` of
 [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
 fails another file at the top.
 [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-reads the `.md` files of `resources/`.
+reads each `<stem>.md` of `resources/` that has a `<stem>.qmd`.
 
 `render_built()` stops when `resources/` is missing or holds no `.qmd`
 file, and when `quarto` is not on the `PATH`. It also stops when a

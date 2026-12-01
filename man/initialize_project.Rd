@@ -13,7 +13,8 @@ initialize_project(
   fake_real_data = FALSE,
   one_file_home = NULL,
   one_file_folders = NULL,
-  generated = NULL
+  generated = NULL,
+  packages_missing_ok = character()
 )
 }
 \arguments{
@@ -53,6 +54,13 @@ then gets the name \code{main}.}
 
 \item{generated}{\code{NULL}. The file of \code{\link[=to_one_file]{to_one_file()}} gives a value here.
 Do not write it by hand. See the section One file.}
+
+\item{packages_missing_ok}{The packages that MAY be missing on this
+computer, as a character vector, for example \code{"qs"}.
+\code{initialize_project()} gives it to \code{\link[org:initialize_project]{org::initialize_project()}}, whose
+check of the packages of the functions folder then leaves them out. The
+default \code{character()} leaves out no package. The file of \code{\link[=to_one_file]{to_one_file()}}
+never gives it, so the server needs each package.}
 }
 \value{
 Invisibly, a list with \code{version}, \code{home}, \code{results} and
@@ -90,8 +98,10 @@ file that the run writes later is not in the list. The section The
 fingerprint of the data gives the rules.
 \item It calls \code{\link[org:initialize_project]{org::initialize_project()}} with \code{folders_to_be_sourced} set to
 \verb{<version>_functions} and \code{max_loc_per_file = Inf}, because step 1
-checks the code lines. pbn gives org no folder of \code{folders}, so
-\code{org::project} holds \code{home}, \code{computer_id} and \code{env} only.
+checks the code lines, and with \code{packages_missing_ok}. pbn gives org
+no folder of \code{folders}, so \code{org::project} holds \code{home}, \code{computer_id}
+and \code{env} only. Before this step, it sets the value of
+\code{\link[=real_data_is_fake]{real_data_is_fake()}}, so the functions folder can read it.
 }
 
 Project code finds a folder with \code{\link[=folder]{folder()}}, for example
@@ -173,6 +183,7 @@ real results are on the disk.
 
 \code{\link[=read_results]{read_results()}} reads such results as usual. The file of \code{\link[=to_one_file]{to_one_file()}}
 never gives \code{fake_real_data}, because the server holds the real data.
+Project code reads the flag with \code{\link[=real_data_is_fake]{real_data_is_fake()}}.
 \code{fake_real_data = TRUE} together with \code{generated} stops.
 }
 
@@ -313,6 +324,7 @@ Other project setup:
 \code{\link[=end_unless_real]{end_unless_real()}},
 \code{\link[=folder]{folder()}},
 \code{\link[=new_version]{new_version()}},
+\code{\link[=real_data_is_fake]{real_data_is_fake()}},
 \code{\link[=rules]{rules()}},
 \code{\link[=scenarios]{scenarios()}}
 }

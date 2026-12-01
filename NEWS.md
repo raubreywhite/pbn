@@ -1,3 +1,9 @@
+# pbn 2026.12.18
+
+- New `real_data_is_fake()` is `TRUE` while the scenario `real` runs on fake real data, also in the run of `check_one_file()`. It is `FALSE` in the file of `to_one_file()` on the server. `initialize_project()` sets it before it sources the functions folder, so `_cfg.R` can read it.
+- `initialize_project()` has the argument `packages_missing_ok`, which it gives to `org::initialize_project()`. The file of `to_one_file()` never holds it, so the server needs each package. pbn now needs org 2026.12.01 or later.
+- From `house_2026_12_01`, the rule `no_local_copy_of_pbn_function` fails a local function `real_data_is_fake`.
+
 # pbn 2026.12.17
 
 - The `AGENTS.md` of `create_project()` holds no rule. A line that a rule checks is gone, because `pbn::rules()` prints that rule. The other lines moved to the sections "What a person decides" and "Notes", and the line that points to `pbn::rules()` stays first. The tests of pbn now fail when a rule of `check_project()` has no fixture that makes it fail, or none that makes it pass.

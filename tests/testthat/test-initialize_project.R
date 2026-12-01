@@ -89,7 +89,8 @@ test_that("initialize_project sets no seed and reads no command-line argument", 
       "fake_real_data",
       "one_file_home",
       "one_file_folders",
-      "generated"
+      "generated",
+      "packages_missing_ok"
     )
   )
   expect_false(any(grepl("commandArgs", deparse(initialize_project))))

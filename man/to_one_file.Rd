@@ -40,8 +40,9 @@ version. It also gives the md5 of each file in it and the workers.
 \code{pbn::initialize_project()} gets the paths of the server as \code{home} and
 \code{folders}, and the argument \code{generated}. \code{generated} holds the code of
 each \code{.R} file of the functions folder, in the order that org sources
-them. The call has no \code{one_file_home}, \code{one_file_folders} or
-\code{fake_real_data}. The call \code{pbn::scenarios(CFG)} becomes
+them. The call has no \code{one_file_home}, \code{one_file_folders},
+\code{fake_real_data} or \code{packages_missing_ok}, so the server needs each
+package. The call \code{pbn::scenarios(CFG)} becomes
 \code{pbn::scenarios(CFG, only = "real")}. A line with only a comment such
 as \verb{# pbn::to_one_file()} is not in the file. The section The md5 of
 the run script of \code{\link[=initialize_project]{initialize_project()}} gives the rule.

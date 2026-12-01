@@ -76,6 +76,7 @@ Other project setup:
 \code{\link[=folder]{folder()}},
 \code{\link[=initialize_project]{initialize_project()}},
 \code{\link[=new_version]{new_version()}},
+\code{\link[=real_data_is_fake]{real_data_is_fake()}},
 \code{\link[=rules]{rules()}}
 }
 \concept{project setup}

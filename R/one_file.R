@@ -26,8 +26,9 @@
 #'    `pbn::initialize_project()` gets the paths of the server as `home` and
 #'    `folders`, and the argument `generated`. `generated` holds the code of
 #'    each `.R` file of the functions folder, in the order that org sources
-#'    them. The call has no `one_file_home`, `one_file_folders` or
-#'    `fake_real_data`. The call `pbn::scenarios(CFG)` becomes
+#'    them. The call has no `one_file_home`, `one_file_folders`,
+#'    `fake_real_data` or `packages_missing_ok`, so the server needs each
+#'    package. The call `pbn::scenarios(CFG)` becomes
 #'    `pbn::scenarios(CFG, only = "real")`. A line with only a comment such
 #'    as `# pbn::to_one_file()` is not in the file. The section The md5 of
 #'    the run script of [initialize_project()] gives the rule.

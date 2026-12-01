@@ -35,6 +35,12 @@ state <- new.env(parent = emptyenv())
 #'   then gets the name `main`.
 #' @param generated `NULL`. The file of [to_one_file()] gives a value here.
 #'   Do not write it by hand. See the section One file.
+#' @param packages_missing_ok The packages that MAY be missing on this
+#'   computer, as a character vector, for example `"qs"`.
+#'   `initialize_project()` gives it to [org::initialize_project()], whose
+#'   check of the packages of the functions folder then leaves them out. The
+#'   default `character()` leaves out no package. The file of [to_one_file()]
+#'   never gives it, so the server needs each package.
 #' @details
 #' `initialize_project()` does these steps in this order:
 #' 1. It reads the rules of [check_project()] from `home/pbn.yml`. It stops
@@ -61,8 +67,10 @@ state <- new.env(parent = emptyenv())
 #'    fingerprint of the data gives the rules.
 #' 4. It calls [org::initialize_project()] with `folders_to_be_sourced` set to
 #'    `<version>_functions` and `max_loc_per_file = Inf`, because step 1
-#'    checks the code lines. pbn gives org no folder of `folders`, so
-#'    `org::project` holds `home`, `computer_id` and `env` only.
+#'    checks the code lines, and with `packages_missing_ok`. pbn gives org
+#'    no folder of `folders`, so `org::project` holds `home`, `computer_id`
+#'    and `env` only. Before this step, it sets the value of
+#'    [real_data_is_fake()], so the functions folder can read it.
 #'
 #' Project code finds a folder with [folder()], for example
 #' `file.path(pbn::folder("main"), "d.csv")`. Call [folder()] inside a
@@ -133,6 +141,7 @@ state <- new.env(parent = emptyenv())
 #'
 #' [read_results()] reads such results as usual. The file of [to_one_file()]
 #' never gives `fake_real_data`, because the server holds the real data.
+#' Project code reads the flag with [real_data_is_fake()].
 #' `fake_real_data = TRUE` together with `generated` stops.
 #' @section The folder fake/:
 #' A one-file project is a project whose run script `<version>_run.R` gives
@@ -260,7 +269,8 @@ initialize_project <- function(
   fake_real_data = FALSE,
   one_file_home = NULL,
   one_file_folders = NULL,
-  generated = NULL
+  generated = NULL,
+  packages_missing_ok = character()
 ) {
   # The state stays empty until the last step sets it. A call that stops
   # leaves no project for run_plan() or save_results().
@@ -294,6 +304,20 @@ initialize_project <- function(
   # The objects that the folder defines are the new ones and those with a
   # new address. run_plan() fails an analysis that changes one of them.
   before <- object_addresses(env)
+  # The file of to_one_file() runs on the server, where "real" is real/.
+  one_file <- is.null(generated) && is_one_file_version(version, home)
+  # Before the source, so that a top-level _cfg.R can read
+  # real_data_is_fake(). A call that stops leaves no value.
+  state$real_data_is_fake <- if (is.null(generated)) {
+    fake_real_data || one_file
+  } else {
+    isTRUE(getOption("pbn.one_file_check_fake"))
+  }
+  done <- FALSE
+  on.exit(
+    if (!done) rm(list = ls(state, all.names = TRUE), envir = state),
+    add = TRUE
+  )
   if (is.null(generated)) {
     # results = NULL: org then creates no folder, also no folder with today's
     # date.
@@ -301,13 +325,15 @@ initialize_project <- function(
       env = env,
       home = home,
       folders_to_be_sourced = paste0(version, "_functions"),
-      max_loc_per_file = Inf
+      max_loc_per_file = Inf,
+      packages_missing_ok = packages_missing_ok
     )
   } else {
     org::initialize_project(
       env = env,
       home = home,
-      folders_to_be_sourced = character(0)
+      folders_to_be_sourced = character(0),
+      packages_missing_ok = packages_missing_ok
     )
     eval(generated$code, envir = env)
   }
@@ -317,8 +343,6 @@ initialize_project <- function(
     results = file.path(home, paste0(version, "_results")),
     folders = found$folders
   )
-  # The file of to_one_file() runs on the server, where "real" is real/.
-  one_file <- is.null(generated) && is_one_file_version(version, home)
   # Every step that can stop is above this line.
   list2env(
     c(
@@ -334,6 +358,7 @@ initialize_project <- function(
         generated = !is.null(generated),
         fake_real_data = fake_real_data || one_file,
         one_file = one_file,
+        real_data_is_fake = state$real_data_is_fake,
         one_file_home = server$home,
         one_file_folders = server$folders,
         project = if (is.null(generated)) basename(home) else generated$project,
@@ -343,6 +368,7 @@ initialize_project <- function(
     ),
     envir = state
   )
+  done <- TRUE
   return(invisible(out))
 }
 

@@ -1209,7 +1209,7 @@ stopifnot(
   sum(one == "scenarios <- pbn::scenarios(CFG, only = \"real\")") == 1,
   !any(grepl("expect_known <-", one, fixed = TRUE)),
   identical(utils::tail(one, 1), "#   pbn::show_block(1, page = 2)"),
-  !any(grepl("^ *(one_file_home|one_file_folders|fake_real_data) =", one)),
+  !any(grepl("^ *(one_file_home|one_file_folders|fake_real_data|packages_missing_ok) =", one)),
   !any(grepl("^# pbn::(to|check)_one_file\\(\\)$", one))
 )
 ```
@@ -1244,6 +1244,8 @@ pbn::initialize_project(version = "v01", home = ".", folders = c(main = "../data
 ```
 
 The file of `to_one_file()` never holds `fake_real_data`, and `check_one_file()` leaves that field out of the comparison. `?initialize_project` gives the rules.
+
+`pbn::real_data_is_fake()` returns `TRUE` on this computer and `FALSE` on the server, so `_cfg.R` MAY use it to choose a setting. The argument `packages_missing_ok = "qs"` of the call in `v01_run.R` lets a package that only the server has be missing here. The file of `to_one_file()` never holds `packages_missing_ok`, so the server needs each package.
 
 ### On the server
 

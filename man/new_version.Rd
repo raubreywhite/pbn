@@ -97,6 +97,7 @@ Other project setup:
 \code{\link[=end_unless_real]{end_unless_real()}},
 \code{\link[=folder]{folder()}},
 \code{\link[=initialize_project]{initialize_project()}},
+\code{\link[=real_data_is_fake]{real_data_is_fake()}},
 \code{\link[=rules]{rules()}},
 \code{\link[=scenarios]{scenarios()}}
 }

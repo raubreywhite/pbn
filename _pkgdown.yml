@@ -36,6 +36,7 @@ reference:
   contents:
     - initialize_project
     - folder
+    - real_data_is_fake
     - scenarios
     - end_unless_real
 

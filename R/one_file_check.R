@@ -411,9 +411,14 @@ run_rscript <- function(file, log) {
   # The new session also sets the library paths itself. Under R CMD check on
   # Windows the start-up of R sets other paths, so R_LIBS alone is not enough.
   launcher <- file.path(dirname(log), "launch_one_file.R")
+  # The option carries real_data_is_fake() of this R session to the run of
+  # the file, so that both runs choose the same settings. It is a transport
+  # between pbn's own processes, not a configuration.
+  fake <- isTRUE(state$real_data_is_fake)
   writeLines(
     c(
       paste0(".libPaths(", paste(deparse(.libPaths()), collapse = ""), ")"),
+      paste0("options(pbn.one_file_check_fake = ", fake, ")"),
       paste0("source(", encodeString(file, quote = "\""), ")")
     ),
     launcher

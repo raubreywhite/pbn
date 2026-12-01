@@ -40,7 +40,7 @@ folder \verb{resources/}.
 }
 
 The rule \code{built_layout} of \code{\link[=check_project]{check_project()}} fails another file at the
-top. \code{\link[=make_checklists]{make_checklists()}} reads the \code{.md} files of \verb{resources/}.
+top. \code{\link[=make_checklists]{make_checklists()}} reads each \verb{<stem>.md} of \verb{resources/} that has a \verb{<stem>.qmd}.
 
 \code{render_built()} stops when \verb{resources/} is missing or holds no \code{.qmd}
 file, and when \code{quarto} is not on the \code{PATH}. It also stops when a render

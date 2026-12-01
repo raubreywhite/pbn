@@ -40,7 +40,8 @@
 #' The set `house_2026_12_01` has the same rules at the same levels, without
 #' `pbn_yml_committed`, `draft_manuscript_names`, `built_layout` and
 #' `real_folder_from_server`. Its `readme_and_changelog` and
-#' `display_numbering` do not read what this set adds to them.
+#' `display_numbering` do not read what this set adds to them, and its
+#' `guidelines_valid` fails the key `reported_in`.
 #' The set `house_2026_11_28` also does not have
 #' `agents_points_to_rules` and `built_outputs_current`.
 #' The set `house_2026_11_27` also does not have
@@ -504,8 +505,10 @@
 #'   The manuscript is the newest version `NN` of
 #'   `manuscript/manual/vNN_<INITIALS>.docx`, then its `_si` files, and the
 #'   files `manuscript/built/vNN/*.md`. From the set `house_2026_12_02`, it
-#'   is also the files `manuscript/built/vNN/resources/*.md` but
-#'   `checklist_*.md`. Without a manuscript, the rule checks
+#'   is also each file `manuscript/built/vNN/resources/<stem>.md` with a file
+#'   `resources/<stem>.qmd`, but `checklist_*.md`. The other `.md` files of
+#'   `resources/` are notes, such as `DISPLAY.md`, and their citations do
+#'   not count. Without a manuscript, the rule checks
 #'   the names only. A citation is "Figure 1", "Fig. 1", "Table 1", "Figure
 #'   S1" or "Supplementary Figure 1", which is Figure S1. "Extended Data
 #'   Fig. 4", "Extended Data Figure 4" and "Extended Data Table 1" cite the
@@ -591,6 +594,15 @@
 #' `guidelines_valid` fails any other value. The checklist schema of the
 #' methods repository does not have this key. [make_checklists()] gives the
 #' item the status `not applicable: <reason>`.
+#'
+#' From the set `house_2026_12_02`, a prose or an author entry of a project
+#' copy MAY have the key `reported_in: "<location>"`. The location is where
+#' the manuscript answers the item, such as `"Methods, Statistical analysis;
+#' Figure S1"`. Its value MUST be one string that is not empty.
+#' `guidelines_valid` fails any other value. It also fails the key on a
+#' result entry, whose location comes from its blocks, and on an entry with
+#' `not_applicable`. [make_checklists()] writes the location in the column
+#' Reported in, with the status `reported`.
 #'
 #' The R parser, not a regular expression, finds the calls, the assignments
 #' and the symbols.

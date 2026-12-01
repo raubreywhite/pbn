@@ -167,7 +167,9 @@ test_that("house_2026_12_02 is house_2026_12_01 with the four new rules, and a n
   expect_identical(new_exports[["render_built"]], "house_2026_12_02")
   shown <- utils::capture.output(table <- rules(local_project_1202()$home))
   expect_true(all(rules_2026_12_02 %in% table$rule))
-  expect_true(all(paste0(rules_2026_12_02, " (", c("WARN", rep("FAIL", 3)), ")") %in% shown))
+  expect_true(all(
+    paste0(rules_2026_12_02, " (", c("WARN", rep("FAIL", 3)), ")") %in% shown
+  ))
 })
 
 test_that("a project of house_2026_12_01 gives no line of the four new rules, and its readme_and_changelog reads no manual file name", {
@@ -556,5 +558,144 @@ test_that("in resources/, a read_results() of another version, an absolute path 
   expect_identical(
     sort(failed_rules(found)),
     c("built_reads_own_version", "display_numbering", "no_absolute_paths")
+  )
+})
+
+# From pbn 2026.12.20: a note in resources/, a file <stem>.md without a
+# file <stem>.qmd, is not part of the manuscript of display_numbering.
+
+test_that("in resources/, a note DISPLAY.md that cites Figure 1 does not make display_numbering pass when the manuscript does not cite it", {
+  p <- resources_project()
+  write_lines(
+    p$home,
+    file.path(resources_1202, "manuscript.md"),
+    c("# A paper", "", "Table 1 shows the cohort.")
+  )
+  write_lines(
+    p$home,
+    file.path(resources_1202, "DISPLAY.md"),
+    c("# Display", "", "Figure 1 shows the flow, and Table 1 the cohort.")
+  )
+  f <- "v01_results/real/output/fig_1_flow_external.txt"
+  expect_identical(
+    rule_rows(p$home, "display_numbering"),
+    fail_row(
+      "display_numbering",
+      f,
+      paste0(
+        "Figure 1 of the output is not in the manuscript ",
+        "manuscript/built/v01/resources/manuscript.md"
+      )
+    )
+  )
+  expect_rule_red("display_numbering", project_findings(p$home))
+})
+
+test_that("in resources/, a note that cites a figure the output does not have leaves display_numbering green", {
+  p <- resources_project()
+  write_lines(
+    p$home,
+    file.path(resources_1202, "DISPLAY.md"),
+    c("# Display", "", "Figure 3 and Table 5 come later.")
+  )
+  write_lines(
+    p$home,
+    file.path(resources_1202, "note.md"),
+    c("# Note to the author", "", "Figure 2 is new.")
+  )
+  expect_identical(rule_rows(p$home, "display_numbering")$status, "PASS")
+  expect_rule_green("display_numbering", project_findings(p$home))
+})
+
+# Writes guidelines/mini.yml in `home` with one entry of the kind `kind`
+# and the extra lines `extra`.
+write_mini_1202 <- function(home, kind, extra) {
+  return(write_lines(
+    home,
+    "guidelines/mini.yml",
+    c(
+      "id: mini",
+      "title: MINI",
+      "items:",
+      "  - item: \"1\"",
+      "    section: Methods",
+      "    topic: Causal model",
+      paste0("    kind: ", kind),
+      paste0("    ", extra),
+      "    text: \"Show the assumed causal model\""
+    )
+  ))
+}
+
+test_that("from house_2026_12_02, guidelines_valid passes reported_in of one string on a prose and an author item", {
+  p <- local_project_1202()
+  for (kind in c("prose", "author")) {
+    write_mini_1202(
+      p$home,
+      kind,
+      "reported_in: \"Methods, Statistical analysis; Figure S1\""
+    )
+    expect_identical(
+      rule_rows(p$home, "guidelines_valid")$status,
+      "PASS",
+      label = kind
+    )
+  }
+  expect_rule_green("guidelines_valid", project_findings(p$home))
+})
+
+test_that("from house_2026_12_02, guidelines_valid fails reported_in on a result item, with not_applicable, and of another type than one string", {
+  p <- local_project_1202()
+  detail <- function(problem) {
+    return(fail_row(
+      "guidelines_valid",
+      "guidelines/mini.yml",
+      paste0("item 1: ", problem)
+    ))
+  }
+  write_mini_1202(p$home, "result", "reported_in: \"Results\"")
+  expect_identical(
+    rule_rows(p$home, "guidelines_valid"),
+    detail(paste(
+      "it has the key reported_in, and the location of a result item comes",
+      "from its blocks"
+    ))
+  )
+  expect_rule_red("guidelines_valid", project_findings(p$home))
+  write_mini_1202(
+    p$home,
+    "prose",
+    c("reported_in: \"Methods\"", "not_applicable: \"no model\"")
+  )
+  expect_identical(
+    rule_rows(p$home, "guidelines_valid"),
+    detail("it has both the keys not_applicable and reported_in")
+  )
+  expect_rule_red("guidelines_valid", project_findings(p$home))
+  for (bad in c("reported_in: 3", "reported_in: \"\"", "reported_in:")) {
+    write_mini_1202(p$home, "prose", bad)
+    expect_identical(
+      rule_rows(p$home, "guidelines_valid"),
+      detail("the key reported_in is not one string"),
+      label = bad
+    )
+  }
+  write_mini_1202(p$home, "prose", "reported_in: [Methods, Results]")
+  expect_identical(
+    rule_rows(p$home, "guidelines_valid"),
+    detail("the key reported_in is not one string")
+  )
+})
+
+test_that("under house_2026_12_01, guidelines_valid fails reported_in on a prose item as an unknown key, as before", {
+  p <- local_project_1202(set = "house_2026_12_01")
+  write_mini_1202(p$home, "prose", "reported_in: \"Methods\"")
+  expect_identical(
+    rule_rows(p$home, "guidelines_valid"),
+    fail_row(
+      "guidelines_valid",
+      "guidelines/mini.yml",
+      "item 1: the key reported_in is not a key of an item"
+    )
   )
 })

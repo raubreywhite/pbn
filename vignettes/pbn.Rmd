@@ -1012,6 +1012,7 @@ manuscript/built/v01/
     references.bib
     reference.docx
     checklist_strobe.md
+    DISPLAY.md
 ```
 
 `pbn::render_built("v01")` renders each `.qmd` file of `resources/` with Quarto, with `resources/` as the working directory. After the render of `<stem>.qmd`, it moves `<stem>.docx` to the top of the folder. A `.docx` file without a `.qmd` file of its stem, such as `reference.docx`, stays in `resources/`. A `.qmd` file in `resources/` gives a figure from the folder above, where `copy_outputs()` writes it:
@@ -1020,7 +1021,7 @@ manuscript/built/v01/
 ![](../fig_1_outcome_by_group.png)
 ```
 
-From the same set, when `resources/` exists, `make_checklists()` reads the `.md` files there and writes `resources/checklist_<id>.md`. Pandoc then writes `checklist_<id>.docx` at the top, with the styles of `resources/reference.docx`. The rules that read the code of a built manuscript, such as `built_reads_own_version`, read the files in `resources/` too. `display_numbering` reads the `.md` files of `resources/` from the set `house_2026_12_02`.
+From the same set, when `resources/` exists, `make_checklists()` and `display_numbering` read only the rendered `.md` files there. A rendered file is a file `<stem>.md` with a file `<stem>.qmd`, such as `manuscript.md` above. Each other `.md` file is a note, such as `DISPLAY.md`. A heading of a note is never a location in a checklist, and a citation in a note does not count. `make_checklists()` writes `resources/checklist_<id>.md`. Pandoc then writes `checklist_<id>.docx` at the top, with the styles of `resources/reference.docx`. The rules that read the code of a built manuscript, such as `built_reads_own_version`, read the files in `resources/` too.
 
 ## Running on an air-gapped server
 
@@ -1201,6 +1202,21 @@ checklist[, c("Item", "Status")]
 
 ```{r, include = FALSE}
 stopifnot(identical(checklist$Status[3], "not applicable: The study reports no adjusted estimate"))
+```
+
+A prose or an author item has no block, so `make_checklists()` cannot find its location. From the set `house_2026_12_02`, the project copy MAY give the entry the key `reported_in`, one string with the location that the authors give. `make_checklists()` writes it in Reported in, with the status `reported`. A result item cannot have the key, because its blocks give its location. Here item 4 gets it:
+
+```{r}
+writeLines("extends: house_2026_12_02", file.path(home, "pbn.yml"))
+strobe <- readLines(strobe_file)
+at <- grep("topic: \"Study design\"", strobe, fixed = TRUE)
+writeLines(append(strobe, "    reported_in: \"Methods, Study design; Figure S1\"", after = at), strobe_file)
+checklist <- pbn::make_checklists("v01", home = home)
+checklist[, c("Item", "Reported in", "Status")]
+```
+
+```{r, include = FALSE}
+stopifnot(identical(checklist$`Reported in`[1], "Methods, Study design; Figure S1"), identical(checklist$Status[1], "reported"))
 writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
 ```
 

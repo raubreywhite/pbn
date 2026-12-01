@@ -407,9 +407,10 @@ display_figure_data_rows <- function(path, outputs) {
 # vNN_<INITIALS>_si.docx, each in name order, then each
 # manuscript/built/vNN/*.md but the checklist files and the copies of the
 # output, see is_built_output_copy(). From the set house_2026_12_02 of
-# `set`, each manuscript/built/vNN/resources/*.md but the checklist files
-# too, where pbn::render_built() leaves the rendered .md files.
-# character(0) when there is none.
+# `set`, each manuscript/built/vNN/resources/<stem>.md with a file
+# resources/<stem>.qmd too, where pbn::render_built() leaves the rendered
+# .md files, but the checklist files. The other .md files of resources/ are
+# notes. character(0) when there is none.
 display_manuscript_files <- function(files, set = "house_2026_12_01") {
   manual <- files[
     dirname(files) == "manuscript/manual" &
@@ -422,8 +423,11 @@ display_manuscript_files <- function(files, set = "house_2026_12_01") {
   } else {
     "^manuscript/built/v[0-9]{2}/[^/]+\\.md$"
   }
+  note <- grepl("^manuscript/built/v[0-9]{2}/resources/", files) &
+    !has_qmd(files, files)
   built <- files[
     grepl(pattern, files) &
+      !note &
       !grepl(checklist_file_pattern, basename(files), ignore.case = TRUE) &
       !is_built_output_copy(files)
   ]
@@ -599,7 +603,11 @@ display_caption_key <- function(p) {
   if (length(m) == 0) {
     return(NA_character_)
   }
-  return(display_hit_keys(gsub("\\s+", " ", trimws(paste(m[-1], collapse = " ")))))
+  return(display_hit_keys(gsub(
+    "\\s+",
+    " ",
+    trimws(paste(m[-1], collapse = " "))
+  )))
 }
 
 # "Figure 1", "Figure S1", "Extended Data Figure 1", "Table 1", "Table S1"

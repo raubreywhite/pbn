@@ -1,3 +1,8 @@
+# pbn 2026.12.20
+
+- From `house_2026_12_02`, a prose or an author item of `guidelines/<x>.yml` MAY have the key `reported_in`, one string with its location. `make_checklists()` writes it in Reported in, with the status `reported`. `guidelines_valid` fails the key on a result item, with `not_applicable`, or under an older set.
+- From `house_2026_12_02`, with `manuscript/built/vNN/resources/`, `make_checklists()` and `display_numbering` read only each `resources/<stem>.md` with a `resources/<stem>.qmd`. The other `.md` files there are notes, such as `DISPLAY.md`, and do not count.
+
 # pbn 2026.12.19
 
 - New `plot_dag()` draws a causal diagram with no estimates, and a legend of the kinds of box. New `plot_path_model()` draws a fitted path diagram with an estimate on each arrow. An optional `title` column puts a bold title above each estimate. Both draw rounded boxes and arrows from box edge to box edge.

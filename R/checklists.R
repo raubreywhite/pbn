@@ -8,9 +8,10 @@
 #' @param version The version, for example `"v02"`. The default is the
 #'   version of the last [initialize_project()] in this R session.
 #' @param manuscript The path of one `.md` or `.docx` file, relative to the
-#'   working folder. The default `NULL` is each `.md` file in
-#'   `manuscript/built/<version>/resources/` of `home` when that folder
-#'   exists and `pbn.yml` extends `house_2026_12_02` or later. Else it is
+#'   working folder. The default `NULL` is each file `<stem>.md` with a file
+#'   `<stem>.qmd` in `manuscript/built/<version>/resources/` of `home` when
+#'   that folder exists and `pbn.yml` extends `house_2026_12_02` or later.
+#'   The other `.md` files there are notes, such as `DISPLAY.md`. Else it is
 #'   each `.md` file in `manuscript/built/<version>/`. The files
 #'   `checklist_*.md` are left out.
 #' @param home The project folder. The default is the folder of the last
@@ -76,7 +77,9 @@
 #'   string that the text does not hold. The blocks are in the order of
 #'   `blocks`.
 #' - `no block`: a result item that no block names.
-#' - `to fill`: a prose or an author item.
+#' - `reported`: a prose or an author item whose entry has the key
+#'   `reported_in`.
+#' - `to fill`: a prose or an author item without the key `reported_in`.
 #' - `not applicable: <reason>`: an item of any kind whose entry has the key
 #'   `not_applicable: "<reason>"`. `make_checklists()` reads no block of
 #'   such an item.
@@ -87,6 +90,13 @@
 #' have this key. Only the rule set `house_2026_11_28` or later of `pbn.yml`
 #' has it. Under an older set, the rule `guidelines_valid` of
 #' [check_project()] fails it, and `make_checklists()` stops on it.
+#'
+#' From the rule set `house_2026_12_02`, a prose or an author entry of a
+#' project copy MAY have the key `reported_in`. Its value is one string: the
+#' location in the manuscript that the authors give, such as
+#' `"Methods, Statistical analysis; Figure S1"`. `make_checklists()` writes
+#' it in the column Reported in. Under an older set, `guidelines_valid`
+#' fails the key, and `make_checklists()` stops on it.
 #'
 #' The files `checklist_*.md` are never part of the text. A `manuscript`
 #' path whose name matches `checklist_*.md` is an error.
@@ -99,6 +109,11 @@
 #' - a checklist file breaks the schema of [check_project()].
 #' - an entry has the key `not_applicable`, and the rule set of `pbn.yml` is
 #'   older than `house_2026_11_28`.
+#' - an entry has the key `reported_in`, and the rule set of `pbn.yml` is
+#'   older than `house_2026_12_02`.
+#' - `resources/` exists, the set is `house_2026_12_02` or later, and
+#'   `resources/` holds no file `<stem>.md` with a file `<stem>.qmd` other
+#'   than `checklist_*.md`.
 #' - `resources/` exists, and `pbn.yml` is missing or not valid, as for
 #'   [check_project()].
 #' - `resources/` exists, the set is `house_2026_12_02` or later, and
@@ -121,12 +136,15 @@ make_checklists <- function(version = NULL, manuscript = NULL, home = NULL) {
   docx <- dir.exists(file.path(home, built, built_resources)) &&
     set_is_from(read_rules(home)$set, "house_2026_12_02")
   md_folder <- if (docx) file.path(built, built_resources) else built
-  files <- checklist_manuscript_files(home, md_folder, manuscript)
+  files <- checklist_manuscript_files(home, md_folder, manuscript, docx)
   text <- manuscript_text(files)
   items <- checklist_items(home)
   applies <- is.na(items[[guideline_na_key]])
   strings <- tagged_strings(home, version, items[applies, , drop = FALSE])
   out <- checklist_rows(items, strings, text)
+  given <- !is.na(items[[guideline_reported_key]])
+  out$`Reported in`[given] <- items[[guideline_reported_key]][given]
+  out$Status[given] <- "reported"
   if (nrow(items) > 0) {
     dir.create(file.path(home, built), recursive = TRUE, showWarnings = FALSE)
   }
@@ -195,30 +213,39 @@ checklist_docx <- function(md, docx, reference) {
   return(invisible(out))
 }
 
-# The items of read_guidelines(na = TRUE) for make_checklists() in `home`.
-# Only the rule set house_2026_11_28 or later of pbn.yml has the key
-# not_applicable. Under an older set, guidelines_valid fails an entry with
-# the key, so make_checklists() stops on it. pbn.yml is read, as
-# check_project() reads it, only when an entry has the key.
+# The items of read_guidelines() with each key of guideline_extra_keys, for
+# make_checklists() in `home`. Only the rule set of guideline_extra_keys or
+# later of pbn.yml has each key: not_applicable from house_2026_11_28 and
+# reported_in from house_2026_12_02. Under an older set, guidelines_valid
+# fails an entry with the key, so make_checklists() stops on it. pbn.yml is
+# read, as check_project() reads it, only when an entry has such a key.
 checklist_items <- function(home) {
-  items <- read_guidelines(home, na = TRUE)
-  marked <- !is.na(items[[guideline_na_key]])
-  if (!any(marked)) {
-    return(items)
-  }
-  set <- read_rules(home)$set
-  if (!set_is_from(set, "house_2026_11_28")) {
-    stop(
-      items$file[marked][1],
-      ": item ",
-      items$item[marked][1],
-      " has the key not_applicable, and the rule guidelines_valid of the ",
-      "set ",
-      set,
-      " fails it. Use extends: house_2026_11_28 or later in pbn.yml, or ",
-      "remove the key.",
-      call. = FALSE
-    )
+  items <- read_guidelines(home, names(guideline_extra_keys))
+  set <- NULL
+  for (key in names(guideline_extra_keys)) {
+    marked <- !is.na(items[[key]])
+    if (!any(marked)) {
+      next
+    }
+    if (is.null(set)) {
+      set <- read_rules(home)$set
+    }
+    first <- guideline_extra_keys[[key]]
+    if (!set_is_from(set, first)) {
+      stop(
+        items$file[marked][1],
+        ": item ",
+        items$item[marked][1],
+        " has the key ",
+        key,
+        ", and the rule guidelines_valid of the set ",
+        set,
+        " fails it. Use extends: ",
+        first,
+        " or later in pbn.yml, or remove the key.",
+        call. = FALSE
+      )
+    }
   }
   return(items)
 }
@@ -251,8 +278,16 @@ checklist_file_pattern <- "^checklist_.*\\.md$"
 
 # The manuscript files of make_checklists(): `manuscript`, checked, or each
 # .md file of the folder `built` of `home` without the checklist files and
-# without the copies of the output of copy_outputs().
-checklist_manuscript_files <- function(home, built, manuscript) {
+# without the copies of the output of copy_outputs(). With `rendered =
+# TRUE`, for the folder resources/ from the set house_2026_12_02, only each
+# file <stem>.md with a file <stem>.qmd counts. The other .md files there
+# are notes.
+checklist_manuscript_files <- function(
+  home,
+  built,
+  manuscript,
+  rendered = FALSE
+) {
   if (!is.null(manuscript)) {
     if (!is_nonempty_string(manuscript)) {
       stop(
@@ -288,6 +323,20 @@ checklist_manuscript_files <- function(home, built, manuscript) {
   names <- names[!grepl(checklist_file_pattern, names, ignore.case = TRUE)]
   names <- names[!is_output_name(names)]
   names <- names[!dir.exists(file.path(folder, names))]
+  if (rendered) {
+    listed <- file.path(folder, list.files(folder))
+    names <- names[has_qmd(file.path(folder, names), listed)]
+  }
+  if (length(names) == 0 && rendered) {
+    stop(
+      "There is no rendered .md file in ",
+      folder,
+      ", a file <stem>.md with a file <stem>.qmd, other than ",
+      "checklist_*.md. Render the manuscript with pbn::render_built(), or ",
+      "give it as `manuscript`.",
+      call. = FALSE
+    )
+  }
   if (length(names) == 0) {
     stop(
       "There is no .md file in ",
@@ -298,6 +347,17 @@ checklist_manuscript_files <- function(home, built, manuscript) {
     )
   }
   return(file.path(folder, sort(names, method = "radix")))
+}
+
+# TRUE for each .md path of `md` whose folder holds a file <stem>.qmd, among
+# the paths `files`, with any case of the extension .qmd.
+has_qmd <- function(md, files) {
+  qmd <- files[grepl("\\.qmd$", files, ignore.case = TRUE)]
+  stems <- file.path(
+    dirname(qmd),
+    sub("\\.qmd$", "", basename(qmd), ignore.case = TRUE)
+  )
+  return(sub("\\.md$", "", md) %in% stems)
 }
 
 # The normalised text of the files `files`, for the search of

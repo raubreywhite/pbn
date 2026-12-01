@@ -28,7 +28,7 @@
 #'   `_setup.R`, `references.bib`, `reference.docx` and notes.
 #'
 #' The rule `built_layout` of [check_project()] fails another file at the
-#' top. [make_checklists()] reads the `.md` files of `resources/`.
+#' top. [make_checklists()] reads each `<stem>.md` of `resources/` that has a `<stem>.qmd`.
 #'
 #' `render_built()` stops when `resources/` is missing or holds no `.qmd`
 #' file, and when `quarto` is not on the `PATH`. It also stops when a render

@@ -702,6 +702,9 @@ test_that("from house_2026_12_02, with resources/, make_checklists() reads resou
   res <- file.path(built, "resources")
   dir.create(res)
   file.rename(file.path(built, "paper.md"), file.path(res, "paper.md"))
+  # From pbn 2026.12.20, resources/paper.md counts only with its source
+  # resources/paper.qmd.
+  write_lines(home, "manuscript/built/v01/resources/paper.qmd", "A paper.")
   write_reference_docx(file.path(res, "reference.docx"), "PBN reference marker")
   before <- list.files(home, recursive = TRUE, all.files = TRUE)
   out <- make_checklists("v01", home = home)
@@ -762,6 +765,116 @@ test_that("under house_2026_12_01, make_checklists() ignores resources/: it read
   expect_match(
     readLines(file.path(built, "checklist_mini.md"))[3],
     "Manuscript: manuscript/built/v01/paper.md.",
+    fixed = TRUE
+  )
+})
+
+# Writes guidelines/mini.yml of checklist_project() in `home`, with the line
+# `extra` in the entry of the prose item 3, and the set `set` in pbn.yml.
+write_mini_reported <- function(home, extra, set = "house_2026_12_02") {
+  write_lines(home, "pbn.yml", paste0("extends: ", set))
+  file <- file.path(home, "guidelines", "mini.yml")
+  lines <- readLines(file)
+  writeLines(c(lines, paste0("    ", extra)), file)
+  return(invisible(home))
+}
+
+test_that("from house_2026_12_02, make_checklists() prints reported_in of a prose item in Reported in, with the status reported", {
+  local_clean_state()
+  home <- checklist_project()
+  write_mini_reported(
+    home,
+    "reported_in: \"Discussion, Limitations; Figure S1\""
+  )
+  out <- make_checklists("v01", home = home)
+  expect_identical(
+    out$`Reported in`,
+    c("Results", "Results; Table 1", "Discussion, Limitations; Figure S1")
+  )
+  expect_identical(
+    statuses(out),
+    c(`1` = "numbers found", `2` = "numbers found", `3` = "reported")
+  )
+  expect_identical(
+    readLines(file.path(home, "manuscript/built/v01/checklist_mini.md"))[9],
+    paste(
+      "| Discussion | 3 | Discuss limitations |",
+      "Discussion, Limitations; Figure S1 | reported |"
+    )
+  )
+})
+
+test_that("under house_2026_12_01, make_checklists() stops on an entry with reported_in, and names guidelines_valid", {
+  local_clean_state()
+  home <- checklist_project()
+  write_mini_reported(
+    home,
+    "reported_in: \"Discussion\"",
+    set = "house_2026_12_01"
+  )
+  expect_error(
+    make_checklists("v01", home = home),
+    paste0(
+      "guidelines/mini.yml: item 3 has the key reported_in, and the rule ",
+      "guidelines_valid of the set house_2026_12_01 fails it. Use extends: ",
+      "house_2026_12_02 or later in pbn.yml, or remove the key."
+    ),
+    fixed = TRUE
+  )
+})
+
+# checklist_project() on house_2026_12_02 in the layout of render_built():
+# resources/paper.md with its source resources/paper.qmd, and the note
+# resources/note.md, which prints the number 1,037 under its own heading.
+resources_checklist_project <- function(env = parent.frame()) {
+  home <- checklist_project(env = env)
+  write_lines(home, "pbn.yml", "extends: house_2026_12_02")
+  built <- file.path(home, "manuscript", "built", "v01")
+  dir.create(file.path(built, "resources"))
+  file.rename(
+    file.path(built, "paper.md"),
+    file.path(built, "resources", "paper.md")
+  )
+  write_lines(home, "manuscript/built/v01/resources/paper.qmd", "A paper.")
+  write_lines(
+    home,
+    "manuscript/built/v01/resources/note.md",
+    c("# Note to the author", "", "Of the people, 1,037 (68.7%) took part.")
+  )
+  return(home)
+}
+
+test_that("from house_2026_12_02, with resources/, make_checklists() reads only <stem>.md with a <stem>.qmd, so a heading of a note is never in Reported in", {
+  skip_if_not(
+    requireNamespace("rmarkdown", quietly = TRUE) &&
+      rmarkdown::pandoc_available(),
+    "Pandoc is not there"
+  )
+  local_clean_state()
+  home <- resources_checklist_project()
+  out <- make_checklists("v01", home = home)
+  expect_identical(
+    out$`Reported in`,
+    c("Results", "Results; Table 1", "")
+  )
+  md <- readLines(
+    file.path(home, "manuscript/built/v01/resources/checklist_mini.md")
+  )
+  expect_false(any(grepl("Note to the author", md, fixed = TRUE)))
+  expect_match(
+    md[3],
+    "Manuscript: manuscript/built/v01/resources/paper.md. Blocks:",
+    fixed = TRUE
+  )
+})
+
+test_that("from house_2026_12_02, with resources/ that holds notes only, make_checklists() stops and names render_built()", {
+  local_clean_state()
+  home <- resources_checklist_project()
+  unlink(file.path(home, "manuscript/built/v01/resources/paper.qmd"))
+  expect_error(
+    make_checklists("v01", home = home),
+    "a file <stem>.md with a file <stem>.qmd, other than checklist_*.md",
     fixed = TRUE
   )
 })

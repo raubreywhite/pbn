@@ -11,9 +11,10 @@ make_checklists(version = NULL, manuscript = NULL, home = NULL)
 version of the last \code{\link[=initialize_project]{initialize_project()}} in this R session.}
 
 \item{manuscript}{The path of one \code{.md} or \code{.docx} file, relative to the
-working folder. The default \code{NULL} is each \code{.md} file in
-\verb{manuscript/built/<version>/resources/} of \code{home} when that folder
-exists and \code{pbn.yml} extends \code{house_2026_12_02} or later. Else it is
+working folder. The default \code{NULL} is each file \verb{<stem>.md} with a file
+\verb{<stem>.qmd} in \verb{manuscript/built/<version>/resources/} of \code{home} when
+that folder exists and \code{pbn.yml} extends \code{house_2026_12_02} or later.
+The other \code{.md} files there are notes, such as \code{DISPLAY.md}. Else it is
 each \code{.md} file in \verb{manuscript/built/<version>/}. The files
 \code{checklist_*.md} are left out.}
 
@@ -94,7 +95,9 @@ item.
 string that the text does not hold. The blocks are in the order of
 \code{blocks}.
 \item \verb{no block}: a result item that no block names.
-\item \verb{to fill}: a prose or an author item.
+\item \code{reported}: a prose or an author item whose entry has the key
+\code{reported_in}.
+\item \verb{to fill}: a prose or an author item without the key \code{reported_in}.
 \item \verb{not applicable: <reason>}: an item of any kind whose entry has the key
 \code{not_applicable: "<reason>"}. \code{make_checklists()} reads no block of
 such an item.
@@ -107,6 +110,13 @@ have this key. Only the rule set \code{house_2026_11_28} or later of \code{pbn.y
 has it. Under an older set, the rule \code{guidelines_valid} of
 \code{\link[=check_project]{check_project()}} fails it, and \code{make_checklists()} stops on it.
 
+From the rule set \code{house_2026_12_02}, a prose or an author entry of a
+project copy MAY have the key \code{reported_in}. Its value is one string: the
+location in the manuscript that the authors give, such as
+\code{"Methods, Statistical analysis; Figure S1"}. \code{make_checklists()} writes
+it in the column Reported in. Under an older set, \code{guidelines_valid}
+fails the key, and \code{make_checklists()} stops on it.
+
 The files \code{checklist_*.md} are never part of the text. A \code{manuscript}
 path whose name matches \code{checklist_*.md} is an error.
 
@@ -118,6 +128,11 @@ that file is missing.
 \item a checklist file breaks the schema of \code{\link[=check_project]{check_project()}}.
 \item an entry has the key \code{not_applicable}, and the rule set of \code{pbn.yml} is
 older than \code{house_2026_11_28}.
+\item an entry has the key \code{reported_in}, and the rule set of \code{pbn.yml} is
+older than \code{house_2026_12_02}.
+\item \verb{resources/} exists, the set is \code{house_2026_12_02} or later, and
+\verb{resources/} holds no file \verb{<stem>.md} with a file \verb{<stem>.qmd} other
+than \code{checklist_*.md}.
 \item \verb{resources/} exists, and \code{pbn.yml} is missing or not valid, as for
 \code{\link[=check_project]{check_project()}}.
 \item \verb{resources/} exists, the set is \code{house_2026_12_02} or later, and

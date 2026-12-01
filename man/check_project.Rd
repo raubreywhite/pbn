@@ -55,7 +55,8 @@ The rules, with their level in the set \code{house_2026_12_02}, are below.
 The set \code{house_2026_12_01} has the same rules at the same levels, without
 \code{pbn_yml_committed}, \code{draft_manuscript_names}, \code{built_layout} and
 \code{real_folder_from_server}. Its \code{readme_and_changelog} and
-\code{display_numbering} do not read what this set adds to them.
+\code{display_numbering} do not read what this set adds to them, and its
+\code{guidelines_valid} fails the key \code{reported_in}.
 The set \code{house_2026_11_28} also does not have
 \code{agents_points_to_rules} and \code{built_outputs_current}.
 The set \code{house_2026_11_27} also does not have
@@ -540,8 +541,10 @@ folder. Each sheet \code{fig_N_} MUST have a figure file of its number there.
 The manuscript is the newest version \code{NN} of
 \verb{manuscript/manual/vNN_<INITIALS>.docx}, then its \verb{_si} files, and the
 files \verb{manuscript/built/vNN/*.md}. From the set \code{house_2026_12_02}, it
-is also the files \verb{manuscript/built/vNN/resources/*.md} but
-\code{checklist_*.md}. Without a manuscript, the rule checks
+is also each file \verb{manuscript/built/vNN/resources/<stem>.md} with a file
+\verb{resources/<stem>.qmd}, but \code{checklist_*.md}. The other \code{.md} files of
+\verb{resources/} are notes, such as \code{DISPLAY.md}, and their citations do
+not count. Without a manuscript, the rule checks
 the names only. A citation is "Figure 1", "Fig. 1", "Table 1", "Figure
 S1" or "Supplementary Figure 1", which is Figure S1. "Extended Data
 Fig. 4", "Extended Data Figure 4" and "Extended Data Table 1" cite the
@@ -630,6 +633,14 @@ apply to the project. Its value MUST be one string that is not empty, and
 \code{guidelines_valid} fails any other value. The checklist schema of the
 methods repository does not have this key. \code{\link[=make_checklists]{make_checklists()}} gives the
 item the status \verb{not applicable: <reason>}.
+
+From the set \code{house_2026_12_02}, a prose or an author entry of a project
+copy MAY have the key \code{reported_in: "<location>"}. The location is where
+the manuscript answers the item, such as \code{"Methods, Statistical analysis; Figure S1"}. Its value MUST be one string that is not empty.
+\code{guidelines_valid} fails any other value. It also fails the key on a
+result entry, whose location comes from its blocks, and on an entry with
+\code{not_applicable}. \code{\link[=make_checklists]{make_checklists()}} writes the location in the column
+Reported in, with the status \code{reported}.
 
 The R parser, not a regular expression, finds the calls, the assignments
 and the symbols.

@@ -11,7 +11,7 @@ it quits with status 1 when any rule fails."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.18</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.19</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,8 +92,8 @@ files <code>~$*</code>, and everything in <code>.git/</code> or <code>.Rproj.use
 <p>A version older than the newest is frozen and cannot change. So these
 rules read only the files of the newest version, the <code>vNN</code> with the
 largest <code>NN</code>: <code>run_script_initialises</code>, <code>results_contract</code>,
-<code>results_current</code>, <code>built_outputs_current</code>,
-<code>scenario_checks</code>, <code>comment_share</code>, <code>no_local_copy_of_pbn_function</code>,
+<code>results_current</code>, <code>built_outputs_current</code>, <code>built_layout</code>,
+<code>real_folder_from_server</code>, <code>scenario_checks</code>, <code>comment_share</code>, <code>no_local_copy_of_pbn_function</code>,
 <code>loc_per_file</code>, <code>cyclomatic_complexity</code>, <code>no_environment_variables</code>,
 <code>no_cross_version_reads</code>, <code>no_escape_hatches</code>, <code>no_local_assign</code>,
 <code>no_absolute_paths</code>, <code>no_plot_title</code>, <code>no_plot_subtitle</code>,
@@ -102,8 +102,12 @@ that read each <code>.R</code> file still read an <code>.R</code> file outside t
 items, such as <code>adhoc/x.R</code>. In <code>vNN_results/</code>, <code>unknown_path</code> reads only
 the folder of the newest version. <code>frozen_versions_unchanged</code> checks the
 older versions.</p>
-<p>The rules, with their level in the set <code>house_2026_12_01</code>, are below.
-The set <code>house_2026_11_28</code> has the same rules at the same levels, without
+<p>The rules, with their level in the set <code>house_2026_12_02</code>, are below.
+The set <code>house_2026_12_01</code> has the same rules at the same levels, without
+<code>pbn_yml_committed</code>, <code>draft_manuscript_names</code>, <code>built_layout</code> and
+<code>real_folder_from_server</code>. Its <code>readme_and_changelog</code> and
+<code>display_numbering</code> do not read what this set adds to them.
+The set <code>house_2026_11_28</code> also does not have
 <code>agents_points_to_rules</code> and <code>built_outputs_current</code>.
 The set <code>house_2026_11_27</code> also does not have
 <code>results_current</code>, and its <code>guidelines_valid</code> fails the key
@@ -158,7 +162,13 @@ after it, for example <code>## v01</code> or <code>## v01 (2026-11-19)</code>. A
 what the project is, how to run it and why its code is as it is.
 <code>CHANGELOG.md</code> says what changed in each version. The detail is
 <code>README.md: missing</code>, <code>CHANGELOG.md: missing</code> or
-<code>CHANGELOG.md: no section "## vNN"</code>.</p></li>
+<code>CHANGELOG.md: no section "## vNN"</code>. From the set <code>house_2026_12_02</code>,
+the section <code>## vNN</code> also names each file
+<code>manuscript/manual/vNN_&lt;INITIALS&gt;.docx</code> and
+<code>manuscript/manual/vNN_&lt;INITIALS&gt;_&lt;suffix&gt;.docx</code> of its version, as
+text anywhere in the section. A section ends at the next line that
+starts with <code># </code> or <code>## </code>. The detail is then
+<code>CHANGELOG.md: the section "## vNN" does not name &lt;file&gt;</code>.</p></li>
 <li><p><code>agents_points_to_rules</code> (FAIL): <code>AGENTS.md</code> is not at the top level,
 or it does not hold the sentence
 <code>Before you write code, run `Rscript -e 'pbn::rules()'`.</code>. A line
@@ -174,6 +184,12 @@ repository. When git is not installed or <code>path</code> is not in a git
 repository, the rule has nothing to compare. It then prints one PASS
 line that says so. The detail is
 <code>&lt;file&gt;: changed since the last commit, and CHANGELOG.md did not change</code>.</p></li>
+<li><p><code>pbn_yml_committed</code> (WARN): in a git repository,
+<code>git status --porcelain -- pbn.yml</code> prints a line. So <code>pbn.yml</code> differs
+from the last commit, or git does not track it. A person decides a
+change to <code>pbn.yml</code>, and the commit records the decision. When git is
+not installed or <code>path</code> is not in a git repository, the rule prints one
+PASS line that says so.</p></li>
 <li><p><code>results_contract</code> (FAIL): a <code>vNN_results/&lt;scenario&gt;/results.qs2</code> or a
 <code>vNN_results/&lt;scenario&gt;/sim_NNNN/results.qs2</code> of pbn 2026.11.22 fails
 <code><a href="check_results.html">check_results()</a></code>, or a <code>results.qs2</code> is directly in <code>vNN_results/</code>.</p>
@@ -208,6 +224,11 @@ value of <code>pass</code> that is not <code>TRUE</code>, holds no assertion, or
 match <code>^v[0-9]{2}_[A-Z]{2,4}[0-9]?(_[a-z0-9]+)?\.docx$</code>. The suffix is
 one word of lower-case letters and digits, for a second file of the same version, such as the
 supporting information <code>v02_AB_si.docx</code>.</p></li>
+<li><p><code>draft_manuscript_names</code> (FAIL): a <code>.docx</code> file at any depth under
+<code>manuscript/draft/</code> has a name that does not match the pattern of
+<code>manual_manuscript_names</code>. An agent saves its Word drafts there. Each
+other file passes, such as the <code>.qmd</code>, <code>.md</code> and <code>_setup.R</code> of a
+manuscript on fake numbers, which <code>built_reads_source</code> sends there.</p></li>
 <li><p><code>manuscript_reads_real</code> (FAIL): an <code>.R</code>, <code>.qmd</code> or <code>.Rmd</code> file in
 <code>manuscript/built/</code> calls <code><a href="read_results.html">read_results()</a></code> or <code><a href="read_results.html">pbn::read_results()</a></code> with
 a <code>scenario</code> argument that is not the string <code>"real"</code>. A call without
@@ -251,6 +272,18 @@ there is no output folder. The rule reads the disk, also when git ignores the fi
 <code><a href="copy_outputs.html">copy_outputs()</a></code> writes the copies. In each set, the rules that read a
 manuscript or an <code>.R</code> file skip such a file at the top of
 <code>manuscript/built/vNN/</code>.</p></li>
+<li><p><code>built_layout</code> (FAIL): the top of <code>manuscript/built/vNN/</code> of the newest
+run version holds a file or a folder other than these:</p><ul><li><p>a <code>.docx</code> file but <code>reference.docx</code>,</p></li>
+<li><p>a file with an output name of <code>display_numbering</code>, as
+<code><a href="copy_outputs.html">copy_outputs()</a></code> writes it,</p></li>
+<li><p>the folder <code>resources/</code>.</p></li>
+</ul><p>Each other file, such as a <code>.qmd</code>, an <code>.md</code>, <code>_setup.R</code>,
+<code>references.bib</code> or <code>reference.docx</code>, belongs in
+<code>manuscript/built/vNN/resources/</code>. <code><a href="render_built.html">render_built()</a></code> renders the <code>.qmd</code>
+files there and moves the <code>.docx</code> files to the top. The list of files
+leaves out the Word lock files <code>~$*</code>, so the rule ignores them. Word
+deletes such a file when it closes the document. Without a run script
+or without the folder, the rule has no finding.</p></li>
 <li><p><code>manual_not_ahead</code> (FAIL): a file
 <code>manuscript/manual/vNN_&lt;INITIALS&gt;.docx</code> has <code>NN</code> at or above <code>MM</code>, the
 largest version of a <code>vMM_run.R</code>. The run scripts and the manuscripts
@@ -458,6 +491,16 @@ holds <code>manifest$fake_real_data</code> <code>TRUE</code>. Its run had
 not those of the real data. It passes when no such file is in the
 list of files. In a git repository, a real results file that git
 ignores is not in the list, so the rule does not see it.</p></li>
+<li><p><code>real_folder_from_server</code> (FAIL): the newest run version is a one-file
+version, and its <code>vNN_results/real/</code> holds a file or a folder other
+than <code>export_blocks.txt</code> and <code>blocks.qs2</code>. <code>built_reads_source</code> says
+what a one-file version is. A person saves the pages of <code><a href="export_blocks.html">export_blocks()</a></code> on the
+server as <code>export_blocks.txt</code>, and <code><a href="export_blocks.html">import_blocks()</a></code> writes
+<code>blocks.qs2</code> from them. No other function of pbn writes <code>real/</code> in a
+one-file project on this computer: the run writes the scenario <code>"real"</code>
+to <code>vNN_results/fake/</code>. The rule reads the disk, also when git ignores
+the files. It leaves out the files of an OS or an editor of the list
+of files.</p></li>
 <li><p><code>guidelines_valid</code> (FAIL): a file <code>guidelines/&lt;x&gt;.yml</code> breaks the
 checklist schema below. Each such file gives one FAIL, and its detail
 names its first 3 problems and counts the rest. The rule reads each
@@ -498,7 +541,9 @@ have a sheet of its number in <code>data_behind_figures.xlsx</code> of its
 folder. Each sheet <code>fig_N_</code> MUST have a figure file of its number there.</p>
 <p>The manuscript is the newest version <code>NN</code> of
 <code>manuscript/manual/vNN_&lt;INITIALS&gt;.docx</code>, then its <code>_si</code> files, and the
-files <code>manuscript/built/vNN/*.md</code>. Without a manuscript, the rule checks
+files <code>manuscript/built/vNN/*.md</code>. From the set <code>house_2026_12_02</code>, it
+is also the files <code>manuscript/built/vNN/resources/*.md</code> but
+<code>checklist_*.md</code>. Without a manuscript, the rule checks
 the names only. A citation is "Figure 1", "Fig. 1", "Table 1", "Figure
 S1" or "Supplementary Figure 1", which is Figure S1. "Extended Data
 Fig. 4", "Extended Data Figure 4" and "Extended Data Table 1" cite the

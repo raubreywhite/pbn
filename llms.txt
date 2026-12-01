@@ -168,8 +168,14 @@ Set up a new R analysis project with the R package pbn, in this folder.
   Mark a figure of fake data
 - [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
   : Copy the real output of a version into its built manuscript folder
+- [`render_built()`](https://www.rwhite.no/pbn/reference/render_built.md)
+  : Render the built manuscript of a version
 - [`panel_numbers()`](https://www.rwhite.no/pbn/reference/panel_numbers.md)
   : Draw a table of numbers under a figure with the same x scale
+- [`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md) : Draw
+  a causal diagram (DAG) as rounded boxes and arrows
+- [`plot_path_model()`](https://www.rwhite.no/pbn/reference/plot_path_model.md)
+  : Draw a fitted path diagram as rounded boxes and labelled arrows
 - [`block()`](https://www.rwhite.no/pbn/reference/block.md) : Declare
   one block of the manuscript, with its formatter and its items
 - [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) : The formatted

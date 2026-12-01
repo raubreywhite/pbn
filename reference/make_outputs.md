@@ -134,6 +134,9 @@ for output code after the run that is not in a function.
 Other output:
 [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md),
 [`panel_numbers()`](https://www.rwhite.no/pbn/reference/panel_numbers.md),
+[`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md),
+[`plot_path_model()`](https://www.rwhite.no/pbn/reference/plot_path_model.md),
+[`render_built()`](https://www.rwhite.no/pbn/reference/render_built.md),
 [`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md)
 
 ## Examples

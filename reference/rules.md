@@ -51,9 +51,9 @@ Other project setup:
 ``` r
 home <- tempfile()
 dir.create(home)
-writeLines("extends: house_2026_12_01", file.path(home, "pbn.yml"))
+writeLines("extends: house_2026_12_02", file.path(home, "pbn.yml"))
 pbn::rules(home)
-#> Rules: house_2026_12_01, 0 overrides, 0 allowed paths (pbn.yml)
+#> Rules: house_2026_12_02, 0 overrides, 0 allowed paths (pbn.yml)
 #> 
 #> lower_case_names (FAIL)
 #>   needs: no capital letter in a name
@@ -83,6 +83,10 @@ pbn::rules(home)
 #>   needs: every uncommitted change to a vNN_run.R or a file under vNN_functions/ comes with a change to CHANGELOG.md
 #>   fix: add what changed and why to CHANGELOG.md, under the section of the version
 #> 
+#> pbn_yml_committed (WARN)
+#>   needs: pbn.yml has no uncommitted change
+#>   fix: commit pbn.yml after the person who decides the rules confirms the change, or restore it with git restore pbn.yml
+#> 
 #> results_contract (FAIL)
 #>   needs: in the newest version, every vNN_results/<scenario>/results.qs2 and each vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()
 #>   fix: delete the file, and write it again with pbn::run_plan() and pbn::save_results()
@@ -103,6 +107,10 @@ pbn::rules(home)
 #>   needs: every file in manuscript/manual/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx
 #>   fix: rename it to vNN_<INITIALS>.docx, for example v01_AB.docx, or vNN_<INITIALS>_<suffix>.docx, for example v01_AB_si.docx
 #> 
+#> draft_manuscript_names (FAIL)
+#>   needs: every .docx file under manuscript/draft/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx
+#>   fix: rename the Word draft to vNN_<INITIALS>.docx, for example v01_AB.docx, or vNN_<INITIALS>_<suffix>.docx, for example v01_AB_si.docx
+#> 
 #> manuscript_reads_real (FAIL)
 #>   needs: manuscript/built/ reads only the real results
 #>   fix: remove the argument scenario from the call
@@ -122,6 +130,10 @@ pbn::rules(home)
 #> built_outputs_current (FAIL)
 #>   needs: the newest vNN_run.R calls pbn::copy_outputs("vNN") after pbn::make_outputs(), every file of vNN_results/real/output/ has a copy of the same md5 in manuscript/built/vNN/, and no other file there has an output name
 #>   fix: call pbn::copy_outputs("vNN") in vNN_run.R after pbn::make_outputs(), and run vNN_run.R again
+#> 
+#> built_layout (FAIL)
+#>   needs: the top of manuscript/built/vNN/ of the newest run version holds only .docx files, the copies of pbn::copy_outputs() and the folder resources/
+#>   fix: move it to resources/ in the same folder, where pbn::render_built() renders the .qmd files
 #> 
 #> manual_not_ahead (FAIL)
 #>   needs: every manuscript/manual/vNN_<INITIALS>.docx is older than the newest run version
@@ -198,6 +210,10 @@ pbn::rules(home)
 #> real_results_are_fake (WARN)
 #>   needs: no real results of the newest version come from fake real data
 #>   fix: run the scenario "real" again with pbn::initialize_project(fake_real_data = FALSE)
+#> 
+#> real_folder_from_server (FAIL)
+#>   needs: in a one-file version, vNN_results/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 of pbn::import_blocks()
+#>   fix: move it out of vNN_results/real/: the run on this computer writes the scenario "real" to vNN_results/fake/
 #> 
 #> guidelines_valid (FAIL)
 #>   needs: every guidelines/*.yml follows the checklist schema

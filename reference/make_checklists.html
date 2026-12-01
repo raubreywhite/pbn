@@ -13,7 +13,7 @@ that names it occurs in the manuscript text."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.18</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.19</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,8 +77,10 @@ version of the last <code><a href="initialize_project.html">initialize_project()
 <dt id="arg-manuscript">manuscript<a class="anchor" aria-label="anchor" href="#arg-manuscript"></a></dt>
 <dd><p>The path of one <code>.md</code> or <code>.docx</code> file, relative to the
 working folder. The default <code>NULL</code> is each <code>.md</code> file in
-<code>manuscript/built/&lt;version&gt;/</code> of <code>home</code>, without the files
-<code>checklist_*.md</code>.</p></dd>
+<code>manuscript/built/&lt;version&gt;/resources/</code> of <code>home</code> when that folder
+exists and <code>pbn.yml</code> extends <code>house_2026_12_02</code> or later. Else it is
+each <code>.md</code> file in <code>manuscript/built/&lt;version&gt;/</code>. The files
+<code>checklist_*.md</code> are left out.</p></dd>
 
 
 <dt id="arg-home">home<a class="anchor" aria-label="anchor" href="#arg-home"></a></dt>
@@ -128,7 +130,15 @@ by line. The column Reported in names each heading whose section holds
 one of the strings of the item, joined by <code>; </code>.</p>
 <p>For each checklist, <code>make_checklists()</code> writes
 <code>manuscript/built/&lt;version&gt;/checklist_&lt;id&gt;.md</code> in <code>home</code>, and it creates
-that folder when it is absent. It writes no other file. The table has the
+that folder when it is absent. It writes no other file. From the set
+<code>house_2026_12_02</code> of <code>pbn.yml</code>, <code>manuscript/built/&lt;version&gt;/resources/</code>
+is the layout of <code><a href="render_built.html">render_built()</a></code>. When it exists, <code>make_checklists()</code>
+writes two files instead:</p><ul><li><p><code>resources/checklist_&lt;id&gt;.md</code>, the same table.</p></li>
+<li><p><code>manuscript/built/&lt;version&gt;/checklist_&lt;id&gt;.docx</code>, which Pandoc writes
+from that <code>.md</code> file. The styles come from <code>resources/reference.docx</code>
+when it exists. Pandoc comes from <code><a href="https://pkgs.rstudio.com/rmarkdown/reference/pandoc_convert.html" class="external-link">rmarkdown::pandoc_convert()</a></code> when
+rmarkdown finds it, and else from <code>quarto pandoc</code>.</p></li>
+</ul><p>The table has the
 columns Section, Item, Recommendation, Reported in and Status. The
 Recommendation is the full key <code>text</code> of the item. The Status is one of:</p><ul><li><p><code>numbers found</code>: a result item, and each string of each of its blocks
 occurs in the text. A reader still confirms that the text answers the
@@ -155,6 +165,10 @@ that file is missing.</p></li>
 <li><p>a checklist file breaks the schema of <code><a href="check_project.html">check_project()</a></code>.</p></li>
 <li><p>an entry has the key <code>not_applicable</code>, and the rule set of <code>pbn.yml</code> is
 older than <code>house_2026_11_28</code>.</p></li>
+<li><p><code>resources/</code> exists, and <code>pbn.yml</code> is missing or not valid, as for
+<code><a href="check_project.html">check_project()</a></code>.</p></li>
+<li><p><code>resources/</code> exists, the set is <code>house_2026_12_02</code> or later, and
+neither rmarkdown with Pandoc nor Quarto is there to write the <code>.docx</code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

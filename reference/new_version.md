@@ -127,28 +127,31 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_new_version_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 14 files in /tmp/Rtmp4v4bQ1/pbn_new_version_example. The project is at version v01. Run pbn::verify("v01") in that folder.
+#> create_project(): wrote 14 files in /tmp/Rtmp3udkWJ/pbn_new_version_example. The project is at version v01. Run pbn::verify("v01") in that folder.
 pbn::new_version("v01", home = home)
 #> new_version(): v01 is now frozen in v01_frozen.md5. Wrote v02_run.R and v02_functions/. Added the section ## v02 to CHANGELOG.md.
 pbn::check_project(home)
-#> Rules: house_2026_12_01, 0 overrides, 0 allowed paths (pbn.yml)
+#> Rules: house_2026_12_02, 0 overrides, 0 allowed paths (pbn.yml)
 #> PASS  lower_case_names  no capital letter in a name
 #> PASS  run_script_initialises  the newest vNN_run.R calls pbn::initialize_project() with its own version
 #> PASS  version_items_complete  every vNN_run.R has a vNN_functions/, and the reverse
 #> PASS  frozen_versions_unchanged  every version but the newest has a vNN_frozen.md5, and no file of a frozen version changed after pbn::freeze_version()
-#> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNN for every version
+#> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, CHANGELOG.md has a section ## vNN for every version, and the section ## vNN names every manuscript/manual/vNN_<INITIALS>.docx
 #> PASS  agents_points_to_rules  AGENTS.md tells an agent to run Rscript -e 'pbn::rules()' before it writes code
 #> PASS  changelog_with_code  the project is not a git repository, so nothing to compare
+#> PASS  pbn_yml_committed  the project is not a git repository, so nothing to compare
 #> PASS  results_contract  in the newest version, every vNN_results/<scenario>/results.qs2 and each vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()
 #> PASS  results_current  in the newest version, every vNN_results/<scenario>/results.qs2 comes from the run script and the functions folder on the disk now
 #> PASS  gitexclude_not_tracked  the project is not a git repository, so nothing to check
 #> PASS  scenario_checks  every vNN_results/<scenario>/check.csv of the newest version passes
 #> PASS  manual_manuscript_names  every file in manuscript/manual/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx
+#> PASS  draft_manuscript_names  every .docx file under manuscript/draft/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx
 #> PASS  manuscript_reads_real  manuscript/built/ reads only the real results
 #> PASS  built_reads_own_version  every read_results() call in manuscript/built/vNN/ reads the version vNN
 #> PASS  built_reads_source  every manuscript in manuscript/built/vNN/ reads the numbers of its source: an imported vNN_results/real/blocks.qs2 of real pages with read_blocks() or txt() in a one-file version, and no read_blocks() in another version
 #> PASS  built_has_run  every folder manuscript/built/vNN/ has a vNN_run.R
 #> PASS  built_outputs_current  the newest vNN_run.R calls pbn::copy_outputs("vNN") after pbn::make_outputs(), every file of vNN_results/real/output/ has a copy of the same md5 in manuscript/built/vNN/, and no other file there has an output name
+#> PASS  built_layout  the top of manuscript/built/vNN/ of the newest run version holds only .docx files, the copies of pbn::copy_outputs() and the folder resources/
 #> PASS  manual_not_ahead  every manuscript/manual/vNN_<INITIALS>.docx is older than the newest run version
 #> PASS  manual_has_supplement  every manuscript/manual/vNN_<INITIALS>.docx has a supplement manuscript/manual/vMM_<INITIALS>_si.docx of any initials with MM at or below NN
 #> PASS  manual_si_has_main  every manuscript/manual/vNN_<INITIALS>_si.docx has the main file manuscript/manual/vNN_<INITIALS>.docx
@@ -167,11 +170,12 @@ pbn::check_project(home)
 #> PASS  no_plot_caption  no .R file outside the older versions gives a figure a caption
 #> PASS  blocks_list  blocks, when the newest functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file
 #> PASS  real_results_are_fake  no real results of the newest version come from fake real data
+#> PASS  real_folder_from_server  in a one-file version, vNN_results/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 of pbn::import_blocks()
 #> PASS  guidelines_valid  every guidelines/*.yml follows the checklist schema
 #> PASS  guidelines_covered  every result item of guidelines/*.yml has a block, and every item of a block is in guidelines/*.yml
 #> PASS  display_numbering  every output name and sheet name has a number or nonum_, and there is no manuscript to match
 #> PASS  unknown_path  the house layout names every top-level path
-#> 39 PASS, 0 WARN, 0 FAIL, 0 OFF
+#> 43 PASS, 0 WARN, 0 FAIL, 0 OFF
 
 unlink(home, recursive = TRUE)
 ```

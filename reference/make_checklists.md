@@ -23,8 +23,11 @@ make_checklists(version = NULL, manuscript = NULL, home = NULL)
 - manuscript:
 
   The path of one `.md` or `.docx` file, relative to the working folder.
-  The default `NULL` is each `.md` file in `manuscript/built/<version>/`
-  of `home`, without the files `checklist_*.md`.
+  The default `NULL` is each `.md` file in
+  `manuscript/built/<version>/resources/` of `home` when that folder
+  exists and `pbn.yml` extends `house_2026_12_02` or later. Else it is
+  each `.md` file in `manuscript/built/<version>/`. The files
+  `checklist_*.md` are left out.
 
 - home:
 
@@ -85,9 +88,23 @@ one of the strings of the item, joined by `; `.
 
 For each checklist, `make_checklists()` writes
 `manuscript/built/<version>/checklist_<id>.md` in `home`, and it creates
-that folder when it is absent. It writes no other file. The table has
-the columns Section, Item, Recommendation, Reported in and Status. The
-Recommendation is the full key `text` of the item. The Status is one of:
+that folder when it is absent. It writes no other file. From the set
+`house_2026_12_02` of `pbn.yml`, `manuscript/built/<version>/resources/`
+is the layout of
+[`render_built()`](https://www.rwhite.no/pbn/reference/render_built.md).
+When it exists, `make_checklists()` writes two files instead:
+
+- `resources/checklist_<id>.md`, the same table.
+
+- `manuscript/built/<version>/checklist_<id>.docx`, which Pandoc writes
+  from that `.md` file. The styles come from `resources/reference.docx`
+  when it exists. Pandoc comes from
+  [`rmarkdown::pandoc_convert()`](https://pkgs.rstudio.com/rmarkdown/reference/pandoc_convert.html)
+  when rmarkdown finds it, and else from `quarto pandoc`.
+
+The table has the columns Section, Item, Recommendation, Reported in and
+Status. The Recommendation is the full key `text` of the item. The
+Status is one of:
 
 - `numbers found`: a result item, and each string of each of its blocks
   occurs in the text. A reader still confirms that the text answers the
@@ -129,6 +146,13 @@ path whose name matches `checklist_*.md` is an error.
 
 - an entry has the key `not_applicable`, and the rule set of `pbn.yml`
   is older than `house_2026_11_28`.
+
+- `resources/` exists, and `pbn.yml` is missing or not valid, as for
+  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md).
+
+- `resources/` exists, the set is `house_2026_12_02` or later, and
+  neither rmarkdown with Pandoc nor Quarto is there to write the
+  `.docx`.
 
 ## See also
 

@@ -53,6 +53,9 @@ one there by hand.
 Other output:
 [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md),
 [`panel_numbers()`](https://www.rwhite.no/pbn/reference/panel_numbers.md),
+[`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md),
+[`plot_path_model()`](https://www.rwhite.no/pbn/reference/plot_path_model.md),
+[`render_built()`](https://www.rwhite.no/pbn/reference/render_built.md),
 [`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md)
 
 ## Examples

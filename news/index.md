@@ -1,5 +1,50 @@
 # Changelog
 
+## pbn 2026.12.19
+
+- New [`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md)
+  draws a causal diagram with no estimates, and a legend of the kinds of
+  box. New
+  [`plot_path_model()`](https://www.rwhite.no/pbn/reference/plot_path_model.md)
+  draws a fitted path diagram with an estimate on each arrow. An
+  optional `title` column puts a bold title above each estimate. Both
+  draw rounded boxes and arrows from box edge to box edge.
+- New `render_built("vNN")` renders each `.qmd` file of
+  `manuscript/built/vNN/resources/` with Quarto. After each render of
+  `<stem>.qmd`, it moves `<stem>.docx` to `manuscript/built/vNN/`, and a
+  failed render stops.
+- From `house_2026_12_02`,
+  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
+  reads the `.md` files of `manuscript/built/vNN/resources/` when that
+  folder exists. It then writes `resources/checklist_<id>.md`, and with
+  Pandoc `checklist_<id>.docx` at the top, with the styles of
+  `resources/reference.docx`. Without `resources/`, or under an older
+  set, it does as before.
+- New rule set `house_2026_12_02`: the set `house_2026_12_01` with four
+  new rules and one change. A project on an older set sees no change.
+  The line for a new `pbn.yml` and
+  [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  now name `house_2026_12_02`.
+- New rule `built_layout` reads the top of `manuscript/built/vNN/` of
+  the newest run version. It fails a file that is not a `.docx` file, a
+  copy of
+  [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
+  or the folder `resources/`, and `reference.docx`.
+- New rule `pbn_yml_committed` warns when `pbn.yml` has a change that
+  git did not commit.
+- New rule `real_folder_from_server` fails a file in `vNN_results/real/`
+  of a one-file version other than `export_blocks.txt` and `blocks.qs2`.
+- New rule `draft_manuscript_names` fails a `.docx` file under
+  `manuscript/draft/` without a name of `manual_manuscript_names`. Other
+  files there, such as a `.qmd` on fake numbers, pass.
+- From `house_2026_12_02`, `readme_and_changelog` also fails a
+  `manuscript/manual/vNN_<INITIALS>.docx` that the section `## vNN` of
+  `CHANGELOG.md` does not name, and `display_numbering` reads
+  `manuscript/built/vNN/resources/*.md`.
+- The `AGENTS.md` of
+  [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  has a note on the layout of `manuscript/built/vNN/`.
+
 ## pbn 2026.12.18
 
 - New

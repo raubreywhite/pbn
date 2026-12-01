@@ -45,8 +45,9 @@ files `~$*`, and everything in `.git/` or `.Rproj.user/`.
 A version older than the newest is frozen and cannot change. So these
 rules read only the files of the newest version, the `vNN` with the
 largest `NN`: `run_script_initialises`, `results_contract`,
-`results_current`, `built_outputs_current`, `scenario_checks`,
-`comment_share`, `no_local_copy_of_pbn_function`, `loc_per_file`,
+`results_current`, `built_outputs_current`, `built_layout`,
+`real_folder_from_server`, `scenario_checks`, `comment_share`,
+`no_local_copy_of_pbn_function`, `loc_per_file`,
 `cyclomatic_complexity`, `no_environment_variables`,
 `no_cross_version_reads`, `no_escape_hatches`, `no_local_assign`,
 `no_absolute_paths`, `no_plot_title`, `no_plot_subtitle`,
@@ -56,22 +57,25 @@ items, such as `adhoc/x.R`. In `vNN_results/`, `unknown_path` reads only
 the folder of the newest version. `frozen_versions_unchanged` checks the
 older versions.
 
-The rules, with their level in the set `house_2026_12_01`, are below.
-The set `house_2026_11_28` has the same rules at the same levels,
-without `agents_points_to_rules` and `built_outputs_current`. The set
-`house_2026_11_27` also does not have `results_current`, and its
-`guidelines_valid` fails the key `not_applicable`. The set
-`house_2026_11_26` also does not have `display_numbering`. The set
-`house_2026_11_25` also does not have `built_reads_source`,
-`manual_has_supplement`, `manual_si_has_main`, `guidelines_valid` and
-`guidelines_covered`. The set `house_2026_11_20` also does not have
-`no_plot_title`, `no_plot_subtitle` and `no_plot_caption`. The set
-`house_2026_11_19` also does not have `built_reads_own_version`,
-`built_has_run` and `manual_not_ahead`. The set `house_2026_11_17` also
-does not have `frozen_versions_unchanged`, `readme_and_changelog`,
-`changelog_with_code`, `comment_share`, `no_cross_version_reads` and
-`no_escape_hatches`. A rule that the set of the project does not have
-prints no line.
+The rules, with their level in the set `house_2026_12_02`, are below.
+The set `house_2026_12_01` has the same rules at the same levels,
+without `pbn_yml_committed`, `draft_manuscript_names`, `built_layout`
+and `real_folder_from_server`. Its `readme_and_changelog` and
+`display_numbering` do not read what this set adds to them. The set
+`house_2026_11_28` also does not have `agents_points_to_rules` and
+`built_outputs_current`. The set `house_2026_11_27` also does not have
+`results_current`, and its `guidelines_valid` fails the key
+`not_applicable`. The set `house_2026_11_26` also does not have
+`display_numbering`. The set `house_2026_11_25` also does not have
+`built_reads_source`, `manual_has_supplement`, `manual_si_has_main`,
+`guidelines_valid` and `guidelines_covered`. The set `house_2026_11_20`
+also does not have `no_plot_title`, `no_plot_subtitle` and
+`no_plot_caption`. The set `house_2026_11_19` also does not have
+`built_reads_own_version`, `built_has_run` and `manual_not_ahead`. The
+set `house_2026_11_17` also does not have `frozen_versions_unchanged`,
+`readme_and_changelog`, `changelog_with_code`, `comment_share`,
+`no_cross_version_reads` and `no_escape_hatches`. A rule that the set of
+the project does not have prints no line.
 
 - `lower_case_names` (FAIL): a file or folder name has a capital letter.
   Everything under `background/` is not checked. These are exempt:
@@ -125,7 +129,13 @@ prints no line.
   `manual_manuscript_names` passes. `README.md` says what the project
   is, how to run it and why its code is as it is. `CHANGELOG.md` says
   what changed in each version. The detail is `README.md: missing`,
-  `CHANGELOG.md: missing` or `CHANGELOG.md: no section "## vNN"`.
+  `CHANGELOG.md: missing` or `CHANGELOG.md: no section "## vNN"`. From
+  the set `house_2026_12_02`, the section `## vNN` also names each file
+  `manuscript/manual/vNN_<INITIALS>.docx` and
+  `manuscript/manual/vNN_<INITIALS>_<suffix>.docx` of its version, as
+  text anywhere in the section. A section ends at the next line that
+  starts with `# ` or `## `. The detail is then
+  `CHANGELOG.md: the section "## vNN" does not name <file>`.
 
 - `agents_points_to_rules` (FAIL): `AGENTS.md` is not at the top level,
   or it does not hold the sentence
@@ -144,6 +154,13 @@ prints no line.
   repository, the rule has nothing to compare. It then prints one PASS
   line that says so. The detail is
   `<file>: changed since the last commit, and CHANGELOG.md did not change`.
+
+- `pbn_yml_committed` (WARN): in a git repository,
+  `git status --porcelain -- pbn.yml` prints a line. So `pbn.yml`
+  differs from the last commit, or git does not track it. A person
+  decides a change to `pbn.yml`, and the commit records the decision.
+  When git is not installed or `path` is not in a git repository, the
+  rule prints one PASS line that says so.
 
 - `results_contract` (FAIL): a `vNN_results/<scenario>/results.qs2` or a
   `vNN_results/<scenario>/sim_NNNN/results.qs2` of pbn 2026.11.22 fails
@@ -193,6 +210,12 @@ prints no line.
   suffix is one word of lower-case letters and digits, for a second file
   of the same version, such as the supporting information
   `v02_AB_si.docx`.
+
+- `draft_manuscript_names` (FAIL): a `.docx` file at any depth under
+  `manuscript/draft/` has a name that does not match the pattern of
+  `manual_manuscript_names`. An agent saves its Word drafts there. Each
+  other file passes, such as the `.qmd`, `.md` and `_setup.R` of a
+  manuscript on fake numbers, which `built_reads_source` sends there.
 
 - `manuscript_reads_real` (FAIL): an `.R`, `.qmd` or `.Rmd` file in
   `manuscript/built/` calls
@@ -261,6 +284,26 @@ prints no line.
   [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
   writes the copies. In each set, the rules that read a manuscript or an
   `.R` file skip such a file at the top of `manuscript/built/vNN/`.
+
+- `built_layout` (FAIL): the top of `manuscript/built/vNN/` of the
+  newest run version holds a file or a folder other than these:
+
+  - a `.docx` file but `reference.docx`,
+
+  - a file with an output name of `display_numbering`, as
+    [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
+    writes it,
+
+  - the folder `resources/`.
+
+  Each other file, such as a `.qmd`, an `.md`, `_setup.R`,
+  `references.bib` or `reference.docx`, belongs in
+  `manuscript/built/vNN/resources/`.
+  [`render_built()`](https://www.rwhite.no/pbn/reference/render_built.md)
+  renders the `.qmd` files there and moves the `.docx` files to the top.
+  The list of files leaves out the Word lock files `~$*`, so the rule
+  ignores them. Word deletes such a file when it closes the document.
+  Without a run script or without the folder, the rule has no finding.
 
 - `manual_not_ahead` (FAIL): a file
   `manuscript/manual/vNN_<INITIALS>.docx` has `NN` at or above `MM`, the
@@ -588,6 +631,19 @@ prints no line.
   file is in the list of files. In a git repository, a real results file
   that git ignores is not in the list, so the rule does not see it.
 
+- `real_folder_from_server` (FAIL): the newest run version is a one-file
+  version, and its `vNN_results/real/` holds a file or a folder other
+  than `export_blocks.txt` and `blocks.qs2`. `built_reads_source` says
+  what a one-file version is. A person saves the pages of
+  [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  on the server as `export_blocks.txt`, and
+  [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  writes `blocks.qs2` from them. No other function of pbn writes `real/`
+  in a one-file project on this computer: the run writes the scenario
+  `"real"` to `vNN_results/fake/`. The rule reads the disk, also when
+  git ignores the files. It leaves out the files of an OS or an editor
+  of the list of files.
+
 - `guidelines_valid` (FAIL): a file `guidelines/<x>.yml` breaks the
   checklist schema below. Each such file gives one FAIL, and its detail
   names its first 3 problems and counts the rest. The rule reads each
@@ -641,28 +697,29 @@ prints no line.
 
   The manuscript is the newest version `NN` of
   `manuscript/manual/vNN_<INITIALS>.docx`, then its `_si` files, and the
-  files `manuscript/built/vNN/*.md`. Without a manuscript, the rule
-  checks the names only. A citation is "Figure 1", "Fig. 1", "Table 1",
-  "Figure S1" or "Supplementary Figure 1", which is Figure S1. "Extended
-  Data Fig. 4", "Extended Data Figure 4" and "Extended Data Table 1"
-  cite the Extended Data series, also in the plural. A range such as
-  "Tables 1-3" cites each number of it. A list needs the plural word,
-  and it follows the Oxford comma. It has two items, as in "Figures 1
-  and 2", or three or more that end in ", and", as in "Figures 1, 2, and
-  3". A range MAY be an item. A list such as "Figures 1, 2 and 3" fails,
-  and its items still count as citations. A comma after one item ends
-  the citation, so "Figures 1 and 2, 25 and 30 persons" cites Figures 1
-  and 2 only. The text of a tracked deletion and of the old place of
-  moved text in a `.docx` file does not count. There are six series: the
-  figures, the tables, the supplementary figures, the supplementary
-  tables, the Extended Data figures and the Extended Data tables. In
-  each series, the first citations MUST come in the order 1, 2, 3, with
-  no gap. A paragraph that starts with "Figure 2." or "Table S1:" is a
-  caption. So is "**Figure 2.**" in Markdown emphasis, and
-  "![](figures/fig.png)", the text of an image. An Extended Data caption
-  also accepts "Fig." and the delimiter "\|", as in "**Extended Data
-  Fig. 4 \|** The gap". The text MUST cite each captioned item outside
-  its own caption.
+  files `manuscript/built/vNN/*.md`. From the set `house_2026_12_02`, it
+  is also the files `manuscript/built/vNN/resources/*.md` but
+  `checklist_*.md`. Without a manuscript, the rule checks the names
+  only. A citation is "Figure 1", "Fig. 1", "Table 1", "Figure S1" or
+  "Supplementary Figure 1", which is Figure S1. "Extended Data Fig. 4",
+  "Extended Data Figure 4" and "Extended Data Table 1" cite the Extended
+  Data series, also in the plural. A range such as "Tables 1-3" cites
+  each number of it. A list needs the plural word, and it follows the
+  Oxford comma. It has two items, as in "Figures 1 and 2", or three or
+  more that end in ", and", as in "Figures 1, 2, and 3". A range MAY be
+  an item. A list such as "Figures 1, 2 and 3" fails, and its items
+  still count as citations. A comma after one item ends the citation, so
+  "Figures 1 and 2, 25 and 30 persons" cites Figures 1 and 2 only. The
+  text of a tracked deletion and of the old place of moved text in a
+  `.docx` file does not count. There are six series: the figures, the
+  tables, the supplementary figures, the supplementary tables, the
+  Extended Data figures and the Extended Data tables. In each series,
+  the first citations MUST come in the order 1, 2, 3, with no gap. A
+  paragraph that starts with "Figure 2." or "Table S1:" is a caption. So
+  is "**Figure 2.**" in Markdown emphasis, and "![](figures/fig.png)",
+  the text of an image. An Extended Data caption also accepts "Fig." and
+  the delimiter "\|", as in "**Extended Data Fig. 4 \|** The gap". The
+  text MUST cite each captioned item outside its own caption.
 
   The numbered items of the outputs are the figure files, the sheets
   `tab_` of `tables.xlsx` and the `_external.txt` items of

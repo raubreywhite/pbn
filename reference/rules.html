@@ -9,7 +9,7 @@ of check_project(). It runs no check and reads no data or results."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.18</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.19</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -98,9 +98,9 @@ text of the PASS line and of the fix of <code><a href="check_project.html">check
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">home</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">"extends: house_2026_12_01"</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"pbn.yml"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">"extends: house_2026_12_02"</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"pbn.yml"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu">rules</span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Rules: house_2026_12_01, 0 overrides, 0 allowed paths (pbn.yml)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Rules: house_2026_12_02, 0 overrides, 0 allowed paths (pbn.yml)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> lower_case_names (FAIL)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   needs: no capital letter in a name</span>
@@ -130,6 +130,10 @@ text of the PASS line and of the fix of <code><a href="check_project.html">check
 <span class="r-out co"><span class="r-pr">#&gt;</span>   needs: every uncommitted change to a vNN_run.R or a file under vNN_functions/ comes with a change to CHANGELOG.md</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   fix: add what changed and why to CHANGELOG.md, under the section of the version</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> pbn_yml_committed (WARN)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   needs: pbn.yml has no uncommitted change</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   fix: commit pbn.yml after the person who decides the rules confirms the change, or restore it with git restore pbn.yml</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> results_contract (FAIL)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   needs: in the newest version, every vNN_results/&lt;scenario&gt;/results.qs2 and each vNN_results/&lt;scenario&gt;/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   fix: delete the file, and write it again with pbn::run_plan() and pbn::save_results()</span>
@@ -150,6 +154,10 @@ text of the PASS line and of the fix of <code><a href="check_project.html">check
 <span class="r-out co"><span class="r-pr">#&gt;</span>   needs: every file in manuscript/manual/ is named vNN_&lt;INITIALS&gt;.docx or vNN_&lt;INITIALS&gt;_&lt;suffix&gt;.docx</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   fix: rename it to vNN_&lt;INITIALS&gt;.docx, for example v01_AB.docx, or vNN_&lt;INITIALS&gt;_&lt;suffix&gt;.docx, for example v01_AB_si.docx</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> draft_manuscript_names (FAIL)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   needs: every .docx file under manuscript/draft/ is named vNN_&lt;INITIALS&gt;.docx or vNN_&lt;INITIALS&gt;_&lt;suffix&gt;.docx</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   fix: rename the Word draft to vNN_&lt;INITIALS&gt;.docx, for example v01_AB.docx, or vNN_&lt;INITIALS&gt;_&lt;suffix&gt;.docx, for example v01_AB_si.docx</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> manuscript_reads_real (FAIL)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   needs: manuscript/built/ reads only the real results</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   fix: remove the argument scenario from the call</span>
@@ -169,6 +177,10 @@ text of the PASS line and of the fix of <code><a href="check_project.html">check
 <span class="r-out co"><span class="r-pr">#&gt;</span> built_outputs_current (FAIL)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   needs: the newest vNN_run.R calls pbn::copy_outputs("vNN") after pbn::make_outputs(), every file of vNN_results/real/output/ has a copy of the same md5 in manuscript/built/vNN/, and no other file there has an output name</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   fix: call pbn::copy_outputs("vNN") in vNN_run.R after pbn::make_outputs(), and run vNN_run.R again</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> built_layout (FAIL)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   needs: the top of manuscript/built/vNN/ of the newest run version holds only .docx files, the copies of pbn::copy_outputs() and the folder resources/</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   fix: move it to resources/ in the same folder, where pbn::render_built() renders the .qmd files</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> manual_not_ahead (FAIL)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   needs: every manuscript/manual/vNN_&lt;INITIALS&gt;.docx is older than the newest run version</span>
@@ -245,6 +257,10 @@ text of the PASS line and of the fix of <code><a href="check_project.html">check
 <span class="r-out co"><span class="r-pr">#&gt;</span> real_results_are_fake (WARN)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   needs: no real results of the newest version come from fake real data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   fix: run the scenario "real" again with pbn::initialize_project(fake_real_data = FALSE)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> real_folder_from_server (FAIL)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   needs: in a one-file version, vNN_results/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 of pbn::import_blocks()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   fix: move it out of vNN_results/real/: the run on this computer writes the scenario "real" to vNN_results/fake/</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> guidelines_valid (FAIL)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   needs: every guidelines/*.yml follows the checklist schema</span>

@@ -28,7 +28,7 @@ text of the PASS line and of the fix of \code{\link[=check_project]{check_projec
 \examples{
 home <- tempfile()
 dir.create(home)
-writeLines("extends: house_2026_12_01", file.path(home, "pbn.yml"))
+writeLines("extends: house_2026_12_02", file.path(home, "pbn.yml"))
 pbn::rules(home)
 unlink(home, recursive = TRUE)
 }

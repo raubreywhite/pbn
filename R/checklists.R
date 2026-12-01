@@ -9,8 +9,10 @@
 #'   version of the last [initialize_project()] in this R session.
 #' @param manuscript The path of one `.md` or `.docx` file, relative to the
 #'   working folder. The default `NULL` is each `.md` file in
-#'   `manuscript/built/<version>/` of `home`, without the files
-#'   `checklist_*.md`.
+#'   `manuscript/built/<version>/resources/` of `home` when that folder
+#'   exists and `pbn.yml` extends `house_2026_12_02` or later. Else it is
+#'   each `.md` file in `manuscript/built/<version>/`. The files
+#'   `checklist_*.md` are left out.
 #' @param home The project folder. The default is the folder of the last
 #'   [initialize_project()] of `version` in this R session, and else the
 #'   working folder.
@@ -52,7 +54,18 @@
 #'
 #' For each checklist, `make_checklists()` writes
 #' `manuscript/built/<version>/checklist_<id>.md` in `home`, and it creates
-#' that folder when it is absent. It writes no other file. The table has the
+#' that folder when it is absent. It writes no other file. From the set
+#' `house_2026_12_02` of `pbn.yml`, `manuscript/built/<version>/resources/`
+#' is the layout of [render_built()]. When it exists, `make_checklists()`
+#' writes two files instead:
+#'
+#' - `resources/checklist_<id>.md`, the same table.
+#' - `manuscript/built/<version>/checklist_<id>.docx`, which Pandoc writes
+#'   from that `.md` file. The styles come from `resources/reference.docx`
+#'   when it exists. Pandoc comes from [rmarkdown::pandoc_convert()] when
+#'   rmarkdown finds it, and else from `quarto pandoc`.
+#'
+#' The table has the
 #' columns Section, Item, Recommendation, Reported in and Status. The
 #' Recommendation is the full key `text` of the item. The Status is one of:
 #'
@@ -86,6 +99,10 @@
 #' - a checklist file breaks the schema of [check_project()].
 #' - an entry has the key `not_applicable`, and the rule set of `pbn.yml` is
 #'   older than `house_2026_11_28`.
+#' - `resources/` exists, and `pbn.yml` is missing or not valid, as for
+#'   [check_project()].
+#' - `resources/` exists, the set is `house_2026_12_02` or later, and
+#'   neither rmarkdown with Pandoc nor Quarto is there to write the `.docx`.
 #' @return The table of all checklists, invisibly. It is a data.frame with
 #'   one row per item and the columns Guideline (the key `id`), Section,
 #'   Item, Recommendation, Reported in and Status. Its cells are the text
@@ -97,7 +114,14 @@ make_checklists <- function(version = NULL, manuscript = NULL, home = NULL) {
   version <- where$version
   home <- where$home
   built <- file.path("manuscript", "built", version)
-  files <- checklist_manuscript_files(home, built, manuscript)
+  # In the layout of render_built(), the sources and the checklist .md are in
+  # resources/, and the checklist .docx is at the top of the built folder.
+  # Only the set house_2026_12_02 or later of pbn.yml has this layout, so a
+  # project of an older set with a folder resources/ sees no change.
+  docx <- dir.exists(file.path(home, built, built_resources)) &&
+    set_is_from(read_rules(home)$set, "house_2026_12_02")
+  md_folder <- if (docx) file.path(built, built_resources) else built
+  files <- checklist_manuscript_files(home, md_folder, manuscript)
   text <- manuscript_text(files)
   items <- checklist_items(home)
   applies <- is.na(items[[guideline_na_key]])
@@ -114,11 +138,59 @@ make_checklists <- function(version = NULL, manuscript = NULL, home = NULL) {
   for (id in unique(items$id)) {
     rows <- out[out$Guideline == id, , drop = FALSE]
     first <- items[items$id == id, , drop = FALSE][1, ]
+    md <- file.path(home, md_folder, paste0("checklist_", id, ".md"))
     writeLines(
       enc2utf8(checklist_lines(rows, first, files, home, version)),
-      file.path(home, built, paste0("checklist_", id, ".md")),
+      md,
       useBytes = TRUE
     )
+    if (docx) {
+      checklist_docx(
+        md,
+        file.path(home, built, paste0("checklist_", id, ".docx")),
+        file.path(home, md_folder, "reference.docx")
+      )
+    }
+  }
+  return(invisible(out))
+}
+
+# Writes the .docx `docx` from the checklist .md `md` with Pandoc, with the
+# styles of `reference` when that file exists. Pandoc comes from
+# rmarkdown::pandoc_convert() when rmarkdown finds it, as in RStudio, and
+# else from `quarto pandoc`. Stops when neither is there.
+checklist_docx <- function(md, docx, reference) {
+  options <- if (file.exists(reference)) {
+    paste0("--reference-doc=", normalizePath(reference, winslash = "/"))
+  }
+  md <- normalizePath(md, winslash = "/")
+  out <- file.path(normalizePath(dirname(docx), winslash = "/"), basename(docx))
+  if (
+    requireNamespace("rmarkdown", quietly = TRUE) &&
+      rmarkdown::pandoc_available()
+  ) {
+    rmarkdown::pandoc_convert(
+      md,
+      to = "docx",
+      from = "markdown",
+      output = out,
+      options = options
+    )
+    return(invisible(out))
+  }
+  quarto <- Sys.which("quarto")
+  if (!nzchar(quarto)) {
+    stop(
+      "pbn::make_checklists() needs Pandoc to write ",
+      docx,
+      ". Install the package rmarkdown and Pandoc, or Quarto.",
+      call. = FALSE
+    )
+  }
+  args <- c("-f", "markdown", "-t", "docx", "-o", out, options, md)
+  status <- system2(quarto, c("pandoc", shQuote(args)))
+  if (!identical(as.integer(status), 0L)) {
+    stop("quarto pandoc failed to write ", docx, ".", call. = FALSE)
   }
   return(invisible(out))
 }

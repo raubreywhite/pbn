@@ -25,8 +25,8 @@
 #' A version older than the newest is frozen and cannot change. So these
 #' rules read only the files of the newest version, the `vNN` with the
 #' largest `NN`: `run_script_initialises`, `results_contract`,
-#' `results_current`, `built_outputs_current`,
-#' `scenario_checks`, `comment_share`, `no_local_copy_of_pbn_function`,
+#' `results_current`, `built_outputs_current`, `built_layout`,
+#' `real_folder_from_server`, `scenario_checks`, `comment_share`, `no_local_copy_of_pbn_function`,
 #' `loc_per_file`, `cyclomatic_complexity`, `no_environment_variables`,
 #' `no_cross_version_reads`, `no_escape_hatches`, `no_local_assign`,
 #' `no_absolute_paths`, `no_plot_title`, `no_plot_subtitle`,
@@ -36,8 +36,12 @@
 #' the folder of the newest version. `frozen_versions_unchanged` checks the
 #' older versions.
 #'
-#' The rules, with their level in the set `house_2026_12_01`, are below.
-#' The set `house_2026_11_28` has the same rules at the same levels, without
+#' The rules, with their level in the set `house_2026_12_02`, are below.
+#' The set `house_2026_12_01` has the same rules at the same levels, without
+#' `pbn_yml_committed`, `draft_manuscript_names`, `built_layout` and
+#' `real_folder_from_server`. Its `readme_and_changelog` and
+#' `display_numbering` do not read what this set adds to them.
+#' The set `house_2026_11_28` also does not have
 #' `agents_points_to_rules` and `built_outputs_current`.
 #' The set `house_2026_11_27` also does not have
 #' `results_current`, and its `guidelines_valid` fails the key
@@ -93,7 +97,13 @@
 #'   what the project is, how to run it and why its code is as it is.
 #'   `CHANGELOG.md` says what changed in each version. The detail is
 #'   `README.md: missing`, `CHANGELOG.md: missing` or
-#'   `CHANGELOG.md: no section "## vNN"`.
+#'   `CHANGELOG.md: no section "## vNN"`. From the set `house_2026_12_02`,
+#'   the section `## vNN` also names each file
+#'   `manuscript/manual/vNN_<INITIALS>.docx` and
+#'   `manuscript/manual/vNN_<INITIALS>_<suffix>.docx` of its version, as
+#'   text anywhere in the section. A section ends at the next line that
+#'   starts with `# ` or `## `. The detail is then
+#'   `CHANGELOG.md: the section "## vNN" does not name <file>`.
 #' - `agents_points_to_rules` (FAIL): `AGENTS.md` is not at the top level,
 #'   or it does not hold the sentence
 #'   ``Before you write code, run `Rscript -e 'pbn::rules()'`.``. A line
@@ -109,6 +119,12 @@
 #'   repository, the rule has nothing to compare. It then prints one PASS
 #'   line that says so. The detail is
 #'   `<file>: changed since the last commit, and CHANGELOG.md did not change`.
+#' - `pbn_yml_committed` (WARN): in a git repository,
+#'   `git status --porcelain -- pbn.yml` prints a line. So `pbn.yml` differs
+#'   from the last commit, or git does not track it. A person decides a
+#'   change to `pbn.yml`, and the commit records the decision. When git is
+#'   not installed or `path` is not in a git repository, the rule prints one
+#'   PASS line that says so.
 #' - `results_contract` (FAIL): a `vNN_results/<scenario>/results.qs2` or a
 #'   `vNN_results/<scenario>/sim_NNNN/results.qs2` of pbn 2026.11.22 fails
 #'   [check_results()], or a `results.qs2` is directly in `vNN_results/`.
@@ -145,6 +161,11 @@
 #'   match `^v[0-9]{2}_[A-Z]{2,4}[0-9]?(_[a-z0-9]+)?\.docx$`. The suffix is
 #'   one word of lower-case letters and digits, for a second file of the same version, such as the
 #'   supporting information `v02_AB_si.docx`.
+#' - `draft_manuscript_names` (FAIL): a `.docx` file at any depth under
+#'   `manuscript/draft/` has a name that does not match the pattern of
+#'   `manual_manuscript_names`. An agent saves its Word drafts there. Each
+#'   other file passes, such as the `.qmd`, `.md` and `_setup.R` of a
+#'   manuscript on fake numbers, which `built_reads_source` sends there.
 #' - `manuscript_reads_real` (FAIL): an `.R`, `.qmd` or `.Rmd` file in
 #'   `manuscript/built/` calls `read_results()` or `pbn::read_results()` with
 #'   a `scenario` argument that is not the string `"real"`. A call without
@@ -188,6 +209,20 @@
 #'   [copy_outputs()] writes the copies. In each set, the rules that read a
 #'   manuscript or an `.R` file skip such a file at the top of
 #'   `manuscript/built/vNN/`.
+#' - `built_layout` (FAIL): the top of `manuscript/built/vNN/` of the newest
+#'   run version holds a file or a folder other than these:
+#'   - a `.docx` file but `reference.docx`,
+#'   - a file with an output name of `display_numbering`, as
+#'     [copy_outputs()] writes it,
+#'   - the folder `resources/`.
+#'
+#'   Each other file, such as a `.qmd`, an `.md`, `_setup.R`,
+#'   `references.bib` or `reference.docx`, belongs in
+#'   `manuscript/built/vNN/resources/`. [render_built()] renders the `.qmd`
+#'   files there and moves the `.docx` files to the top. The list of files
+#'   leaves out the Word lock files `~$*`, so the rule ignores them. Word
+#'   deletes such a file when it closes the document. Without a run script
+#'   or without the folder, the rule has no finding.
 #' - `manual_not_ahead` (FAIL): a file
 #'   `manuscript/manual/vNN_<INITIALS>.docx` has `NN` at or above `MM`, the
 #'   largest version of a `vMM_run.R`. The run scripts and the manuscripts
@@ -415,6 +450,16 @@
 #'   not those of the real data. It passes when no such file is in the
 #'   list of files. In a git repository, a real results file that git
 #'   ignores is not in the list, so the rule does not see it.
+#' - `real_folder_from_server` (FAIL): the newest run version is a one-file
+#'   version, and its `vNN_results/real/` holds a file or a folder other
+#'   than `export_blocks.txt` and `blocks.qs2`. `built_reads_source` says
+#'   what a one-file version is. A person saves the pages of [export_blocks()] on the
+#'   server as `export_blocks.txt`, and [import_blocks()] writes
+#'   `blocks.qs2` from them. No other function of pbn writes `real/` in a
+#'   one-file project on this computer: the run writes the scenario `"real"`
+#'   to `vNN_results/fake/`. The rule reads the disk, also when git ignores
+#'   the files. It leaves out the files of an OS or an editor of the list
+#'   of files.
 #' - `guidelines_valid` (FAIL): a file `guidelines/<x>.yml` breaks the
 #'   checklist schema below. Each such file gives one FAIL, and its detail
 #'   names its first 3 problems and counts the rest. The rule reads each
@@ -458,7 +503,9 @@
 #'
 #'   The manuscript is the newest version `NN` of
 #'   `manuscript/manual/vNN_<INITIALS>.docx`, then its `_si` files, and the
-#'   files `manuscript/built/vNN/*.md`. Without a manuscript, the rule checks
+#'   files `manuscript/built/vNN/*.md`. From the set `house_2026_12_02`, it
+#'   is also the files `manuscript/built/vNN/resources/*.md` but
+#'   `checklist_*.md`. Without a manuscript, the rule checks
 #'   the names only. A citation is "Figure 1", "Fig. 1", "Table 1", "Figure
 #'   S1" or "Supplementary Figure 1", which is Figure S1. "Extended Data
 #'   Fig. 4", "Extended Data Figure 4" and "Extended Data Table 1" cite the
@@ -734,7 +781,8 @@ project_findings <- function(path, rules = read_rules(path)) {
 # WARN and FAIL, as "<detail>. Fix: <fix>.". `fixes` is the fix of each rule,
 # named by the rule. A file that R cannot parse gets the fix of parse_fix. A
 # version that frozen_versions_unchanged needs frozen gets the fix of
-# frozen_missing_fix(), with its version.
+# frozen_missing_fix(), with its version. A manual file that the section of
+# CHANGELOG.md does not name gets the fix of changelog_manual_fix.
 add_fix <- function(findings, fixes) {
   open <- findings$status %in% c("WARN", "FAIL")
   detail <- sub("(?<!\\.)\\.$", "", findings$detail[open], perl = TRUE)
@@ -748,6 +796,9 @@ add_fix <- function(findings, fixes) {
     character(1),
     USE.NAMES = FALSE
   )
+  unnamed <- findings$rule[open] == "readme_and_changelog" &
+    startsWith(detail, changelog_manual_detail)
+  fix[unnamed] <- changelog_manual_fix
   findings$detail[open] <- paste0(detail, ". Fix: ", fix, ".", recycle0 = TRUE)
   return(findings)
 }

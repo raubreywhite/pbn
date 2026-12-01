@@ -72,7 +72,7 @@ test_that("house_2026_11_19 is house_2026_11_17 with six new rules, at their lev
     function(r) return(r$locked),
     logical(1)
   )))
-  expect_identical(starter_line(), "extends: house_2026_12_01")
+  expect_identical(starter_line(), "extends: house_2026_12_02")
 })
 
 test_that("a project on house_2026_11_17 runs none of the new rules, and its pbn.yml cannot name one", {
@@ -88,8 +88,8 @@ test_that("a project on house_2026_11_17 runs none of the new rules, and its pbn
   writeLines("x", file.path(p$home, "v01_frozen.md5"))
   found <- project_findings(p$home)
   # The rules of house_2026_11_20, house_2026_11_25, house_2026_11_26,
-  # house_2026_11_27, house_2026_11_28 and house_2026_12_01 are newer
-  # still.
+  # house_2026_11_27, house_2026_11_28, house_2026_12_01 and
+  # house_2026_12_02 are newer still.
   expect_identical(
     unique(found$rule),
     setdiff(
@@ -103,7 +103,8 @@ test_that("a project on house_2026_11_17 runs none of the new rules, and its pbn
         rules_2026_11_26,
         "display_numbering",
         rules_2026_11_28,
-        rules_2026_12_01
+        rules_2026_12_01,
+        rules_2026_12_02
       )
     )
   )

@@ -20,3 +20,4 @@ Run `pbn::verify("vNN")` on the newest version before you change anything, so yo
 - In a one-file project, the run on this computer writes the scenario `real` to `vNN_results/fake/`. A one-file project is one whose `vNN_run.R` gives `one_file_home` to `pbn::initialize_project()`.
 - `fake/` stands in for the real results, and its numbers are fake. It is not one of the fake scenarios, which have planted effects.
 - An agent saves its own draft as `manuscript/draft/vNN_<INITIALS>.docx`, and its supporting information as `manuscript/draft/vNN_<INITIALS>_si.docx`. NN is the version it starts from. A draft is outside the version counter.
+- `manuscript/built/vNN/` holds the `.docx` files and the copies of `pbn::copy_outputs()` at its top, and the sources that `pbn::render_built()` renders in `resources/`.

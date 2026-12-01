@@ -64,6 +64,14 @@ project_rules <- function() {
         "version"
       )
     ),
+    pbn_yml_committed = list(
+      rule_pbn_yml_committed,
+      "pbn.yml has no uncommitted change",
+      paste(
+        "commit pbn.yml after the person who decides the rules confirms the",
+        "change, or restore it with git restore pbn.yml"
+      )
+    ),
     results_contract = list(
       rule_results_contract,
       paste(
@@ -104,6 +112,11 @@ project_rules <- function() {
       rule_manual_manuscript_names,
       "every file in manuscript/manual/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx",
       "rename it to vNN_<INITIALS>.docx, for example v01_AB.docx, or vNN_<INITIALS>_<suffix>.docx, for example v01_AB_si.docx"
+    ),
+    draft_manuscript_names = list(
+      rule_draft_manuscript_names,
+      "every .docx file under manuscript/draft/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx",
+      "rename the Word draft to vNN_<INITIALS>.docx, for example v01_AB.docx, or vNN_<INITIALS>_<suffix>.docx, for example v01_AB_si.docx"
     ),
     manuscript_reads_real = list(
       rule_manuscript_reads_real,
@@ -152,6 +165,18 @@ project_rules <- function() {
       paste(
         "call pbn::copy_outputs(\"vNN\") in vNN_run.R after",
         "pbn::make_outputs(), and run vNN_run.R again"
+      )
+    ),
+    built_layout = list(
+      rule_built_layout,
+      paste(
+        "the top of manuscript/built/vNN/ of the newest run version holds",
+        "only .docx files, the copies of pbn::copy_outputs() and the folder",
+        "resources/"
+      ),
+      paste(
+        "move it to resources/ in the same folder, where pbn::render_built()",
+        "renders the .qmd files"
       )
     ),
     manual_not_ahead = list(
@@ -320,6 +345,18 @@ project_rules <- function() {
       paste(
         "run the scenario \"real\" again with",
         "pbn::initialize_project(fake_real_data = FALSE)"
+      )
+    ),
+    real_folder_from_server = list(
+      rule_real_folder_from_server,
+      paste(
+        "in a one-file version, vNN_results/real/ of the newest version",
+        "holds only export_blocks.txt and the blocks.qs2 of",
+        "pbn::import_blocks()"
+      ),
+      paste(
+        "move it out of vNN_results/real/: the run on this computer writes",
+        "the scenario \"real\" to vNN_results/fake/"
       )
     ),
     guidelines_valid = list(

@@ -1,6 +1,6 @@
 Package: pbn
 Title: House Layout and Checks for Analysis Projects
-Version: 2026.12.18
+Version: 2026.12.19
 Authors@R:
     c(
       person(
@@ -31,6 +31,7 @@ Imports:
     cyclocomp,
     data.table,
     ggplot2,
+    ggtext,
     grid,
     knitr,
     org (>= 2026.12.01),

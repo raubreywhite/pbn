@@ -56,6 +56,9 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 Other output:
 \code{\link[=copy_outputs]{copy_outputs()}},
 \code{\link[=make_outputs]{make_outputs()}},
+\code{\link[=plot_dag]{plot_dag()}},
+\code{\link[=plot_path_model]{plot_path_model()}},
+\code{\link[=render_built]{render_built()}},
 \code{\link[=stamp_fake]{stamp_fake()}}
 }
 \concept{output}

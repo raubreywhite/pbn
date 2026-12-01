@@ -67,7 +67,10 @@ reference:
     - make_outputs
     - stamp_fake
     - copy_outputs
+    - render_built
     - panel_numbers
+    - plot_dag
+    - plot_path_model
     - block
     - txt
     - make_checklists

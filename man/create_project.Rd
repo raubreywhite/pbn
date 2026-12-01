@@ -24,7 +24,7 @@ the folder \code{home}. The project passes \code{\link[=check_project]{check_pro
 \details{
 \code{create_project()} writes these files:
 \itemize{
-\item \code{pbn.yml}, with the line \code{extends: house_2026_12_01}.
+\item \code{pbn.yml}, with the line \code{extends: house_2026_12_02}.
 \item \code{v01_run.R}, the run script. Its data steps are \code{raw}, \code{clean} and
 \code{cohort}, and it has one analysis kind, \code{risk_difference}. After
 \code{\link[=make_outputs]{make_outputs()}}, it ends without the real data, and otherwise calls

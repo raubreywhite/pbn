@@ -245,6 +245,14 @@ rules_2026_11_28 <- "results_current"
 # The rule that the set house_2026_12_01 adds to house_2026_11_28.
 rules_2026_12_01 <- c("agents_points_to_rules", "built_outputs_current")
 
+# The rules that the set house_2026_12_02 adds to house_2026_12_01.
+rules_2026_12_02 <- c(
+  "pbn_yml_committed",
+  "draft_manuscript_names",
+  "built_layout",
+  "real_folder_from_server"
+)
+
 # The line of AGENTS.md that the rule agents_points_to_rules of
 # house_2026_12_01 needs.
 agents_line <- paste(

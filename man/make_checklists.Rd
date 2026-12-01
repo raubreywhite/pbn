@@ -12,8 +12,10 @@ version of the last \code{\link[=initialize_project]{initialize_project()}} in t
 
 \item{manuscript}{The path of one \code{.md} or \code{.docx} file, relative to the
 working folder. The default \code{NULL} is each \code{.md} file in
-\verb{manuscript/built/<version>/} of \code{home}, without the files
-\code{checklist_*.md}.}
+\verb{manuscript/built/<version>/resources/} of \code{home} when that folder
+exists and \code{pbn.yml} extends \code{house_2026_12_02} or later. Else it is
+each \code{.md} file in \verb{manuscript/built/<version>/}. The files
+\code{checklist_*.md} are left out.}
 
 \item{home}{The project folder. The default is the folder of the last
 \code{\link[=initialize_project]{initialize_project()}} of \code{version} in this R session, and else the
@@ -69,7 +71,19 @@ one of the strings of the item, joined by \verb{; }.
 
 For each checklist, \code{make_checklists()} writes
 \verb{manuscript/built/<version>/checklist_<id>.md} in \code{home}, and it creates
-that folder when it is absent. It writes no other file. The table has the
+that folder when it is absent. It writes no other file. From the set
+\code{house_2026_12_02} of \code{pbn.yml}, \verb{manuscript/built/<version>/resources/}
+is the layout of \code{\link[=render_built]{render_built()}}. When it exists, \code{make_checklists()}
+writes two files instead:
+\itemize{
+\item \verb{resources/checklist_<id>.md}, the same table.
+\item \verb{manuscript/built/<version>/checklist_<id>.docx}, which Pandoc writes
+from that \code{.md} file. The styles come from \code{resources/reference.docx}
+when it exists. Pandoc comes from \code{\link[rmarkdown:pandoc_convert]{rmarkdown::pandoc_convert()}} when
+rmarkdown finds it, and else from \verb{quarto pandoc}.
+}
+
+The table has the
 columns Section, Item, Recommendation, Reported in and Status. The
 Recommendation is the full key \code{text} of the item. The Status is one of:
 \itemize{
@@ -104,6 +118,10 @@ that file is missing.
 \item a checklist file breaks the schema of \code{\link[=check_project]{check_project()}}.
 \item an entry has the key \code{not_applicable}, and the rule set of \code{pbn.yml} is
 older than \code{house_2026_11_28}.
+\item \verb{resources/} exists, and \code{pbn.yml} is missing or not valid, as for
+\code{\link[=check_project]{check_project()}}.
+\item \verb{resources/} exists, the set is \code{house_2026_12_02} or later, and
+neither rmarkdown with Pandoc nor Quarto is there to write the \code{.docx}.
 }
 }
 \seealso{

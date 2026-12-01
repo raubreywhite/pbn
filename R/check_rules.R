@@ -30,10 +30,13 @@ pbn_exports <- c(
   "make_outputs",
   "new_version",
   "panel_numbers",
+  "plot_dag",
+  "plot_path_model",
   "progress",
   "read_blocks",
   "read_results",
   "real_data_is_fake",
+  "render_built",
   "render_run",
   "rules",
   "run_plan",
@@ -63,8 +66,11 @@ new_exports <- c(
   make_checklists = "house_2026_11_26",
   new_version = "house_2026_11_19",
   panel_numbers = "house_2026_12_01",
+  plot_dag = "house_2026_12_02",
+  plot_path_model = "house_2026_12_02",
   read_blocks = "house_2026_11_26",
   real_data_is_fake = "house_2026_12_01",
+  render_built = "house_2026_12_02",
   rules = "house_2026_12_01",
   table1_styles = "house_2026_11_20",
   txt = "house_2026_11_26",
@@ -520,11 +526,17 @@ rule_gitexclude_not_tracked <- function(path) {
 }
 
 rule_manual_manuscript_names <- function(path) {
-  rule <- "manual_manuscript_names"
+  return(docx_name_rows(path, "manual_manuscript_names", "manuscript/manual"))
+}
+
+# The findings of the rule `rule` on each file and folder directly in the
+# folder `folder` of `path` whose name does not match manual_pattern. The
+# rule manual_manuscript_names uses it.
+docx_name_rows <- function(path, rule, folder) {
   entries <- project_entries(path)
-  found <- basename(entries[dirname(entries) == "manuscript/manual"])
+  found <- basename(entries[dirname(entries) == folder])
   bad <- found[!grepl(manual_pattern, found)]
-  where <- file.path("manuscript", "manual", bad)
+  where <- file.path(folder, bad)
   return(project_row(
     rule,
     "FAIL",

@@ -31,7 +31,7 @@ new_project_files <- c(
   "v01_run.R"
 )
 
-test_that("create_project writes the files of a project that passes every rule of house_2026_12_01 without a WARN", {
+test_that("create_project writes the files of a project that passes every rule of house_2026_12_02 without a WARN", {
   home <- local_empty_home()
   written <- suppressMessages(create_project(
     home = home,
@@ -51,11 +51,15 @@ test_that("create_project writes the files of a project that passes every rule o
   expect_rule_green("version_items_complete", found)
   expect_identical(
     unique(found$rule),
-    names(read_house_set("house_2026_12_01"))
+    names(read_house_set("house_2026_12_02"))
   )
+  expect_rule_green("built_layout", found)
+  expect_rule_green("pbn_yml_committed", found)
+  expect_rule_green("draft_manuscript_names", found)
+  expect_rule_green("real_folder_from_server", found)
   expect_identical(
     readLines(file.path(home, "pbn.yml")),
-    "extends: house_2026_12_01"
+    "extends: house_2026_12_02"
   )
   expect_identical(readLines(file.path(home, ".gitignore")), "*gitexclude*")
   expect_identical(
@@ -154,6 +158,11 @@ test_that("the AGENTS.md template holds the pointer to pbn::rules(), the decisio
         "`manuscript/draft/vNN_<INITIALS>.docx`, and its supporting",
         "information as `manuscript/draft/vNN_<INITIALS>_si.docx`. NN is the",
         "version it starts from. A draft is outside the version counter."
+      ),
+      paste(
+        "- `manuscript/built/vNN/` holds the `.docx` files and the copies of",
+        "`pbn::copy_outputs()` at its top, and the sources that",
+        "`pbn::render_built()` renders in `resources/`."
       )
     )
   )

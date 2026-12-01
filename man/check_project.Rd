@@ -40,8 +40,8 @@ files \verb{~$*}, and everything in \verb{.git/} or \verb{.Rproj.user/}.
 A version older than the newest is frozen and cannot change. So these
 rules read only the files of the newest version, the \code{vNN} with the
 largest \code{NN}: \code{run_script_initialises}, \code{results_contract},
-\code{results_current}, \code{built_outputs_current},
-\code{scenario_checks}, \code{comment_share}, \code{no_local_copy_of_pbn_function},
+\code{results_current}, \code{built_outputs_current}, \code{built_layout},
+\code{real_folder_from_server}, \code{scenario_checks}, \code{comment_share}, \code{no_local_copy_of_pbn_function},
 \code{loc_per_file}, \code{cyclomatic_complexity}, \code{no_environment_variables},
 \code{no_cross_version_reads}, \code{no_escape_hatches}, \code{no_local_assign},
 \code{no_absolute_paths}, \code{no_plot_title}, \code{no_plot_subtitle},
@@ -51,8 +51,12 @@ items, such as \code{adhoc/x.R}. In \verb{vNN_results/}, \code{unknown_path} rea
 the folder of the newest version. \code{frozen_versions_unchanged} checks the
 older versions.
 
-The rules, with their level in the set \code{house_2026_12_01}, are below.
-The set \code{house_2026_11_28} has the same rules at the same levels, without
+The rules, with their level in the set \code{house_2026_12_02}, are below.
+The set \code{house_2026_12_01} has the same rules at the same levels, without
+\code{pbn_yml_committed}, \code{draft_manuscript_names}, \code{built_layout} and
+\code{real_folder_from_server}. Its \code{readme_and_changelog} and
+\code{display_numbering} do not read what this set adds to them.
+The set \code{house_2026_11_28} also does not have
 \code{agents_points_to_rules} and \code{built_outputs_current}.
 The set \code{house_2026_11_27} also does not have
 \code{results_current}, and its \code{guidelines_valid} fails the key
@@ -111,7 +115,13 @@ after it, for example \verb{## v01} or \verb{## v01 (2026-11-19)}. A version is 
 what the project is, how to run it and why its code is as it is.
 \code{CHANGELOG.md} says what changed in each version. The detail is
 \code{README.md: missing}, \code{CHANGELOG.md: missing} or
-\verb{CHANGELOG.md: no section "## vNN"}.
+\verb{CHANGELOG.md: no section "## vNN"}. From the set \code{house_2026_12_02},
+the section \verb{## vNN} also names each file
+\verb{manuscript/manual/vNN_<INITIALS>.docx} and
+\verb{manuscript/manual/vNN_<INITIALS>_<suffix>.docx} of its version, as
+text anywhere in the section. A section ends at the next line that
+starts with \verb{# } or \verb{## }. The detail is then
+\verb{CHANGELOG.md: the section "## vNN" does not name <file>}.
 \item \code{agents_points_to_rules} (FAIL): \code{AGENTS.md} is not at the top level,
 or it does not hold the sentence
 \verb{Before you write code, run `Rscript -e 'pbn::rules()'`.}. A line
@@ -127,6 +137,12 @@ repository. When git is not installed or \code{path} is not in a git
 repository, the rule has nothing to compare. It then prints one PASS
 line that says so. The detail is
 \verb{<file>: changed since the last commit, and CHANGELOG.md did not change}.
+\item \code{pbn_yml_committed} (WARN): in a git repository,
+\verb{git status --porcelain -- pbn.yml} prints a line. So \code{pbn.yml} differs
+from the last commit, or git does not track it. A person decides a
+change to \code{pbn.yml}, and the commit records the decision. When git is
+not installed or \code{path} is not in a git repository, the rule prints one
+PASS line that says so.
 \item \code{results_contract} (FAIL): a \verb{vNN_results/<scenario>/results.qs2} or a
 \verb{vNN_results/<scenario>/sim_NNNN/results.qs2} of pbn 2026.11.22 fails
 \code{\link[=check_results]{check_results()}}, or a \code{results.qs2} is directly in \verb{vNN_results/}.
@@ -163,6 +179,11 @@ value of \code{pass} that is not \code{TRUE}, holds no assertion, or has no colu
 match \verb{^v[0-9]\{2\}_[A-Z]\{2,4\}[0-9]?(_[a-z0-9]+)?\\.docx$}. The suffix is
 one word of lower-case letters and digits, for a second file of the same version, such as the
 supporting information \code{v02_AB_si.docx}.
+\item \code{draft_manuscript_names} (FAIL): a \code{.docx} file at any depth under
+\verb{manuscript/draft/} has a name that does not match the pattern of
+\code{manual_manuscript_names}. An agent saves its Word drafts there. Each
+other file passes, such as the \code{.qmd}, \code{.md} and \verb{_setup.R} of a
+manuscript on fake numbers, which \code{built_reads_source} sends there.
 \item \code{manuscript_reads_real} (FAIL): an \code{.R}, \code{.qmd} or \code{.Rmd} file in
 \verb{manuscript/built/} calls \code{read_results()} or \code{pbn::read_results()} with
 a \code{scenario} argument that is not the string \code{"real"}. A call without
@@ -206,6 +227,22 @@ there is no output folder. The rule reads the disk, also when git ignores the fi
 \code{\link[=copy_outputs]{copy_outputs()}} writes the copies. In each set, the rules that read a
 manuscript or an \code{.R} file skip such a file at the top of
 \verb{manuscript/built/vNN/}.
+\item \code{built_layout} (FAIL): the top of \verb{manuscript/built/vNN/} of the newest
+run version holds a file or a folder other than these:
+\itemize{
+\item a \code{.docx} file but \code{reference.docx},
+\item a file with an output name of \code{display_numbering}, as
+\code{\link[=copy_outputs]{copy_outputs()}} writes it,
+\item the folder \verb{resources/}.
+}
+
+Each other file, such as a \code{.qmd}, an \code{.md}, \verb{_setup.R},
+\code{references.bib} or \code{reference.docx}, belongs in
+\verb{manuscript/built/vNN/resources/}. \code{\link[=render_built]{render_built()}} renders the \code{.qmd}
+files there and moves the \code{.docx} files to the top. The list of files
+leaves out the Word lock files \verb{~$*}, so the rule ignores them. Word
+deletes such a file when it closes the document. Without a run script
+or without the folder, the rule has no finding.
 \item \code{manual_not_ahead} (FAIL): a file
 \verb{manuscript/manual/vNN_<INITIALS>.docx} has \code{NN} at or above \code{MM}, the
 largest version of a \code{vMM_run.R}. The run scripts and the manuscripts
@@ -447,6 +484,16 @@ holds \code{manifest$fake_real_data} \code{TRUE}. Its run had
 not those of the real data. It passes when no such file is in the
 list of files. In a git repository, a real results file that git
 ignores is not in the list, so the rule does not see it.
+\item \code{real_folder_from_server} (FAIL): the newest run version is a one-file
+version, and its \verb{vNN_results/real/} holds a file or a folder other
+than \code{export_blocks.txt} and \code{blocks.qs2}. \code{built_reads_source} says
+what a one-file version is. A person saves the pages of \code{\link[=export_blocks]{export_blocks()}} on the
+server as \code{export_blocks.txt}, and \code{\link[=import_blocks]{import_blocks()}} writes
+\code{blocks.qs2} from them. No other function of pbn writes \verb{real/} in a
+one-file project on this computer: the run writes the scenario \code{"real"}
+to \verb{vNN_results/fake/}. The rule reads the disk, also when git ignores
+the files. It leaves out the files of an OS or an editor of the list
+of files.
 \item \code{guidelines_valid} (FAIL): a file \verb{guidelines/<x>.yml} breaks the
 checklist schema below. Each such file gives one FAIL, and its detail
 names its first 3 problems and counts the rest. The rule reads each
@@ -492,7 +539,9 @@ folder. Each sheet \code{fig_N_} MUST have a figure file of its number there.
 
 The manuscript is the newest version \code{NN} of
 \verb{manuscript/manual/vNN_<INITIALS>.docx}, then its \verb{_si} files, and the
-files \verb{manuscript/built/vNN/*.md}. Without a manuscript, the rule checks
+files \verb{manuscript/built/vNN/*.md}. From the set \code{house_2026_12_02}, it
+is also the files \verb{manuscript/built/vNN/resources/*.md} but
+\code{checklist_*.md}. Without a manuscript, the rule checks
 the names only. A citation is "Figure 1", "Fig. 1", "Table 1", "Figure
 S1" or "Supplementary Figure 1", which is Figure S1. "Extended Data
 Fig. 4", "Extended Data Figure 4" and "Extended Data Table 1" cite the

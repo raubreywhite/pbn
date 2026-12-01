@@ -651,3 +651,117 @@ test_that("tagged_strings() stops on a blocks.R without a list blocks, and skips
   )
   expect_identical(tagged_strings(home, "v01", items), list())
 })
+
+# A reference.docx `file`: the default of Pandoc, with one more style whose
+# name is `marker`. Needs Pandoc and the program zip.
+write_reference_docx <- function(file, marker) {
+  dir <- tempfile("pbnref")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE))
+  default <- file.path(dir, "default.docx")
+  system2(
+    rmarkdown::pandoc_exec(),
+    c("-o", shQuote(default), "--print-default-data-file", "reference.docx")
+  )
+  utils::unzip(default, exdir = file.path(dir, "x"))
+  styles <- file.path(dir, "x", "word", "styles.xml")
+  xml <- paste(readLines(styles, warn = FALSE), collapse = "\n")
+  xml <- sub(
+    "</w:styles>",
+    paste0(
+      "<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"pbnmark\">",
+      "<w:name w:val=\"",
+      marker,
+      "\"/></w:style></w:styles>"
+    ),
+    xml,
+    fixed = TRUE
+  )
+  writeLines(xml, styles)
+  withr::with_dir(file.path(dir, "x"), {
+    utils::zip(
+      file,
+      list.files(".", recursive = TRUE, all.files = TRUE),
+      flags = "-q"
+    )
+  })
+  return(invisible(file))
+}
+
+test_that("from house_2026_12_02, with resources/, make_checklists() reads resources/*.md, writes the .md there and a .docx with the styles of resources/reference.docx at the top", {
+  skip_if_not(
+    requireNamespace("rmarkdown", quietly = TRUE) &&
+      rmarkdown::pandoc_available(),
+    "Pandoc is not there"
+  )
+  skip_if_not(nzchar(Sys.which("zip")), "zip is not installed")
+  local_clean_state()
+  home <- checklist_project()
+  write_lines(home, "pbn.yml", "extends: house_2026_12_02")
+  built <- file.path(home, "manuscript", "built", "v01")
+  res <- file.path(built, "resources")
+  dir.create(res)
+  file.rename(file.path(built, "paper.md"), file.path(res, "paper.md"))
+  write_reference_docx(file.path(res, "reference.docx"), "PBN reference marker")
+  before <- list.files(home, recursive = TRUE, all.files = TRUE)
+  out <- make_checklists("v01", home = home)
+  expect_identical(
+    statuses(out),
+    c(`1` = "numbers found", `2` = "numbers found", `3` = "to fill")
+  )
+  after <- list.files(home, recursive = TRUE, all.files = TRUE)
+  expect_identical(
+    sort(setdiff(after, before), method = "radix"),
+    c(
+      "manuscript/built/v01/checklist_mini.docx",
+      "manuscript/built/v01/resources/checklist_mini.md"
+    )
+  )
+  md <- readLines(file.path(res, "checklist_mini.md"))
+  expect_true(
+    "| Results | 2 | Report the numbers of participants | Results; Table 1 | numbers found |" %in%
+      md
+  )
+  expect_match(
+    md[3],
+    "Manuscript: manuscript/built/v01/resources/paper.md.",
+    fixed = TRUE
+  )
+  docx <- file.path(built, "checklist_mini.docx")
+  xml <- paste(
+    readLines(unz(docx, "word/document.xml"), warn = FALSE),
+    collapse = ""
+  )
+  expect_true(grepl("Report the numbers of participants", xml, fixed = TRUE))
+  styles <- paste(
+    readLines(unz(docx, "word/styles.xml"), warn = FALSE),
+    collapse = ""
+  )
+  expect_true(grepl("PBN reference marker", styles, fixed = TRUE))
+})
+
+test_that("under house_2026_12_01, make_checklists() ignores resources/: it reads the top-level .md and writes the top-level checklist_*.md and no .docx", {
+  local_clean_state()
+  home <- checklist_project()
+  write_lines(home, "pbn.yml", "extends: house_2026_12_01")
+  built <- file.path(home, "manuscript", "built", "v01")
+  # resources/paper.md prints no number, so a read of it gives numbers
+  # missing.
+  write_lines(home, "manuscript/built/v01/resources/paper.md", "# Nothing")
+  before <- list.files(home, recursive = TRUE, all.files = TRUE)
+  out <- make_checklists("v01", home = home)
+  expect_identical(
+    statuses(out),
+    c(`1` = "numbers found", `2` = "numbers found", `3` = "to fill")
+  )
+  after <- list.files(home, recursive = TRUE, all.files = TRUE)
+  expect_identical(
+    setdiff(after, before),
+    "manuscript/built/v01/checklist_mini.md"
+  )
+  expect_match(
+    readLines(file.path(built, "checklist_mini.md"))[3],
+    "Manuscript: manuscript/built/v01/paper.md.",
+    fixed = TRUE
+  )
+})

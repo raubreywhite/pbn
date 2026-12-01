@@ -2,7 +2,7 @@
 # and tables of the outputs, of the manuscript and of its citations agree.
 # The projects of house_2026_11_26 and older sets see none of it.
 
-test_that("house_2026_11_27 is house_2026_11_26 with display_numbering at fail, and a new pbn.yml names house_2026_12_01", {
+test_that("house_2026_11_27 is house_2026_11_26 with display_numbering at fail, and a new pbn.yml names house_2026_12_02", {
   old <- read_house_set("house_2026_11_26")
   new <- read_house_set("house_2026_11_27")
   expect_identical(new[names(old)], old)
@@ -13,9 +13,9 @@ test_that("house_2026_11_27 is house_2026_11_26 with display_numbering at fail, 
   )
   expect_identical(new$display_numbering$level, "fail")
   expect_identical(new$display_numbering$locked, FALSE)
-  expect_identical(starter_line(), "extends: house_2026_12_01")
-  # create_project() names house_2026_12_01: its template passes the set.
-  expect_identical(create_project_set, "house_2026_12_01")
+  expect_identical(starter_line(), "extends: house_2026_12_02")
+  # create_project() names house_2026_12_02: its template passes the set.
+  expect_identical(create_project_set, "house_2026_12_02")
 })
 
 test_that("a project on house_2026_11_26 gives no display_numbering line, and a project on house_2026_11_27 without outputs and a manuscript passes it", {

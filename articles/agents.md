@@ -228,10 +228,10 @@ failed assertion:
 ``` r
 pbn::read_results("v01", scenario = "confounded", home = home)
 #> Error:
-#> ! /tmp/RtmpTqcPln/pbn_agents/project/v01_results/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpTqcPln/pbn_agents/project/v01_results/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpTqcPln/pbn_agents/project/v01_results/confounded/results.qs2").
+#> ! /tmp/Rtmp6be0Tl/pbn_agents/project/v01_results/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/Rtmp6be0Tl/pbn_agents/project/v01_results/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp6be0Tl/pbn_agents/project/v01_results/confounded/results.qs2").
 pbn::read_results("v01", home = home)
 #> Error:
-#> ! manifest$failed_fake_checks of /tmp/RtmpTqcPln/pbn_agents/project/v01_results/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpTqcPln/pbn_agents/project/v01_results/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpTqcPln/pbn_agents/project/v01_results/real/results.qs2").
+#> ! manifest$failed_fake_checks of /tmp/Rtmp6be0Tl/pbn_agents/project/v01_results/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/Rtmp6be0Tl/pbn_agents/project/v01_results/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp6be0Tl/pbn_agents/project/v01_results/real/results.qs2").
 ```
 
 [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
@@ -280,6 +280,10 @@ writes it from this template of pbn:
 cat(readLines(system.file("templates", "AGENTS.md", package = "pbn")), sep = "\n")
 # AGENTS.md
 
+Before you write code, run `Rscript -e 'pbn::rules()'`. It prints the rules this project is checked against.
+
+- Run `pbn::verify("vNN")` on the newest version before you change anything. Then you know which findings were there before you.
+
 This project uses the R package pbn. Before you change any code, read how to use pbn: https://www.rwhite.no/pbn/articles/pbn.md
 
 ## Before you report a change
@@ -302,6 +306,7 @@ This project uses the R package pbn. Before you change any code, read how to use
 
 ## Manuscripts
 
+- `vNN_run.R` calls `pbn::copy_outputs("vNN")` after `pbn::make_outputs()`. Then `manuscript/built/vNN/` holds the figures and the tables, and the built manuscript reads them from its own folder.
 - Save your own draft as `manuscript/draft/vNN_<INITIALS>.docx`, and its supporting information as `manuscript/draft/vNN_<INITIALS>_si.docx`. NN is the version it starts from. A draft is outside the version counter, so you MAY overwrite it.
 - A hand edit, by a person or by an agent for a person, is saved as `manuscript/manual/v(NN+1)_<INITIALS>.docx`. NN is the version it starts from. INITIALS are those of the person responsible.
 - Never edit or overwrite a file that is already in `manuscript/manual/` or `manuscript/built/`. Save a new file.

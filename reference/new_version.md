@@ -48,8 +48,10 @@ Invisibly, `to`.
 
 3.  It changes the argument `version` of the call
     [`pbn::initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
-    in `<to>_run.R` from `from` to `to`. It changes no other text of the
-    file.
+    in `<to>_run.R` from `from` to `to`, and the argument `version`
+    `from` of each call
+    [`pbn::copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md).
+    It changes no other text of the file.
 
 4.  It adds an entry `<to>_functions/<path>` to each list under `allow:`
     of `pbn.yml` that has the entry `<from>_functions/<path>`, so the
@@ -115,6 +117,7 @@ Other project setup:
 [`end_unless_real()`](https://www.rwhite.no/pbn/reference/end_unless_real.md),
 [`folder()`](https://www.rwhite.no/pbn/reference/folder.md),
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
+[`rules()`](https://www.rwhite.no/pbn/reference/rules.md),
 [`scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md)
 
 ## Examples
@@ -123,16 +126,17 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_new_version_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 14 files in /tmp/Rtmp5kUKNB/pbn_new_version_example. The project is at version v01. Run pbn::verify("v01") in that folder.
+#> create_project(): wrote 14 files in /tmp/RtmpZszqj8/pbn_new_version_example. The project is at version v01. Run pbn::verify("v01") in that folder.
 pbn::new_version("v01", home = home)
 #> new_version(): v01 is now frozen in v01_frozen.md5. Wrote v02_run.R and v02_functions/. Added the section ## v02 to CHANGELOG.md.
 pbn::check_project(home)
-#> Rules: house_2026_11_28, 0 overrides, 0 allowed paths (pbn.yml)
+#> Rules: house_2026_12_01, 0 overrides, 0 allowed paths (pbn.yml)
 #> PASS  lower_case_names  no capital letter in a name
 #> PASS  run_script_initialises  the newest vNN_run.R calls pbn::initialize_project() with its own version
 #> PASS  version_items_complete  every vNN_run.R has a vNN_functions/, and the reverse
 #> PASS  frozen_versions_unchanged  every version but the newest has a vNN_frozen.md5, and no file of a frozen version changed after pbn::freeze_version()
 #> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNN for every version
+#> PASS  agents_points_to_rules  AGENTS.md tells an agent to run Rscript -e 'pbn::rules()' before it writes code
 #> PASS  changelog_with_code  the project is not a git repository, so nothing to compare
 #> PASS  results_contract  in the newest version, every vNN_results/<scenario>/results.qs2 and each vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()
 #> PASS  results_current  in the newest version, every vNN_results/<scenario>/results.qs2 comes from the run script and the functions folder on the disk now
@@ -143,6 +147,7 @@ pbn::check_project(home)
 #> PASS  built_reads_own_version  every read_results() call in manuscript/built/vNN/ reads the version vNN
 #> PASS  built_reads_source  every manuscript in manuscript/built/vNN/ reads the numbers of its source: an imported vNN_results/real/blocks.qs2 of real pages with read_blocks() or txt() in a one-file version, and no read_blocks() in another version
 #> PASS  built_has_run  every folder manuscript/built/vNN/ has a vNN_run.R
+#> PASS  built_outputs_current  the newest vNN_run.R calls pbn::copy_outputs("vNN") after pbn::make_outputs(), every file of vNN_results/real/output/ has a copy of the same md5 in manuscript/built/vNN/, and no other file there has an output name
 #> PASS  manual_not_ahead  every manuscript/manual/vNN_<INITIALS>.docx is older than the newest run version
 #> PASS  manual_has_supplement  every manuscript/manual/vNN_<INITIALS>.docx has a supplement manuscript/manual/vMM_<INITIALS>_si.docx of any initials with MM at or below NN
 #> PASS  manual_si_has_main  every manuscript/manual/vNN_<INITIALS>_si.docx has the main file manuscript/manual/vNN_<INITIALS>.docx
@@ -165,7 +170,7 @@ pbn::check_project(home)
 #> PASS  guidelines_covered  every result item of guidelines/*.yml has a block, and every item of a block is in guidelines/*.yml
 #> PASS  display_numbering  every output name and sheet name has a number or nonum_, and there is no manuscript to match
 #> PASS  unknown_path  the house layout names every top-level path
-#> 37 PASS, 0 WARN, 0 FAIL, 0 OFF
+#> 39 PASS, 0 WARN, 0 FAIL, 0 OFF
 
 unlink(home, recursive = TRUE)
 ```

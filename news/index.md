@@ -1,5 +1,47 @@
 # Changelog
 
+## pbn 2026.12.16
+
+- New
+  [`panel_numbers()`](https://www.rwhite.no/pbn/reference/panel_numbers.md)
+  draws a table of numbers as a ggplot, with an outline on each cell. It
+  goes under a figure with the same x scale, with patchwork.
+- New `copy_outputs("vNN")` copies `vNN_results/real/output/` into
+  `manuscript/built/vNN/`, and deletes a stale output name there. Call
+  it in `vNN_run.R` after
+  [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md).
+  [`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md)
+  changes its version too.
+- New [`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints
+  the rules of the set of `pbn.yml`: the level, what each rule needs,
+  and the fix. It runs no check.
+- New rule set `house_2026_12_01`: the set `house_2026_11_28` with the
+  rules `agents_points_to_rules` and `built_outputs_current` at `fail`.
+  A project on an older set sees no change. The line for a new `pbn.yml`
+  and
+  [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  now name `house_2026_12_01`.
+- New rule `built_outputs_current` fails the newest `vNN_run.R` without
+  `pbn::copy_outputs("vNN")` after
+  [`pbn::make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md).
+  It also fails a copy in `manuscript/built/vNN/` that is missing or
+  differs, and a stale output name there.
+- New rule `agents_points_to_rules` fails a project whose `AGENTS.md`
+  does not tell an agent to run `Rscript -e 'pbn::rules()'` before it
+  writes code.
+- The `AGENTS.md` of
+  [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  starts with that line, and tells an agent to run
+  [`pbn::verify()`](https://www.rwhite.no/pbn/reference/verify.md)
+  before it changes anything. Its section on manuscripts names
+  [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md).
+- Behaviour change: in each set, a file with an output name at the top
+  of `manuscript/built/vNN/`, such as `nonum_notes.md`, is not a
+  manuscript or code. The rules that read a manuscript or an `.R` file
+  skip it, and
+  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
+  skips it too.
+
 ## pbn 2026.12.15
 
 - `display_numbering` has an Extended Data series: `fig_edN_<name>`

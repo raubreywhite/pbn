@@ -164,6 +164,10 @@ Set up a new R analysis project with the R package pbn, in this folder.
   : Write the output of the real data and of chosen fake scenarios
 - [`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md) :
   Mark a figure of fake data
+- [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
+  : Copy the real output of a version into its built manuscript folder
+- [`panel_numbers()`](https://www.rwhite.no/pbn/reference/panel_numbers.md)
+  : Draw a table of numbers under a figure with the same x scale
 - [`block()`](https://www.rwhite.no/pbn/reference/block.md) : Declare
   one block of the manuscript, with its formatter and its items
 - [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) : The formatted
@@ -189,6 +193,8 @@ Set up a new R analysis project with the R package pbn, in this folder.
 
 - [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
   : Check a project against the house layout
+- [`rules()`](https://www.rwhite.no/pbn/reference/rules.md) : Print the
+  rules that check a project
 - [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) : Run a
   version and check the project
 - [`freeze_version()`](https://www.rwhite.no/pbn/reference/freeze_version.md)

@@ -363,6 +363,7 @@ Other project setup:
 [`end_unless_real()`](https://www.rwhite.no/pbn/reference/end_unless_real.md),
 [`folder()`](https://www.rwhite.no/pbn/reference/folder.md),
 [`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md),
+[`rules()`](https://www.rwhite.no/pbn/reference/rules.md),
 [`scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md)
 
 ## Examples
@@ -384,11 +385,11 @@ p <- pbn::initialize_project(
   env = env
 )
 #> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/Rtmp5kUKNB/pbn_initialize_example/v01_functions into 
+#> Sourcing all code inside /tmp/RtmpZszqj8/pbn_initialize_example/v01_functions into 
 p$results
-#> [1] "/tmp/Rtmp5kUKNB/pbn_initialize_example/v01_results"
+#> [1] "/tmp/RtmpZszqj8/pbn_initialize_example/v01_results"
 pbn::folder("main")
-#> [1] "/tmp/Rtmp5kUKNB/pbn_initialize_example/data"
+#> [1] "/tmp/RtmpZszqj8/pbn_initialize_example/data"
 env$CFG$scenarios
 #>   scenario sims
 #> 1     real    1

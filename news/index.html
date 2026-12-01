@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,17 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.16" id="pbn-20261216">pbn 2026.12.16<a class="anchor" aria-label="anchor" href="#pbn-20261216"></a></h2>
+<ul><li>New <code><a href="../reference/panel_numbers.html">panel_numbers()</a></code> draws a table of numbers as a ggplot, with an outline on each cell. It goes under a figure with the same x scale, with patchwork.</li>
+<li>New <code>copy_outputs("vNN")</code> copies <code>vNN_results/real/output/</code> into <code>manuscript/built/vNN/</code>, and deletes a stale output name there. Call it in <code>vNN_run.R</code> after <code><a href="../reference/make_outputs.html">make_outputs()</a></code>. <code><a href="../reference/new_version.html">new_version()</a></code> changes its version too.</li>
+<li>New <code><a href="../reference/rules.html">rules()</a></code> prints the rules of the set of <code>pbn.yml</code>: the level, what each rule needs, and the fix. It runs no check.</li>
+<li>New rule set <code>house_2026_12_01</code>: the set <code>house_2026_11_28</code> with the rules <code>agents_points_to_rules</code> and <code>built_outputs_current</code> at <code>fail</code>. A project on an older set sees no change. The line for a new <code>pbn.yml</code> and <code><a href="../reference/create_project.html">create_project()</a></code> now name <code>house_2026_12_01</code>.</li>
+<li>New rule <code>built_outputs_current</code> fails the newest <code>vNN_run.R</code> without <code>pbn::copy_outputs("vNN")</code> after <code><a href="../reference/make_outputs.html">pbn::make_outputs()</a></code>. It also fails a copy in <code>manuscript/built/vNN/</code> that is missing or differs, and a stale output name there.</li>
+<li>New rule <code>agents_points_to_rules</code> fails a project whose <code>AGENTS.md</code> does not tell an agent to run <code>Rscript -e 'pbn::rules()'</code> before it writes code.</li>
+<li>The <code>AGENTS.md</code> of <code><a href="../reference/create_project.html">create_project()</a></code> starts with that line, and tells an agent to run <code><a href="../reference/verify.html">pbn::verify()</a></code> before it changes anything. Its section on manuscripts names <code><a href="../reference/copy_outputs.html">copy_outputs()</a></code>.</li>
+<li>Behaviour change: in each set, a file with an output name at the top of <code>manuscript/built/vNN/</code>, such as <code>nonum_notes.md</code>, is not a manuscript or code. The rules that read a manuscript or an <code>.R</code> file skip it, and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> skips it too.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.15" id="pbn-20261215">pbn 2026.12.15<a class="anchor" aria-label="anchor" href="#pbn-20261215"></a></h2>
 <ul><li>

@@ -45,8 +45,8 @@ files `~$*`, and everything in `.git/` or `.Rproj.user/`.
 A version older than the newest is frozen and cannot change. So these
 rules read only the files of the newest version, the `vNN` with the
 largest `NN`: `run_script_initialises`, `results_contract`,
-`results_current`, `scenario_checks`, `comment_share`,
-`no_local_copy_of_pbn_function`, `loc_per_file`,
+`results_current`, `built_outputs_current`, `scenario_checks`,
+`comment_share`, `no_local_copy_of_pbn_function`, `loc_per_file`,
 `cyclomatic_complexity`, `no_environment_variables`,
 `no_cross_version_reads`, `no_escape_hatches`, `no_local_assign`,
 `no_absolute_paths`, `no_plot_title`, `no_plot_subtitle`,
@@ -56,20 +56,22 @@ items, such as `adhoc/x.R`. In `vNN_results/`, `unknown_path` reads only
 the folder of the newest version. `frozen_versions_unchanged` checks the
 older versions.
 
-The rules, with their level in the set `house_2026_11_28`, are below.
-The set `house_2026_11_27` has the same rules at the same levels,
-without `results_current`, and its `guidelines_valid` fails the key
-`not_applicable`. The set `house_2026_11_26` also does not have
-`display_numbering`. The set `house_2026_11_25` also does not have
-`built_reads_source`, `manual_has_supplement`, `manual_si_has_main`,
-`guidelines_valid` and `guidelines_covered`. The set `house_2026_11_20`
-also does not have `no_plot_title`, `no_plot_subtitle` and
-`no_plot_caption`. The set `house_2026_11_19` also does not have
-`built_reads_own_version`, `built_has_run` and `manual_not_ahead`. The
-set `house_2026_11_17` also does not have `frozen_versions_unchanged`,
-`readme_and_changelog`, `changelog_with_code`, `comment_share`,
-`no_cross_version_reads` and `no_escape_hatches`. A rule that the set of
-the project does not have prints no line.
+The rules, with their level in the set `house_2026_12_01`, are below.
+The set `house_2026_11_28` has the same rules at the same levels,
+without `agents_points_to_rules` and `built_outputs_current`. The set
+`house_2026_11_27` also does not have `results_current`, and its
+`guidelines_valid` fails the key `not_applicable`. The set
+`house_2026_11_26` also does not have `display_numbering`. The set
+`house_2026_11_25` also does not have `built_reads_source`,
+`manual_has_supplement`, `manual_si_has_main`, `guidelines_valid` and
+`guidelines_covered`. The set `house_2026_11_20` also does not have
+`no_plot_title`, `no_plot_subtitle` and `no_plot_caption`. The set
+`house_2026_11_19` also does not have `built_reads_own_version`,
+`built_has_run` and `manual_not_ahead`. The set `house_2026_11_17` also
+does not have `frozen_versions_unchanged`, `readme_and_changelog`,
+`changelog_with_code`, `comment_share`, `no_cross_version_reads` and
+`no_escape_hatches`. A rule that the set of the project does not have
+prints no line.
 
 - `lower_case_names` (FAIL): a file or folder name has a capital letter.
   Everything under `background/` is not checked. These are exempt:
@@ -124,6 +126,13 @@ the project does not have prints no line.
   is, how to run it and why its code is as it is. `CHANGELOG.md` says
   what changed in each version. The detail is `README.md: missing`,
   `CHANGELOG.md: missing` or `CHANGELOG.md: no section "## vNN"`.
+
+- `agents_points_to_rules` (FAIL): `AGENTS.md` is not at the top level,
+  or it does not hold the sentence
+  `` Before you write code, run `Rscript -e 'pbn::rules()'`. ``. A line
+  break or a run of spaces counts as one space.
+  [`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints the
+  rules of the project.
 
 - `changelog_with_code` (WARN): in a git repository, a `vNN_run.R` or a
   file under `vNN_functions/` differs from the last commit, and
@@ -235,6 +244,23 @@ the project does not have prints no line.
   `vNN_run.R` at the top level. In a git repository, an empty folder is
   not in the list of files, so the rule does not see it. The detail is
   `manuscript/built/vNN: there is no vNN_run.R`.
+
+- `built_outputs_current` (FAIL): the newest run version `vNN` does not
+  keep a current copy of `vNN_results/real/output/` in
+  `manuscript/built/vNN/`. `vNN_run.R` fails without a call
+  `pbn::copy_outputs("vNN")`, without a call of
+  [`pbn::make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md),
+  and when each such call comes before the first call of
+  [`pbn::make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md).
+  The rule parses the script and runs nothing. Each file of the output
+  folder fails without a copy of the same name and md5 in the built
+  folder. A missing built folder holds no copy. A file of the built
+  folder fails when it has an output name of `display_numbering` and the
+  output folder does not have it, also when there is no output folder.
+  The rule reads the disk, also when git ignores the files.
+  [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
+  writes the copies. In each set, the rules that read a manuscript or an
+  `.R` file skip such a file at the top of `manuscript/built/vNN/`.
 
 - `manual_not_ahead` (FAIL): a file
   `manuscript/manual/vNN_<INITIALS>.docx` has `NN` at or above `MM`, the

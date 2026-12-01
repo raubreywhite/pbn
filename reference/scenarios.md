@@ -83,7 +83,8 @@ Other project setup:
 [`end_unless_real()`](https://www.rwhite.no/pbn/reference/end_unless_real.md),
 [`folder()`](https://www.rwhite.no/pbn/reference/folder.md),
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
-[`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md)
+[`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md),
+[`rules()`](https://www.rwhite.no/pbn/reference/rules.md)
 
 ## Examples
 

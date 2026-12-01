@@ -49,7 +49,9 @@ combine it in such an object.
 ## See also
 
 Other output:
-[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+[`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md),
+[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md),
+[`panel_numbers()`](https://www.rwhite.no/pbn/reference/panel_numbers.md)
 
 ## Examples
 

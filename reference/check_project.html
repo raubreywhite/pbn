@@ -11,7 +11,7 @@ it quits with status 1 when any rule fails."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,7 +92,7 @@ files <code>~$*</code>, and everything in <code>.git/</code> or <code>.Rproj.use
 <p>A version older than the newest is frozen and cannot change. So these
 rules read only the files of the newest version, the <code>vNN</code> with the
 largest <code>NN</code>: <code>run_script_initialises</code>, <code>results_contract</code>,
-<code>results_current</code>,
+<code>results_current</code>, <code>built_outputs_current</code>,
 <code>scenario_checks</code>, <code>comment_share</code>, <code>no_local_copy_of_pbn_function</code>,
 <code>loc_per_file</code>, <code>cyclomatic_complexity</code>, <code>no_environment_variables</code>,
 <code>no_cross_version_reads</code>, <code>no_escape_hatches</code>, <code>no_local_assign</code>,
@@ -102,8 +102,10 @@ that read each <code>.R</code> file still read an <code>.R</code> file outside t
 items, such as <code>adhoc/x.R</code>. In <code>vNN_results/</code>, <code>unknown_path</code> reads only
 the folder of the newest version. <code>frozen_versions_unchanged</code> checks the
 older versions.</p>
-<p>The rules, with their level in the set <code>house_2026_11_28</code>, are below.
-The set <code>house_2026_11_27</code> has the same rules at the same levels, without
+<p>The rules, with their level in the set <code>house_2026_12_01</code>, are below.
+The set <code>house_2026_11_28</code> has the same rules at the same levels, without
+<code>agents_points_to_rules</code> and <code>built_outputs_current</code>.
+The set <code>house_2026_11_27</code> also does not have
 <code>results_current</code>, and its <code>guidelines_valid</code> fails the key
 <code>not_applicable</code>. The set <code>house_2026_11_26</code> also does not have
 <code>display_numbering</code>.
@@ -157,6 +159,11 @@ what the project is, how to run it and why its code is as it is.
 <code>CHANGELOG.md</code> says what changed in each version. The detail is
 <code>README.md: missing</code>, <code>CHANGELOG.md: missing</code> or
 <code>CHANGELOG.md: no section "## vNN"</code>.</p></li>
+<li><p><code>agents_points_to_rules</code> (FAIL): <code>AGENTS.md</code> is not at the top level,
+or it does not hold the sentence
+<code>Before you write code, run `Rscript -e 'pbn::rules()'`.</code>. A line
+break or a run of spaces counts as one space. <code><a href="rules.html">rules()</a></code> prints the
+rules of the project.</p></li>
 <li><p><code>changelog_with_code</code> (WARN): in a git repository, a <code>vNN_run.R</code> or a
 file under <code>vNN_functions/</code> differs from the last commit, and
 <code>CHANGELOG.md</code> does not. A change is staged or not staged, or the file
@@ -230,6 +237,20 @@ does. It does not read a file outside a folder <code>vNN/</code>.</p></li>
 <code>vNN_run.R</code> at the top level. In a git repository, an empty folder is
 not in the list of files, so the rule does not see it. The detail is
 <code>manuscript/built/vNN: there is no vNN_run.R</code>.</p></li>
+<li><p><code>built_outputs_current</code> (FAIL): the newest run version <code>vNN</code> does not
+keep a current copy of <code>vNN_results/real/output/</code> in
+<code>manuscript/built/vNN/</code>. <code>vNN_run.R</code> fails without a call
+<code>pbn::copy_outputs("vNN")</code>, without a call of <code><a href="make_outputs.html">pbn::make_outputs()</a></code>,
+and when each such call comes before the first call of
+<code><a href="make_outputs.html">pbn::make_outputs()</a></code>. The rule parses the script and runs nothing.
+Each file of the output folder fails without a copy of the same name
+and md5 in the built folder. A missing built folder holds no copy. A
+file of the built folder fails when it has an output name of
+<code>display_numbering</code> and the output folder does not have it, also when
+there is no output folder. The rule reads the disk, also when git ignores the files.
+<code><a href="copy_outputs.html">copy_outputs()</a></code> writes the copies. In each set, the rules that read a
+manuscript or an <code>.R</code> file skip such a file at the top of
+<code>manuscript/built/vNN/</code>.</p></li>
 <li><p><code>manual_not_ahead</code> (FAIL): a file
 <code>manuscript/manual/vNN_&lt;INITIALS&gt;.docx</code> has <code>NN</code> at or above <code>MM</code>, the
 largest version of a <code>vMM_run.R</code>. The run scripts and the manuscripts

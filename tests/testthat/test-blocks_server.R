@@ -528,6 +528,7 @@ test_that("built_reads_source fails a one-file built .qmd that calls read_result
   )))
   save_real(p)
   expect_identical(rule_rows(p), source_fail(results_detail), ignore_attr = TRUE)
+  expect_rule_red("built_reads_source", project_findings(p$home))
 })
 
 test_that("built_reads_source fails a one-file built .qmd that calls neither read_blocks() nor txt()", {
@@ -572,6 +573,7 @@ test_that("built_reads_source passes a one-file built .qmd that calls read_block
   p <- rule_project(qmd_with("b <- pbn::read_blocks(\"v01\")"))
   save_real(p)
   expect_identical(rule_rows(p)$status, "PASS")
+  expect_rule_green("built_reads_source", project_findings(p$home))
   expect_identical(rule_rows(p, "built_reads_own_version")$status, "PASS")
   write_lines(
     p$home,

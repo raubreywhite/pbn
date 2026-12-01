@@ -57,6 +57,7 @@ test_that("lower_case_names fails on a capital letter in a name", {
   write_lines(p$home, "adhoc/Notes.txt", "x")
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "lower_case_names")
+  expect_rule_red("lower_case_names", found)
   expect_identical(found$path[found$status == "FAIL"], "adhoc/Notes.txt")
 })
 
@@ -76,6 +77,7 @@ test_that("run_script_initialises fails on the wrong version", {
   writeLines(lines, file.path(p$home, "v01_run.R"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "run_script_initialises")
+  expect_rule_red("run_script_initialises", found)
 })
 
 test_that("run_script_initialises fails when the call is only in a comment", {
@@ -98,6 +100,7 @@ test_that("run_script_initialises reads a version given by position", {
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
+  expect_rule_green("run_script_initialises", found)
 })
 
 test_that("version_items_complete fails on a run script without functions", {
@@ -105,6 +108,7 @@ test_that("version_items_complete fails on a run script without functions", {
   write_lines(p$home, "v02_run.R", run_script_lines("v02", p$data_default))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "version_items_complete")
+  expect_rule_red("version_items_complete", found)
   expect_identical(found$path[found$status == "FAIL"], "v02_run.R")
 })
 
@@ -126,6 +130,7 @@ test_that("results_contract passes a valid results file", {
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(found$status[found$rule == "results_contract"], "PASS")
+  expect_rule_green("results_contract", found)
 })
 
 test_that("results_contract fails on a results file that fails check_results", {
@@ -136,6 +141,7 @@ test_that("results_contract fails on a results file that fails check_results", {
   qs2::qs_save(x, file.path(p$home, "v01_results", "real", "results.qs2"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "results_contract")
+  expect_rule_red("results_contract", found)
   expect_match(
     found$detail[found$status == "FAIL"],
     "exclusions_table",
@@ -182,6 +188,7 @@ test_that("manual_manuscript_names fails on a name outside the pattern", {
   write_lines(p$home, "manuscript/manual/v01_cd.docx", "")
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "manual_manuscript_names")
+  expect_rule_red("manual_manuscript_names", found)
   expect_identical(
     found$path[found$status == "FAIL"],
     "manuscript/manual/v01_cd.docx"
@@ -197,6 +204,7 @@ test_that("no_local_copy_of_pbn_function fails on a local table1", {
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "no_local_copy_of_pbn_function")
+  expect_rule_red("no_local_copy_of_pbn_function", found)
   expect_identical(found$path[found$status == "FAIL"], "v01_functions/tables.R")
 })
 
@@ -209,6 +217,7 @@ test_that("no_local_copy_of_pbn_function passes a call to a pbn export", {
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
+  expect_rule_green("no_local_copy_of_pbn_function", found)
 })
 
 test_that("no_local_copy_of_pbn_function fails a local get_argset and passes the data function get_data of a project", {
@@ -236,11 +245,14 @@ test_that("no_local_copy_of_pbn_function fails a local get_argset and passes the
 test_that("loc_per_file fails on a file with 1001 code lines and passes 1000", {
   p <- local_project()
   write_lines(p$home, "adhoc/long.R", paste0("x", seq_len(1000), " <- 1"))
-  expect_identical(failed_rules(project_findings(p$home)), character(0))
+  found <- project_findings(p$home)
+  expect_identical(failed_rules(found), character(0))
+  expect_rule_green("loc_per_file", found)
 
   write_lines(p$home, "adhoc/long.R", paste0("x", seq_len(1001), " <- 1"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "loc_per_file")
+  expect_rule_red("loc_per_file", found)
   expect_identical(found$path[found$status == "FAIL"], "adhoc/long.R")
 })
 
@@ -263,7 +275,9 @@ test_that("cyclomatic_complexity passes a function that scores 15 and fails one 
     function_scores(file.path(p$home, "v01_functions", "branchy.R")),
     c(fit_a = 15L)
   )
-  expect_identical(failed_rules(project_findings(p$home)), character(0))
+  found <- project_findings(p$home)
+  expect_identical(failed_rules(found), character(0))
+  expect_rule_green("cyclomatic_complexity", found)
 
   write_lines(
     p$home,
@@ -273,6 +287,7 @@ test_that("cyclomatic_complexity passes a function that scores 15 and fails one 
   write_lines(p$home, "adhoc/more.R", branchy_function("tidy", 16))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "cyclomatic_complexity")
+  expect_rule_red("cyclomatic_complexity", found)
   bad <- found[found$status == "FAIL", ]
   # Sorted by the file, then by the score.
   expect_identical(
@@ -369,6 +384,7 @@ test_that("no_environment_variables fails on Sys.getenv in a functions folder", 
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "no_environment_variables")
+  expect_rule_red("no_environment_variables", found)
   expect_match(
     found$detail[found$status == "FAIL"],
     "Sys.getenv on line 2",
@@ -394,7 +410,9 @@ test_that("no_environment_variables passes the word in a string or a comment", {
     "v01_functions/note.R",
     c("# Sys.getenv is not used", "note <- \"Sys.getenv\"")
   )
-  expect_identical(failed_rules(project_findings(p$home)), character(0))
+  found <- project_findings(p$home)
+  expect_identical(failed_rules(found), character(0))
+  expect_rule_green("no_environment_variables", found)
 })
 
 test_that("no_local_assign fails each construct at top level and inside a function, with the file, the line and the construct", {
@@ -427,6 +445,7 @@ test_that("no_local_assign fails each construct at top level and inside a functi
   write_lines(p$home, "adhoc/early.R", c("a <- 1", "assign(\"b\", a)"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "no_local_assign")
+  expect_rule_red("no_local_assign", found)
   expect_identical(
     found$detail[found$rule == "no_local_assign"],
     with_fix(
@@ -488,6 +507,7 @@ test_that("no_local_assign passes the words in a comment or a string, a variable
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(found$status[found$rule == "no_local_assign"], "PASS")
+  expect_rule_green("no_local_assign", found)
 })
 
 test_that("no_local_assign gives the right lines in a file with CR LF line ends", {
@@ -558,6 +578,7 @@ test_that("unknown_path warns on a top-level path the layout does not name", {
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(found$status[found$rule == "unknown_path"], "WARN")
+  expect_rule_red("unknown_path", found, level = "warn")
   expect_identical(found$path[found$rule == "unknown_path"], "notes.txt")
 })
 
@@ -826,8 +847,10 @@ test_that("fake_data_names passes the output folders of make_outputs and fails a
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(found$status[found$rule == "fake_data_names"], "PASS")
+  expect_rule_green("fake_data_names", found)
   # unknown_path reads the top level only, so it gives no WARN on them.
   expect_identical(found$status[found$rule == "unknown_path"], "PASS")
+  expect_rule_green("unknown_path", found)
 
   write_lines(p$home, "v01_results/known/output_fake_data/figure.png", "")
   write_lines(
@@ -839,6 +862,7 @@ test_that("fake_data_names passes the output folders of make_outputs and fails a
   write_lines(p$home, "manuscript/built/v01/fake_data_numbers.txt", "")
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "fake_data_names")
+  expect_rule_red("fake_data_names", found)
   failed <- found[found$status == "FAIL", ]
   expect_identical(
     failed$path,

@@ -55,6 +55,7 @@ test_that("manual_has_supplement fails a main manual file with no _si file at or
     ),
     ignore_attr = TRUE
   )
+  expect_rule_red("manual_has_supplement", project_findings(p$home))
   expect_identical(
     project_rules()$manual_has_supplement[[3]],
     paste(
@@ -83,6 +84,8 @@ test_that("v02_AB.docx, v02_AB_si.docx and v03_CD.docx pass both rules, because 
     supplement_rows(p$home)$status,
     c("PASS", "PASS")
   )
+  expect_rule_green("manual_si_has_main", found)
+  expect_rule_green("manual_has_supplement", found)
   # The _si file of v02 does not cover v01.
   write_manual(p$home, c("v01_CD.docx", "v02_AB.docx", "v02_AB_si.docx"))
   expect_identical(
@@ -136,6 +139,7 @@ test_that("manual_si_has_main fails v02_AB_si.docx beside v03_AB.docx without v0
     ),
     ignore_attr = TRUE
   )
+  expect_rule_red("manual_si_has_main", project_findings(p$home))
   expect_identical(
     project_rules()$manual_si_has_main[[3]],
     paste(

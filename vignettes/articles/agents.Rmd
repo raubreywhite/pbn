@@ -327,7 +327,7 @@ An assertion on fake data is correct only when its expected value is correct. A 
 
 ## Layer 4: prose last
 
-The layout of pbn has the file `AGENTS.md`, for the rules of the project that no check can state. Keep it short. `pbn::create_project()` writes it from this template of pbn:
+The layout of pbn has the file `AGENTS.md`. It holds no rule: the rules are in `pbn.yml` and its set. It holds what a person decides, which no check can test, and notes on the project. Keep it short. `pbn::create_project()` writes it from this template of pbn:
 
 ```{r, comment = ""}
 cat(readLines(system.file("templates", "AGENTS.md", package = "pbn")), sep = "\n")

@@ -1,3 +1,7 @@
+# pbn 2026.12.17
+
+- The `AGENTS.md` of `create_project()` holds no rule. A line that a rule checks is gone, because `pbn::rules()` prints that rule. The other lines moved to the sections "What a person decides" and "Notes", and the line that points to `pbn::rules()` stays first. The tests of pbn now fail when a rule of `check_project()` has no fixture that makes it fail, or none that makes it pass.
+
 # pbn 2026.12.16
 
 - New `panel_numbers()` draws a table of numbers as a ggplot, with an outline on each cell. It goes under a figure with the same x scale, with patchwork.

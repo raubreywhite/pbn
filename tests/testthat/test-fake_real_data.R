@@ -175,11 +175,13 @@ test_that("check_project warns in real_results_are_fake while the real results c
   found <- project_findings(p$home)
   row <- found[found$rule == "real_results_are_fake", ]
   expect_identical(row$status, "WARN")
+  expect_rule_red("real_results_are_fake", found, level = "warn")
   expect_identical(row$path, "v01_results/real/results.qs2")
   expect_identical(failed_rules(found), character(0))
   save_run(p, only = c("real", "known"))
   found <- project_findings(p$home)
   expect_identical(found$status[found$rule == "real_results_are_fake"], "PASS")
+  expect_rule_green("real_results_are_fake", found)
 })
 
 test_that("run_script_initialises accepts fake_real_data, and the file of to_one_file never holds it", {

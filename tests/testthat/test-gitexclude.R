@@ -264,6 +264,7 @@ test_that("gitexclude_not_tracked fails a tracked path with gitexclude in its na
   write_lines(p$home, "adhoc/notes_gitexclude.txt", "x")
   git_in(p$home, "add", "README.md")
   expect_identical(rule()$status, "PASS")
+  expect_rule_green("gitexclude_not_tracked", project_findings(p$home))
   expect_identical(
     rule()$detail,
     "git tracks no path with gitexclude in its name"
@@ -273,6 +274,7 @@ test_that("gitexclude_not_tracked fails a tracked path with gitexclude in its na
   git_in(p$home, "add", "-f", "adhoc/notes_gitexclude.txt")
   found <- rule()
   expect_identical(found$status, c("FAIL", "FAIL"))
+  expect_rule_red("gitexclude_not_tracked", project_findings(p$home))
   expect_identical(
     found$path,
     c("adhoc/notes_gitexclude.txt", "v01_cache_gitexclude/d/real/sim_0001.qs2")

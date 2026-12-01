@@ -66,6 +66,7 @@ test_that("readme_and_changelog fails a missing README.md, a missing CHANGELOG.m
   unlink(file.path(p$home, "README.md"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "readme_and_changelog")
+  expect_rule_red("readme_and_changelog", found)
   expect_identical(
     changelog_rows(p$home, "readme_and_changelog"),
     data.frame(
@@ -138,6 +139,7 @@ test_that("changelog_with_code passes in git without a change, and with a change
     found[found$rule == "changelog_with_code", "detail"],
     pass
   )
+  expect_rule_green("changelog_with_code", found)
 })
 
 test_that("changelog_with_code warns on each changed, staged, untracked or deleted code file when CHANGELOG.md did not change", {
@@ -159,6 +161,7 @@ test_that("changelog_with_code warns on each changed, staged, untracked or delet
   expect_identical(failed_rules(found), character(0))
   rows <- found[found$rule == "changelog_with_code", ]
   expect_identical(rows$status, rep("WARN", 4))
+  expect_rule_red("changelog_with_code", found, level = "warn")
   files <- c(
     "v01_functions/_cfg.R",
     "v01_functions/double_it.R",
@@ -244,6 +247,7 @@ test_that("comment_share passes a file at the limit, a section marker, a # in a 
     ),
     ignore_attr = TRUE
   )
+  expect_rule_green("comment_share", found)
   expect_identical(
     comment_counts(file.path(p$home, "v01_functions", "notes.R")),
     c(comments = 1L, lines = 8L)
@@ -273,6 +277,7 @@ test_that("comment_share warns on a run script and a functions file above the li
   expect_identical(failed_rules(found), character(0))
   rows <- found[found$rule == "comment_share", ]
   expect_identical(rows$status, c("WARN", "WARN"))
+  expect_rule_red("comment_share", found, level = "warn")
   expect_identical(rows$path, c("v01_functions/explained.R", "v01_run.R"))
   expect_identical(
     rows$detail,

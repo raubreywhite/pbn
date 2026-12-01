@@ -203,6 +203,7 @@ test_that("frozen_versions_unchanged passes a frozen version without a change, a
     found[found$rule == "frozen_versions_unchanged", "status"],
     "PASS"
   )
+  expect_rule_green("frozen_versions_unchanged", found)
   # The file of freeze_version() is in the layout of house_2026_11_19.
   expect_identical(found[found$rule == "unknown_path", "status"], "PASS")
 })
@@ -221,6 +222,7 @@ test_that("frozen_versions_unchanged fails each version but the newest without i
   unlink(file.path(p$home, "v01_frozen.md5"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "frozen_versions_unchanged")
+  expect_rule_red("frozen_versions_unchanged", found)
   rows <- found[found$rule == "frozen_versions_unchanged", ]
   expect_identical(rows$path, c("v01_frozen.md5", "v02_frozen.md5"))
   expect_identical(
@@ -390,6 +392,7 @@ test_that("no_escape_hatches warns on each call in a run script and a functions 
   expect_identical(failed_rules(found), character(0))
   rows <- found[found$rule == "no_escape_hatches", ]
   expect_identical(rows$status, rep("WARN", 6))
+  expect_rule_red("no_escape_hatches", found, level = "warn")
   n <- length(readLines(file.path(p$home, "v01_run.R")))
   expect_identical(
     rows$detail,
@@ -454,6 +457,7 @@ test_that("no_escape_hatches passes the words in a comment or a string, a variab
     ),
     ignore_attr = TRUE
   )
+  expect_rule_green("no_escape_hatches", found)
 })
 
 test_that("no_cross_version_reads fails each string that names another version, an item of one, or adhoc/, with the file and the line", {
@@ -481,6 +485,8 @@ test_that("no_cross_version_reads fails each string that names another version, 
   )
   rows <- found[found$rule == "no_cross_version_reads", ]
   expect_identical(rows$status, rep("FAIL", 7))
+  expect_rule_red("no_absolute_paths", found)
+  expect_rule_red("no_cross_version_reads", found)
   expect_identical(
     rows$detail,
     with_fix(
@@ -529,6 +535,7 @@ test_that("no_cross_version_reads passes the own version, a comment, a column su
     ),
     ignore_attr = TRUE
   )
+  expect_rule_green("no_cross_version_reads", found)
   expect_identical(failed_rules(found), "no_absolute_paths")
 })
 

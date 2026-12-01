@@ -47,6 +47,8 @@ test_that("create_project writes the files of a project that passes every rule o
   )
   found <- project_findings(home)
   expect_identical(unique(found$status), "PASS")
+  expect_rule_green("lower_case_names", found)
+  expect_rule_green("version_items_complete", found)
   expect_identical(
     unique(found$rule),
     names(read_house_set("house_2026_12_01"))
@@ -84,9 +86,10 @@ test_that("create_project writes the files of a project that passes every rule o
   expect_false(as.raw(13) %in% bytes)
 })
 
-test_that("the AGENTS.md template holds the rules for an agent", {
+test_that("the AGENTS.md template holds the pointer to pbn::rules(), the decisions of a person and notes, and no MUST or SHOULD", {
+  template <- readLines(system.file("templates", "AGENTS.md", package = "pbn"))
   expect_identical(
-    readLines(system.file("templates", "AGENTS.md", package = "pbn")),
+    template,
     c(
       "# AGENTS.md",
       "",
@@ -96,42 +99,45 @@ test_that("the AGENTS.md template holds the rules for an agent", {
       ),
       "",
       paste(
-        "- Run `pbn::verify(\"vNN\")` on the newest version before you change",
-        "anything. Then you know which findings were there before you."
+        "This project uses the R package pbn. Read its manual before you",
+        "change code: https://www.rwhite.no/pbn/articles/pbn.md."
       ),
       "",
       paste(
-        "This project uses the R package pbn. Before you change any code,",
-        "read how to use pbn: https://www.rwhite.no/pbn/articles/pbn.md"
-      ),
-      "",
-      "## Before you report a change",
-      "",
-      paste(
-        "- Run `pbn::verify(\"vNN\")` on the newest version. Continue until",
-        "the verdict is PASS. Each finding of a rule names its fix."
-      ),
-      paste(
-        "- A PASS without the scenario `real` covers the fake scenarios only.",
-        "Say so when you report."
-      ),
-      paste(
-        "- Add what changed and why to `CHANGELOG.md`, under the section of",
-        "the version."
+        "Run `pbn::verify(\"vNN\")` on the newest version before you change",
+        "anything, so you know which findings were there before you. Run it",
+        "again before you report, until the verdict is PASS. Each finding",
+        "names its fix."
       ),
       "",
       "## What a person decides",
       "",
       paste(
-        "- Propose the fake scenarios and their expected values. A person",
-        "confirms them before they count. After that, do not change an",
-        "expected value in an `expect_` function, or add or remove a fake",
-        "scenario, without asking."
+        "- The fake scenarios and their expected values. An agent proposes",
+        "them, and they count after a person confirms them. A later change to",
+        "an expected value in an `expect_` function, or a new or a removed",
+        "fake scenario, goes to that person."
       ),
-      "- Do not change `pbn.yml`. Ask.",
-      "- Do not freeze a version or start a new one. Ask.",
+      "- A change to `pbn.yml`.",
+      "- When to freeze a version, and when to start a new one.",
+      paste(
+        "- Whether a PASS without the scenario `real` is enough. Such a PASS",
+        "covers the fake scenarios only."
+      ),
+      paste(
+        "- The content of `vNN_results/real/`: the real results that come",
+        "back from the server, and nothing else. In a one-file project, that",
+        "is `export_blocks.txt`, which a person saves, and the `blocks.qs2`",
+        "that `pbn::import_blocks()` writes from it."
+      ),
+      paste(
+        "- A change to a file that is already in `manuscript/manual/`. A hand",
+        "edit is a new file `manuscript/manual/v(NN+1)_<INITIALS>.docx`, where",
+        "NN is the version it starts from and INITIALS are those of the person",
+        "responsible."
+      ),
       "",
-      "## Results",
+      "## Notes",
       "",
       paste(
         "- In a one-file project, the run on this computer writes the",
@@ -144,56 +150,15 @@ test_that("the AGENTS.md template holds the rules for an agent", {
         "It is not one of the fake scenarios, which have planted effects."
       ),
       paste(
-        "- `vNN_results/real/` holds only the real results that come back",
-        "from the server. In a one-file project, that is",
-        "`export_blocks.txt`, which a person saves, and the `blocks.qs2` that",
-        "`pbn::import_blocks()` writes from it. Write nothing else into it."
-      ),
-      "",
-      "## Manuscripts",
-      "",
-      paste(
-        "- `vNN_run.R` calls `pbn::copy_outputs(\"vNN\")` after",
-        "`pbn::make_outputs()`. Then `manuscript/built/vNN/` holds the figures",
-        "and the tables, and the built manuscript reads them from its own",
-        "folder."
-      ),
-      paste(
-        "- Save your own draft as `manuscript/draft/vNN_<INITIALS>.docx`, and",
-        "its supporting information as",
-        "`manuscript/draft/vNN_<INITIALS>_si.docx`. NN is the version it",
-        "starts from. A draft is outside the version counter, so you MAY",
-        "overwrite it."
-      ),
-      paste(
-        "- A hand edit, by a person or by an agent for a person, is saved as",
-        "`manuscript/manual/v(NN+1)_<INITIALS>.docx`. NN is the version it",
-        "starts from. INITIALS are those of the person responsible."
-      ),
-      paste(
-        "- Never edit or overwrite a file that is already in",
-        "`manuscript/manual/` or `manuscript/built/`. Save a new file."
-      ),
-      paste(
-        "- Add a `## v(NN+1)` section to `CHANGELOG.md` with the file name,",
-        "who edited it, the version it starts from, and what changed."
-      ),
-      paste(
-        "- `verify()` then fails on `manual_not_ahead` until a person starts",
-        "the next run version. Do not start it; ask."
-      ),
-      paste(
-        "- A built manuscript reads its own version only. In a one-file",
-        "project it reads `pbn::read_blocks()` or `pbn::txt()`, and in",
-        "another project `read_results()` or `pbn::txt()`."
-      ),
-      paste(
-        "- A one-file project has fake numbers until `pbn::import_blocks()`",
-        "writes `vNN_results/real/blocks.qs2` from real pages. Until then,",
-        "save its manuscript in `manuscript/draft/`."
+        "- An agent saves its own draft as",
+        "`manuscript/draft/vNN_<INITIALS>.docx`, and its supporting",
+        "information as `manuscript/draft/vNN_<INITIALS>_si.docx`. NN is the",
+        "version it starts from. A draft is outside the version counter."
       )
     )
   )
+  # AGENTS.md holds no rule: the rules are in pbn.yml and its set.
+  expect_false(any(grepl("\\b(MUST|SHOULD)\\b", template)))
 })
 
 test_that("create_project stops before it writes anything, and names every file that is already there", {

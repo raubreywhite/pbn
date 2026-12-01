@@ -147,6 +147,7 @@ test_that("built_outputs_current passes a current copy, and a project without re
   write_outputs_1201(p$home)
   copy_outputs("v01", home = p$home)
   expect_identical(rows_1201(p$home), pass_1201)
+  expect_rule_green("built_outputs_current", project_findings(p$home))
 })
 
 test_that("built_outputs_current fails a missing copy, also without the built folder", {
@@ -159,6 +160,7 @@ test_that("built_outputs_current fails a missing copy, also without the built fo
     rows_1201(p$home),
     fail_1201(f, paste0(": there is no copy of ", out_1201, "/nonum_n.png"))
   )
+  expect_rule_red("built_outputs_current", project_findings(p$home))
   unlink(file.path(p$home, built_1201), recursive = TRUE)
   expect_identical(
     rows_1201(p$home)$path,
@@ -370,6 +372,7 @@ test_that("agents_points_to_rules passes the sentence, also across a line break"
     )
   )
   expect_identical(agents_rows(p$home), agents_pass)
+  expect_rule_green("agents_points_to_rules", project_findings(p$home))
 })
 
 test_that("agents_points_to_rules fails a project without AGENTS.md, and an AGENTS.md without the sentence", {
@@ -395,6 +398,7 @@ test_that("agents_points_to_rules fails a project without AGENTS.md, and an AGEN
       )
     )
   )
+  expect_rule_red("agents_points_to_rules", project_findings(p$home))
   unlink(file.path(p$home, "AGENTS.md"))
   expect_identical(
     agents_rows(p$home),

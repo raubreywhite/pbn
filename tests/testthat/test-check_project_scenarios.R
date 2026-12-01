@@ -23,6 +23,7 @@ test_that("scenario_checks passes a check.csv where every pass is TRUE", {
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(found$status[found$rule == "scenario_checks"], "PASS")
+  expect_rule_green("scenario_checks", found)
 })
 
 test_that("scenario_checks fails on a check.csv with a pass that is not TRUE", {
@@ -31,6 +32,7 @@ test_that("scenario_checks fails on a check.csv with a pass that is not TRUE", {
     write_check_csv(p$home, "null", bad)
     found <- project_findings(p$home)
     expect_identical(failed_rules(found), "scenario_checks")
+    expect_rule_red("scenario_checks", found)
     expect_identical(
       found$path[found$status == "FAIL"],
       "v01_results/null/check.csv"
@@ -94,6 +96,7 @@ test_that("manuscript_reads_real passes a call without scenario or with \"real\"
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(found$status[found$rule == "manuscript_reads_real"], "PASS")
+  expect_rule_green("manuscript_reads_real", found)
 })
 
 test_that("manuscript_reads_real fails on another scenario in an .R file", {
@@ -109,6 +112,7 @@ test_that("manuscript_reads_real fails on another scenario in an .R file", {
     write_lines(p$home, "manuscript/built/v01/tables.R", cl)
     found <- project_findings(p$home)
     expect_identical(failed_rules(found), "manuscript_reads_real", info = cl)
+    expect_rule_red("manuscript_reads_real", found)
     expect_identical(
       found$path[found$status == "FAIL"],
       "manuscript/built/v01/tables.R",

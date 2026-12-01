@@ -127,6 +127,7 @@ test_that("built_reads_own_version fails each read_results() call in manuscript/
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "built_reads_own_version")
+  expect_rule_red("built_reads_own_version", found)
   expect_identical(
     rows_20(p$home, "built_reads_own_version"),
     data.frame(
@@ -181,6 +182,7 @@ test_that("built_reads_own_version passes the calls of the own version, a file w
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
+  expect_rule_green("built_reads_own_version", found)
   expect_identical(
     rows_20(p$home, "built_reads_own_version")$status,
     "PASS"
@@ -208,6 +210,7 @@ test_that("built_has_run fails a folder manuscript/built/vNN/ without vNN_run.R,
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "built_has_run")
+  expect_rule_red("built_has_run", found)
   expect_identical(
     rows_20(p$home, "built_has_run"),
     want,
@@ -237,6 +240,7 @@ test_that("built_has_run passes each folder manuscript/built/vNN/ with its vNN_r
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
+  expect_rule_green("built_has_run", found)
   expect_identical(rows_20(p$home, "built_has_run")$status, "PASS")
 
   # A project without manuscript/built/ has no folder to check.
@@ -265,6 +269,7 @@ test_that("manual_not_ahead fails a manual version at or above the newest run ve
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "manual_not_ahead")
+  expect_rule_red("manual_not_ahead", found)
   expect_identical(
     rows_20(p$home, "manual_not_ahead"),
     data.frame(
@@ -303,6 +308,7 @@ test_that("manual_not_ahead passes manual versions below the newest run, a name 
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
+  expect_rule_green("manual_not_ahead", found)
   expect_identical(rows_20(p$home, "manual_not_ahead")$status, "PASS")
 
   # manual_manuscript_names fails the name, and manual_not_ahead skips it.
@@ -330,6 +336,7 @@ test_that("readme_and_changelog of house_2026_11_20 fails a manual version witho
   write_lines(p$home, "manuscript/manual/v02_AB.docx", "")
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "readme_and_changelog")
+  expect_rule_red("readme_and_changelog", found)
   expect_identical(
     rows_20(p$home, "readme_and_changelog"),
     data.frame(
@@ -355,6 +362,7 @@ test_that("readme_and_changelog of house_2026_11_20 passes a manual version with
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
+  expect_rule_green("readme_and_changelog", found)
   expect_identical(rows_20(p$home, "readme_and_changelog")$status, "PASS")
 })
 
@@ -416,6 +424,7 @@ test_that("a manual manuscript MAY have a lower-case suffix, such as v02_AB_si.d
   cat("\n## v02\n", file = file.path(p$home, "CHANGELOG.md"), append = TRUE)
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
+  expect_rule_green("manual_manuscript_names", found)
 
   q <- local_project_20()
   write_lines(q$home, "manuscript/manual/v02_AB.docx", "")
@@ -516,5 +525,7 @@ test_that("under house_2026_11_26 manuscript_reads_real fails a pbn::txt() call 
     ignore_attr = TRUE
   )
   write_lines(p$home, "pbn.yml", "extends: house_2026_11_25")
-  expect_identical(rows_20(p$home, "manuscript_reads_real")$status, "PASS")
+  found <- project_findings(p$home)
+  expect_identical(found$status[found$rule == "manuscript_reads_real"], "PASS")
+  expect_rule_green("manuscript_reads_real", found)
 })

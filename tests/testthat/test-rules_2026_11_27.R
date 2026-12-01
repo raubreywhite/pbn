@@ -51,6 +51,7 @@ test_that("display_numbering passes numbered and nonum_ output names, and fails 
     "fig_1_x"
   )
   expect_identical(display_rows(p$home), pass_names)
+  expect_rule_green("display_numbering", project_findings(p$home))
 
   for (f in c("figure3.png", "sana.xlsx", "tab_1_x.csv")) {
     write_lines(p$home, file.path(real_out, f), "")
@@ -72,6 +73,7 @@ test_that("display_numbering passes numbered and nonum_ output names, and fails 
       )
     ))
   )
+  expect_rule_red("display_numbering", project_findings(p$home))
 })
 
 test_that("display_numbering passes the sheets tab_N and tab_sN of tables.xlsx, and fails the sheet Table 1", {

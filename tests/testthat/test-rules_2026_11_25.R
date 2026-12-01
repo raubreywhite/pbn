@@ -160,6 +160,9 @@ test_that("no_plot_title, no_plot_subtitle and no_plot_caption fail each place t
     failed_rules(found),
     c("no_plot_title", "no_plot_subtitle", "no_plot_caption")
   )
+  expect_rule_red("no_plot_title", found)
+  expect_rule_red("no_plot_subtitle", found)
+  expect_rule_red("no_plot_caption", found)
   detail <- function(rule) {
     return(sub("\\. Fix: .*$", "", found$detail[found$rule == rule]))
   }
@@ -202,6 +205,9 @@ test_that("no_plot_title, no_plot_subtitle and no_plot_caption fail each place t
     found$status[found$rule %in% rules_2026_11_25],
     rep("PASS", 3)
   )
+  for (rule in rules_2026_11_25) {
+    expect_rule_green(rule, found)
+  }
 })
 
 test_that("each rule reads the .R files of no_absolute_paths: not the file of to_one_file(), and not a file that R cannot parse", {

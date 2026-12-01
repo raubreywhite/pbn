@@ -174,7 +174,9 @@ test_that("blocks_list passes no blocks and a named list of functions, and fails
       ")"
     )
   )
-  expect_identical(findings_of(p$home, "blocks_list")$status, "PASS")
+  found <- findings_of(p$home, "blocks_list")
+  expect_identical(found$status, "PASS")
+  expect_rule_green("blocks_list", found)
   bad <- list(
     not_list = c(
       "blocks <- c(a = function(results) 1)",
@@ -211,6 +213,7 @@ test_that("blocks_list passes no blocks and a named list of functions, and fails
     write_lines(p$home, "v01_functions/blocks.R", bad[[case]][1])
     found <- findings_of(p$home, "blocks_list")
     expect_identical(unique(found$status), "FAIL", info = case)
+    expect_rule_red("blocks_list", found)
     expect_identical(
       found$detail[1],
       with_fix("blocks_list", bad[[case]][2]),
@@ -303,7 +306,9 @@ test_that("no_absolute_paths fails file.path() and fs::path() that start from a 
     ))
   )
   unlink(file.path(p$home, "v01_functions", "paths.R"))
-  expect_identical(findings_of(p$home, "no_absolute_paths")$status, "PASS")
+  found <- findings_of(p$home, "no_absolute_paths")
+  expect_identical(found$status, "PASS")
+  expect_rule_green("no_absolute_paths", found)
 })
 
 test_that("blocks_list fails a name of blocks.R that another file of the folder or the run script uses, with its file and line, and passes a name after $ and an argument name", {

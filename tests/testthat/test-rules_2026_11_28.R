@@ -155,6 +155,7 @@ test_that("results_current passes results whose manifest holds the md5 of the co
     data.frame(status = "PASS", path = "", detail = results_current_pass),
     ignore_attr = TRUE
   )
+  expect_rule_green("results_current", project_findings(p$home))
 })
 
 test_that("results_current fails results whose manifest differs from the code on the disk now, and names the scenario and the first file that differs", {
@@ -181,6 +182,7 @@ test_that("results_current fails results whose manifest differs from the code on
     ),
     ignore_attr = TRUE
   )
+  expect_rule_red("results_current", project_findings(p$home))
 })
 
 test_that("results_current names a file that is only in the manifest, or only on the disk", {
@@ -238,6 +240,7 @@ test_that("under house_2026_11_28 guidelines_valid passes an entry with not_appl
     )
   )
   expect_identical(rows_28(p$home, "guidelines_valid")$status, "PASS")
+  expect_rule_green("guidelines_valid", project_findings(p$home))
 })
 
 test_that("under house_2026_11_28 guidelines_valid fails not_applicable that is empty, a list or a number", {
@@ -268,6 +271,7 @@ test_that("under house_2026_11_28 guidelines_valid fails not_applicable that is 
     ),
     ignore_attr = TRUE
   )
+  expect_rule_red("guidelines_valid", project_findings(p$home))
 })
 
 test_that("under house_2026_11_27 the key not_applicable fails guidelines_valid as before, and guidelines_covered gives the file no finding", {
@@ -303,6 +307,7 @@ test_that("under house_2026_11_28 guidelines_covered gives no WARN for a result 
   )
   write_effect_block(p$home, "mini:1")
   expect_identical(rows_28(p$home, "guidelines_covered")$status, "PASS")
+  expect_rule_green("guidelines_covered", project_findings(p$home))
 })
 
 test_that("under house_2026_11_28 a block that names an item with not_applicable gives a WARN guidelines_covered", {
@@ -330,6 +335,7 @@ test_that("under house_2026_11_28 a block that names an item with not_applicable
     ),
     ignore_attr = TRUE
   )
+  expect_rule_red("guidelines_covered", project_findings(p$home), level = "warn")
 })
 
 # A project for make_checklists(): guidelines/mini.yml with a result item 1

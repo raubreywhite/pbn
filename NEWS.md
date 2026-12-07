@@ -1,3 +1,9 @@
+# pbn 2026.12.22
+
+- `export_blocks()` prints the session information of the run after the blocks, as pages with the header line `pbn-session` and an md5, in the plain and in the hex form. It holds `pbn_version`, `r_version`, `run_date`, `version`, `scenario`, `source_md5` and `packages` of the manifest of the real results, and the platform of the server.
+- `import_blocks()` checks those pages and writes their text to `<version>_results/real/session_info.txt`. A file without them, from an older pbn, still imports, and writes no `session_info.txt`.
+- The rule `real_folder_from_server` passes `session_info.txt` in `vNN_results/real/`, and the `AGENTS.md` of `create_project()` names it.
+
 # pbn 2026.12.21
 
 - `export_blocks()` has the argument `hex`. With `hex = TRUE`, it compresses the pages with xz and prints them as lines of lowercase hex, each with its line number and a checksum, after a header line with the md5 of all the hex. It prints about one eighth of the lines, for a server whose screen a person or OCR reads. It uses base R only.

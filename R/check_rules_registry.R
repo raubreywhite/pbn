@@ -351,8 +351,8 @@ project_rules <- function() {
       rule_real_folder_from_server,
       paste(
         "in a one-file version, vNN_results/real/ of the newest version",
-        "holds only export_blocks.txt and the blocks.qs2 of",
-        "pbn::import_blocks()"
+        "holds only export_blocks.txt and the blocks.qs2 and",
+        "session_info.txt of pbn::import_blocks()"
       ),
       paste(
         "move it out of vNN_results/real/: the run on this computer writes",

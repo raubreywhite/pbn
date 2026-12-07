@@ -344,7 +344,7 @@ test_that("draft_manuscript_names passes the Word drafts vNN_<INITIALS>.docx and
   )
 })
 
-test_that("real_folder_from_server fails each file and folder of real/ in a one-file version but export_blocks.txt and blocks.qs2", {
+test_that("real_folder_from_server fails each file and folder of real/ in a one-file version but export_blocks.txt, blocks.qs2 and session_info.txt", {
   p <- local_project_1202()
   make_one_file_1202(p)
   real <- "v01_results/real"
@@ -356,7 +356,8 @@ test_that("real_folder_from_server fails each file and folder of real/ in a one-
   expect_rule_red("real_folder_from_server", found)
   why <- paste(
     "v01 is a one-file version, so v01_results/real/ holds only",
-    "export_blocks.txt and blocks.qs2, which come back from the server"
+    "export_blocks.txt, blocks.qs2 and session_info.txt, which come back",
+    "from the server"
   )
   expect_identical(
     rule_rows(p$home, "real_folder_from_server"),
@@ -367,12 +368,13 @@ test_that("real_folder_from_server fails each file and folder of real/ in a one-
   )
 })
 
-test_that("real_folder_from_server passes export_blocks.txt and blocks.qs2 in a one-file version, and reads no other version", {
+test_that("real_folder_from_server passes export_blocks.txt, blocks.qs2 and session_info.txt in a one-file version, and reads no other version", {
   p <- local_project_1202()
   make_one_file_1202(p)
   real <- "v01_results/real"
   write_lines(p$home, file.path(real, "export_blocks.txt"), "pages")
   write_lines(p$home, file.path(real, "blocks.qs2"), "x")
+  write_lines(p$home, file.path(real, "session_info.txt"), "x")
   write_lines(p$home, file.path(real, ".DS_Store"), "x")
   found <- project_findings(p$home)
   expect_rule_green("real_folder_from_server", found)

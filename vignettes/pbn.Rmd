@@ -1327,6 +1327,8 @@ writeLines(pages, file.path(home, "v01_results", "real", "export_blocks.txt"))
 pbn::import_blocks("v01", home = home)
 ```
 
+It also writes `v01_results/real/session_info.txt`, from the pages of the session information that `export_blocks()` prints after the blocks: the versions of R, pbn and each loaded package of the run, the md5 of each file of the code, and the platform of the server. A file of an older pbn has no such pages, and then `import_blocks()` writes no `session_info.txt`.
+
 It stops on a page with one wrong character, and the error names the block and the page. It also stops on a missing page. Import only the pages of `export_blocks()`, because `import_blocks()` runs the file as R code.
 
 #### Many pages: `hex = TRUE`

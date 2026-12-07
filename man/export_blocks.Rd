@@ -63,6 +63,14 @@ When the real results have \code{fake_real_data} \code{TRUE} in their manifest,
 each header line ends with the token \code{ fake}. Examples are a run of a
 one-file project on this computer, see \code{\link[=initialize_project]{initialize_project()}}. The pages
 of real data have no token.
+
+After the blocks come the pages of the session information, with the
+header line \verb{pbn-session <version> run <run date> page <p>/<P> md5 <m>},
+and the token \code{ fake} as above. Its text is the output of \code{dput()} of a
+list: the fields \code{pbn_version}, \code{r_version}, \code{run_date}, \code{version},
+\code{scenario}, \code{source_md5} and \code{packages} of the manifest of the real
+results, see \code{\link[=save_results]{save_results()}}, and \code{platform}, \code{sysname} and \code{running} of
+the R session of the export.
 }
 
 \subsection{export_blocks(hex = TRUE)}{
@@ -116,6 +124,14 @@ file. It stops when a line from 1 to \verb{<n>} has no copy with the right
 checksum, and the error names all such lines and all the missing lines.
 Read only those lines again. It then stops on a wrong md5 of all the
 hex. Else it decompresses the pages and checks them as above.
+
+It checks the pages of the session information as it checks a page of a
+block, and writes their text to \verb{<version>_results/real/session_info.txt}.
+Read it with \code{eval(parse("session_info.txt"))}. A file of an older pbn
+has no such pages: \code{import_blocks()} then writes no \code{session_info.txt},
+and it deletes the \code{session_info.txt} of an earlier import. It stops
+when the session information and the blocks differ in the run date or
+the token fake.
 
 It rebuilds each value with \code{eval(parse(text = text), envir = baseenv())}.
 So import only the pages that \code{export_blocks()} printed, because

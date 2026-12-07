@@ -43,6 +43,14 @@
 #' one-file project on this computer, see [initialize_project()]. The pages
 #' of real data have no token.
 #'
+#' After the blocks come the pages of the session information, with the
+#' header line `pbn-session <version> run <run date> page <p>/<P> md5 <m>`,
+#' and the token ` fake` as above. Its text is the output of `dput()` of a
+#' list: the fields `pbn_version`, `r_version`, `run_date`, `version`,
+#' `scenario`, `source_md5` and `packages` of the manifest of the real
+#' results, see [save_results()], and `platform`, `sysname` and `running` of
+#' the R session of the export.
+#'
 #' ## export_blocks(hex = TRUE)
 #'
 #' With `hex = TRUE`, `export_blocks()` compresses the same pages with xz,
@@ -92,6 +100,14 @@
 #' Read only those lines again. It then stops on a wrong md5 of all the
 #' hex. Else it decompresses the pages and checks them as above.
 #'
+#' It checks the pages of the session information as it checks a page of a
+#' block, and writes their text to `<version>_results/real/session_info.txt`.
+#' Read it with `eval(parse("session_info.txt"))`. A file of an older pbn
+#' has no such pages: `import_blocks()` then writes no `session_info.txt`,
+#' and it deletes the `session_info.txt` of an earlier import. It stops
+#' when the session information and the blocks differ in the run date or
+#' the token fake.
+#'
 #' It rebuilds each value with `eval(parse(text = text), envir = baseenv())`.
 #' So import only the pages that `export_blocks()` printed, because
 #' `import_blocks()` runs the file as R code. It writes the named list of
@@ -135,6 +151,7 @@ export_blocks <- function(version = NULL, hex = FALSE) {
     value <- stats::setNames(list(export_value(ctx, k)), names(ctx$blocks)[k])
     out <- c(out, export_pages(export_text(value), ctx, k, n))
   }
+  out <- c(out, export_session(ctx))
   if (isTRUE(hex)) {
     out <- export_hex(out, ctx)
   }
@@ -162,7 +179,9 @@ import_blocks <- function(version, home = ".") {
   if (is_hex_export(lines)) {
     lines <- read_hex(lines)
   }
-  pages <- check_pages(read_pages(file, lines), version)
+  parts <- split_session(lines, version)
+  pages <- check_pages(read_pages(file, parts$blocks), version)
+  check_session_blocks(parts, pages)
   values <- list()
   for (k in seq_len(pages$n[1])) {
     values <- c(values, rebuild_block(pages[pages$k == k, ], k))
@@ -172,6 +191,7 @@ import_blocks <- function(version, home = ".") {
   }
   out <- file.path(real, blocks_qs2_file)
   qs2::qs_save(values, out)
+  write_session(parts$session, real)
   cat(
     "pbn: wrote ",
     out,
@@ -181,6 +201,7 @@ import_blocks <- function(version, home = ".") {
     length(values),
     " blocks",
     if (pages$fake[1]) ", marked fake",
+    if (!is.null(parts$session)) paste0(", and ", session_info_file),
     ".\n",
     sep = ""
   )

@@ -12,7 +12,7 @@ Run `pbn::verify("vNN")` on the newest version before you change anything, so yo
 - A change to `pbn.yml`.
 - When to freeze a version, and when to start a new one.
 - Whether a PASS without the scenario `real` is enough. Such a PASS covers the fake scenarios only.
-- The content of `vNN_results/real/`: the real results that come back from the server, and nothing else. In a one-file project, that is `export_blocks.txt`, which a person saves, and the `blocks.qs2` that `pbn::import_blocks()` writes from it.
+- The content of `vNN_results/real/`: the real results that come back from the server, and nothing else. In a one-file project, that is `export_blocks.txt`, which a person saves, and the `blocks.qs2` and `session_info.txt` that `pbn::import_blocks()` writes from it.
 - A change to a file that is already in `manuscript/manual/`. A hand edit is a new file `manuscript/manual/v(NN+1)_<INITIALS>.docx`, where NN is the version it starts from and INITIALS are those of the person responsible.
 
 ## Notes

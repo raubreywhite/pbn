@@ -117,11 +117,12 @@ rule_built_layout <- function(path) {
 
 # The files that vNN_results/real/ of a one-file version holds: the pages
 # export_blocks.txt of pbn::export_blocks(), which a person saves from the
-# server, and the blocks.qs2 that pbn::import_blocks() writes from them. No
+# server, and the blocks.qs2 and session_info.txt that pbn::import_blocks()
+# writes from them. No
 # other function of pbn writes real/ on this computer in a one-file
 # project: the run writes the scenario "real" to fake/, see scenario_dir(),
 # and check_one_file() writes real/ of a temporary folder.
-real_from_server <- c(export_blocks_file, blocks_qs2_file)
+real_from_server <- c(export_blocks_file, blocks_qs2_file, session_info_file)
 
 # The rule real_folder_from_server: in a one-file version, see
 # is_one_file_version(), vNN_results/real/ of the newest run version holds
@@ -156,7 +157,9 @@ rule_real_folder_from_server <- function(path) {
       " is a one-file version, so ",
       real,
       "/ holds only ",
-      paste(real_from_server, collapse = " and "),
+      paste(real_from_server[-3], collapse = ", "),
+      " and ",
+      real_from_server[3],
       ", which come back from the server",
       recycle0 = TRUE
     )

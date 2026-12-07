@@ -710,3 +710,84 @@ test_that("import_blocks() maps O to 0 in a hex line and drops the marker of an 
   got <- round_trip(p, lines)
   expect_identical(got, plain)
 })
+
+# The session information of export_blocks(): the pages after the blocks,
+# and v01_results/real/session_info.txt of import_blocks().
+
+# The value of v01_results/real/session_info.txt of `p`, or NULL.
+real_session <- function(p) {
+  file <- results_path(p, "real", "session_info.txt")
+  if (!file.exists(file)) {
+    return(NULL)
+  }
+  return(eval(parse(file, encoding = "UTF-8"), envir = baseenv()))
+}
+
+# The lines `lines` without the pages of the session information.
+without_session <- function(lines) {
+  return(lines[seq_len(grep("^pbn-session ", lines)[1] - 1L)])
+}
+
+test_that("import_blocks() writes session_info.txt with the fields of the manifest of the run, from the plain pages and from the hex", {
+  p <- server_project()
+  manifest <- qs2::qs_read(results_path(p, "real", "results.qs2"))$manifest
+  fields <- c(
+    "pbn_version", "r_version", "run_date", "version", "scenario",
+    "source_md5", "packages"
+  )
+  for (hex in c(FALSE, TRUE)) {
+    unlink(results_path(p, "real", "session_info.txt"))
+    lines <- utils::capture.output(export_blocks(hex = hex))
+    write_export(p, lines)
+    expect_identical(import_error(p), "no error")
+    got <- real_session(p)
+    expect_identical(got[fields], manifest[fields])
+    expect_identical(got$platform, R.version$platform)
+    expect_identical(got$sysname, Sys.info()[["sysname"]])
+    expect_identical(got$running, utils::sessionInfo()$running)
+  }
+})
+
+test_that("the pages of the session information have a header line with an md5, and a changed character stops import_blocks()", {
+  p <- server_project()
+  lines <- utils::capture.output(export_blocks())
+  h <- grep("^pbn-session ", lines)
+  expect_gt(length(h), 0)
+  expect_match(
+    lines[h[1]],
+    "^pbn-session v01 run [0-9-]+ page 1/[0-9]+ md5 [0-9a-f]{8}$"
+  )
+  changed <- lines
+  changed[h[1] + 1] <- paste0(changed[h[1] + 1], "#")
+  write_export(p, changed)
+  expect_match(
+    import_error(p),
+    "^The session information, page 1 of [0-9]+: the md5 of its lines is"
+  )
+})
+
+test_that("session pages of another export, or a session page twice with other text, stop import_blocks()", {
+  p <- server_project()
+  lines <- utils::capture.output(export_blocks())
+  h <- grep("^pbn-session ", lines)[1]
+  other <- lines
+  other[h] <- sub(" run [0-9-]+ ", " run 1999-01-01 ", other[h])
+  write_export(p, other)
+  expect_match(import_error(p), "^The session information and the blocks come from different exports")
+  page <- lines[h:(h + 1)]
+  page[2] <- "list(pbn_version = \"0\")"
+  page[1] <- sub("md5 [0-9a-f]{8}$", paste0("md5 ", page_md5(page[2])), page[1])
+  write_export(p, c(lines, page))
+  expect_match(import_error(p), "^The session information, page 1 comes twice in the file, with other lines")
+  expect_false(file.exists(results_path(p, "real", "session_info.txt")))
+})
+
+test_that("an export without the session information still imports, and writes no session_info.txt", {
+  p <- server_project()
+  run <- real_blocks(p)
+  dir.create(results_path(p, "real"), recursive = TRUE, showWarnings = FALSE)
+  writeLines("list(old = 1)", results_path(p, "real", "session_info.txt"))
+  got <- round_trip(p, without_session(utils::capture.output(export_blocks())))
+  expect_identical(as_frames(got), as_frames(run))
+  expect_null(real_session(p))
+})

@@ -132,7 +132,7 @@ test_that("the AGENTS.md template holds the pointer to pbn::rules(), the decisio
         "- The content of `vNN_results/real/`: the real results that come",
         "back from the server, and nothing else. In a one-file project, that",
         "is `export_blocks.txt`, which a person saves, and the `blocks.qs2`",
-        "that `pbn::import_blocks()` writes from it."
+        "and `session_info.txt` that `pbn::import_blocks()` writes from it."
       ),
       paste(
         "- A change to a file that is already in `manuscript/manual/`. A hand",

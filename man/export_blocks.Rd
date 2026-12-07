@@ -6,7 +6,7 @@
 \alias{read_blocks}
 \title{Take the blocks off a server as text, and read them back}
 \usage{
-export_blocks(version = NULL)
+export_blocks(version = NULL, hex = FALSE)
 
 import_blocks(version, home = ".")
 
@@ -16,6 +16,9 @@ read_blocks(version, home = ".")
 \item{version}{The version, for example \code{"v01"}. For \code{export_blocks()},
 the default \code{NULL} is the version of the last \code{\link[=initialize_project]{initialize_project()}}
 in this R session.}
+
+\item{hex}{\code{TRUE} prints the pages compressed, as lines of hex with a
+checksum each. The default \code{FALSE} prints the pages as text.}
 
 \item{home}{The project folder. The default \code{"."} is the working folder.}
 }
@@ -62,6 +65,22 @@ one-file project on this computer, see \code{\link[=initialize_project]{initiali
 of real data have no token.
 }
 
+\subsection{export_blocks(hex = TRUE)}{
+
+With \code{hex = TRUE}, \code{export_blocks()} compresses the same pages with xz,
+see \code{\link[=memCompress]{memCompress()}}, and prints the bytes as lowercase hex. Use it when
+a person or OCR reads the pages from the screen, because it prints about
+one eighth of the lines. The first line is the header line
+\verb{pbn-hex <version> run <run date> bytes <b> lines <n> md5 <m>}. \verb{<b>} is
+the count of bytes, \verb{<n>} the count of lines of hex, and \verb{<m>} the md5
+of all the hex characters, joined with no separator. Each line of hex is
+\verb{<i> <s> <hex>}: the line number with at least 4 digits, the checksum with 5
+digits, and at most 192 hex characters. The checksum is the sum of each
+hex digit times its position in the line, modulo 65521. The hex has
+only digits and the letters a to f, because OCR confuses the letter O
+with 0 and B with 8.
+}
+
 \subsection{import_blocks()}{
 
 Copy or type the pages from the screen of the server into
@@ -85,6 +104,18 @@ same text counts once.
 \item R cannot parse the text of a block, or the text is not a list of one
 named value.
 }
+
+When the file holds the header line of \code{export_blocks(hex = TRUE)},
+\code{import_blocks()} first reads the lines of hex. In each line it maps the
+characters that OCR reads for a digit to that digit: O, o and D to 0, I
+and l to 1, B to 8, Z to 2 and S to 5. It removes the marker \verb{⟨?⟩} of a
+line that the reader is not sure of. It ignores a line that is not three
+fields. When a line number comes more than once, it takes the last copy
+with the right checksum, so a line read again MAY go at the end of the
+file. It stops when a line from 1 to \verb{<n>} has no copy with the right
+checksum, and the error names all such lines and all the missing lines.
+Read only those lines again. It then stops on a wrong md5 of all the
+hex. Else it decompresses the pages and checks them as above.
 
 It rebuilds each value with \code{eval(parse(text = text), envir = baseenv())}.
 So import only the pages that \code{export_blocks()} printed, because

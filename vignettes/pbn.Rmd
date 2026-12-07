@@ -1296,7 +1296,7 @@ The file of `to_one_file()` never holds `fake_real_data`, and `check_one_file()`
 2. Type `pbn::show_blocks()` for the index of the blocks.
 3. Type `pbn::show_block(k)` for block `k`, and `pbn::show_block(k, page = 2)` for its page 2.
 4. Take a screenshot of each page.
-5. Type `pbn::export_blocks()` for the numbers of a built manuscript, and take a screenshot of each of its pages.
+5. Type `pbn::export_blocks()` for the numbers of a built manuscript, and take a screenshot of each of its pages. With many pages, type `pbn::export_blocks(hex = TRUE)`, see "Many pages: `hex = TRUE`" below.
 
 These are the index and block 1 of this project:
 
@@ -1328,6 +1328,26 @@ pbn::import_blocks("v01", home = home)
 ```
 
 It stops on a page with one wrong character, and the error names the block and the page. It also stops on a missing page. Import only the pages of `export_blocks()`, because `import_blocks()` runs the file as R code.
+
+#### Many pages: `hex = TRUE`
+
+When a person or OCR reads the pages from the screen, type `pbn::export_blocks(hex = TRUE)` on the server. It compresses the same pages with xz and prints them as lines of hex, about one eighth of the lines. The first line is a header line with the count of lines and the md5 of all the hex. Each line of hex starts with its line number and a checksum:
+
+```{r}
+hex <- utils::capture.output(pbn::export_blocks(hex = TRUE))
+cat(substr(utils::head(hex, 3), 1, 60), sep = "\n")
+```
+
+1. Take a screenshot of each screen of the lines, or read them with OCR.
+2. Save the text as `v01_results/real/export_blocks.txt`, the same file as for the pages.
+3. Run `pbn::import_blocks("v01")`. It finds the header line of the hex.
+
+`import_blocks()` maps the characters that OCR reads for a digit to that digit, such as O to 0 and B to 8. It stops on a line with a wrong checksum or a missing line, and the error names all of them. Read only those lines again from the screen. A line read again MAY replace the bad line or go at the end of the file. Then `import_blocks()` checks the md5 of all the hex, decompresses the pages, and checks each page as above:
+
+```{r}
+writeLines(hex, file.path(home, "v01_results", "real", "export_blocks.txt"))
+pbn::import_blocks("v01", home = home)
+```
 
 The pages had the token `fake`, so `import_blocks()` gives the list the attribute `pbn_fake = TRUE`:
 

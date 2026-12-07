@@ -638,3 +638,75 @@ test_that("under house_2026_11_26 built_reads_own_version fails a read_blocks() 
     ignore_attr = TRUE
   )
 })
+
+
+# The hex mode of export_blocks(): xz-compressed hex lines with a checksum
+# each, for a server read from the screen.
+
+# The lines of export_blocks(hex = TRUE) of the project `p`.
+hex_export <- function(p) {
+  return(utils::capture.output(export_blocks(hex = TRUE)))
+}
+
+# The positions of the hex lines `lines` with the line numbers `i`.
+hex_at <- function(lines, i) {
+  return(match(sprintf("%04d", i), substr(lines, 1, 4)))
+}
+
+test_that("import_blocks() of export_blocks(hex = TRUE) writes the same blocks.qs2 as the plain pages", {
+  p <- server_project()
+  run <- real_blocks(p)
+  plain <- round_trip(p, utils::capture.output(export_blocks()))
+  lines <- hex_export(p)
+  expect_match(
+    lines[1],
+    paste0(
+      "^pbn-hex v01 run [0-9]{4}-[0-9]{2}-[0-9]{2} bytes [0-9]+ lines ",
+      "[0-9]+ md5 [0-9a-f]{32}$"
+    )
+  )
+  expect_true(all(grepl("^[0-9]{4} [0-9]{5} [0-9a-f]{1,192}$", lines[-1])))
+  expect_gt(length(lines), 4)
+  got <- round_trip(p, lines)
+  expect_identical(got, plain)
+  expect_identical(as_frames(got), as_frames(run))
+})
+
+test_that("a changed hex digit stops import_blocks(), and the error names every bad line", {
+  p <- server_project()
+  lines <- hex_export(p)
+  at <- hex_at(lines, c(2, 3))
+  changed <- lines
+  for (i in at) {
+    hex <- substring(changed[i], 12)
+    first <- substr(hex, 1, 1)
+    substr(hex, 1, 1) <- if (first == "7") "8" else "7"
+    changed[i] <- paste0(substr(changed[i], 1, 11), hex)
+  }
+  write_export(p, changed)
+  expect_identical(
+    import_error(p),
+    "Read these lines of hex again from the screen. Wrong checksum: 2, 3."
+  )
+  # The lines read again, at the end of the file, and a header line with
+  # more white space.
+  changed[1] <- paste0(" ", sub(" run ", "  run ", changed[1]))
+  write_export(p, c(changed, lines[at]))
+  expect_identical(import_error(p), "no error")
+  write_export(p, lines[-hex_at(lines, 4)])
+  expect_identical(
+    import_error(p),
+    "Read these lines of hex again from the screen. Missing: 4."
+  )
+})
+
+test_that("import_blocks() maps O to 0 in a hex line and drops the marker of an unsure read", {
+  p <- server_project()
+  plain <- round_trip(p, utils::capture.output(export_blocks()))
+  lines <- hex_export(p)
+  i <- hex_at(lines, 1)
+  expect_match(lines[i], "0")
+  lines[i] <- paste0(gsub("0", "O", lines[i]), " \u27e8?\u27e9")
+  got <- round_trip(p, lines)
+  expect_identical(got, plain)
+})

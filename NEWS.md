@@ -1,3 +1,8 @@
+# pbn 2026.12.21
+
+- `export_blocks()` has the argument `hex`. With `hex = TRUE`, it compresses the pages with xz and prints them as lines of lowercase hex, each with its line number and a checksum, after a header line with the md5 of all the hex. It prints about one eighth of the lines, for a server whose screen a person or OCR reads. It uses base R only.
+- `import_blocks()` reads such a file. It maps the characters that OCR reads for a digit to that digit, and it stops with the numbers of all the lines with a wrong checksum and all the missing lines. It then checks the md5, decompresses the pages, and checks them as before. The text pages are read as before.
+
 # pbn 2026.12.20
 
 - From `house_2026_12_02`, a prose or an author item of `guidelines/<x>.yml` MAY have the key `reported_in`, one string with its location. `make_checklists()` writes it in Reported in, with the status `reported`. `guidelines_valid` fails the key on a result item, with `not_applicable`, or under an older set.

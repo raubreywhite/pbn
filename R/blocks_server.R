@@ -9,6 +9,8 @@
 #'   the default `NULL` is the version of the last [initialize_project()]
 #'   in this R session.
 #' @param home The project folder. The default `"."` is the working folder.
+#' @param hex `TRUE` prints the pages compressed, as lines of hex with a
+#'   checksum each. The default `FALSE` prints the pages as text.
 #' @details
 #' ## export_blocks()
 #'
@@ -41,6 +43,21 @@
 #' one-file project on this computer, see [initialize_project()]. The pages
 #' of real data have no token.
 #'
+#' ## export_blocks(hex = TRUE)
+#'
+#' With `hex = TRUE`, `export_blocks()` compresses the same pages with xz,
+#' see [memCompress()], and prints the bytes as lowercase hex. Use it when
+#' a person or OCR reads the pages from the screen, because it prints about
+#' one eighth of the lines. The first line is the header line
+#' `pbn-hex <version> run <run date> bytes <b> lines <n> md5 <m>`. `<b>` is
+#' the count of bytes, `<n>` the count of lines of hex, and `<m>` the md5
+#' of all the hex characters, joined with no separator. Each line of hex is
+#' `<i> <s> <hex>`: the line number with at least 4 digits, the checksum with 5
+#' digits, and at most 192 hex characters. The checksum is the sum of each
+#' hex digit times its position in the line, modulo 65521. The hex has
+#' only digits and the letters a to f, because OCR confuses the letter O
+#' with 0 and B with 8.
+#'
 #' ## import_blocks()
 #'
 #' Copy or type the pages from the screen of the server into
@@ -62,6 +79,18 @@
 #'   same text counts once.
 #' - R cannot parse the text of a block, or the text is not a list of one
 #'   named value.
+#'
+#' When the file holds the header line of `export_blocks(hex = TRUE)`,
+#' `import_blocks()` first reads the lines of hex. In each line it maps the
+#' characters that OCR reads for a digit to that digit: O, o and D to 0, I
+#' and l to 1, B to 8, Z to 2 and S to 5. It removes the marker `⟨?⟩` of a
+#' line that the reader is not sure of. It ignores a line that is not three
+#' fields. When a line number comes more than once, it takes the last copy
+#' with the right checksum, so a line read again MAY go at the end of the
+#' file. It stops when a line from 1 to `<n>` has no copy with the right
+#' checksum, and the error names all such lines and all the missing lines.
+#' Read only those lines again. It then stops on a wrong md5 of all the
+#' hex. Else it decompresses the pages and checks them as above.
 #'
 #' It rebuilds each value with `eval(parse(text = text), envir = baseenv())`.
 #' So import only the pages that `export_blocks()` printed, because
@@ -96,7 +125,7 @@
 #' @family one file
 #' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
 #' @export
-export_blocks <- function(version = NULL) {
+export_blocks <- function(version = NULL, hex = FALSE) {
   restore <- keep_options()
   on.exit(restore(), add = TRUE)
   ctx <- blocks_context(version, NULL)
@@ -105,6 +134,9 @@ export_blocks <- function(version = NULL) {
   for (k in seq_len(n)) {
     value <- stats::setNames(list(export_value(ctx, k)), names(ctx$blocks)[k])
     out <- c(out, export_pages(export_text(value), ctx, k, n))
+  }
+  if (isTRUE(hex)) {
+    out <- export_hex(out, ctx)
   }
   cat(paste0(out, "\n"), sep = "")
   return(invisible(out))
@@ -126,7 +158,11 @@ import_blocks <- function(version, home = ".") {
       call. = FALSE
     )
   }
-  pages <- check_pages(read_pages(file), version)
+  lines <- readLines(file, warn = FALSE, encoding = "UTF-8")
+  if (is_hex_export(lines)) {
+    lines <- read_hex(lines)
+  }
+  pages <- check_pages(read_pages(file, lines), version)
   values <- list()
   for (k in seq_len(pages$n[1])) {
     values <- c(values, rebuild_block(pages[pages$k == k, ], k))
@@ -245,10 +281,10 @@ page_md5 <- function(lines) {
   return(substr(unname(tools::md5sum(tmp)), 1, 8))
 }
 
-# The pages of the file `file` of export_blocks(): a data.frame with a row
-# for each header line, its fields, and `text`, a list of its lines.
-read_pages <- function(file) {
-  lines <- readLines(file, warn = FALSE, encoding = "UTF-8")
+# The pages of the lines `lines` of the file `file` of export_blocks(): a
+# data.frame with a row for each header line, its fields, and `text`, a
+# list of its lines.
+read_pages <- function(file, lines) {
   lines <- sub("[[:space:]]+$", "", lines)
   lines <- lines[nzchar(lines)]
   head <- grepl(page_header_pattern, lines)

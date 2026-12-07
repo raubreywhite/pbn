@@ -8,7 +8,7 @@ values for a manuscript.
 ## Usage
 
 ``` r
-export_blocks(version = NULL)
+export_blocks(version = NULL, hex = FALSE)
 
 import_blocks(version, home = ".")
 
@@ -23,6 +23,11 @@ read_blocks(version, home = ".")
   `NULL` is the version of the last
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   in this R session.
+
+- hex:
+
+  `TRUE` prints the pages compressed, as lines of hex with a checksum
+  each. The default `FALSE` prints the pages as text.
 
 - home:
 
@@ -76,6 +81,22 @@ one-file project on this computer, see
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
 The pages of real data have no token.
 
+### export_blocks(hex = TRUE)
+
+With `hex = TRUE`, `export_blocks()` compresses the same pages with xz,
+see [`memCompress()`](https://rdrr.io/r/base/memCompress.html), and
+prints the bytes as lowercase hex. Use it when a person or OCR reads the
+pages from the screen, because it prints about one eighth of the lines.
+The first line is the header line
+`pbn-hex <version> run <run date> bytes <b> lines <n> md5 <m>`. `<b>` is
+the count of bytes, `<n>` the count of lines of hex, and `<m>` the md5
+of all the hex characters, joined with no separator. Each line of hex is
+`<i> <s> <hex>`: the line number with at least 4 digits, the checksum
+with 5 digits, and at most 192 hex characters. The checksum is the sum
+of each hex digit times its position in the line, modulo 65521. The hex
+has only digits and the letters a to f, because OCR confuses the letter
+O with 0 and B with 8.
+
 ### import_blocks()
 
 Copy or type the pages from the screen of the server into
@@ -104,6 +125,18 @@ page.
 
 - R cannot parse the text of a block, or the text is not a list of one
   named value.
+
+When the file holds the header line of `export_blocks(hex = TRUE)`,
+`import_blocks()` first reads the lines of hex. In each line it maps the
+characters that OCR reads for a digit to that digit: O, o and D to 0, I
+and l to 1, B to 8, Z to 2 and S to 5. It removes the marker `⟨?⟩` of a
+line that the reader is not sure of. It ignores a line that is not three
+fields. When a line number comes more than once, it takes the last copy
+with the right checksum, so a line read again MAY go at the end of the
+file. It stops when a line from 1 to `<n>` has no copy with the right
+checksum, and the error names all such lines and all the missing lines.
+Read only those lines again. It then stops on a wrong md5 of all the
+hex. Else it decompresses the pages and checks them as above.
 
 It rebuilds each value with
 `eval(parse(text = text), envir = baseenv())`. So import only the pages

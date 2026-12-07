@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.20</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.21</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -25,10 +25,12 @@
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-packages" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">packages</button>
-  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-packages"><li><a class="external-link dropdown-item" href="https://www.rwhite.no/cohort/">cohort — cohort construction with provenance</a></li>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-packages"><li><a class="external-link dropdown-item" href="https://www.rwhite.no/checkit/">checkit — rule runner for any project</a></li>
+    <li><a class="external-link dropdown-item" href="https://www.rwhite.no/cohort/">cohort — cohort construction with provenance</a></li>
     <li><a class="external-link dropdown-item" href="https://www.rwhite.no/org/">org — project paths &amp; structure</a></li>
     <li><a class="dropdown-item" href="https://www.rwhite.no/pbn/">pbn — analysis layout</a></li>
     <li><a class="external-link dropdown-item" href="https://www.rwhite.no/plnr/">plnr — plan &amp; fan out analyses</a></li>
+    <li><a class="external-link dropdown-item" href="https://www.rwhite.no/writeit/">writeit — results and blocks for a paper</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="external-link dropdown-item" href="https://www.rwhite.no/">rwhite.no</a></li>
   </ul></li>
@@ -46,6 +48,13 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.21" id="pbn-20261221">pbn 2026.12.21<a class="anchor" aria-label="anchor" href="#pbn-20261221"></a></h2>
+<ul><li>
+<code><a href="../reference/export_blocks.html">export_blocks()</a></code> has the argument <code>hex</code>. With <code>hex = TRUE</code>, it compresses the pages with xz and prints them as lines of lowercase hex, each with its line number and a checksum, after a header line with the md5 of all the hex. It prints about one eighth of the lines, for a server whose screen a person or OCR reads. It uses base R only.</li>
+<li>
+<code><a href="../reference/export_blocks.html">import_blocks()</a></code> reads such a file. It maps the characters that OCR reads for a digit to that digit, and it stops with the numbers of all the lines with a wrong checksum and all the missing lines. It then checks the md5, decompresses the pages, and checks them as before. The text pages are read as before.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.20" id="pbn-20261220">pbn 2026.12.20<a class="anchor" aria-label="anchor" href="#pbn-20261220"></a></h2>
 <ul><li>From <code>house_2026_12_02</code>, a prose or an author item of <code>guidelines/&lt;x&gt;.yml</code> MAY have the key <code>reported_in</code>, one string with its location. <code><a href="../reference/make_checklists.html">make_checklists()</a></code> writes it in Reported in, with the status <code>reported</code>. <code>guidelines_valid</code> fails the key on a result item, with <code>not_applicable</code>, or under an older set.</li>
@@ -614,7 +623,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <a href="https://www.rwhite.no" class="external-link">Richard Aubrey White</a><nav class="rw-family" aria-label="rwhite.no packages"><a class="external-link rw-family-label" href="https://www.rwhite.no/">rwhite.no ↗</a> <a href="https://www.rwhite.no/cohort/" class="external-link">cohort</a> <a href="https://www.rwhite.no/org/" class="external-link">org</a> <a href="https://www.rwhite.no/pbn/">pbn</a> <a href="https://www.rwhite.no/plnr/" class="external-link">plnr</a>
+  <a href="https://www.rwhite.no" class="external-link">Richard Aubrey White</a><nav class="rw-family" aria-label="rwhite.no packages"><a class="external-link rw-family-label" href="https://www.rwhite.no/">rwhite.no ↗</a> <a href="https://www.rwhite.no/checkit/" class="external-link">checkit</a> <a href="https://www.rwhite.no/cohort/" class="external-link">cohort</a> <a href="https://www.rwhite.no/org/" class="external-link">org</a> <a href="https://www.rwhite.no/pbn/">pbn</a> <a href="https://www.rwhite.no/plnr/" class="external-link">plnr</a> <a href="https://www.rwhite.no/writeit/" class="external-link">writeit</a>
 </nav></div>
 
 <div class="pkgdown-footer-right">

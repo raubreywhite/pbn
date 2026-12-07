@@ -13,7 +13,7 @@ values for a manuscript."><meta property="og:image" content="https://www.rwhite.
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.20</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.21</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,10 +31,12 @@ values for a manuscript."><meta property="og:image" content="https://www.rwhite.
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-packages" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">packages</button>
-  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-packages"><li><a class="external-link dropdown-item" href="https://www.rwhite.no/cohort/">cohort — cohort construction with provenance</a></li>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-packages"><li><a class="external-link dropdown-item" href="https://www.rwhite.no/checkit/">checkit — rule runner for any project</a></li>
+    <li><a class="external-link dropdown-item" href="https://www.rwhite.no/cohort/">cohort — cohort construction with provenance</a></li>
     <li><a class="external-link dropdown-item" href="https://www.rwhite.no/org/">org — project paths &amp; structure</a></li>
     <li><a class="dropdown-item" href="https://www.rwhite.no/pbn/">pbn — analysis layout</a></li>
     <li><a class="external-link dropdown-item" href="https://www.rwhite.no/plnr/">plnr — plan &amp; fan out analyses</a></li>
+    <li><a class="external-link dropdown-item" href="https://www.rwhite.no/writeit/">writeit — results and blocks for a paper</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="external-link dropdown-item" href="https://www.rwhite.no/">rwhite.no</a></li>
   </ul></li>
@@ -62,7 +64,7 @@ values for a manuscript.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">export_blocks</span><span class="op">(</span>version <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">export_blocks</span><span class="op">(</span>version <span class="op">=</span> <span class="cn">NULL</span>, hex <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">import_blocks</span><span class="op">(</span><span class="va">version</span>, home <span class="op">=</span> <span class="st">"."</span><span class="op">)</span></span>
 <span></span>
@@ -77,6 +79,11 @@ values for a manuscript.</p>
 <dd><p>The version, for example <code>"v01"</code>. For <code>export_blocks()</code>,
 the default <code>NULL</code> is the version of the last <code><a href="initialize_project.html">initialize_project()</a></code>
 in this R session.</p></dd>
+
+
+<dt id="arg-hex">hex<a class="anchor" aria-label="anchor" href="#arg-hex"></a></dt>
+<dd><p><code>TRUE</code> prints the pages compressed, as lines of hex with a
+checksum each. The default <code>FALSE</code> prints the pages as text.</p></dd>
 
 
 <dt id="arg-home">home<a class="anchor" aria-label="anchor" href="#arg-home"></a></dt>
@@ -123,6 +130,24 @@ of real data have no token.</p>
 </div>
 
 <div class="section">
+<h3 id="export-blocks-hex-true-">export_blocks(hex = TRUE)<a class="anchor" aria-label="anchor" href="#export-blocks-hex-true-"></a></h3>
+
+
+<p>With <code>hex = TRUE</code>, <code>export_blocks()</code> compresses the same pages with xz,
+see <code><a href="https://rdrr.io/r/base/memCompress.html" class="external-link">memCompress()</a></code>, and prints the bytes as lowercase hex. Use it when
+a person or OCR reads the pages from the screen, because it prints about
+one eighth of the lines. The first line is the header line
+<code>pbn-hex &lt;version&gt; run &lt;run date&gt; bytes &lt;b&gt; lines &lt;n&gt; md5 &lt;m&gt;</code>. <code>&lt;b&gt;</code> is
+the count of bytes, <code>&lt;n&gt;</code> the count of lines of hex, and <code>&lt;m&gt;</code> the md5
+of all the hex characters, joined with no separator. Each line of hex is
+<code>&lt;i&gt; &lt;s&gt; &lt;hex&gt;</code>: the line number with at least 4 digits, the checksum with 5
+digits, and at most 192 hex characters. The checksum is the sum of each
+hex digit times its position in the line, modulo 65521. The hex has
+only digits and the letters a to f, because OCR confuses the letter O
+with 0 and B with 8.</p>
+</div>
+
+<div class="section">
 <h3 id="import-blocks-">import_blocks()<a class="anchor" aria-label="anchor" href="#import-blocks-"></a></h3>
 
 
@@ -143,7 +168,18 @@ names the block and the page,</p></li>
 same text counts once.</p></li>
 <li><p>R cannot parse the text of a block, or the text is not a list of one
 named value.</p></li>
-</ul><p>It rebuilds each value with <code>eval(parse(text = text), envir = baseenv())</code>.
+</ul><p>When the file holds the header line of <code>export_blocks(hex = TRUE)</code>,
+<code>import_blocks()</code> first reads the lines of hex. In each line it maps the
+characters that OCR reads for a digit to that digit: O, o and D to 0, I
+and l to 1, B to 8, Z to 2 and S to 5. It removes the marker <code>⟨?⟩</code> of a
+line that the reader is not sure of. It ignores a line that is not three
+fields. When a line number comes more than once, it takes the last copy
+with the right checksum, so a line read again MAY go at the end of the
+file. It stops when a line from 1 to <code>&lt;n&gt;</code> has no copy with the right
+checksum, and the error names all such lines and all the missing lines.
+Read only those lines again. It then stops on a wrong md5 of all the
+hex. Else it decompresses the pages and checks them as above.</p>
+<p>It rebuilds each value with <code>eval(parse(text = text), envir = baseenv())</code>.
 So import only the pages that <code>export_blocks()</code> printed, because
 <code>import_blocks()</code> runs the file as R code. It writes the named list of
 the values to <code>&lt;version&gt;_results/real/blocks.qs2</code> and overwrites that
@@ -189,7 +225,7 @@ values gets no such line.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <a href="https://www.rwhite.no" class="external-link">Richard Aubrey White</a><nav class="rw-family" aria-label="rwhite.no packages"><a class="external-link rw-family-label" href="https://www.rwhite.no/">rwhite.no ↗</a> <a href="https://www.rwhite.no/cohort/" class="external-link">cohort</a> <a href="https://www.rwhite.no/org/" class="external-link">org</a> <a href="https://www.rwhite.no/pbn/">pbn</a> <a href="https://www.rwhite.no/plnr/" class="external-link">plnr</a>
+  <a href="https://www.rwhite.no" class="external-link">Richard Aubrey White</a><nav class="rw-family" aria-label="rwhite.no packages"><a class="external-link rw-family-label" href="https://www.rwhite.no/">rwhite.no ↗</a> <a href="https://www.rwhite.no/checkit/" class="external-link">checkit</a> <a href="https://www.rwhite.no/cohort/" class="external-link">cohort</a> <a href="https://www.rwhite.no/org/" class="external-link">org</a> <a href="https://www.rwhite.no/pbn/">pbn</a> <a href="https://www.rwhite.no/plnr/" class="external-link">plnr</a> <a href="https://www.rwhite.no/writeit/" class="external-link">writeit</a>
 </nav></div>
 
 <div class="pkgdown-footer-right">

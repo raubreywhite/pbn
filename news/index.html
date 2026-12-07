@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.21</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,14 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.22" id="pbn-20261222">pbn 2026.12.22<a class="anchor" aria-label="anchor" href="#pbn-20261222"></a></h2>
+<ul><li>
+<code><a href="../reference/export_blocks.html">export_blocks()</a></code> prints the session information of the run after the blocks, as pages with the header line <code>pbn-session</code> and an md5, in the plain and in the hex form. It holds <code>pbn_version</code>, <code>r_version</code>, <code>run_date</code>, <code>version</code>, <code>scenario</code>, <code>source_md5</code> and <code>packages</code> of the manifest of the real results, and the platform of the server.</li>
+<li>
+<code><a href="../reference/export_blocks.html">import_blocks()</a></code> checks those pages and writes their text to <code>&lt;version&gt;_results/real/session_info.txt</code>. A file without them, from an older pbn, still imports, and writes no <code>session_info.txt</code>.</li>
+<li>The rule <code>real_folder_from_server</code> passes <code>session_info.txt</code> in <code>vNN_results/real/</code>, and the <code>AGENTS.md</code> of <code><a href="../reference/create_project.html">create_project()</a></code> names it.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.21" id="pbn-20261221">pbn 2026.12.21<a class="anchor" aria-label="anchor" href="#pbn-20261221"></a></h2>
 <ul><li>

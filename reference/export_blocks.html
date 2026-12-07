@@ -13,7 +13,7 @@ values for a manuscript."><meta property="og:image" content="https://www.rwhite.
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.21</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -127,6 +127,13 @@ newline. An empty line follows each page.</p>
 each header line ends with the token <code> fake</code>. Examples are a run of a
 one-file project on this computer, see <code><a href="initialize_project.html">initialize_project()</a></code>. The pages
 of real data have no token.</p>
+<p>After the blocks come the pages of the session information, with the
+header line <code>pbn-session &lt;version&gt; run &lt;run date&gt; page &lt;p&gt;/&lt;P&gt; md5 &lt;m&gt;</code>,
+and the token <code> fake</code> as above. Its text is the output of <code><a href="https://rdrr.io/r/base/dput.html" class="external-link">dput()</a></code> of a
+list: the fields <code>pbn_version</code>, <code>r_version</code>, <code>run_date</code>, <code>version</code>,
+<code>scenario</code>, <code>source_md5</code> and <code>packages</code> of the manifest of the real
+results, see <code><a href="save_results.html">save_results()</a></code>, and <code>platform</code>, <code>sysname</code> and <code>running</code> of
+the R session of the export.</p>
 </div>
 
 <div class="section">
@@ -179,6 +186,13 @@ file. It stops when a line from 1 to <code>&lt;n&gt;</code> has no copy with the
 checksum, and the error names all such lines and all the missing lines.
 Read only those lines again. It then stops on a wrong md5 of all the
 hex. Else it decompresses the pages and checks them as above.</p>
+<p>It checks the pages of the session information as it checks a page of a
+block, and writes their text to <code>&lt;version&gt;_results/real/session_info.txt</code>.
+Read it with <code>eval(parse("session_info.txt"))</code>. A file of an older pbn
+has no such pages: <code>import_blocks()</code> then writes no <code>session_info.txt</code>,
+and it deletes the <code>session_info.txt</code> of an earlier import. It stops
+when the session information and the blocks differ in the run date or
+the token fake.</p>
 <p>It rebuilds each value with <code>eval(parse(text = text), envir = baseenv())</code>.
 So import only the pages that <code>export_blocks()</code> printed, because
 <code>import_blocks()</code> runs the file as R code. It writes the named list of

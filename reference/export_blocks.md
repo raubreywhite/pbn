@@ -81,6 +81,15 @@ one-file project on this computer, see
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
 The pages of real data have no token.
 
+After the blocks come the pages of the session information, with the
+header line `pbn-session <version> run <run date> page <p>/<P> md5 <m>`,
+and the token ` fake` as above. Its text is the output of
+[`dput()`](https://rdrr.io/r/base/dput.html) of a list: the fields
+`pbn_version`, `r_version`, `run_date`, `version`, `scenario`,
+`source_md5` and `packages` of the manifest of the real results, see
+[`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md),
+and `platform`, `sysname` and `running` of the R session of the export.
+
 ### export_blocks(hex = TRUE)
 
 With `hex = TRUE`, `export_blocks()` compresses the same pages with xz,
@@ -137,6 +146,15 @@ file. It stops when a line from 1 to `<n>` has no copy with the right
 checksum, and the error names all such lines and all the missing lines.
 Read only those lines again. It then stops on a wrong md5 of all the
 hex. Else it decompresses the pages and checks them as above.
+
+It checks the pages of the session information as it checks a page of a
+block, and writes their text to
+`<version>_results/real/session_info.txt`. Read it with
+`eval(parse("session_info.txt"))`. A file of an older pbn has no such
+pages: `import_blocks()` then writes no `session_info.txt`, and it
+deletes the `session_info.txt` of an earlier import. It stops when the
+session information and the blocks differ in the run date or the token
+fake.
 
 It rebuilds each value with
 `eval(parse(text = text), envir = baseenv())`. So import only the pages

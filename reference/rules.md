@@ -212,7 +212,7 @@ pbn::rules(home)
 #>   fix: run the scenario "real" again with pbn::initialize_project(fake_real_data = FALSE)
 #> 
 #> real_folder_from_server (FAIL)
-#>   needs: in a one-file version, vNN_results/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 of pbn::import_blocks()
+#>   needs: in a one-file version, vNN_results/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 and session_info.txt of pbn::import_blocks()
 #>   fix: move it out of vNN_results/real/: the run on this computer writes the scenario "real" to vNN_results/fake/
 #> 
 #> guidelines_valid (FAIL)

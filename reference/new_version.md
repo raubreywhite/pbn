@@ -127,7 +127,7 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_new_version_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 14 files in /tmp/RtmpPDvzWO/pbn_new_version_example. The project is at version v01. Run pbn::verify("v01") in that folder.
+#> create_project(): wrote 14 files in /tmp/RtmpIaDHpy/pbn_new_version_example. The project is at version v01. Run pbn::verify("v01") in that folder.
 pbn::new_version("v01", home = home)
 #> new_version(): v01 is now frozen in v01_frozen.md5. Wrote v02_run.R and v02_functions/. Added the section ## v02 to CHANGELOG.md.
 pbn::check_project(home)
@@ -170,7 +170,7 @@ pbn::check_project(home)
 #> PASS  no_plot_caption  no .R file outside the older versions gives a figure a caption
 #> PASS  blocks_list  blocks, when the newest functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file
 #> PASS  real_results_are_fake  no real results of the newest version come from fake real data
-#> PASS  real_folder_from_server  in a one-file version, vNN_results/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 of pbn::import_blocks()
+#> PASS  real_folder_from_server  in a one-file version, vNN_results/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 and session_info.txt of pbn::import_blocks()
 #> PASS  guidelines_valid  every guidelines/*.yml follows the checklist schema
 #> PASS  guidelines_covered  every result item of guidelines/*.yml has a block, and every item of a block is in guidelines/*.yml
 #> PASS  display_numbering  every output name and sheet name has a number or nonum_, and there is no manuscript to match

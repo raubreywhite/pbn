@@ -1,5 +1,22 @@
 # Changelog
 
+## pbn 2026.12.22
+
+- [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  prints the session information of the run after the blocks, as pages
+  with the header line `pbn-session` and an md5, in the plain and in the
+  hex form. It holds `pbn_version`, `r_version`, `run_date`, `version`,
+  `scenario`, `source_md5` and `packages` of the manifest of the real
+  results, and the platform of the server.
+- [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  checks those pages and writes their text to
+  `<version>_results/real/session_info.txt`. A file without them, from
+  an older pbn, still imports, and writes no `session_info.txt`.
+- The rule `real_folder_from_server` passes `session_info.txt` in
+  `vNN_results/real/`, and the `AGENTS.md` of
+  [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  names it.
+
 ## pbn 2026.12.21
 
 - [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)

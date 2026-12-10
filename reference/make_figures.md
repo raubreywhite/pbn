@@ -84,4 +84,5 @@ Other output:
 [`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md),
 [`plot_path_model()`](https://www.rwhite.no/pbn/reference/plot_path_model.md),
 [`render_built()`](https://www.rwhite.no/pbn/reference/render_built.md),
-[`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md)
+[`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md),
+[`table_sheet()`](https://www.rwhite.no/pbn/reference/table_sheet.md)

@@ -13,7 +13,7 @@ that is not in the output folder now, so a removed figure does not stay."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.26</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.28</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,7 +84,11 @@ working directory.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The paths of the copies in <code>manuscript/built/&lt;version&gt;/</code>,
 invisibly. It creates that folder when it is missing. It stops when the
-output folder is missing or holds no file.</p>
+output folder is missing or holds no file. In a one-file version, see
+<code><a href="initialize_project.html">initialize_project()</a></code>, only <code><a href="make_figures.html">make_figures()</a></code> writes that folder, after
+<code><a href="export_blocks.html">import_blocks()</a></code>. There, without it, <code>copy_outputs()</code> prints the steps
+to run and returns <code>character(0)</code> invisibly, so the run script on fake
+data ends.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -111,7 +115,8 @@ belongs to <code>copy_outputs()</code>: do not put one there by hand.</p>
 <code><a href="plot_dag.html">plot_dag()</a></code>,
 <code><a href="plot_path_model.html">plot_path_model()</a></code>,
 <code><a href="render_built.html">render_built()</a></code>,
-<code><a href="stamp_fake.html">stamp_fake()</a></code></p></div>
+<code><a href="stamp_fake.html">stamp_fake()</a></code>,
+<code><a href="table_sheet.html">table_sheet()</a></code></p></div>
     </div>
 
     <div class="section level2">

@@ -27,7 +27,14 @@ copy_outputs(version, home = ".")
 
 The paths of the copies in `manuscript/built/<version>/`, invisibly. It
 creates that folder when it is missing. It stops when the output folder
-is missing or holds no file.
+is missing or holds no file. In a one-file version, see
+[`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
+only
+[`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
+writes that folder, after
+[`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md).
+There, without it, `copy_outputs()` prints the steps to run and returns
+`character(0)` invisibly, so the run script on fake data ends.
 
 ## Details
 
@@ -59,7 +66,8 @@ Other output:
 [`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md),
 [`plot_path_model()`](https://www.rwhite.no/pbn/reference/plot_path_model.md),
 [`render_built()`](https://www.rwhite.no/pbn/reference/render_built.md),
-[`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md)
+[`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md),
+[`table_sheet()`](https://www.rwhite.no/pbn/reference/table_sheet.md)
 
 ## Examples
 

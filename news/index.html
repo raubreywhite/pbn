@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.26</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.28</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,17 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.28" id="pbn-20261228">pbn 2026.12.28<a class="anchor" aria-label="anchor" href="#pbn-20261228"></a></h2>
+<ul><li>
+<code><a href="../reference/copy_outputs.html">copy_outputs()</a></code> in a one-file version without <code>&lt;version&gt;_results/real/output/</code> no longer stops. It prints the steps to run, <code><a href="../reference/export_blocks.html">import_blocks()</a></code>, <code><a href="../reference/make_figures.html">make_figures()</a></code> and <code><a href="../reference/copy_outputs.html">copy_outputs()</a></code>, and returns <code>character(0)</code> invisibly. In a one-file version only <code><a href="../reference/make_figures.html">make_figures()</a></code> writes that folder, so a run script that calls <code><a href="../reference/copy_outputs.html">copy_outputs()</a></code>, as <code>built_outputs_current</code> asks, stopped on every run on fake data. Other projects see no change.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.27" id="pbn-20261227">pbn 2026.12.27<a class="anchor" aria-label="anchor" href="#pbn-20261227"></a></h2>
+<ul><li>New <code><a href="../reference/table_sheet.html">table_sheet()</a></code> declares the table of a block. Give it as the new argument <code>table</code> of <code><a href="../reference/block.html">block()</a></code>, for example <code>table = pbn::table_sheet("tab_1")</code>. <code><a href="../reference/make_outputs.html">make_outputs()</a></code> and <code><a href="../reference/make_figures.html">make_figures()</a></code> write the formatted value of the block, which MUST be a data.frame, as the sheet <code>tab_1</code> of <code>tables.xlsx</code> in the output folder. So a one-file version gets its tables into <code>real/output/</code> from the imported blocks, and <code>display_numbering</code> finds them. A project without a block table sees no change.</li>
+<li>
+<code><a href="../reference/make_figures.html">make_figures()</a></code> prints the block figures and the block tables that it drew, and <code><a href="../reference/export_blocks.html">import_blocks()</a></code> names both in its next step.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.26" id="pbn-20261226">pbn 2026.12.26<a class="anchor" aria-label="anchor" href="#pbn-20261226"></a></h2>
 <ul><li>

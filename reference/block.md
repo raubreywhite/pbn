@@ -7,7 +7,14 @@ numbers, and the formatter turns them into the text of the manuscript.
 ## Usage
 
 ``` r
-block(fn, format, items = character(0), figure = NULL, digits = NULL)
+block(
+  fn,
+  format,
+  items = character(0),
+  figure = NULL,
+  digits = NULL,
+  table = NULL
+)
 ```
 
 ## Arguments
@@ -37,6 +44,12 @@ block(fn, format, items = character(0), figure = NULL, digits = NULL)
 
   The significant digits of each double column of the raw value, a whole
   number from 1, or `NULL` for no rounding.
+
+- table:
+
+  A
+  [`table_sheet()`](https://www.rwhite.no/pbn/reference/table_sheet.md),
+  or `NULL` for a block without a table.
 
 ## Value
 

@@ -77,6 +77,8 @@
   one block of the manuscript, with its formatter and its items
 - [`figure()`](https://www.rwhite.no/pbn/reference/figure.md) : Declare
   the figure of a block
+- [`table_sheet()`](https://www.rwhite.no/pbn/reference/table_sheet.md)
+  : Declare the table of a block
 - [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
   : Draw the block figures of a version from its blocks
 - [`bin_counts()`](https://www.rwhite.no/pbn/reference/bin_counts.md) :

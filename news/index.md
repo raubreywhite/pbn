@@ -1,5 +1,41 @@
 # Changelog
 
+## pbn 2026.12.28
+
+- [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
+  in a one-file version without `<version>_results/real/output/` no
+  longer stops. It prints the steps to run,
+  [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md),
+  [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
+  and
+  [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md),
+  and returns `character(0)` invisibly. In a one-file version only
+  [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
+  writes that folder, so a run script that calls
+  [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md),
+  as `built_outputs_current` asks, stopped on every run on fake data.
+  Other projects see no change.
+
+## pbn 2026.12.27
+
+- New
+  [`table_sheet()`](https://www.rwhite.no/pbn/reference/table_sheet.md)
+  declares the table of a block. Give it as the new argument `table` of
+  [`block()`](https://www.rwhite.no/pbn/reference/block.md), for example
+  `table = pbn::table_sheet("tab_1")`.
+  [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+  and
+  [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
+  write the formatted value of the block, which MUST be a data.frame, as
+  the sheet `tab_1` of `tables.xlsx` in the output folder. So a one-file
+  version gets its tables into `real/output/` from the imported blocks,
+  and `display_numbering` finds them. A project without a block table
+  sees no change.
+- [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
+  prints the block figures and the block tables that it drew, and
+  [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  names both in its next step.
+
 ## pbn 2026.12.26
 
 - [`figure()`](https://www.rwhite.no/pbn/reference/figure.md) has the

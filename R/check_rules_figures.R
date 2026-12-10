@@ -78,16 +78,14 @@ rule_figures_drawn <- function(path) {
   prefix <- if (fake) "fake_data_" else ""
   dir <- file.path(real, if (fake) "output_fake_data" else "output")
   book <- file.path(path, dir, paste0(prefix, display_figure_data_file))
-  sheets <- if (file.exists(book)) openxlsx::getSheetNames(book) else character(0)
-  bad <- character(0)
-  for (name in known) {
-    drawn <- file.exists(file.path(path, dir, paste0(prefix, name, c(".pdf", ".png"))))
-    same <- any(drawn) && name %in% sheets && by_name[[name]] %in% names(values) &&
-      same_figure_value(openxlsx::read.xlsx(book, sheet = name), values[[by_name[[name]]]])
-    if (!same) {
-      bad <- c(bad, name)
-    }
-  }
+  drawn <- vapply(
+    known,
+    function(name) {
+      return(figure_is_drawn(file.path(path, dir), prefix, name, book, values[[by_name[[name]]]]))
+    },
+    logical(1)
+  )
+  bad <- known[!drawn]
   files <- file.path(dir, paste0(prefix, bad, ".pdf", recycle0 = TRUE))
   return(project_row(
     rule,
@@ -107,6 +105,21 @@ rule_figures_drawn <- function(path) {
       recycle0 = TRUE
     )
   ))
+}
+
+# TRUE when the figure `name` is drawn in the folder `dir` from the block
+# value `value`: a file <prefix><name>.pdf or .png is there, and its sheet of
+# the workbook `book` holds `value`. FALSE when `value` is NULL, because
+# blocks.qs2 has no such block.
+figure_is_drawn <- function(dir, prefix, name, book, value) {
+  files <- file.path(dir, paste0(prefix, name, c(".pdf", ".png")))
+  if (is.null(value) || !any(file.exists(files)) || !file.exists(book)) {
+    return(FALSE)
+  }
+  if (!name %in% openxlsx::getSheetNames(book)) {
+    return(FALSE)
+  }
+  return(same_figure_value(openxlsx::read.xlsx(book, sheet = name), value))
 }
 
 # The name of the block of each figure of the file `file`, a blocks.R, as a

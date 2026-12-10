@@ -59,6 +59,27 @@
 #'   on an air-gapped server".
 #' @export
 figure <- function(name, fn, width = 7, height = 5, formats = "pdf") {
+  check_figure_name(name)
+  if (!is.function(fn)) {
+    stop("`fn` must be a function of the raw value of the block.", call. = FALSE)
+  }
+  check_figure_size(width, height)
+  check_figure_formats(formats)
+  return(structure(
+    list(
+      name = name,
+      fn = fn,
+      width = width,
+      height = height,
+      formats = formats
+    ),
+    class = "pbn_figure"
+  ))
+}
+
+# Stops unless `name` is a name of figure(): fig_N_<name>, fig_sN_<name> or
+# fig_edN_<name>, at most figure_name_chars characters.
+check_figure_name <- function(name) {
   if (!is_one_string(name) || !grepl(figure_name_pattern, name)) {
     stop(
       "`name` must be one name fig_N_<name>, fig_sN_<name> or ",
@@ -77,34 +98,31 @@ figure <- function(name, fn, width = 7, height = 5, formats = "pdf") {
       call. = FALSE
     )
   }
-  if (!is.function(fn)) {
-    stop("`fn` must be a function of the raw value of the block.", call. = FALSE)
-  }
+  return(invisible(NULL))
+}
+
+# Stops unless `width` and `height` are numbers above 0.
+check_figure_size <- function(width, height) {
   size_ok <- function(x) {
     return(is.numeric(x) && length(x) == 1 && !is.na(x) && x > 0)
   }
   if (!size_ok(width) || !size_ok(height)) {
     stop("`width` and `height` must be numbers above 0, in inches.", call. = FALSE)
   }
-  if (
-    !is.character(formats) ||
-      length(formats) == 0 ||
-      anyNA(formats) ||
-      !all(formats %in% figure_formats) ||
-      anyDuplicated(formats) > 0
-  ) {
+  return(invisible(NULL))
+}
+
+# Stops unless `formats` is "pdf", "png" or both, each once.
+check_figure_formats <- function(formats) {
+  ok <- is.character(formats) &&
+    length(formats) > 0 &&
+    !anyNA(formats) &&
+    all(formats %in% figure_formats) &&
+    anyDuplicated(formats) == 0
+  if (!ok) {
     stop("`formats` must be \"pdf\", \"png\" or both.", call. = FALSE)
   }
-  return(structure(
-    list(
-      name = name,
-      fn = fn,
-      width = width,
-      height = height,
-      formats = formats
-    ),
-    class = "pbn_figure"
-  ))
+  return(invisible(NULL))
 }
 
 # The file formats of figure().

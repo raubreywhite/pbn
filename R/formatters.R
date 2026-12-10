@@ -81,13 +81,14 @@
 #' column keeps its value. The default `NULL` keeps each number as the
 #' function returns it.
 #' @param figure A [figure()], or `NULL` for a block without a figure.
+#' @param table A [table_sheet()], or `NULL` for a block without a table.
 #' @param digits The significant digits of each double column of the raw
 #'   value, a whole number from 1, or `NULL` for no rounding.
 #' @return An object of the class `pbn_block`: a list with `fn`, `format` and
 #'   `items`, and `figure` and `digits` when they are given.
 #' @seealso [show_block()], [txt()], [update_blocks()], [figure()].
 #' @export
-block <- function(fn, format, items = character(0), figure = NULL, digits = NULL) {
+block <- function(fn, format, items = character(0), figure = NULL, digits = NULL, table = NULL) {
   if (!is.function(fn)) {
     stop("`fn` must be a function of results.", call. = FALSE)
   }
@@ -107,6 +108,12 @@ block <- function(fn, format, items = character(0), figure = NULL, digits = NULL
       stop("`figure` must be a pbn::figure() or NULL.", call. = FALSE)
     }
     out$figure <- figure
+  }
+  if (!is.null(table)) {
+    if (!inherits(table, "pbn_table")) {
+      stop("`table` must be a pbn::table_sheet() or NULL.", call. = FALSE)
+    }
+    out$table <- table
   }
   if (!is.null(digits)) {
     if (!is_count(digits)) {

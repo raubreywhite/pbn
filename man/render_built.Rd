@@ -71,6 +71,7 @@ Other output:
 \code{\link[=panel_numbers]{panel_numbers()}},
 \code{\link[=plot_dag]{plot_dag()}},
 \code{\link[=plot_path_model]{plot_path_model()}},
-\code{\link[=stamp_fake]{stamp_fake()}}
+\code{\link[=stamp_fake]{stamp_fake()}},
+\code{\link[=table_sheet]{table_sheet()}}
 }
 \concept{output}

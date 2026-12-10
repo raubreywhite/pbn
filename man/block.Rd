@@ -4,7 +4,14 @@
 \alias{block}
 \title{Declare one block of the manuscript, with its formatter and its items}
 \usage{
-block(fn, format, items = character(0), figure = NULL, digits = NULL)
+block(
+  fn,
+  format,
+  items = character(0),
+  figure = NULL,
+  digits = NULL,
+  table = NULL
+)
 }
 \arguments{
 \item{fn}{A function of \code{results}. It returns the raw value of the block:
@@ -21,6 +28,8 @@ vector of \code{"<id>:<item>"} strings, for example
 
 \item{digits}{The significant digits of each double column of the raw
 value, a whole number from 1, or \code{NULL} for no rounding.}
+
+\item{table}{A \code{\link[=table_sheet]{table_sheet()}}, or \code{NULL} for a block without a table.}
 }
 \value{
 An object of the class \code{pbn_block}: a list with \code{fn}, \code{format} and

@@ -231,18 +231,19 @@ import_blocks <- function(version, home = ".") {
     ".\n",
     sep = ""
   )
-  figures <- block_figure_names(
-    file.path(home, paste0(version, "_functions"), "blocks.R")
+  fn_file <- file.path(home, paste0(version, "_functions"), "blocks.R")
+  drawn <- c(
+    names_text(block_figure_names(fn_file), "the block figure"),
+    names_text(block_table_names(fn_file), "the block table")
   )
-  if (length(figures) > 0) {
+  if (length(drawn) > 0) {
     cat(
       "pbn: next, run the first call of ",
       version,
       "_run.R, pbn::initialize_project(), then pbn::make_figures(\"",
       version,
       "\") to draw ",
-      if (length(figures) == 1) "the block figure " else "the block figures ",
-      paste(figures, collapse = ", "),
+      paste(drawn, collapse = " and "),
       ".\n",
       sep = ""
     )
@@ -620,4 +621,12 @@ add_fake_label <- function(x) {
     "\n\n",
     rest
   ))
+}
+
+# "the block figure a" or "the block figures a, b", or NULL without names.
+names_text <- function(x, what) {
+  if (length(x) == 0) {
+    return(NULL)
+  }
+  return(paste0(what, if (length(x) > 1) "s", " ", paste(x, collapse = ", ")))
 }

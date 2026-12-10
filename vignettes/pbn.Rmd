@@ -1410,6 +1410,8 @@ pbn::copy_outputs("v01")
 
 In a one-file version, only `make_figures()` writes `v01_results/real/output/`. From the set `house_2026_12_03`, the rule `real_folder_from_server` passes that folder. `copy_outputs()` then copies the figures and the workbook into `manuscript/built/v01/`. So the manuscript gets each figure as vector output with its source data, and a new style of a figure needs no new run on the server. `check_one_file()` compares the blocks of the file with the blocks of the project, so the figures agree too.
 
+A table leaves the server in the same way. Give its block the argument `table = pbn::table_sheet("tab_1")`. The formatter of the block MUST return a data.frame, the table as the manuscript shows it. `make_outputs()` and `make_figures()` write that data.frame as the sheet `tab_1` of `tables.xlsx` in the output folder, so the rule `display_numbering` finds Table 1 in the real output of a one-file version.
+
 A figure of the data of each person, such as a density, becomes a block figure when its block returns counts. `pbn::bin_counts(x, breaks)` gives the count and the density of each bin. A figure that a block value cannot draw stays in the output function, and leaves the server as a screenshot. From the set `house_2026_12_03`, the rule `figures_from_blocks` warns on each figure file of the output that is not a block figure. List such a figure by its path under `allow:` in `pbn.yml`, with a comment that gives the reason:
 
 ```yaml

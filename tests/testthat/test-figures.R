@@ -540,3 +540,163 @@ test_that("figures_drawn passes a figure drawn from a value that Excel changes: 
   value$est[1] <- 0.2
   expect_false(same_figure_value(sheet, value))
 })
+
+# The blocks of figure_blocks_lines() with a third block that has the table
+# sheet `sheet`, and the formatters of figure_formatters_lines() with the
+# formatter tab of that block.
+table_blocks_lines <- function(sheet = "tab_1") {
+  lines <- figure_blocks_lines()
+  end <- length(lines)
+  lines[end - 1] <- "  ),"
+  return(c(
+    lines[-end],
+    "  \"Table 1\" = pbn::block(",
+    "    function(results) data.frame(term = results$models$term, est = results$models$estimate),",
+    "    format = \"tab\",",
+    paste0("    table = pbn::table_sheet(\"", sheet, "\")"),
+    "  )",
+    ")"
+  ))
+}
+table_formatters_lines <- c(
+  figure_formatters_lines,
+  "tab <- function(x) return(data.frame(term = x$term, estimate = format(round(x$est, 2))))"
+)
+
+# A project of figure_project() with the blocks of table_blocks_lines().
+table_project <- function(env = parent.frame(), ...) {
+  p <- figure_project(env = env)
+  write_lines(p$home, "v01_functions/blocks.R", table_blocks_lines(...))
+  write_lines(p$home, "v01_functions/formatters.R", table_formatters_lines)
+  return(p)
+}
+
+test_that("table_sheet() returns a pbn_table, and block() takes it and rejects anything else", {
+  s <- table_sheet("tab_s2")
+  expect_s3_class(s, "pbn_table")
+  expect_identical(s$name, "tab_s2")
+  expect_error(table_sheet("tab_1_x"), "`name` must be one sheet name tab_N, tab_sN or tab_edN", fixed = TRUE)
+  expect_error(table_sheet("fig_1"), "`name` must be one sheet name tab_N, tab_sN or tab_edN", fixed = TRUE)
+  b <- block(function(results) return(results), format = "ci", table = s)
+  expect_identical(b$table, s)
+  expect_error(block(function(results) return(results), format = "ci", table = "tab_1"), "`table` must be a pbn::table_sheet() or NULL.", fixed = TRUE)
+})
+
+test_that("make_outputs() writes each block table as a sheet of tables.xlsx with the formatted value, and prefixes it for a fake scenario", {
+  p <- table_project()
+  sc <- figure_run(p)
+  utils::capture.output(make_outputs(function(results, dir) return(invisible(NULL)), sc))
+  real <- file.path(p$home, "v01_results", "real")
+  values <- qs2::qs_read(file.path(real, "blocks.qs2"))
+  sheets <- read_book(file.path(real, "output", "tables.xlsx"))
+  expect_identical(names(sheets), "tab_1")
+  expect_identical(sheets$tab_1$term, values[["Table 1"]]$term)
+  expect_identical(sheets$tab_1$estimate, format(round(values[["Table 1"]]$est, 2)))
+  expect_true(file.exists(file.path(p$home, "v01_results", "known", "output_fake_data", "fake_data_tables.xlsx")))
+})
+
+test_that("make_outputs() adds the block tables to the tables.xlsx of the output function, and stops on a sheet of the same name", {
+  p <- table_project()
+  sc <- figure_run(p)
+  out <- function(sheet) {
+    return(function(results, dir) {
+      wb <- openxlsx::createWorkbook()
+      openxlsx::addWorksheet(wb, sheet)
+      openxlsx::writeData(wb, sheet, data.frame(a = 1))
+      openxlsx::saveWorkbook(wb, file.path(dir, "tables.xlsx"))
+      return(invisible(NULL))
+    })
+  }
+  utils::capture.output(make_outputs(out("tab_2"), sc))
+  book <- file.path(p$home, "v01_results", "real", "output", "tables.xlsx")
+  expect_setequal(names(read_book(book)), c("tab_1", "tab_2"))
+  expect_error(
+    utils::capture.output(make_outputs(out("tab_1"), sc)),
+    "The output function already wrote a sheet tab_1 in tables.xlsx, the name of the table of the block \"Table 1\".",
+    fixed = TRUE
+  )
+})
+
+test_that("a block table needs a formatter that returns a data.frame, and two blocks cannot share a sheet", {
+  p <- table_project()
+  write_lines(p$home, "v01_functions/formatters.R", c(figure_formatters_lines, "tab <- function(x) return(format(x$est))"))
+  sc <- figure_run(p)
+  expect_error(
+    utils::capture.output(make_outputs(function(results, dir) return(invisible(NULL)), sc)),
+    "The table tab_1 of the block \"Table 1\" needs a formatter that returns a data.frame.",
+    fixed = TRUE
+  )
+  lines <- table_blocks_lines()
+  lines <- sub("pbn::figure(\"fig_1_est\", function(x) {", "pbn::figure(\"fig_1_est\", function(x) {", lines, fixed = TRUE)
+  i <- grep("format = \\\"rows\\\"", lines)
+  lines[i] <- "    format = \"tab2\", table = pbn::table_sheet(\"tab_1\")"
+  lines[i - 1] <- "    function(results) data.frame(term = \"a\", est = nrow(results$models)),"
+  write_lines(p$home, "v01_functions/blocks.R", lines)
+  write_lines(p$home, "v01_functions/formatters.R", c(table_formatters_lines, "tab2 <- function(x) return(data.frame(term = x$term))"))
+  sc <- figure_run(p)
+  expect_error(
+    utils::capture.output(make_outputs(function(results, dir) return(invisible(NULL)), sc)),
+    "More than one block has the table tab_1. Give each table a sheet of its own.",
+    fixed = TRUE
+  )
+})
+
+test_that("a one-file version takes a block table off the server: make_figures() writes tables.xlsx in real/output/, and display_numbering reads it", {
+  p <- local_project_1203(set = "house_2026_12_10")
+  write_lines(p$home, "v01_functions/blocks.R", table_blocks_lines())
+  write_lines(p$home, "v01_functions/formatters.R", table_formatters_lines)
+  file <- file.path(p$home, "v01_run.R")
+  lines <- readLines(file)
+  lines[1] <- sub("\\)\\)$", "), one_file_home = \"N:/x\", one_file_folders = c(main = \"N:/d\"))", lines[1])
+  writeLines(lines, file)
+  sourced <- init_server(p)
+  sc <- scenarios(sourced$CFG)
+  plan <- build_plan(sourced, sc)
+  utils::capture.output(save_results(run_plan(plan), plan, sc))
+  pages <- sub(" fake$", "", utils::capture.output(export_blocks()))
+  real <- file.path(p$home, "v01_results", "real")
+  dir.create(real)
+  writeLines(pages, file.path(real, "export_blocks.txt"))
+  printed <- utils::capture.output(import_blocks("v01", home = p$home))
+  expect_match(printed, "to draw the block figure fig_1_est and the block table tab_1.", fixed = TRUE, all = FALSE)
+  printed <- utils::capture.output(files <- make_figures())
+  expect_true("v01_results/real/output/tables.xlsx" %in% files)
+  expect_match(printed, "pbn: drew 1 block figure and 1 block table", fixed = TRUE, all = FALSE)
+  expect_identical(names(read_book(file.path(real, "output", "tables.xlsx"))), "tab_1")
+  found <- project_findings(p$home)
+  expect_rule_green("real_folder_from_server", found)
+  expect_rule_green("figures_drawn", found)
+})
+
+test_that("make_figures() in a one-file version without a block figure or table empties real/output/, so no old table stays", {
+  p <- local_project_1203(set = "house_2026_12_10")
+  write_lines(p$home, "v01_functions/blocks.R", table_blocks_lines())
+  write_lines(p$home, "v01_functions/formatters.R", table_formatters_lines)
+  file <- file.path(p$home, "v01_run.R")
+  lines <- readLines(file)
+  lines[1] <- sub("\\)\\)$", "), one_file_home = \"N:/x\", one_file_folders = c(main = \"N:/d\"))", lines[1])
+  writeLines(lines, file)
+  sourced <- init_server(p)
+  sc <- scenarios(sourced$CFG)
+  plan <- build_plan(sourced, sc)
+  utils::capture.output(save_results(run_plan(plan), plan, sc))
+  pages <- sub(" fake$", "", utils::capture.output(export_blocks()))
+  real <- file.path(p$home, "v01_results", "real")
+  dir.create(real)
+  writeLines(pages, file.path(real, "export_blocks.txt"))
+  utils::capture.output(import_blocks("v01", home = p$home))
+  utils::capture.output(make_figures())
+  expect_true(file.exists(file.path(real, "output", "tables.xlsx")))
+  write_lines(p$home, "v01_functions/blocks.R", c(
+    "blocks <- list(",
+    "  \"Rows\" = pbn::block(",
+    "    function(results) data.frame(rows = nrow(results$models)),",
+    "    format = \"rows\"",
+    "  )",
+    ")"
+  ))
+  init_server(p)
+  printed <- utils::capture.output(make_figures())
+  expect_match(printed, "has a figure or a table", fixed = TRUE, all = FALSE)
+  expect_false(dir.exists(file.path(real, "output")))
+})

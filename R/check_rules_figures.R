@@ -107,6 +107,25 @@ rule_figures_drawn <- function(path) {
   ))
 }
 
+# The literal sheet names of the calls pbn::table_sheet() given as the
+# argument table of a pbn::block() in the file `file`, a blocks.R.
+block_table_names <- function(file) {
+  out <- character(0)
+  for (e in blocks_elements_of_file(file)) {
+    tab <- e$args[["table"]]
+    if (!is.call(tab) || !identical(tab[[1]], quote(pbn::table_sheet))) {
+      next
+    }
+    name <- tryCatch(match.call(table_sheet, tab)[["name"]], error = function(err) {
+      return(NULL)
+    })
+    if (is_one_string(name)) {
+      out <- c(out, name)
+    }
+  }
+  return(out)
+}
+
 # TRUE when the figure `name` is drawn in the folder `dir` from the block
 # value `value`: a file <prefix><name>.pdf or .png is there, and its sheet of
 # the workbook `book` holds `value`. FALSE when `value` is NULL, because

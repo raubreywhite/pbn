@@ -125,6 +125,39 @@ check_figure_formats <- function(formats) {
   return(invisible(NULL))
 }
 
+#' Declare the table of a block
+#'
+#' `table_sheet()` declares that the formatted value of one [block()] is a
+#' table of the manuscript. Give it as the argument `table` of [block()].
+#'
+#' @param name The name of the sheet of `tables.xlsx`, as the rule
+#'   `display_numbering` of [check_project()] needs it: `tab_N`, `tab_sN` or
+#'   `tab_edN`.
+#' @details
+#' A block table is the way to take a table off a server, such as TSD, as
+#' numbers, as [figure()] does for a figure. [make_outputs()] on the server
+#' and [make_figures()] on this computer write the formatted value of the
+#' block, the value of its formatter, as the sheet `name` of `tables.xlsx` in
+#' the output folder. The formatter MUST return a data.frame. They add the
+#' sheet to the `tables.xlsx` of the output function when there is one, and
+#' [make_outputs()] stops on a sheet of the same name.
+#'
+#' In `blocks.R`, `name` MUST be one string in the call, so that
+#' [check_project()] reads it without running code.
+#' @return An object of the class `pbn_table`: a list with `name`.
+#' @family output
+#' @seealso [block()], [figure()], [make_figures()].
+#' @export
+table_sheet <- function(name) {
+  if (!is_one_string(name) || !grepl(display_table_sheet_pattern, name)) {
+    stop(
+      "`name` must be one sheet name tab_N, tab_sN or tab_edN.",
+      call. = FALSE
+    )
+  }
+  return(structure(list(name = name), class = "pbn_table"))
+}
+
 # The file formats of figure().
 figure_formats <- c("pdf", "png")
 
@@ -200,30 +233,31 @@ make_figures <- function(version = NULL, home = NULL) {
   }
   blocks <- get0("blocks", envir = state$env, inherits = FALSE)
   check_blocks(blocks, version)
-  if (length(figure_blocks(blocks)) == 0) {
-    cat("pbn: no block of ", version, " has a figure.\n", sep = "")
+  if (is_one_file_version(version, home)) {
+    # Only make_figures() writes the output folders of real/ in a one-file
+    # version. Both go, so no figure or table of earlier values or of a
+    # block that has none now stays.
+    real <- file.path(home, paste0(version, "_results"), "real")
+    delete_paths(file.path(real, real_output_folders), recursive = TRUE)
+  }
+  n_fig <- length(figure_blocks(blocks))
+  n_tab <- length(table_blocks(blocks))
+  if (n_fig + n_tab == 0) {
+    cat("pbn: no block of ", version, " has a figure or a table.\n", sep = "")
     return(invisible(character(0)))
   }
   from <- blocks_source(version, home)
   folder <- dirname(from$file)
   dir <- file.path(folder, if (from$fake) "output_fake_data" else "output")
   prefix <- if (from$fake) "fake_data_" else ""
-  if (is_one_file_version(version, home)) {
-    # Only make_figures() writes the output folders of real/ in a one-file
-    # version. Both go, so no figure of earlier values stays beside fake
-    # ones.
-    real <- file.path(home, paste0(version, "_results"), "real")
-    delete_paths(file.path(real, real_output_folders), recursive = TRUE)
-  }
   if (!dir.exists(dir)) {
     create_folder(dir)
   }
-  files <- draw_figures(from$values, blocks, dir, from$fake, prefix, TRUE)
+  files <- draw_block_outputs(from$values, blocks, dir, from$fake, prefix, TRUE)
   rel <- file.path(paste0(version, "_results"), basename(folder), basename(dir))
   cat(
     "pbn: drew ",
-    length(figure_blocks(blocks)),
-    if (length(figure_blocks(blocks)) == 1) " block figure" else " block figures",
+    drawn_text(n_fig, n_tab),
     " into ",
     rel,
     "/",
@@ -242,11 +276,97 @@ figure_blocks <- function(blocks) {
   ))
 }
 
+# The blocks of `blocks` with a table sheet.
+table_blocks <- function(blocks) {
+  return(Filter(
+    function(b) return(is_pbn_block(b) && !is.null(b[["table"]])),
+    blocks
+  ))
+}
+
+# "1 block figure and 2 block tables", without a part that is 0.
+drawn_text <- function(n_fig, n_tab) {
+  part <- function(n, what) {
+    if (n == 0) {
+      return(NULL)
+    }
+    return(paste0(n, " block ", what, if (n > 1) "s"))
+  }
+  return(paste(c(part(n_fig, "figure"), part(n_tab, "table")), collapse = " and "))
+}
+
+# The block figures and the block tables of `blocks`, from the raw values
+# `values`, into `dir`. Returns the names of the files, sorted.
+draw_block_outputs <- function(values, blocks, dir, fake, prefix, replace) {
+  files <- c(
+    draw_figures(values, blocks, dir, fake, prefix, replace),
+    write_tables(values, blocks, dir, prefix, replace)
+  )
+  return(sort(files, method = "radix"))
+}
+
+# Writes the formatted value of each block table of `blocks`, from the raw
+# values `values`, as its sheet of <prefix>tables.xlsx in `dir`. It adds the
+# sheets to that workbook when it exists. `replace` TRUE replaces a sheet of
+# the same name, and FALSE stops on it. Returns the name of the workbook, or
+# character(0) without a block table.
+write_tables <- function(values, blocks, dir, prefix, replace) {
+  tables <- table_blocks(blocks)
+  if (length(tables) == 0) {
+    return(character(0))
+  }
+  sheets <- vapply(tables, function(b) return(b$table$name), character(1))
+  twice <- unique(sheets[duplicated(sheets)])
+  if (length(twice) > 0) {
+    stop(
+      "More than one block has the table ",
+      twice[1],
+      ". Give each table a sheet of its own.",
+      call. = FALSE
+    )
+  }
+  book <- paste0(prefix, display_tables_file)
+  path <- file.path(dir, book)
+  wb <- if (file.exists(path)) openxlsx::loadWorkbook(path) else openxlsx::createWorkbook()
+  env <- formatters_of(state$home, state$version, state$env, isTRUE(state$generated))
+  for (k in names(tables)) {
+    sheet <- tables[[k]]$table$name
+    if (sheet %in% names(wb)) {
+      if (!replace) {
+        stop(
+          "The output function already wrote a sheet ",
+          sheet,
+          " in tables.xlsx, the name of the table of the block \"",
+          k,
+          "\". Give the table of the output function another sheet.",
+          call. = FALSE
+        )
+      }
+      openxlsx::removeWorksheet(wb, sheet)
+    }
+    out <- format_block(k, tables[[k]], figure_value(values, k), env)
+    if (!is.data.frame(out)) {
+      stop(
+        "The table ",
+        sheet,
+        " of the block \"",
+        k,
+        "\" needs a formatter that returns a data.frame.",
+        call. = FALSE
+      )
+    }
+    openxlsx::addWorksheet(wb, sheet)
+    openxlsx::writeData(wb, sheet, as.data.frame(out))
+  }
+  openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  return(book)
+}
+
 # make_outputs(): the block figures of the scenario in `folder`, from its
 # blocks.qs2, into `dir`. Nothing when no block has a figure.
 draw_scenario_figures <- function(folder, dir, fake) {
   blocks <- get0("blocks", envir = state$env, inherits = FALSE)
-  if (length(figure_blocks(blocks)) == 0) {
+  if (length(figure_blocks(blocks)) + length(table_blocks(blocks)) == 0) {
     return(invisible(character(0)))
   }
   file <- file.path(folder, blocks_qs2_file)
@@ -260,7 +380,7 @@ draw_scenario_figures <- function(folder, dir, fake) {
     )
   }
   values <- qs2::qs_read(file)
-  return(invisible(draw_figures(values, blocks, dir, fake, "", FALSE)))
+  return(invisible(draw_block_outputs(values, blocks, dir, fake, "", FALSE)))
 }
 
 # Draws each block figure of `blocks` from the raw values `values` into
@@ -271,6 +391,9 @@ draw_scenario_figures <- function(folder, dir, fake) {
 # Returns the names of the files, sorted.
 draw_figures <- function(values, blocks, dir, fake, prefix, replace) {
   figures <- figure_blocks(blocks)
+  if (length(figures) == 0) {
+    return(character(0))
+  }
   names <- vapply(figures, function(b) return(b$figure$name), character(1))
   twice <- unique(names[duplicated(names)])
   if (length(twice) > 0) {

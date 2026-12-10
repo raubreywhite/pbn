@@ -1,3 +1,8 @@
+# pbn 2026.12.27
+
+- New `table_sheet()` declares the table of a block. Give it as the new argument `table` of `block()`, for example `table = pbn::table_sheet("tab_1")`. `make_outputs()` and `make_figures()` write the formatted value of the block, which MUST be a data.frame, as the sheet `tab_1` of `tables.xlsx` in the output folder. So a one-file version gets its tables into `real/output/` from the imported blocks, and `display_numbering` finds them. A project without a block table sees no change.
+- `make_figures()` prints the block figures and the block tables that it drew, and `import_blocks()` names both in its next step.
+
 # pbn 2026.12.26
 
 - `figure()` has the argument `formats`, `"pdf"` by default. With `formats = c("pdf", "png")`, `make_outputs()` and `make_figures()` also write `<name>.png` at 300 dots per inch, for a Word manuscript that cannot hold a PDF.

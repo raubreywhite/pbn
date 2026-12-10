@@ -50,6 +50,7 @@ pbn_exports <- c(
   "stamp_fake",
   "table1",
   "table1_styles",
+  "table_sheet",
   "to_one_file",
   "txt",
   "update_blocks",
@@ -79,6 +80,7 @@ new_exports <- c(
   render_built = "house_2026_12_02",
   rules = "house_2026_12_01",
   table1_styles = "house_2026_11_20",
+  table_sheet = "house_2026_12_10",
   txt = "house_2026_11_26",
   update_blocks = "house_2026_11_26",
   verify = "house_2026_11_19"

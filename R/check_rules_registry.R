@@ -381,6 +381,15 @@ project_rules <- function() {
         "of the manuscript in the order of their first citation"
       )
     ),
+    figures_from_blocks = list(
+      rule_figures_from_blocks,
+      "each figure file of the output is a figure of a pbn::block()",
+      paste(
+        "draw the figure with pbn::figure() in a pbn::block() of",
+        "vNN_functions/blocks.R, or list its path under allow: in pbn.yml",
+        "with the reason, for a figure that a block value cannot draw"
+      )
+    ),
     unknown_path = list(
       rule_unknown_path,
       "the house layout names every top-level path",

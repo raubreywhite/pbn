@@ -124,12 +124,16 @@ rule_built_layout <- function(path) {
 # and check_one_file() writes real/ of a temporary folder.
 real_from_server <- c(export_blocks_file, blocks_qs2_file, session_info_file)
 
+# The folders of real/ that pbn::make_figures() writes in a one-file
+# version, from the set house_2026_12_03.
+real_output_folders <- c("output", "output_fake_data")
+
 # The rule real_folder_from_server: in a one-file version, see
 # is_one_file_version(), vNN_results/real/ of the newest run version holds
 # only the files of real_from_server. A folder there is a finding too. The
 # rule reads the disk, because git ignores the results folder. The files of
 # an OS or an editor, and the Word lock files, do not count.
-rule_real_folder_from_server <- function(path) {
+rule_real_folder_from_server <- function(path, set = "house_2026_12_02") {
   rule <- "real_folder_from_server"
   runs <- run_scripts(path)
   if (length(runs) == 0) {
@@ -142,7 +146,11 @@ rule_real_folder_from_server <- function(path) {
   real <- paste0(version, "_results/real")
   found <- list.files(file.path(path, real), all.files = TRUE, no.. = TRUE)
   is_file <- !dir.exists(file.path(path, real, found))
+  # From the set house_2026_12_03, pbn::make_figures() writes the output
+  # folders of real/ from the imported blocks.
+  folders <- if (set_is_from(set, "house_2026_12_03")) real_output_folders
   ok <- (is_file & found %in% real_from_server) |
+    (!is_file & found %in% folders) |
     found %in% dropping_files |
     startsWith(found, "~$")
   bad <- paste0(real, "/", sort(found[!ok], method = "radix"), recycle0 = TRUE)

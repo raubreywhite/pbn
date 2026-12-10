@@ -66,11 +66,28 @@
 #' `c("<id>:<item>", ...)` of strings, so that [check_project()] reads them
 #' without running code. An `<id>` holds lower-case letters, digits and `-`.
 #' An `<item>` holds no space and no `:`.
+#'
+#' ## Figures and digits
+#'
+#' `figure` attaches a figure to the block, see [figure()]. The figure is
+#' drawn from the raw value of the block only. [make_outputs()] and
+#' [make_figures()] draw it, and write the raw value as its sheet of
+#' `data_behind_figures.xlsx`.
+#'
+#' `digits` rounds each double column of the raw value to that many
+#' significant digits, with [signif()], before pbn saves, prints, exports
+#' or draws it. Use it for a block with many numbers, such as the grid of a
+#' figure, so that the pages of [export_blocks()] are fewer. An integer
+#' column keeps its value. The default `NULL` keeps each number as the
+#' function returns it.
+#' @param figure A [figure()], or `NULL` for a block without a figure.
+#' @param digits The significant digits of each double column of the raw
+#'   value, a whole number from 1, or `NULL` for no rounding.
 #' @return An object of the class `pbn_block`: a list with `fn`, `format` and
-#'   `items`.
-#' @seealso [show_block()], [txt()], [update_blocks()].
+#'   `items`, and `figure` and `digits` when they are given.
+#' @seealso [show_block()], [txt()], [update_blocks()], [figure()].
 #' @export
-block <- function(fn, format, items = character(0)) {
+block <- function(fn, format, items = character(0), figure = NULL, digits = NULL) {
   if (!is.function(fn)) {
     stop("`fn` must be a function of results.", call. = FALSE)
   }
@@ -84,10 +101,23 @@ block <- function(fn, format, items = character(0)) {
   if (!is.null(problem)) {
     stop("`items` ", problem, ".", call. = FALSE)
   }
-  return(structure(
-    list(fn = fn, format = format, items = unname(items)),
-    class = "pbn_block"
-  ))
+  out <- list(fn = fn, format = format, items = unname(items))
+  if (!is.null(figure)) {
+    if (!inherits(figure, "pbn_figure")) {
+      stop("`figure` must be a pbn::figure() or NULL.", call. = FALSE)
+    }
+    out$figure <- figure
+  }
+  if (!is.null(digits)) {
+    if (!is_count(digits)) {
+      stop(
+        "`digits` must be a whole number of 1 or more, or NULL.",
+        call. = FALSE
+      )
+    }
+    out$digits <- as.integer(digits)
+  }
+  return(structure(out, class = "pbn_block"))
 }
 
 #' The formatted string of one block, for the manuscript

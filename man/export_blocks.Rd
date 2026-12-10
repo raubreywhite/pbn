@@ -6,7 +6,7 @@
 \alias{read_blocks}
 \title{Take the blocks off a server as text, and read them back}
 \usage{
-export_blocks(version = NULL, hex = FALSE)
+export_blocks(version = NULL, hex = FALSE, max_numbers = 1000)
 
 import_blocks(version, home = ".")
 
@@ -19,6 +19,9 @@ in this R session.}
 
 \item{hex}{\code{TRUE} prints the pages compressed, as lines of hex with a
 checksum each. The default \code{FALSE} prints the pages as text.}
+
+\item{max_numbers}{The most numbers of the raw value of one block without
+a warning, as for \code{\link[=show_blocks]{show_blocks()}}.}
 
 \item{home}{The project folder. The default \code{"."} is the working folder.}
 }
@@ -71,6 +74,15 @@ list: the fields \code{pbn_version}, \code{r_version}, \code{run_date}, \code{ve
 \code{scenario}, \code{source_md5} and \code{packages} of the manifest of the real
 results, see \code{\link[=save_results]{save_results()}}, and \code{platform}, \code{sysname} and \code{running} of
 the R session of the export.
+
+Before the first page, \code{export_blocks()} prints a line that starts with
+\verb{Warning:} for each block whose raw value holds more than \code{max_numbers}
+numbers, as \code{\link[=show_blocks]{show_blocks()}} does. \code{import_blocks()} ignores these lines.
+
+Each number of a raw value leaves the server. pbn does not check them for
+disclosure. A small count, such as one person with an attribute, MAY
+leave the server. A combination of attributes that identifies a person
+MUST NOT. The person who exports the blocks judges the combinations.
 }
 
 \subsection{export_blocks(hex = TRUE)}{

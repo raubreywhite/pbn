@@ -1295,7 +1295,7 @@ The file of `to_one_file()` never holds `fake_real_data`, and `check_one_file()`
 1. Copy `v01_one_file.R` into R on the server, and run it from the top to the end.
 2. Type `pbn::show_blocks()` for the index of the blocks.
 3. Type `pbn::show_block(k)` for block `k`, and `pbn::show_block(k, page = 2)` for its page 2.
-4. Take a screenshot of each page.
+4. Take a screenshot of each page. A block figure needs no screenshot, see "Block figures" below.
 5. Type `pbn::export_blocks()` for the numbers of a built manuscript, and take a screenshot of each of its pages. With many pages, type `pbn::export_blocks(hex = TRUE)`, see "Many pages: `hex = TRUE`" below.
 
 These are the index and block 1 of this project:
@@ -1369,6 +1369,54 @@ unlink(file.path(home, "v01_results", "real"), recursive = TRUE)
 Without `real/blocks.qs2`, `read_blocks()` and `txt()` return the values of `fake/blocks.qs2` with a warning that the numbers are fake. A document that knitr renders, such as a `.qmd`, then starts with the line **FAKE DATA**. The same holds for a `real/blocks.qs2` with `pbn_fake = TRUE`. This vignette starts with that line, because its chunks call `pbn::txt()` on fake numbers.
 
 In a one-file version, the rule `built_reads_source` of the set `house_2026_11_26` fails each file in `manuscript/built/v01/` while those numbers are fake. So a manuscript on fake numbers stays a draft in `manuscript/draft/`. The rule also fails a file there without a call of `read_blocks()` or `txt()`, and a `read_results()` call. In a version that is not one-file, it fails a `read_blocks()` call.
+
+#### Big blocks
+
+Each number of a block makes the pages longer. A grid of 2,400 rows with one estimate in each row gave 58 pages of text, or 237 lines of hex. `pbn::show_blocks()` and `pbn::export_blocks()` print a line that starts with `Warning:` for each block with more than `max_numbers` numbers, 1000 by default. `export_blocks()` prints it before the first page, where `import_blocks()` ignores it. Make such a block smaller in one of two ways:
+
+- Return a coarser grid from the block function, for example 60 points of a curve in the place of 300.
+- Give the block `digits`, for example `pbn::block(fn, format = "ci", digits = 4)`. pbn then rounds each double column of the raw value to 4 significant digits before it saves, prints, exports or draws it. Rounded numbers compress well, so `hex = TRUE` then prints fewer lines.
+
+pbn does not check the numbers of a block for disclosure. A small count, such as one person with an attribute, MAY leave the server. A combination of attributes that identifies a person MUST NOT. The person who exports the blocks judges the combinations.
+
+### Block figures
+
+A figure of the real data leaves the server as a screenshot, unless it is a block figure. A block figure is a `pbn::figure()` in the argument `figure` of a `pbn::block()`. Its function draws from the raw value of the block only:
+
+```r
+"Figure 2" = pbn::block(
+  function(results) {
+    m <- results$models
+    data.frame(term = m$term, est = exp(m$estimate), lo = exp(m$lower), hi = exp(m$upper))
+  },
+  format = "or_90",
+  figure = pbn::figure("fig_2_odds_ratios", function(x) {
+    ggplot2::ggplot(x, ggplot2::aes(x = est, xmin = lo, xmax = hi, y = term)) +
+      ggplot2::geom_pointrange()
+  }, width = 6, height = 3)
+)
+```
+
+The name of the figure is an output name of the rule `display_numbering`, such as `fig_2_<name>`, with at most 31 characters. `make_outputs()` draws each block figure after the output function, from the `blocks.qs2` of the scenario. It writes `fig_2_odds_ratios.pdf` into the output folder, and the raw value as the sheet `fig_2_odds_ratios` of `data_behind_figures.xlsx` there. When the output function wrote that workbook, pbn adds its sheets to it. A fake scenario gets the label "FAKE DATA" and the prefix `fake_data_`, as for the other output.
+
+The file of `to_one_file()` holds `blocks.R`, so the server draws the same figures. On this computer, after `import_blocks()`, `pbn::make_figures()` draws them again from `real/blocks.qs2`, with the same functions:
+
+```r
+pbn::initialize_project(version = "v01", home = ".", folders = c(main = "../data"), one_file_home = "N:/durable/project", one_file_folders = c(main = "N:/durable/data"))
+pbn::import_blocks("v01")
+pbn::make_figures()
+pbn::copy_outputs("v01")
+```
+
+In a one-file version, only `make_figures()` writes `v01_results/real/output/`. From the set `house_2026_12_03`, the rule `real_folder_from_server` passes that folder. `copy_outputs()` then copies the figures and the workbook into `manuscript/built/v01/`. So the manuscript gets each figure as vector output with its source data, and a new style of a figure needs no new run on the server. `check_one_file()` compares the blocks of the file with the blocks of the project, so the figures agree too.
+
+A figure of the data of each person, such as a density, becomes a block figure when its block returns counts. `pbn::bin_counts(x, breaks)` gives the count and the density of each bin. A figure that a block value cannot draw stays in the output function, and leaves the server as a screenshot. From the set `house_2026_12_03`, the rule `figures_from_blocks` warns on each figure file of the output that is not a block figure. List such a figure by its path under `allow:` in `pbn.yml`, with a comment that gives the reason:
+
+```yaml
+allow:
+  # A map of the place of each person.
+  figures_from_blocks: [v01_results/real/output/fig_3_map.png]
+```
 
 ## What pbn does not do yet
 

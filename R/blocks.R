@@ -12,6 +12,9 @@
 #'   version of the last [initialize_project()] in this R session.
 #' @param home The project folder. The default `NULL` is the folder of the
 #'   last [initialize_project()] in this R session.
+#' @param max_numbers The most numbers of the raw value of one block without
+#'   a warning, a whole number from 1. A number is a cell of a numeric
+#'   column.
 #' @details
 #' The project declares the blocks in its functions folder, as one object
 #' `blocks`. It is a named list of blocks, in the order of the manuscript.
@@ -69,7 +72,11 @@
 #'
 #' `show_blocks()` calls each block function once. For each block, it prints
 #' the number, the name, the rows and the pages. For a function that stops,
-#' it prints the error in the place of the rows, and goes on.
+#' it prints the error in the place of the rows, and goes on. After the
+#' list, it prints a line that starts with `Warning:` for each block whose
+#' raw value holds more than `max_numbers` numbers. Many numbers give many
+#' pages of [export_blocks()]. Make such a block smaller with
+#' `pbn::block(digits = )` or a coarser grid.
 #'
 #' `show_block()` prints these lines:
 #' 1. the number and the name of the block,
@@ -102,16 +109,19 @@
 #' @family one file
 #' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
 #' @export
-show_blocks <- function(version = NULL, home = NULL) {
+show_blocks <- function(version = NULL, home = NULL, max_numbers = 1000) {
+  check_max_numbers(max_numbers)
   restore <- keep_options()
   on.exit(restore(), add = TRUE)
   ctx <- blocks_context(version, home)
   rows <- integer(length(ctx$blocks))
   errors <- character(length(ctx$blocks))
+  raws <- stats::setNames(vector("list", length(ctx$blocks)), names(ctx$blocks))
   for (k in seq_along(ctx$blocks)) {
     got <- block_call(ctx, k)
     stop_on_raw_fault(got, ctx, k)
     if (is.null(got$error)) {
+      raws[k] <- list(got$raw)
       rows[k] <- block_rows(got$value)
     } else {
       rows[k] <- NA_integer_
@@ -161,6 +171,10 @@ show_blocks <- function(version = NULL, home = NULL) {
     ),
     sep = "\n"
   )
+  warn <- big_block_lines(raws, max_numbers)
+  if (length(warn) > 0) {
+    cat(warn, sep = "\n")
+  }
   cat(
     "Type pbn::show_block(k) for block k, and pbn::show_block(k, page = 2)",
     "for its page 2.\n"
@@ -519,6 +533,9 @@ block_call <- function(ctx, k, format = TRUE) {
 # the raw value `value`.
 pbn_block_call <- function(b, name, value, ctx, format) {
   problem <- raw_value_problem(value)
+  if (is.null(problem) && !is.null(b[["digits"]])) {
+    value <- round_doubles(value, b[["digits"]])
+  }
   if (!is.null(problem)) {
     return(list(
       value = NULL,
@@ -537,6 +554,60 @@ pbn_block_call <- function(b, name, value, ctx, format) {
     return(list(value = NULL, error = conditionMessage(out)))
   }
   return(list(value = out, raw = value, error = NULL))
+}
+
+# The data.frame `value` with each double column rounded to `digits`
+# significant digits, for block(digits). A data.table stays a data.table.
+round_doubles <- function(value, digits) {
+  if (data.table::is.data.table(value)) {
+    value <- data.table::copy(value)
+  }
+  for (col in names(value)[vapply(value, is.double, logical(1))]) {
+    rounded <- signif(value[[col]], digits)
+    if (data.table::is.data.table(value)) {
+      data.table::set(value, j = col, value = rounded)
+    } else {
+      value[[col]] <- rounded
+    }
+  }
+  return(value)
+}
+
+# The count of numbers in the raw value `value` of a block: the cells of
+# its numeric columns, or 0 for a character vector.
+block_numbers <- function(value) {
+  if (!is.data.frame(value)) {
+    return(0L)
+  }
+  numeric <- vapply(value, is.numeric, logical(1))
+  return(as.integer(sum(numeric) * nrow(value)))
+}
+
+# The warning lines of show_blocks() and export_blocks() for the raw values
+# `values`, a list in the order of the blocks: one line for each block with
+# more numbers than `max_numbers`.
+big_block_lines <- function(values, max_numbers) {
+  n <- vapply(values, block_numbers, integer(1))
+  big <- which(n > max_numbers)
+  return(sprintf(
+    paste0(
+      "Warning: the block %d, \"%s\", holds %d numbers, more than %d. Its ",
+      "pages are many. Use pbn::block(digits = ) or a coarser grid, and ",
+      "pbn::export_blocks(hex = TRUE)."
+    ),
+    big,
+    names(values)[big],
+    n[big],
+    rep(as.integer(max_numbers), length(big))
+  ))
+}
+
+# Stops when `max_numbers` is not a whole number of 1 or more.
+check_max_numbers <- function(max_numbers) {
+  if (!is_count(max_numbers)) {
+    stop("`max_numbers` must be a whole number of 1 or more.", call. = FALSE)
+  }
+  return(invisible(NULL))
 }
 
 # Stops when the value `got` of block_call() for the block `k` of `ctx`

@@ -253,6 +253,9 @@ rules_2026_12_02 <- c(
   "real_folder_from_server"
 )
 
+# The rule that the set house_2026_12_03 adds to house_2026_12_02.
+rules_2026_12_03 <- "figures_from_blocks"
+
 # The line of AGENTS.md that the rule agents_points_to_rules of
 # house_2026_12_01 needs.
 agents_line <- paste(

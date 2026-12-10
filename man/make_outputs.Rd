@@ -98,6 +98,16 @@ or removed one of them, \code{make_outputs()} deletes the added files and stops
 with the paths. It does not restore a changed or a removed file. It does
 not check the call for \code{"real"}, or files outside \verb{<version>_results/}.
 
+After \code{fn}, \code{make_outputs()} draws each block figure, see \code{\link[=figure]{figure()}},
+into \code{dir}, from the \code{blocks.qs2} of the scenario. It adds the raw value
+of each such block as a sheet of \code{data_behind_figures.xlsx} in \code{dir}.
+When \code{fn} wrote that workbook, it adds the sheets to it, and it stops
+when the workbook already has a sheet of that name. The figure of a fake
+scenario carries the label "FAKE DATA", and its files get the prefix
+\code{fake_data_} as the other files do. A project without a block figure
+gets no such file. The figures are part of the scenario, so an error of
+a figure stops \code{make_outputs()} as an error of \code{fn} does.
+
 A figure of fake data carries the label "FAKE DATA" when the output
 function calls \code{\link[=stamp_fake]{stamp_fake()}}. A table or a text file has the name prefix
 \code{fake_data_} and the folder \verb{output_fake_data/} only. The
@@ -114,7 +124,10 @@ another folder.
 a function.
 
 Other output:
+\code{\link[=bin_counts]{bin_counts()}},
 \code{\link[=copy_outputs]{copy_outputs()}},
+\code{\link[=figure]{figure()}},
+\code{\link[=make_figures]{make_figures()}},
 \code{\link[=panel_numbers]{panel_numbers()}},
 \code{\link[=plot_dag]{plot_dag()}},
 \code{\link[=plot_path_model]{plot_path_model()}},

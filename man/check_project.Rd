@@ -41,7 +41,7 @@ A version older than the newest is frozen and cannot change. So these
 rules read only the files of the newest version, the \code{vNN} with the
 largest \code{NN}: \code{run_script_initialises}, \code{results_contract},
 \code{results_current}, \code{built_outputs_current}, \code{built_layout},
-\code{real_folder_from_server}, \code{scenario_checks}, \code{comment_share}, \code{no_local_copy_of_pbn_function},
+\code{real_folder_from_server}, \code{figures_from_blocks}, \code{scenario_checks}, \code{comment_share}, \code{no_local_copy_of_pbn_function},
 \code{loc_per_file}, \code{cyclomatic_complexity}, \code{no_environment_variables},
 \code{no_cross_version_reads}, \code{no_escape_hatches}, \code{no_local_assign},
 \code{no_absolute_paths}, \code{no_plot_title}, \code{no_plot_subtitle},
@@ -51,8 +51,11 @@ items, such as \code{adhoc/x.R}. In \verb{vNN_results/}, \code{unknown_path} rea
 the folder of the newest version. \code{frozen_versions_unchanged} checks the
 older versions.
 
-The rules, with their level in the set \code{house_2026_12_02}, are below.
-The set \code{house_2026_12_01} has the same rules at the same levels, without
+The rules, with their level in the set \code{house_2026_12_03}, are below.
+The set \code{house_2026_12_02} has the same rules at the same levels, without
+\code{figures_from_blocks}, and its \code{real_folder_from_server} fails the
+folders \verb{output/} and \verb{output_fake_data/} of \verb{real/}.
+The set \code{house_2026_12_01} also does not have
 \code{pbn_yml_committed}, \code{draft_manuscript_names}, \code{built_layout} and
 \code{real_folder_from_server}. Its \code{readme_and_changelog} and
 \code{display_numbering} do not read what this set adds to them, and its
@@ -494,7 +497,9 @@ server as \code{export_blocks.txt}, and \code{\link[=import_blocks]{import_block
 one-file project on this computer: the run writes the scenario \code{"real"}
 to \verb{vNN_results/fake/}. The rule reads the disk, also when git ignores
 the files. It leaves out the files of an OS or an editor of the list
-of files.
+of files. From the set \code{house_2026_12_03}, it passes the folders
+\verb{output/} and \verb{output_fake_data/}, which \code{\link[=make_figures]{make_figures()}} writes from
+the imported blocks.
 \item \code{guidelines_valid} (FAIL): a file \verb{guidelines/<x>.yml} breaks the
 checklist schema below. Each such file gives one FAIL, and its detail
 names its first 3 problems and counts the rest. The rule reads each
@@ -575,6 +580,16 @@ as \verb{fake/output_fake_data/} of a one-file project. Each numbered item
 MUST be cited or captioned in the manuscript. Each item of the
 manuscript MUST be a numbered item of the outputs. The PASS line names
 the folder.
+\item \code{figures_from_blocks} (WARN): a figure file of the output is not a
+block figure. The rule reads the names \verb{fig_N_<name>}, \verb{fig_sN_<name>}
+and \verb{fig_edN_<name>} in the output folders of the newest run version,
+as \code{display_numbering} does. Each such file gives one WARN when its name,
+without the prefix \code{fake_data_} and the extension, is not the \code{name} of
+a \code{\link[=figure]{figure()}} in a \code{\link[=block]{block()}} of \code{vNN_functions/blocks.R}. The rule
+reads \code{blocks.R} without running code, so \code{name} MUST be one string in
+the call. An \verb{_external.txt} item is no figure file here. A figure
+that a block value cannot draw, such as a figure of the data of each
+person, goes under \verb{allow:} of \code{pbn.yml} by its path.
 \item \code{unknown_path} (WARN): the house layout does not name a top-level file or
 folder. The layout names \code{vNN_run.R}, \verb{vNN_functions/}, \verb{vNN_results/},
 \verb{vNN_cache_gitexclude/}, \verb{vNN_test/}, \code{vNN_check_functions.R},

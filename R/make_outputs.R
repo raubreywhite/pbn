@@ -88,6 +88,16 @@ output_state <- new.env(parent = emptyenv())
 #' with the paths. It does not restore a changed or a removed file. It does
 #' not check the call for `"real"`, or files outside `<version>_results/`.
 #'
+#' After `fn`, `make_outputs()` draws each block figure, see [figure()],
+#' into `dir`, from the `blocks.qs2` of the scenario. It adds the raw value
+#' of each such block as a sheet of `data_behind_figures.xlsx` in `dir`.
+#' When `fn` wrote that workbook, it adds the sheets to it, and it stops
+#' when the workbook already has a sheet of that name. The figure of a fake
+#' scenario carries the label "FAKE DATA", and its files get the prefix
+#' `fake_data_` as the other files do. A project without a block figure
+#' gets no such file. The figures are part of the scenario, so an error of
+#' a figure stops `make_outputs()` as an error of `fn` does.
+#'
 #' A figure of fake data carries the label "FAKE DATA" when the output
 #' function calls [stamp_fake()]. A table or a text file has the name prefix
 #' `fake_data_` and the folder `output_fake_data/` only. The
@@ -187,6 +197,9 @@ output_scenario <- function(fn, s) {
   if (!is.null(failed)) {
     stop(failed)
   }
+  # The block figures of the scenario, from its own blocks.qs2. The prefix
+  # below renames them for a fake scenario.
+  draw_scenario_figures(folder, dir, fake)
   files <- list.files(dir, recursive = TRUE, all.files = TRUE)
   if (fake) {
     files <- prefix_fake(dir, files, s)
@@ -462,6 +475,12 @@ stamp_fake <- function(q) {
   if (!isTRUE(output_state$fake)) {
     return(q)
   }
+  return(fake_label_plot(q))
+}
+
+# The ggplot or patchwork `q` with the label "FAKE DATA" over the whole
+# figure, for stamp_fake() and the block figures of fake values.
+fake_label_plot <- function(q) {
   if (!inherits(q, "ggplot")) {
     stop(
       "`q` must be a ggplot or a patchwork. Stamp each ggplot before you ",

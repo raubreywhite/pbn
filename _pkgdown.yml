@@ -72,6 +72,9 @@ reference:
     - plot_dag
     - plot_path_model
     - block
+    - figure
+    - make_figures
+    - bin_counts
     - txt
     - make_checklists
 

@@ -5,7 +5,7 @@
 \alias{show_block}
 \title{Show the numbers of the manuscript, one block at a time}
 \usage{
-show_blocks(version = NULL, home = NULL)
+show_blocks(version = NULL, home = NULL, max_numbers = 1000)
 
 show_block(k, page = 1, rows = 35, version = NULL, home = NULL)
 }
@@ -15,6 +15,10 @@ version of the last \code{\link[=initialize_project]{initialize_project()}} in t
 
 \item{home}{The project folder. The default \code{NULL} is the folder of the
 last \code{\link[=initialize_project]{initialize_project()}} in this R session.}
+
+\item{max_numbers}{The most numbers of the raw value of one block without
+a warning, a whole number from 1. A number is a cell of a numeric
+column.}
 
 \item{k}{The block, by its number in \code{blocks} or by its name.}
 
@@ -90,7 +94,11 @@ assertion.
 
 \code{show_blocks()} calls each block function once. For each block, it prints
 the number, the name, the rows and the pages. For a function that stops,
-it prints the error in the place of the rows, and goes on.
+it prints the error in the place of the rows, and goes on. After the
+list, it prints a line that starts with \verb{Warning:} for each block whose
+raw value holds more than \code{max_numbers} numbers. Many numbers give many
+pages of \code{\link[=export_blocks]{export_blocks()}}. Make such a block smaller with
+\code{pbn::block(digits = )} or a coarser grid.
 
 \code{show_block()} prints these lines:
 \enumerate{

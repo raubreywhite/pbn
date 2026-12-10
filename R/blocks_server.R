@@ -11,6 +11,8 @@
 #' @param home The project folder. The default `"."` is the working folder.
 #' @param hex `TRUE` prints the pages compressed, as lines of hex with a
 #'   checksum each. The default `FALSE` prints the pages as text.
+#' @param max_numbers The most numbers of the raw value of one block without
+#'   a warning, as for [show_blocks()].
 #' @details
 #' ## export_blocks()
 #'
@@ -50,6 +52,15 @@
 #' `scenario`, `source_md5` and `packages` of the manifest of the real
 #' results, see [save_results()], and `platform`, `sysname` and `running` of
 #' the R session of the export.
+#'
+#' Before the first page, `export_blocks()` prints a line that starts with
+#' `Warning:` for each block whose raw value holds more than `max_numbers`
+#' numbers, as [show_blocks()] does. `import_blocks()` ignores these lines.
+#'
+#' Each number of a raw value leaves the server. pbn does not check them for
+#' disclosure. A small count, such as one person with an attribute, MAY
+#' leave the server. A combination of attributes that identifies a person
+#' MUST NOT. The person who exports the blocks judges the combinations.
 #'
 #' ## export_blocks(hex = TRUE)
 #'
@@ -141,21 +152,26 @@
 #' @family one file
 #' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
 #' @export
-export_blocks <- function(version = NULL, hex = FALSE) {
+export_blocks <- function(version = NULL, hex = FALSE, max_numbers = 1000) {
+  check_max_numbers(max_numbers)
   restore <- keep_options()
   on.exit(restore(), add = TRUE)
   ctx <- blocks_context(version, NULL)
   n <- length(ctx$blocks)
+  values <- lapply(seq_len(n), function(k) return(export_value(ctx, k)))
+  names(values) <- names(ctx$blocks)
   out <- character(0)
   for (k in seq_len(n)) {
-    value <- stats::setNames(list(export_value(ctx, k)), names(ctx$blocks)[k])
-    out <- c(out, export_pages(export_text(value), ctx, k, n))
+    out <- c(out, export_pages(export_text(values[k]), ctx, k, n))
   }
   out <- c(out, export_session(ctx))
   if (isTRUE(hex)) {
     out <- export_hex(out, ctx)
   }
-  cat(paste0(out, "\n"), sep = "")
+  # The warnings come before the first header line, where import_blocks()
+  # ignores them.
+  warn <- big_block_lines(values, max_numbers)
+  cat(paste0(c(warn, out), "\n"), sep = "")
   return(invisible(out))
 }
 

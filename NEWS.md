@@ -1,3 +1,15 @@
+# pbn 2026.12.24
+
+- New `figure()` declares a figure that is drawn from the raw value of one block only. Give it as the new argument `figure` of `block()`. Its name is an output name such as `fig_2_<name>`, with at most 31 characters.
+- `make_outputs()` draws each block figure after the output function, from the `blocks.qs2` of the scenario. It writes `<name>.pdf` and the raw value as the sheet `<name>` of `data_behind_figures.xlsx` in the output folder. It adds the sheets to the workbook of the output function when there is one. A project without a block figure sees no change.
+- New `make_figures()` draws the block figures again on this computer from the blocks that `read_blocks()` returns, for example after `import_blocks()`. In a one-file version it writes `real/output/`, and `copy_outputs()` copies it as before. So a figure from an air-gapped server needs no screenshot.
+- `block()` has the argument `digits`. It rounds each double column of the raw value to that many significant digits before pbn saves, prints, exports or draws it. The default `NULL` keeps each number.
+- `show_blocks()` and `export_blocks()` have the argument `max_numbers`, default 1000. They print a line that starts with `Warning:` for each block with more numbers. `export_blocks()` prints it before the first page, where `import_blocks()` ignores it.
+- New `bin_counts()` counts a numeric vector by bin, so that a figure of the data of each person can be a block figure.
+- New rule set `house_2026_12_03`: the set `house_2026_12_02` with the new rule `figures_from_blocks` at `warn`. It warns on each figure file of an output folder that is not a block figure. `allow:` of `pbn.yml` lists a figure that a block value cannot draw. From this set, `real_folder_from_server` passes `real/output/` and `real/output_fake_data/` in a one-file version. The line for a new `pbn.yml` and `create_project()` now name `house_2026_12_03`.
+- The documentation of `export_blocks()` says that pbn does not check the numbers of a block for disclosure. A small count MAY leave a server; the person who exports judges combinations that identify a person.
+- pbn now imports openxlsx.
+
 # pbn 2026.12.23
 
 - `initialize_project()` has the argument `one_file_workers`, for example `one_file_workers = 1L`, for a server with fewer cores or less memory than this computer. `to_one_file()` writes it as `workers` of the one call `pbn::run_plan()` of its file, and the run script keeps its own `workers`. The header of the file says that the workers come from `one_file_workers`. It needs `one_file_home`, and `to_one_file()` stops when the run script has not exactly one call `pbn::run_plan()`. The md5 of the run script leaves out a literal `one_file_workers`, as it leaves out the paths of the server.

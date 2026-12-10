@@ -4,7 +4,7 @@
 \alias{block}
 \title{Declare one block of the manuscript, with its formatter and its items}
 \usage{
-block(fn, format, items = character(0))
+block(fn, format, items = character(0), figure = NULL, digits = NULL)
 }
 \arguments{
 \item{fn}{A function of \code{results}. It returns the raw value of the block:
@@ -16,10 +16,15 @@ house formatter, or of a function in \verb{<version>_functions/formatters.R}.}
 \item{items}{The checklist items that the block answers, as a character
 vector of \code{"<id>:<item>"} strings, for example
 \code{c("strobe:13a", "strobe:14a")}. The default is no item.}
+
+\item{figure}{A \code{\link[=figure]{figure()}}, or \code{NULL} for a block without a figure.}
+
+\item{digits}{The significant digits of each double column of the raw
+value, a whole number from 1, or \code{NULL} for no rounding.}
 }
 \value{
 An object of the class \code{pbn_block}: a list with \code{fn}, \code{format} and
-\code{items}.
+\code{items}, and \code{figure} and \code{digits} when they are given.
 }
 \description{
 \code{block()} declares one element of the list \code{blocks} in
@@ -80,7 +85,21 @@ In \code{blocks.R}, \code{format} MUST be one string, and \code{items} MUST be a
 \code{c("<id>:<item>", ...)} of strings, so that \code{\link[=check_project]{check_project()}} reads them
 without running code. An \verb{<id>} holds lower-case letters, digits and \code{-}.
 An \verb{<item>} holds no space and no \code{:}.
+\subsection{Figures and digits}{
+
+\code{figure} attaches a figure to the block, see \code{\link[=figure]{figure()}}. The figure is
+drawn from the raw value of the block only. \code{\link[=make_outputs]{make_outputs()}} and
+\code{\link[=make_figures]{make_figures()}} draw it, and write the raw value as its sheet of
+\code{data_behind_figures.xlsx}.
+
+\code{digits} rounds each double column of the raw value to that many
+significant digits, with \code{\link[=signif]{signif()}}, before pbn saves, prints, exports
+or draws it. Use it for a block with many numbers, such as the grid of a
+figure, so that the pages of \code{\link[=export_blocks]{export_blocks()}} are fewer. An integer
+column keeps its value. The default \code{NULL} keeps each number as the
+function returns it.
+}
 }
 \seealso{
-\code{\link[=show_block]{show_block()}}, \code{\link[=txt]{txt()}}, \code{\link[=update_blocks]{update_blocks()}}.
+\code{\link[=show_block]{show_block()}}, \code{\link[=txt]{txt()}}, \code{\link[=update_blocks]{update_blocks()}}, \code{\link[=figure]{figure()}}.
 }

@@ -45,7 +45,10 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 \seealso{
 Other output:
+\code{\link[=bin_counts]{bin_counts()}},
 \code{\link[=copy_outputs]{copy_outputs()}},
+\code{\link[=figure]{figure()}},
+\code{\link[=make_figures]{make_figures()}},
 \code{\link[=make_outputs]{make_outputs()}},
 \code{\link[=panel_numbers]{panel_numbers()}},
 \code{\link[=plot_dag]{plot_dag()}},

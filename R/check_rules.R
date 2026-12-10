@@ -8,6 +8,7 @@
 pbn_exports <- c(
   "add_analyses",
   "add_data",
+  "bin_counts",
   "block",
   "check_one_file",
   "check_project",
@@ -19,6 +20,7 @@ pbn_exports <- c(
   "expect_biased",
   "expect_recovers",
   "export_blocks",
+  "figure",
   "folder",
   "freeze_version",
   "get_argset",
@@ -27,6 +29,7 @@ pbn_exports <- c(
   "initialize_project",
   "keep_exclusions",
   "make_checklists",
+  "make_figures",
   "make_outputs",
   "new_version",
   "panel_numbers",
@@ -57,13 +60,16 @@ pbn_exports <- c(
 # set that knows it. The rule no_local_copy_of_pbn_function of an older set
 # passes a function with such a name, as before.
 new_exports <- c(
+  bin_counts = "house_2026_12_03",
   block = "house_2026_11_26",
   copy_outputs = "house_2026_12_01",
   create_project = "house_2026_11_19",
   export_blocks = "house_2026_11_26",
+  figure = "house_2026_12_03",
   freeze_version = "house_2026_11_19",
   import_blocks = "house_2026_11_26",
   make_checklists = "house_2026_11_26",
+  make_figures = "house_2026_12_03",
   new_version = "house_2026_11_19",
   panel_numbers = "house_2026_12_01",
   plot_dag = "house_2026_12_02",

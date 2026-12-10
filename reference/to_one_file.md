@@ -131,9 +131,11 @@ token. The files of the project stay as they are:
 The file has LF line ends. pbn does not cut long lines, and it prints
 the length of the longest line. The file keeps the `workers` of
 [`pbn::run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md) of
-the run script, and its header says how to change it. The paths go into
-the file as they are given, without a final `/` or `\`, so give `/` in a
-path for Windows too, for example `"N:/durable/project"`.
+the run script, or takes `one_file_workers` of
+[`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
+when the run script gives it, and its header says how to change it. The
+paths go into the file as they are given, without a final `/` or `\`, so
+give `/` in a path for Windows too, for example `"N:/durable/project"`.
 
 The file is always `<version>_one_file.R` in the folder of the project
 of the last

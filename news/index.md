@@ -1,5 +1,23 @@
 # Changelog
 
+## pbn 2026.12.23
+
+- [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
+  has the argument `one_file_workers`, for example
+  `one_file_workers = 1L`, for a server with fewer cores or less memory
+  than this computer.
+  [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+  writes it as `workers` of the one call
+  [`pbn::run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md)
+  of its file, and the run script keeps its own `workers`. The header of
+  the file says that the workers come from `one_file_workers`. It needs
+  `one_file_home`, and
+  [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+  stops when the run script has not exactly one call
+  [`pbn::run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md).
+  The md5 of the run script leaves out a literal `one_file_workers`, as
+  it leaves out the paths of the server.
+
 ## pbn 2026.12.22
 
 - [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)

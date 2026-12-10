@@ -15,6 +15,7 @@ initialize_project(
   fake_real_data = FALSE,
   one_file_home = NULL,
   one_file_folders = NULL,
+  one_file_workers = NULL,
   generated = NULL,
   packages_missing_ok = character()
 )
@@ -73,6 +74,18 @@ initialize_project(
   or `NULL`, the default. It MUST name exactly the folders of `folders`.
   One folder MAY have no name on both sides, and it then gets the name
   `main`.
+
+- one_file_workers:
+
+  The number of workers of
+  [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md) on the
+  server, one whole number of 1 or more, for example `1L`, or `NULL`,
+  the default.
+  [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+  writes it as the argument `workers` of the one call
+  [`pbn::run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md)
+  of its file. The run script keeps its own `workers` for this computer.
+  It needs `one_file_home`. See the section Paths of the server.
 
 - generated:
 
@@ -303,6 +316,15 @@ the paths, and a commented line `# pbn::to_one_file()` follows the call:
     )
     # pbn::to_one_file()
 
+A server MAY have fewer cores or less memory than this computer. Then
+give `one_file_workers` too, for example `one_file_workers = 1L`. The
+file of
+[`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+then calls
+[`pbn::run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md)
+with that number of workers, and the run script keeps its own number for
+this computer.
+
 Write both values as literal strings: `one_file_home` as one string, and
 `one_file_folders` as one string or as
 [`c()`](https://rdrr.io/r/base/c.html) of strings. Only then does the
@@ -322,14 +344,15 @@ the manifest, a cache key or the run log.
 text that cannot change the results and that a project adds for the
 server:
 
-- each argument `one_file_home` and `one_file_folders` of a top-level
-  call `pbn::initialize_project()` with a literal value, from the comma
-  before its name to the end of its value. A literal value of
-  `one_file_home` is one string constant. A literal value of
-  `one_file_folders` is one string constant, or a call
+- each argument `one_file_home`, `one_file_folders` and
+  `one_file_workers` of a top-level call `pbn::initialize_project()`
+  with a literal value, from the comma before its name to the end of its
+  value. A literal value of `one_file_home` is one string constant. A
+  literal value of `one_file_folders` is one string constant, or a call
   [`c()`](https://rdrr.io/r/base/c.html) whose arguments are each one
-  string constant, with or without a name. pbn reads this from the parse
-  data and evaluates nothing.
+  string constant, with or without a name. A literal value of
+  `one_file_workers` is one number constant, such as `1L` or `1`. pbn
+  reads this from the parse data and evaluates nothing.
 
 - each line that holds only a comment with a call of
   [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
@@ -404,11 +427,11 @@ p <- pbn::initialize_project(
   env = env
 )
 #> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/RtmpIaDHpy/pbn_initialize_example/v01_functions into 
+#> Sourcing all code inside /tmp/Rtmp45IoMZ/pbn_initialize_example/v01_functions into 
 p$results
-#> [1] "/tmp/RtmpIaDHpy/pbn_initialize_example/v01_results"
+#> [1] "/tmp/Rtmp45IoMZ/pbn_initialize_example/v01_results"
 pbn::folder("main")
-#> [1] "/tmp/RtmpIaDHpy/pbn_initialize_example/data"
+#> [1] "/tmp/Rtmp45IoMZ/pbn_initialize_example/data"
 env$CFG$scenarios
 #>   scenario sims
 #> 1     real    1

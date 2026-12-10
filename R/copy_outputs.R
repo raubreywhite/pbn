@@ -26,7 +26,11 @@
 #'   working directory.
 #' @returns The paths of the copies in `manuscript/built/<version>/`,
 #'   invisibly. It creates that folder when it is missing. It stops when the
-#'   output folder is missing or holds no file.
+#'   output folder is missing or holds no file. In a one-file version, see
+#'   [initialize_project()], only [make_figures()] writes that folder, after
+#'   [import_blocks()]. There, without it, `copy_outputs()` prints the steps
+#'   to run and returns `character(0)` invisibly, so the run script on fake
+#'   data ends.
 #' @family output
 #' @export
 #' @examples
@@ -43,6 +47,15 @@ copy_outputs <- function(version, home = ".") {
   output <- file.path(home, real_output_folder(version))
   built <- file.path(home, built_folder(version))
   files <- top_files(output)
+  if (length(files) == 0 && is_one_file_version(version, home)) {
+    cat(
+      "pbn: no real output of ", version, " yet. After pbn::import_blocks(), ",
+      "run pbn::make_figures(\"", version, "\"), then pbn::copy_outputs(\"",
+      version, "\").\n",
+      sep = ""
+    )
+    return(invisible(character(0)))
+  }
   if (length(files) == 0) {
     stop(
       "There is no file in ",

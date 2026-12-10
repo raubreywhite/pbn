@@ -144,6 +144,29 @@ test_that("copy_outputs creates the built folder, and stops without real output"
   expect_error(copy_outputs("1", home = p$home), "MUST be one string vNN")
 })
 
+test_that("copy_outputs in a one-file version without real output says what to run, and copies nothing", {
+  p <- local_project_1201()
+  unlink(file.path(p$home, "manuscript", "built"), recursive = TRUE)
+  write_lines(
+    p$home,
+    "v01_run.R",
+    paste0(
+      "pbn::initialize_project(version = \"v01\", home = \".\", ",
+      "folders = c(main = \"../data\"), one_file_home = \"N:/x\", ",
+      "one_file_folders = c(main = \"N:/d\"))"
+    )
+  )
+  expect_output(
+    got <- copy_outputs("v01", home = p$home),
+    "no real output of v01 yet.*import_blocks.*make_figures.*copy_outputs"
+  )
+  expect_identical(got, character(0))
+  expect_false(dir.exists(file.path(p$home, built_1201)))
+  write_outputs_1201(p$home)
+  copy_outputs("v01", home = p$home)
+  expect_length(list.files(file.path(p$home, built_1201)), 3)
+})
+
 test_that("built_outputs_current passes a current copy, and a project without real output", {
   p <- local_project_1201()
   expect_identical(rows_1201(p$home), pass_1201)

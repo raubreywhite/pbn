@@ -15,7 +15,11 @@ working directory.}
 \value{
 The paths of the copies in \verb{manuscript/built/<version>/},
 invisibly. It creates that folder when it is missing. It stops when the
-output folder is missing or holds no file.
+output folder is missing or holds no file. In a one-file version, see
+\code{\link[=initialize_project]{initialize_project()}}, only \code{\link[=make_figures]{make_figures()}} writes that folder, after
+\code{\link[=import_blocks]{import_blocks()}}. There, without it, \code{copy_outputs()} prints the steps
+to run and returns \code{character(0)} invisibly, so the run script on fake
+data ends.
 }
 \description{
 \code{copy_outputs()} copies each file of \verb{<version>_results/real/output/} into

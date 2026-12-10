@@ -8,7 +8,7 @@ as the argument `figure` of
 ## Usage
 
 ``` r
-figure(name, fn, width = 7, height = 5)
+figure(name, fn, width = 7, height = 5, formats = "pdf")
 ```
 
 ## Arguments
@@ -31,10 +31,16 @@ figure(name, fn, width = 7, height = 5)
 
   The size of the figure in inches.
 
+- formats:
+
+  The files of the figure: `"pdf"`, `"png"` or both. A PNG has 300 dots
+  per inch, for a document such as a Word file that cannot hold a PDF.
+  The default is `"pdf"`.
+
 ## Value
 
-An object of the class `pbn_figure`: a list with `name`, `fn`, `width`
-and `height`.
+An object of the class `pbn_figure`: a list with `name`, `fn`, `width`,
+`height` and `formats`.
 
 ## Details
 

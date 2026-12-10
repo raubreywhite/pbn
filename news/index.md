@@ -1,5 +1,37 @@
 # Changelog
 
+## pbn 2026.12.26
+
+- [`figure()`](https://www.rwhite.no/pbn/reference/figure.md) has the
+  argument `formats`, `"pdf"` by default. With
+  `formats = c("pdf", "png")`,
+  [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+  and
+  [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
+  also write `<name>.png` at 300 dots per inch, for a Word manuscript
+  that cannot hold a PDF.
+- [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
+  without
+  [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
+  now says what to run: the first call of `<version>_run.R`, then
+  [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md).
+- [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  stops with a clear error when `version` is a file path. The error says
+  where to save the pages of
+  [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md).
+- [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  ends with the next step when `blocks.R` declares a block figure: run
+  the first call of `<version>_run.R`, then `make_figures("<version>")`.
+- New rule set `house_2026_12_10`: the set `house_2026_12_03` with the
+  new rule `figures_drawn` at `warn`. When `real/blocks.qs2` of the
+  newest version exists, it warns on each block figure that is not drawn
+  from it: no file in `real/output/`, or a sheet of
+  `data_behind_figures.xlsx` that differs from the block value. It
+  compares contents, not dates, because a git clone resets the dates.
+  The line for a new `pbn.yml` and
+  [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  now name `house_2026_12_10`.
+
 ## pbn 2026.12.25
 
 - A [`table1()`](https://www.rwhite.no/pbn/reference/table1.md) style

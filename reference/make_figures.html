@@ -11,7 +11,7 @@ such block as a sheet of data_behind_figures.xlsx."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.25</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.26</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,7 +99,8 @@ fake, the values are fake. <code><a href="export_blocks.html">read_blocks()</a><
 <code>make_figures()</code> writes into <code>output_fake_data/</code> beside the <code>blocks.qs2</code>
 that it read. Each name there starts with <code>fake_data_</code>, and each figure
 carries the label "FAKE DATA", as in <code><a href="make_outputs.html">make_outputs()</a></code>.</p>
-<p>The file of each figure is <code>&lt;name&gt;.pdf</code>. When a block figure stops, or
+<p>The file of each figure is <code>&lt;name&gt;.pdf</code>, and <code>&lt;name&gt;.png</code> with
+<code>formats = "png"</code> of <code><a href="figure.html">figure()</a></code>. When a block figure stops, or
 does not return a ggplot, <code>make_figures()</code> stops, and the error names
 the figure and the block.</p>
     </div>

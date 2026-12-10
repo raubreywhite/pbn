@@ -63,9 +63,11 @@ there starts with `fake_data_`, and each figure carries the label "FAKE
 DATA", as in
 [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md).
 
-The file of each figure is `<name>.pdf`. When a block figure stops, or
-does not return a ggplot, `make_figures()` stops, and the error names
-the figure and the block.
+The file of each figure is `<name>.pdf`, and `<name>.png` with
+`formats = "png"` of
+[`figure()`](https://www.rwhite.no/pbn/reference/figure.md). When a
+block figure stops, or does not return a ggplot, `make_figures()` stops,
+and the error names the figure and the block.
 
 ## See also
 

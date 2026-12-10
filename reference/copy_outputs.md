@@ -51,6 +51,9 @@ one there by hand.
 ## See also
 
 Other output:
+[`bin_counts()`](https://www.rwhite.no/pbn/reference/bin_counts.md),
+[`figure()`](https://www.rwhite.no/pbn/reference/figure.md),
+[`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md),
 [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md),
 [`panel_numbers()`](https://www.rwhite.no/pbn/reference/panel_numbers.md),
 [`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md),

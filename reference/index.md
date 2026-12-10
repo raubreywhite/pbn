@@ -75,6 +75,13 @@
   : Draw a fitted path diagram as rounded boxes and labelled arrows
 - [`block()`](https://www.rwhite.no/pbn/reference/block.md) : Declare
   one block of the manuscript, with its formatter and its items
+- [`figure()`](https://www.rwhite.no/pbn/reference/figure.md) : Declare
+  the figure of a block
+- [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
+  : Draw the block figures of a version from its blocks
+- [`bin_counts()`](https://www.rwhite.no/pbn/reference/bin_counts.md) :
+  Count the values of each bin, for a block figure of the data of each
+  person
 - [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) : The formatted
   string of one block, for the manuscript
 - [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)

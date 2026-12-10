@@ -11,7 +11,7 @@ it quits with status 1 when any rule fails."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,7 +95,7 @@ files <code>~$*</code>, and everything in <code>.git/</code> or <code>.Rproj.use
 rules read only the files of the newest version, the <code>vNN</code> with the
 largest <code>NN</code>: <code>run_script_initialises</code>, <code>results_contract</code>,
 <code>results_current</code>, <code>built_outputs_current</code>, <code>built_layout</code>,
-<code>real_folder_from_server</code>, <code>scenario_checks</code>, <code>comment_share</code>, <code>no_local_copy_of_pbn_function</code>,
+<code>real_folder_from_server</code>, <code>figures_from_blocks</code>, <code>scenario_checks</code>, <code>comment_share</code>, <code>no_local_copy_of_pbn_function</code>,
 <code>loc_per_file</code>, <code>cyclomatic_complexity</code>, <code>no_environment_variables</code>,
 <code>no_cross_version_reads</code>, <code>no_escape_hatches</code>, <code>no_local_assign</code>,
 <code>no_absolute_paths</code>, <code>no_plot_title</code>, <code>no_plot_subtitle</code>,
@@ -104,8 +104,11 @@ that read each <code>.R</code> file still read an <code>.R</code> file outside t
 items, such as <code>adhoc/x.R</code>. In <code>vNN_results/</code>, <code>unknown_path</code> reads only
 the folder of the newest version. <code>frozen_versions_unchanged</code> checks the
 older versions.</p>
-<p>The rules, with their level in the set <code>house_2026_12_02</code>, are below.
-The set <code>house_2026_12_01</code> has the same rules at the same levels, without
+<p>The rules, with their level in the set <code>house_2026_12_03</code>, are below.
+The set <code>house_2026_12_02</code> has the same rules at the same levels, without
+<code>figures_from_blocks</code>, and its <code>real_folder_from_server</code> fails the
+folders <code>output/</code> and <code>output_fake_data/</code> of <code>real/</code>.
+The set <code>house_2026_12_01</code> also does not have
 <code>pbn_yml_committed</code>, <code>draft_manuscript_names</code>, <code>built_layout</code> and
 <code>real_folder_from_server</code>. Its <code>readme_and_changelog</code> and
 <code>display_numbering</code> do not read what this set adds to them, and its
@@ -503,7 +506,9 @@ server as <code>export_blocks.txt</code>, and <code><a href="export_blocks.html"
 one-file project on this computer: the run writes the scenario <code>"real"</code>
 to <code>vNN_results/fake/</code>. The rule reads the disk, also when git ignores
 the files. It leaves out the files of an OS or an editor of the list
-of files.</p></li>
+of files. From the set <code>house_2026_12_03</code>, it passes the folders
+<code>output/</code> and <code>output_fake_data/</code>, which <code><a href="make_figures.html">make_figures()</a></code> writes from
+the imported blocks.</p></li>
 <li><p><code>guidelines_valid</code> (FAIL): a file <code>guidelines/&lt;x&gt;.yml</code> breaks the
 checklist schema below. Each such file gives one FAIL, and its detail
 names its first 3 problems and counts the rest. The rule reads each
@@ -578,6 +583,16 @@ as <code>fake/output_fake_data/</code> of a one-file project. Each numbered item
 MUST be cited or captioned in the manuscript. Each item of the
 manuscript MUST be a numbered item of the outputs. The PASS line names
 the folder.</p></li>
+<li><p><code>figures_from_blocks</code> (WARN): a figure file of the output is not a
+block figure. The rule reads the names <code>fig_N_&lt;name&gt;</code>, <code>fig_sN_&lt;name&gt;</code>
+and <code>fig_edN_&lt;name&gt;</code> in the output folders of the newest run version,
+as <code>display_numbering</code> does. Each such file gives one WARN when its name,
+without the prefix <code>fake_data_</code> and the extension, is not the <code>name</code> of
+a <code><a href="figure.html">figure()</a></code> in a <code><a href="block.html">block()</a></code> of <code>vNN_functions/blocks.R</code>. The rule
+reads <code>blocks.R</code> without running code, so <code>name</code> MUST be one string in
+the call. An <code>_external.txt</code> item is no figure file here. A figure
+that a block value cannot draw, such as a figure of the data of each
+person, goes under <code>allow:</code> of <code>pbn.yml</code> by its path.</p></li>
 <li><p><code>unknown_path</code> (WARN): the house layout does not name a top-level file or
 folder. The layout names <code>vNN_run.R</code>, <code>vNN_functions/</code>, <code>vNN_results/</code>,
 <code>vNN_cache_gitexclude/</code>, <code>vNN_test/</code>, <code>vNN_check_functions.R</code>,

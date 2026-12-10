@@ -13,7 +13,7 @@ their names start with fake_data_."><meta property="og:image" content="https://w
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -152,6 +152,15 @@ each file modified in the last 2 seconds. When <code>fn</code> added, changed
 or removed one of them, <code>make_outputs()</code> deletes the added files and stops
 with the paths. It does not restore a changed or a removed file. It does
 not check the call for <code>"real"</code>, or files outside <code>&lt;version&gt;_results/</code>.</p>
+<p>After <code>fn</code>, <code>make_outputs()</code> draws each block figure, see <code><a href="figure.html">figure()</a></code>,
+into <code>dir</code>, from the <code>blocks.qs2</code> of the scenario. It adds the raw value
+of each such block as a sheet of <code>data_behind_figures.xlsx</code> in <code>dir</code>.
+When <code>fn</code> wrote that workbook, it adds the sheets to it, and it stops
+when the workbook already has a sheet of that name. The figure of a fake
+scenario carries the label "FAKE DATA", and its files get the prefix
+<code>fake_data_</code> as the other files do. A project without a block figure
+gets no such file. The figures are part of the scenario, so an error of
+a figure stops <code>make_outputs()</code> as an error of <code>fn</code> does.</p>
 <p>A figure of fake data carries the label "FAKE DATA" when the output
 function calls <code><a href="stamp_fake.html">stamp_fake()</a></code>. A table or a text file has the name prefix
 <code>fake_data_</code> and the folder <code>output_fake_data/</code> only. The
@@ -164,7 +173,10 @@ another folder.</p>
     <div class="dont-index"><p><code><a href="end_unless_real.html">end_unless_real()</a></code> for output code after the run that is not in
 a function.</p>
 <p>Other output:
+<code><a href="bin_counts.html">bin_counts()</a></code>,
 <code><a href="copy_outputs.html">copy_outputs()</a></code>,
+<code><a href="figure.html">figure()</a></code>,
+<code><a href="make_figures.html">make_figures()</a></code>,
 <code><a href="panel_numbers.html">panel_numbers()</a></code>,
 <code><a href="plot_dag.html">plot_dag()</a></code>,
 <code><a href="plot_path_model.html">plot_path_model()</a></code>,

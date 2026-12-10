@@ -11,7 +11,7 @@ numbers, and the formatter turns them into the text of the manuscript."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@ numbers, and the formatter turns them into the text of the manuscript.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">block</span><span class="op">(</span><span class="va">fn</span>, <span class="va">format</span>, items <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">block</span><span class="op">(</span><span class="va">fn</span>, <span class="va">format</span>, items <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>, figure <span class="op">=</span> <span class="cn">NULL</span>, digits <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -83,11 +83,20 @@ house formatter, or of a function in <code>&lt;version&gt;_functions/formatters.
 vector of <code>"&lt;id&gt;:&lt;item&gt;"</code> strings, for example
 <code>c("strobe:13a", "strobe:14a")</code>. The default is no item.</p></dd>
 
+
+<dt id="arg-figure">figure<a class="anchor" aria-label="anchor" href="#arg-figure"></a></dt>
+<dd><p>A <code><a href="figure.html">figure()</a></code>, or <code>NULL</code> for a block without a figure.</p></dd>
+
+
+<dt id="arg-digits">digits<a class="anchor" aria-label="anchor" href="#arg-digits"></a></dt>
+<dd><p>The significant digits of each double column of the raw
+value, a whole number from 1, or <code>NULL</code> for no rounding.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of the class <code>pbn_block</code>: a list with <code>fn</code>, <code>format</code> and
-<code>items</code>.</p>
+<code>items</code>, and <code>figure</code> and <code>digits</code> when they are given.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -127,11 +136,26 @@ The rule <code>blocks_list</code> of <code><a href="check_project.html">check_pr
 <p>In <code>blocks.R</code>, <code>format</code> MUST be one string, and <code>items</code> MUST be a call
 <code>c("&lt;id&gt;:&lt;item&gt;", ...)</code> of strings, so that <code><a href="check_project.html">check_project()</a></code> reads them
 without running code. An <code>&lt;id&gt;</code> holds lower-case letters, digits and <code>-</code>.
-An <code>&lt;item&gt;</code> holds no space and no <code>:</code>.</p>
+An <code>&lt;item&gt;</code> holds no space and no <code>:</code>.</p><div class="section">
+<h3 id="figures-and-digits">Figures and digits<a class="anchor" aria-label="anchor" href="#figures-and-digits"></a></h3>
+
+
+<p><code>figure</code> attaches a figure to the block, see <code><a href="figure.html">figure()</a></code>. The figure is
+drawn from the raw value of the block only. <code><a href="make_outputs.html">make_outputs()</a></code> and
+<code><a href="make_figures.html">make_figures()</a></code> draw it, and write the raw value as its sheet of
+<code>data_behind_figures.xlsx</code>.</p>
+<p><code>digits</code> rounds each double column of the raw value to that many
+significant digits, with <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif()</a></code>, before pbn saves, prints, exports
+or draws it. Use it for a block with many numbers, such as the grid of a
+figure, so that the pages of <code><a href="export_blocks.html">export_blocks()</a></code> are fewer. An integer
+column keeps its value. The default <code>NULL</code> keeps each number as the
+function returns it.</p>
+</div>
+
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="show_blocks.html">show_block()</a></code>, <code><a href="txt.html">txt()</a></code>, <code><a href="update_blocks.html">update_blocks()</a></code>.</p></div>
+    <div class="dont-index"><p><code><a href="show_blocks.html">show_block()</a></code>, <code><a href="txt.html">txt()</a></code>, <code><a href="update_blocks.html">update_blocks()</a></code>, <code><a href="figure.html">figure()</a></code>.</p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

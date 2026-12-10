@@ -8,7 +8,7 @@ values for a manuscript.
 ## Usage
 
 ``` r
-export_blocks(version = NULL, hex = FALSE)
+export_blocks(version = NULL, hex = FALSE, max_numbers = 1000)
 
 import_blocks(version, home = ".")
 
@@ -28,6 +28,12 @@ read_blocks(version, home = ".")
 
   `TRUE` prints the pages compressed, as lines of hex with a checksum
   each. The default `FALSE` prints the pages as text.
+
+- max_numbers:
+
+  The most numbers of the raw value of one block without a warning, as
+  for
+  [`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md).
 
 - home:
 
@@ -89,6 +95,17 @@ and the token ` fake` as above. Its text is the output of
 `source_md5` and `packages` of the manifest of the real results, see
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md),
 and `platform`, `sysname` and `running` of the R session of the export.
+
+Before the first page, `export_blocks()` prints a line that starts with
+`Warning:` for each block whose raw value holds more than `max_numbers`
+numbers, as
+[`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
+does. `import_blocks()` ignores these lines.
+
+Each number of a raw value leaves the server. pbn does not check them
+for disclosure. A small count, such as one person with an attribute, MAY
+leave the server. A combination of attributes that identifies a person
+MUST NOT. The person who exports the blocks judges the combinations.
 
 ### export_blocks(hex = TRUE)
 

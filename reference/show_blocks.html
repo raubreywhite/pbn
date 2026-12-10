@@ -11,7 +11,7 @@ numbers leave a server only as a screenshot."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@ numbers leave a server only as a screenshot.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">show_blocks</span><span class="op">(</span>version <span class="op">=</span> <span class="cn">NULL</span>, home <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">show_blocks</span><span class="op">(</span>version <span class="op">=</span> <span class="cn">NULL</span>, home <span class="op">=</span> <span class="cn">NULL</span>, max_numbers <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">show_block</span><span class="op">(</span><span class="va">k</span>, page <span class="op">=</span> <span class="fl">1</span>, rows <span class="op">=</span> <span class="fl">35</span>, version <span class="op">=</span> <span class="cn">NULL</span>, home <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -78,6 +78,12 @@ version of the last <code><a href="initialize_project.html">initialize_project()
 <dt id="arg-home">home<a class="anchor" aria-label="anchor" href="#arg-home"></a></dt>
 <dd><p>The project folder. The default <code>NULL</code> is the folder of the
 last <code><a href="initialize_project.html">initialize_project()</a></code> in this R session.</p></dd>
+
+
+<dt id="arg-max-numbers">max_numbers<a class="anchor" aria-label="anchor" href="#arg-max-numbers"></a></dt>
+<dd><p>The most numbers of the raw value of one block without
+a warning, a whole number from 1. A number is a cell of a numeric
+column.</p></dd>
 
 
 <dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
@@ -149,7 +155,11 @@ stops. So they also stop on real results whose
 assertion.</p>
 <p><code>show_blocks()</code> calls each block function once. For each block, it prints
 the number, the name, the rows and the pages. For a function that stops,
-it prints the error in the place of the rows, and goes on.</p>
+it prints the error in the place of the rows, and goes on. After the
+list, it prints a line that starts with <code>Warning:</code> for each block whose
+raw value holds more than <code>max_numbers</code> numbers. Many numbers give many
+pages of <code><a href="export_blocks.html">export_blocks()</a></code>. Make such a block smaller with
+<code>pbn::block(digits = )</code> or a coarser grid.</p>
 <p><code>show_block()</code> prints these lines:</p><ol><li><p>the number and the name of the block,</p></li>
 <li><p>the page, for example <code>page 2 of 4, rows 36 to 70 of 140</code>,</p></li>
 <li><p>the version and the date of the real run, for example

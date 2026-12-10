@@ -117,6 +117,17 @@ removed one of them, `make_outputs()` deletes the added files and stops
 with the paths. It does not restore a changed or a removed file. It does
 not check the call for `"real"`, or files outside `<version>_results/`.
 
+After `fn`, `make_outputs()` draws each block figure, see
+[`figure()`](https://www.rwhite.no/pbn/reference/figure.md), into `dir`,
+from the `blocks.qs2` of the scenario. It adds the raw value of each
+such block as a sheet of `data_behind_figures.xlsx` in `dir`. When `fn`
+wrote that workbook, it adds the sheets to it, and it stops when the
+workbook already has a sheet of that name. The figure of a fake scenario
+carries the label "FAKE DATA", and its files get the prefix `fake_data_`
+as the other files do. A project without a block figure gets no such
+file. The figures are part of the scenario, so an error of a figure
+stops `make_outputs()` as an error of `fn` does.
+
 A figure of fake data carries the label "FAKE DATA" when the output
 function calls
 [`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md). A
@@ -132,7 +143,10 @@ prefix, and a file with the prefix in another folder.
 for output code after the run that is not in a function.
 
 Other output:
+[`bin_counts()`](https://www.rwhite.no/pbn/reference/bin_counts.md),
 [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md),
+[`figure()`](https://www.rwhite.no/pbn/reference/figure.md),
+[`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md),
 [`panel_numbers()`](https://www.rwhite.no/pbn/reference/panel_numbers.md),
 [`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md),
 [`plot_path_model()`](https://www.rwhite.no/pbn/reference/plot_path_model.md),

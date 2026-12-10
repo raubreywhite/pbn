@@ -49,7 +49,10 @@ combine it in such an object.
 ## See also
 
 Other output:
+[`bin_counts()`](https://www.rwhite.no/pbn/reference/bin_counts.md),
 [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md),
+[`figure()`](https://www.rwhite.no/pbn/reference/figure.md),
+[`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md),
 [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md),
 [`panel_numbers()`](https://www.rwhite.no/pbn/reference/panel_numbers.md),
 [`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md),

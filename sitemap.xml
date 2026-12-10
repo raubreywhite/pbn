@@ -10,6 +10,7 @@
 <url><loc>https://www.rwhite.no/pbn/news/index.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/add_analyses.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/add_data.html</loc></url>
+<url><loc>https://www.rwhite.no/pbn/reference/bin_counts.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/block.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/check_one_file.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/check_project.html</loc></url>
@@ -21,12 +22,14 @@
 <url><loc>https://www.rwhite.no/pbn/reference/expect_biased.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/expect_recovers.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/export_blocks.html</loc></url>
+<url><loc>https://www.rwhite.no/pbn/reference/figure.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/folder.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/freeze_version.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/get_data.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/index.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/initialize_project.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/make_checklists.html</loc></url>
+<url><loc>https://www.rwhite.no/pbn/reference/make_figures.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/make_outputs.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/new_version.html</loc></url>
 <url><loc>https://www.rwhite.no/pbn/reference/panel_numbers.html</loc></url>

@@ -7,7 +7,7 @@ numbers, and the formatter turns them into the text of the manuscript.
 ## Usage
 
 ``` r
-block(fn, format, items = character(0))
+block(fn, format, items = character(0), figure = NULL, digits = NULL)
 ```
 
 ## Arguments
@@ -28,10 +28,20 @@ block(fn, format, items = character(0))
   `"<id>:<item>"` strings, for example `c("strobe:13a", "strobe:14a")`.
   The default is no item.
 
+- figure:
+
+  A [`figure()`](https://www.rwhite.no/pbn/reference/figure.md), or
+  `NULL` for a block without a figure.
+
+- digits:
+
+  The significant digits of each double column of the raw value, a whole
+  number from 1, or `NULL` for no rounding.
+
 ## Value
 
 An object of the class `pbn_block`: a list with `fn`, `format` and
-`items`.
+`items`, and `figure` and `digits` when they are given.
 
 ## Details
 
@@ -101,8 +111,29 @@ In `blocks.R`, `format` MUST be one string, and `items` MUST be a call
 reads them without running code. An `<id>` holds lower-case letters,
 digits and `-`. An `<item>` holds no space and no `:`.
 
+### Figures and digits
+
+`figure` attaches a figure to the block, see
+[`figure()`](https://www.rwhite.no/pbn/reference/figure.md). The figure
+is drawn from the raw value of the block only.
+[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+and
+[`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
+draw it, and write the raw value as its sheet of
+`data_behind_figures.xlsx`.
+
+`digits` rounds each double column of the raw value to that many
+significant digits, with
+[`signif()`](https://rdrr.io/r/base/Round.html), before pbn saves,
+prints, exports or draws it. Use it for a block with many numbers, such
+as the grid of a figure, so that the pages of
+[`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+are fewer. An integer column keeps its value. The default `NULL` keeps
+each number as the function returns it.
+
 ## See also
 
 [`show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md),
 [`txt()`](https://www.rwhite.no/pbn/reference/txt.md),
-[`update_blocks()`](https://www.rwhite.no/pbn/reference/update_blocks.md).
+[`update_blocks()`](https://www.rwhite.no/pbn/reference/update_blocks.md),
+[`figure()`](https://www.rwhite.no/pbn/reference/figure.md).

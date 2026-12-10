@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,21 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.24" id="pbn-20261224">pbn 2026.12.24<a class="anchor" aria-label="anchor" href="#pbn-20261224"></a></h2>
+<ul><li>New <code><a href="../reference/figure.html">figure()</a></code> declares a figure that is drawn from the raw value of one block only. Give it as the new argument <code>figure</code> of <code><a href="../reference/block.html">block()</a></code>. Its name is an output name such as <code>fig_2_&lt;name&gt;</code>, with at most 31 characters.</li>
+<li>
+<code><a href="../reference/make_outputs.html">make_outputs()</a></code> draws each block figure after the output function, from the <code>blocks.qs2</code> of the scenario. It writes <code>&lt;name&gt;.pdf</code> and the raw value as the sheet <code>&lt;name&gt;</code> of <code>data_behind_figures.xlsx</code> in the output folder. It adds the sheets to the workbook of the output function when there is one. A project without a block figure sees no change.</li>
+<li>New <code><a href="../reference/make_figures.html">make_figures()</a></code> draws the block figures again on this computer from the blocks that <code><a href="../reference/export_blocks.html">read_blocks()</a></code> returns, for example after <code><a href="../reference/export_blocks.html">import_blocks()</a></code>. In a one-file version it writes <code>real/output/</code>, and <code><a href="../reference/copy_outputs.html">copy_outputs()</a></code> copies it as before. So a figure from an air-gapped server needs no screenshot.</li>
+<li>
+<code><a href="../reference/block.html">block()</a></code> has the argument <code>digits</code>. It rounds each double column of the raw value to that many significant digits before pbn saves, prints, exports or draws it. The default <code>NULL</code> keeps each number.</li>
+<li>
+<code><a href="../reference/show_blocks.html">show_blocks()</a></code> and <code><a href="../reference/export_blocks.html">export_blocks()</a></code> have the argument <code>max_numbers</code>, default 1000. They print a line that starts with <code>Warning:</code> for each block with more numbers. <code><a href="../reference/export_blocks.html">export_blocks()</a></code> prints it before the first page, where <code><a href="../reference/export_blocks.html">import_blocks()</a></code> ignores it.</li>
+<li>New <code><a href="../reference/bin_counts.html">bin_counts()</a></code> counts a numeric vector by bin, so that a figure of the data of each person can be a block figure.</li>
+<li>New rule set <code>house_2026_12_03</code>: the set <code>house_2026_12_02</code> with the new rule <code>figures_from_blocks</code> at <code>warn</code>. It warns on each figure file of an output folder that is not a block figure. <code>allow:</code> of <code>pbn.yml</code> lists a figure that a block value cannot draw. From this set, <code>real_folder_from_server</code> passes <code>real/output/</code> and <code>real/output_fake_data/</code> in a one-file version. The line for a new <code>pbn.yml</code> and <code><a href="../reference/create_project.html">create_project()</a></code> now name <code>house_2026_12_03</code>.</li>
+<li>The documentation of <code><a href="../reference/export_blocks.html">export_blocks()</a></code> says that pbn does not check the numbers of a block for disclosure. A small count MAY leave a server; the person who exports judges combinations that identify a person.</li>
+<li>pbn now imports openxlsx.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.23" id="pbn-20261223">pbn 2026.12.23<a class="anchor" aria-label="anchor" href="#pbn-20261223"></a></h2>
 <ul><li>

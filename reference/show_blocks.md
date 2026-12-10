@@ -7,7 +7,7 @@ numbers leave a server only as a screenshot.
 ## Usage
 
 ``` r
-show_blocks(version = NULL, home = NULL)
+show_blocks(version = NULL, home = NULL, max_numbers = 1000)
 
 show_block(k, page = 1, rows = 35, version = NULL, home = NULL)
 ```
@@ -26,6 +26,11 @@ show_block(k, page = 1, rows = 35, version = NULL, home = NULL)
   The project folder. The default `NULL` is the folder of the last
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   in this R session.
+
+- max_numbers:
+
+  The most numbers of the raw value of one block without a warning, a
+  whole number from 1. A number is a cell of a numeric column.
 
 - k:
 
@@ -119,7 +124,13 @@ assertion.
 
 `show_blocks()` calls each block function once. For each block, it
 prints the number, the name, the rows and the pages. For a function that
-stops, it prints the error in the place of the rows, and goes on.
+stops, it prints the error in the place of the rows, and goes on. After
+the list, it prints a line that starts with `Warning:` for each block
+whose raw value holds more than `max_numbers` numbers. Many numbers give
+many pages of
+[`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md).
+Make such a block smaller with `pbn::block(digits = )` or a coarser
+grid.
 
 `show_block()` prints these lines:
 

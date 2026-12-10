@@ -41,7 +41,7 @@ A version older than the newest is frozen and cannot change. So these
 rules read only the files of the newest version, the \code{vNN} with the
 largest \code{NN}: \code{run_script_initialises}, \code{results_contract},
 \code{results_current}, \code{built_outputs_current}, \code{built_layout},
-\code{real_folder_from_server}, \code{figures_from_blocks}, \code{scenario_checks}, \code{comment_share}, \code{no_local_copy_of_pbn_function},
+\code{real_folder_from_server}, \code{figures_from_blocks}, \code{figures_drawn}, \code{scenario_checks}, \code{comment_share}, \code{no_local_copy_of_pbn_function},
 \code{loc_per_file}, \code{cyclomatic_complexity}, \code{no_environment_variables},
 \code{no_cross_version_reads}, \code{no_escape_hatches}, \code{no_local_assign},
 \code{no_absolute_paths}, \code{no_plot_title}, \code{no_plot_subtitle},
@@ -51,7 +51,9 @@ items, such as \code{adhoc/x.R}. In \verb{vNN_results/}, \code{unknown_path} rea
 the folder of the newest version. \code{frozen_versions_unchanged} checks the
 older versions.
 
-The rules, with their level in the set \code{house_2026_12_03}, are below.
+The rules, with their level in the set \code{house_2026_12_10}, are below.
+The set \code{house_2026_12_03} has the same rules at the same levels, without
+\code{figures_drawn}.
 The set \code{house_2026_12_02} has the same rules at the same levels, without
 \code{figures_from_blocks}, and its \code{real_folder_from_server} fails the
 folders \verb{output/} and \verb{output_fake_data/} of \verb{real/}.
@@ -590,6 +592,16 @@ reads \code{blocks.R} without running code, so \code{name} MUST be one string in
 the call. An \verb{_external.txt} item is no figure file here. A figure
 that a block value cannot draw, such as a figure of the data of each
 person, goes under \verb{allow:} of \code{pbn.yml} by its path.
+\item \code{figures_drawn} (WARN): a block figure is not drawn from the blocks
+of the newest version. When \code{vNN_results/real/blocks.qs2} exists, each
+\code{\link[=figure]{figure()}} of a \code{\link[=block]{block()}} in \code{vNN_functions/blocks.R} MUST have its file
+\verb{<name>.pdf} or \verb{<name>.png} in \verb{real/output/}, and its sheet of
+\code{data_behind_figures.xlsx} MUST hold the value of its block. For blocks
+marked fake, the folder is \verb{real/output_fake_data/} and each name starts
+with \code{fake_data_}. The rule compares contents, not dates, because git
+gives each file of a clone the date of the clone. After
+\code{\link[=import_blocks]{import_blocks()}}, run the first call of \code{vNN_run.R}, then
+\code{\link[=make_figures]{make_figures()}}.
 \item \code{unknown_path} (WARN): the house layout does not name a top-level file or
 folder. The layout names \code{vNN_run.R}, \verb{vNN_functions/}, \verb{vNN_results/},
 \verb{vNN_cache_gitexclude/}, \verb{vNN_test/}, \code{vNN_check_functions.R},

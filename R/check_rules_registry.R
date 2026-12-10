@@ -390,6 +390,14 @@ project_rules <- function() {
         "with the reason, for a figure that a block value cannot draw"
       )
     ),
+    figures_drawn = list(
+      rule_figures_drawn,
+      "each block figure is drawn from the blocks of real/blocks.qs2",
+      paste(
+        "run the first call of vNN_run.R, pbn::initialize_project(), then",
+        "pbn::make_figures()"
+      )
+    ),
     unknown_path = list(
       rule_unknown_path,
       "the house layout names every top-level path",

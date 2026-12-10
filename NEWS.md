@@ -1,3 +1,11 @@
+# pbn 2026.12.26
+
+- `figure()` has the argument `formats`, `"pdf"` by default. With `formats = c("pdf", "png")`, `make_outputs()` and `make_figures()` also write `<name>.png` at 300 dots per inch, for a Word manuscript that cannot hold a PDF.
+- `make_figures()` without `initialize_project()` now says what to run: the first call of `<version>_run.R`, then `make_figures()`.
+- `import_blocks()` stops with a clear error when `version` is a file path. The error says where to save the pages of `export_blocks()`.
+- `import_blocks()` ends with the next step when `blocks.R` declares a block figure: run the first call of `<version>_run.R`, then `make_figures("<version>")`.
+- New rule set `house_2026_12_10`: the set `house_2026_12_03` with the new rule `figures_drawn` at `warn`. When `real/blocks.qs2` of the newest version exists, it warns on each block figure that is not drawn from it: no file in `real/output/`, or a sheet of `data_behind_figures.xlsx` that differs from the block value. It compares contents, not dates, because a git clone resets the dates. The line for a new `pbn.yml` and `create_project()` now name `house_2026_12_10`.
+
 # pbn 2026.12.25
 
 - A `table1()` style gained the optional field `decimal.mark`, the decimal point of each number that `table1()` prints. A style without it prints `.` as before. The Lancet asks for the mid-line point `·`, as in `23·4`.

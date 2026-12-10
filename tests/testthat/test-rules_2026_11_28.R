@@ -121,13 +121,13 @@ test_that("house_2026_11_28 is house_2026_11_27 with results_current at fail, an
   expect_identical(rules_2026_11_28, "results_current")
   expect_identical(
     names(new),
-    setdiff(names(project_rules()), c(rules_2026_12_01, rules_2026_12_02, rules_2026_12_03))
+    setdiff(names(project_rules()), c(rules_2026_12_01, rules_2026_12_02, rules_2026_12_03, rules_2026_12_10))
   )
   expect_identical(new$results_current$level, "fail")
   expect_identical(new$results_current$locked, FALSE)
-  expect_identical(starter_line(), "extends: house_2026_12_03")
+  expect_identical(starter_line(), "extends: house_2026_12_10")
   # create_project() names house_2026_12_02: its template passes the set.
-  expect_identical(create_project_set, "house_2026_12_03")
+  expect_identical(create_project_set, "house_2026_12_10")
 })
 
 test_that("a project on house_2026_11_27 gives no results_current line, and the PASS line of house_2026_11_28 names the newest version", {

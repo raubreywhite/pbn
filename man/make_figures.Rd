@@ -40,7 +40,8 @@ fake, the values are fake. \code{\link[=read_blocks]{read_blocks()}} then gives 
 that it read. Each name there starts with \code{fake_data_}, and each figure
 carries the label "FAKE DATA", as in \code{\link[=make_outputs]{make_outputs()}}.
 
-The file of each figure is \verb{<name>.pdf}. When a block figure stops, or
+The file of each figure is \verb{<name>.pdf}, and \verb{<name>.png} with
+\code{formats = "png"} of \code{\link[=figure]{figure()}}. When a block figure stops, or
 does not return a ggplot, \code{make_figures()} stops, and the error names
 the figure and the block.
 }

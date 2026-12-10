@@ -26,7 +26,7 @@
 #' rules read only the files of the newest version, the `vNN` with the
 #' largest `NN`: `run_script_initialises`, `results_contract`,
 #' `results_current`, `built_outputs_current`, `built_layout`,
-#' `real_folder_from_server`, `figures_from_blocks`, `scenario_checks`, `comment_share`, `no_local_copy_of_pbn_function`,
+#' `real_folder_from_server`, `figures_from_blocks`, `figures_drawn`, `scenario_checks`, `comment_share`, `no_local_copy_of_pbn_function`,
 #' `loc_per_file`, `cyclomatic_complexity`, `no_environment_variables`,
 #' `no_cross_version_reads`, `no_escape_hatches`, `no_local_assign`,
 #' `no_absolute_paths`, `no_plot_title`, `no_plot_subtitle`,
@@ -36,7 +36,9 @@
 #' the folder of the newest version. `frozen_versions_unchanged` checks the
 #' older versions.
 #'
-#' The rules, with their level in the set `house_2026_12_03`, are below.
+#' The rules, with their level in the set `house_2026_12_10`, are below.
+#' The set `house_2026_12_03` has the same rules at the same levels, without
+#' `figures_drawn`.
 #' The set `house_2026_12_02` has the same rules at the same levels, without
 #' `figures_from_blocks`, and its `real_folder_from_server` fails the
 #' folders `output/` and `output_fake_data/` of `real/`.
@@ -554,6 +556,16 @@
 #'   the call. An `_external.txt` item is no figure file here. A figure
 #'   that a block value cannot draw, such as a figure of the data of each
 #'   person, goes under `allow:` of `pbn.yml` by its path.
+#' - `figures_drawn` (WARN): a block figure is not drawn from the blocks
+#'   of the newest version. When `vNN_results/real/blocks.qs2` exists, each
+#'   [figure()] of a [block()] in `vNN_functions/blocks.R` MUST have its file
+#'   `<name>.pdf` or `<name>.png` in `real/output/`, and its sheet of
+#'   `data_behind_figures.xlsx` MUST hold the value of its block. For blocks
+#'   marked fake, the folder is `real/output_fake_data/` and each name starts
+#'   with `fake_data_`. The rule compares contents, not dates, because git
+#'   gives each file of a clone the date of the clone. After
+#'   [import_blocks()], run the first call of `vNN_run.R`, then
+#'   [make_figures()].
 #' - `unknown_path` (WARN): the house layout does not name a top-level file or
 #'   folder. The layout names `vNN_run.R`, `vNN_functions/`, `vNN_results/`,
 #'   `vNN_cache_gitexclude/`, `vNN_test/`, `vNN_check_functions.R`,

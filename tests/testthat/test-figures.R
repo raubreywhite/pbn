@@ -386,7 +386,6 @@ test_that("the set house_2026_12_03 is house_2026_12_02 with figures_from_blocks
   expect_identical(setdiff(names(new), names(old)), "figures_from_blocks")
   expect_identical(new$figures_from_blocks$level, "warn")
   expect_identical(new[names(old)], old)
-  expect_identical(create_project_set, "house_2026_12_03")
   expect_identical(
     unname(new_exports[c("bin_counts", "figure", "make_figures")]),
     rep("house_2026_12_03", 3)
@@ -434,4 +433,110 @@ test_that("a one-file version takes a block figure off the server as pages: impo
   for (rule in c("display_numbering", "real_folder_from_server", "built_outputs_current", "figures_from_blocks")) {
     expect_identical(unique(found$status[found$rule == rule]), "PASS", info = rule)
   }
+})
+
+test_that("make_figures() without initialize_project() says to run the first call of the run script", {
+  local_clean_state()
+  expect_error(
+    make_figures("v03"),
+    "Run the first call of v03_run.R, pbn::initialize_project(), in this R session, then call pbn::make_figures().",
+    fixed = TRUE
+  )
+  expect_error(
+    make_figures(),
+    "Run the first call of vNN_run.R, pbn::initialize_project(), in this R session, then call pbn::make_figures().",
+    fixed = TRUE
+  )
+})
+
+test_that("figure(formats) writes a PNG beside the PDF, and rejects another format", {
+  f <- figure("fig_1_est", function(x) return(x), formats = c("pdf", "png"))
+  expect_identical(f$formats, c("pdf", "png"))
+  expect_identical(figure("fig_1_est", function(x) return(x))$formats, "pdf")
+  expect_error(
+    figure("fig_1_est", function(x) return(x), formats = "svg"),
+    "`formats` must be \"pdf\", \"png\" or both.",
+    fixed = TRUE
+  )
+  lines <- figure_blocks_lines()
+  i <- grep("width = 4, height = 3", lines, fixed = TRUE)
+  lines[i] <- sub("height = 3)", "height = 3, formats = c(\"pdf\", \"png\"))", lines[i], fixed = TRUE)
+  p <- figure_project()
+  write_lines(p$home, "v01_functions/blocks.R", lines)
+  figure_run(p)
+  utils::capture.output(files <- make_figures())
+  expect_true(all(c(
+    "v01_results/real/output/fig_1_est.pdf",
+    "v01_results/real/output/fig_1_est.png"
+  ) %in% files))
+  png <- file.path(p$home, "v01_results", "real", "output", "fig_1_est.png")
+  expect_identical(readBin(png, "raw", 8), as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)))
+})
+
+test_that("the set house_2026_12_10 is house_2026_12_03 with figures_drawn at warn, and new projects name it", {
+  old <- read_house_set("house_2026_12_03")
+  new <- read_house_set("house_2026_12_10")
+  expect_identical(setdiff(names(new), names(old)), "figures_drawn")
+  expect_identical(new$figures_drawn$level, "warn")
+  expect_identical(new[names(old)], old)
+  expect_identical(create_project_set, "house_2026_12_10")
+})
+
+test_that("after import_blocks(), it names the next step, and figures_drawn warns until make_figures() draws the figure from the imported blocks", {
+  p <- local_project_1203(set = "house_2026_12_10")
+  file <- file.path(p$home, "v01_run.R")
+  lines <- readLines(file)
+  lines[1] <- sub("\\)\\)$", "), one_file_home = \"N:/x\", one_file_folders = c(main = \"N:/d\"))", lines[1])
+  writeLines(lines, file)
+  sourced <- init_server(p)
+  sc <- scenarios(sourced$CFG)
+  plan <- build_plan(sourced, sc)
+  utils::capture.output(save_results(run_plan(plan), plan, sc))
+  pages <- sub(" fake$", "", utils::capture.output(export_blocks()))
+  real <- file.path(p$home, "v01_results", "real")
+  dir.create(real)
+  writeLines(pages, file.path(real, "export_blocks.txt"))
+  printed <- utils::capture.output(import_blocks("v01", home = p$home))
+  expect_match(
+    printed,
+    "pbn: next, run the first call of v01_run.R, pbn::initialize_project(), then pbn::make_figures(\"v01\") to draw the block figure fig_1_est.",
+    fixed = TRUE,
+    all = FALSE
+  )
+  found <- project_findings(p$home)
+  expect_rule_red("figures_drawn", found, level = "warn")
+  rows <- found[found$rule == "figures_drawn", ]
+  expect_identical(rows$path, "v01_results/real/output/fig_1_est.pdf")
+  expect_match(
+    rows$detail,
+    "the figure fig_1_est is not drawn from v01_results/real/blocks.qs2. Run the first call of v01_run.R, then pbn::make_figures(\"v01\")",
+    fixed = TRUE
+  )
+  utils::capture.output(make_figures())
+  expect_rule_green("figures_drawn", project_findings(p$home))
+  # New blocks from the server: the drawn figure is of the old values.
+  values <- qs2::qs_read(file.path(real, "blocks.qs2"))
+  values[["Figure 1"]]$est <- values[["Figure 1"]]$est + 1
+  qs2::qs_save(values, file.path(real, "blocks.qs2"))
+  expect_rule_red("figures_drawn", project_findings(p$home), level = "warn")
+  write_lines(p$home, "pbn.yml", "extends: house_2026_12_03")
+  expect_false("figures_drawn" %in% project_findings(p$home)$rule)
+})
+
+test_that("figures_drawn passes a project without real/blocks.qs2 or without a block figure", {
+  p <- local_project_1203(set = "house_2026_12_10")
+  expect_rule_green("figures_drawn", project_findings(p$home))
+})
+
+test_that("figures_drawn passes a figure drawn from a value that Excel changes: text NA, a name with a space, a factor and an integer", {
+  value <- data.frame(`a b` = c("NA", "x"), n = 1:2, f = factor(c("u", "v")), est = c(0.1, NA), check.names = FALSE)
+  file <- tempfile(fileext = ".xlsx")
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "fig_1_est")
+  openxlsx::writeData(wb, "fig_1_est", value)
+  openxlsx::saveWorkbook(wb, file)
+  sheet <- openxlsx::read.xlsx(file, sheet = "fig_1_est")
+  expect_true(same_figure_value(sheet, value))
+  value$est[1] <- 0.2
+  expect_false(same_figure_value(sheet, value))
 })

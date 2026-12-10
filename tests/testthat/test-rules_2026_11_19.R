@@ -72,7 +72,7 @@ test_that("house_2026_11_19 is house_2026_11_17 with six new rules, at their lev
     function(r) return(r$locked),
     logical(1)
   )))
-  expect_identical(starter_line(), "extends: house_2026_12_03")
+  expect_identical(starter_line(), "extends: house_2026_12_10")
 })
 
 test_that("a project on house_2026_11_17 runs none of the new rules, and its pbn.yml cannot name one", {
@@ -105,7 +105,8 @@ test_that("a project on house_2026_11_17 runs none of the new rules, and its pbn
         rules_2026_11_28,
         rules_2026_12_01,
         rules_2026_12_02,
-        rules_2026_12_03
+        rules_2026_12_03,
+        rules_2026_12_10
       )
     )
   )

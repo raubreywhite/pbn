@@ -14,6 +14,9 @@
 #' @param fn A function of the raw value of the block, a data.frame. It
 #'   returns a ggplot or a patchwork.
 #' @param width,height The size of the figure in inches.
+#' @param formats The files of the figure: `"pdf"`, `"png"` or both. A PNG
+#'   has 300 dots per inch, for a document such as a Word file that cannot
+#'   hold a PDF. The default is `"pdf"`.
 #' @details
 #' A block figure is the way to take a figure off a server, such as TSD, where
 #' only aggregate numbers leave. The server runs the file of [to_one_file()],
@@ -50,12 +53,12 @@
 #' )
 #' ```
 #' @return An object of the class `pbn_figure`: a list with `name`, `fn`,
-#'   `width` and `height`.
+#'   `width`, `height` and `formats`.
 #' @family output
 #' @seealso [block()], [make_figures()], `vignette("pbn")`, section "Running
 #'   on an air-gapped server".
 #' @export
-figure <- function(name, fn, width = 7, height = 5) {
+figure <- function(name, fn, width = 7, height = 5, formats = "pdf") {
   if (!is_one_string(name) || !grepl(figure_name_pattern, name)) {
     stop(
       "`name` must be one name fig_N_<name>, fig_sN_<name> or ",
@@ -83,11 +86,29 @@ figure <- function(name, fn, width = 7, height = 5) {
   if (!size_ok(width) || !size_ok(height)) {
     stop("`width` and `height` must be numbers above 0, in inches.", call. = FALSE)
   }
+  if (
+    !is.character(formats) ||
+      length(formats) == 0 ||
+      anyNA(formats) ||
+      !all(formats %in% figure_formats) ||
+      anyDuplicated(formats) > 0
+  ) {
+    stop("`formats` must be \"pdf\", \"png\" or both.", call. = FALSE)
+  }
   return(structure(
-    list(name = name, fn = fn, width = width, height = height),
+    list(
+      name = name,
+      fn = fn,
+      width = width,
+      height = height,
+      formats = formats
+    ),
     class = "pbn_figure"
   ))
 }
+
+# The file formats of figure().
+figure_formats <- c("pdf", "png")
 
 # The pattern of the name of figure().
 figure_name_pattern <- "^fig_(s|ed)?[1-9][0-9]*_[a-z0-9_]*[a-z0-9]$"
@@ -121,7 +142,8 @@ figure_name_chars <- 31L
 #' that it read. Each name there starts with `fake_data_`, and each figure
 #' carries the label "FAKE DATA", as in [make_outputs()].
 #'
-#' The file of each figure is `<name>.pdf`. When a block figure stops, or
+#' The file of each figure is `<name>.pdf`, and `<name>.png` with
+#' `formats = "png"` of [figure()]. When a block figure stops, or
 #' does not return a ggplot, `make_figures()` stops, and the error names
 #' the figure and the block.
 #' @return Invisibly, the paths of the files that it wrote, relative to the
@@ -130,7 +152,16 @@ figure_name_chars <- 31L
 #' @seealso [figure()], [export_blocks()], `vignette("pbn")`.
 #' @export
 make_figures <- function(version = NULL, home = NULL) {
-  check_state("make_figures")
+  if (is.null(state$results)) {
+    stop(
+      "Call pbn::initialize_project() before pbn::make_figures(). Run the ",
+      "first call of ",
+      if (is.null(version)) "vNN" else version,
+      "_run.R, pbn::initialize_project(), in this R session, then call ",
+      "pbn::make_figures().",
+      call. = FALSE
+    )
+  }
   if (is.null(version)) {
     version <- state$version
   }
@@ -173,8 +204,8 @@ make_figures <- function(version = NULL, home = NULL) {
   rel <- file.path(paste0(version, "_results"), basename(folder), basename(dir))
   cat(
     "pbn: drew ",
-    length(files) - 1L,
-    if (length(files) == 2) " block figure" else " block figures",
+    length(figure_blocks(blocks)),
+    if (length(figure_blocks(blocks)) == 1) " block figure" else " block figures",
     " into ",
     rel,
     "/",
@@ -250,16 +281,20 @@ draw_figures <- function(values, blocks, dir, fake, prefix, replace) {
     if (fake) {
       q <- fake_label_plot(q)
     }
-    pdf <- paste0(prefix, f$name, ".pdf")
-    ggplot2::ggsave(
-      file.path(dir, pdf),
-      q,
-      width = f$width,
-      height = f$height,
-      units = "in",
-      device = figure_device()
-    )
-    files <- c(files, pdf)
+    # A figure() of an older pbn has no formats.
+    for (ext in if (is.null(f$formats)) "pdf" else f$formats) {
+      out <- paste0(prefix, f$name, ".", ext)
+      ggplot2::ggsave(
+        file.path(dir, out),
+        q,
+        width = f$width,
+        height = f$height,
+        units = "in",
+        device = if (ext == "pdf") figure_device() else "png",
+        dpi = 300
+      )
+      files <- c(files, out)
+    }
     if (f$name %in% names(wb)) {
       openxlsx::removeWorksheet(wb, f$name)
     }
@@ -275,10 +310,12 @@ draw_figures <- function(values, blocks, dir, fake, prefix, replace) {
 # `dir` for a figure of `figures`. The error names the first clash.
 check_figure_clash <- function(figures, wb, dir, prefix) {
   for (k in names(figures)) {
-    name <- figures[[k]]$figure$name
-    pdf <- paste0(prefix, name, ".pdf")
-    what <- if (file.exists(file.path(dir, pdf))) {
-      paste0("a file ", pdf)
+    f <- figures[[k]]$figure
+    name <- f$name
+    out <- paste0(prefix, name, ".", if (is.null(f$formats)) "pdf" else f$formats)
+    there <- out[file.exists(file.path(dir, out))]
+    what <- if (length(there) > 0) {
+      paste0("a file ", there[1])
     } else if (name %in% names(wb)) {
       paste0("a sheet ", name, " in data_behind_figures.xlsx")
     }

@@ -181,6 +181,16 @@ import_blocks <- function(version, home = ".") {
   if (!is_one_string(version)) {
     stop("`version` must be one string, for example \"v01\".", call. = FALSE)
   }
+  if (!grepl("^v[0-9]{2}$", version)) {
+    stop(
+      "`version` must be a version such as \"v03\", not \"",
+      version,
+      "\". Save the pages of pbn::export_blocks() as ",
+      "<version>_results/real/export_blocks.txt, then call ",
+      "pbn::import_blocks(\"<version>\").",
+      call. = FALSE
+    )
+  }
   real <- file.path(home, paste0(version, "_results"), "real")
   file <- file.path(real, export_blocks_file)
   if (!file.exists(file)) {
@@ -221,6 +231,22 @@ import_blocks <- function(version, home = ".") {
     ".\n",
     sep = ""
   )
+  figures <- block_figure_names(
+    file.path(home, paste0(version, "_functions"), "blocks.R")
+  )
+  if (length(figures) > 0) {
+    cat(
+      "pbn: next, run the first call of ",
+      version,
+      "_run.R, pbn::initialize_project(), then pbn::make_figures(\"",
+      version,
+      "\") to draw ",
+      if (length(figures) == 1) "the block figure " else "the block figures ",
+      paste(figures, collapse = ", "),
+      ".\n",
+      sep = ""
+    )
+  }
   return(invisible(out))
 }
 

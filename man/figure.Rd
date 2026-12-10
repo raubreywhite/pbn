@@ -4,7 +4,7 @@
 \alias{figure}
 \title{Declare the figure of a block}
 \usage{
-figure(name, fn, width = 7, height = 5)
+figure(name, fn, width = 7, height = 5, formats = "pdf")
 }
 \arguments{
 \item{name}{The name of the figure, as the rule \code{display_numbering} of
@@ -17,10 +17,14 @@ figure(name, fn, width = 7, height = 5)
 returns a ggplot or a patchwork.}
 
 \item{width, height}{The size of the figure in inches.}
+
+\item{formats}{The files of the figure: \code{"pdf"}, \code{"png"} or both. A PNG
+has 300 dots per inch, for a document such as a Word file that cannot
+hold a PDF. The default is \code{"pdf"}.}
 }
 \value{
 An object of the class \code{pbn_figure}: a list with \code{name}, \code{fn},
-\code{width} and \code{height}.
+\code{width}, \code{height} and \code{formats}.
 }
 \description{
 \code{figure()} declares a figure that is drawn from the raw value of one

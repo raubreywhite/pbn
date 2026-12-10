@@ -791,3 +791,12 @@ test_that("an export without the session information still imports, and writes n
   expect_identical(as_frames(got), as_frames(run))
   expect_null(real_session(p))
 })
+
+test_that("import_blocks() given a file in place of a version says where to save the pages", {
+  expect_error(
+    import_blocks("/tmp/export_v03.txt"),
+    "`version` must be a version such as \"v03\", not \"/tmp/export_v03.txt\". Save the pages of pbn::export_blocks() as <version>_results/real/export_blocks.txt, then call pbn::import_blocks(\"<version>\").",
+    fixed = TRUE
+  )
+  expect_error(import_blocks("v03_results"), "not \"v03_results\"", fixed = TRUE)
+})

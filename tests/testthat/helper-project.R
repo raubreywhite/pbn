@@ -443,7 +443,8 @@ init <- function(
   env = parent.frame(),
   fake_real_data = FALSE,
   one_file_home = NULL,
-  one_file_folders = NULL
+  one_file_folders = NULL,
+  one_file_workers = NULL
 ) {
   local_clean_state(env)
   # The parent is the global environment, as for a project. An environment
@@ -456,7 +457,8 @@ init <- function(
     env = sourced,
     fake_real_data = fake_real_data,
     one_file_home = one_file_home,
-    one_file_folders = one_file_folders
+    one_file_folders = one_file_folders,
+    one_file_workers = one_file_workers
   ))
   return(sourced)
 }

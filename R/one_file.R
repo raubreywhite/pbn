@@ -90,8 +90,9 @@
 #'
 #' The file has LF line ends. pbn does not cut long lines, and it prints the
 #' length of the longest line. The file keeps the `workers` of
-#' `pbn::run_plan()` of the run script, and its header says how to change
-#' it. The paths go into the file as they are given, without a final `/` or
+#' `pbn::run_plan()` of the run script, or takes `one_file_workers` of
+#' [initialize_project()] when the run script gives it, and its header says
+#' how to change it. The paths go into the file as they are given, without a final `/` or
 #' `\`, so give `/` in a path for Windows too, for example
 #' `"N:/durable/project"`.
 #'
@@ -168,7 +169,7 @@ one_file_lines <- function(version, home, folders) {
   }))
   run <- one_file_script(sources[[script_name]], version, home, folders, code)
   lines <- c(
-    one_file_header(version, home, c(script_name, files), run$workers),
+    one_file_header(version, home, c(script_name, files), run),
     paste0("setwd(", encodeString(home, quote = "\""), ")"),
     "",
     run$lines,

@@ -33,6 +33,12 @@ state <- new.env(parent = emptyenv())
 #'   character vector, or `NULL`, the default. It MUST name exactly the
 #'   folders of `folders`. One folder MAY have no name on both sides, and it
 #'   then gets the name `main`.
+#' @param one_file_workers The number of workers of [run_plan()] on the
+#'   server, one whole number of 1 or more, for example `1L`, or `NULL`, the
+#'   default. [to_one_file()] writes it as the argument `workers` of the one
+#'   call `pbn::run_plan()` of its file. The run script keeps its own
+#'   `workers` for this computer. It needs `one_file_home`. See the section
+#'   Paths of the server.
 #' @param generated `NULL`. The file of [to_one_file()] gives a value here.
 #'   Do not write it by hand. See the section One file.
 #' @param packages_missing_ok The packages that MAY be missing on this
@@ -182,6 +188,11 @@ state <- new.env(parent = emptyenv())
 #' # pbn::to_one_file()
 #' ```
 #'
+#' A server MAY have fewer cores or less memory than this computer. Then
+#' give `one_file_workers` too, for example `one_file_workers = 1L`. The file
+#' of [to_one_file()] then calls `pbn::run_plan()` with that number of
+#' workers, and the run script keeps its own number for this computer.
+#'
 #' Write both values as literal strings: `one_file_home` as one string, and
 #' `one_file_folders` as one string or as `c()` of strings. Only then does
 #' the md5 of the run script leave them out, because a value that is code
@@ -197,12 +208,14 @@ state <- new.env(parent = emptyenv())
 #' `manifest$source_md5` holds the md5 of `<version>_run.R` without the
 #' text that cannot change the results and that a project adds for the
 #' server:
-#' - each argument `one_file_home` and `one_file_folders` of a top-level call
-#'   `pbn::initialize_project()` with a literal value, from the comma before
-#'   its name to the end of its value. A literal value of `one_file_home` is
-#'   one string constant. A literal value of `one_file_folders` is one string
-#'   constant, or a call `c()` whose arguments are each one string constant,
-#'   with or without a name. pbn reads this from the parse data and
+#' - each argument `one_file_home`, `one_file_folders` and
+#'   `one_file_workers` of a top-level call `pbn::initialize_project()` with
+#'   a literal value, from the comma before its name to the end of its value.
+#'   A literal value of `one_file_home` is one string constant. A literal
+#'   value of `one_file_folders` is one string constant, or a call `c()`
+#'   whose arguments are each one string constant, with or without a name. A
+#'   literal value of `one_file_workers` is one number constant, such as
+#'   `1L` or `1`. pbn reads this from the parse data and
 #'   evaluates nothing.
 #' - each line that holds only a comment with a call of `to_one_file()` or
 #'   `check_one_file()` without arguments, for example
@@ -269,6 +282,7 @@ initialize_project <- function(
   fake_real_data = FALSE,
   one_file_home = NULL,
   one_file_folders = NULL,
+  one_file_workers = NULL,
   generated = NULL,
   packages_missing_ok = character()
 ) {
@@ -284,6 +298,7 @@ initialize_project <- function(
     folders,
     generated
   )
+  one_file_workers <- check_one_file_workers(one_file_workers, server$home)
   home <- drop_final_separator(normalizePath(
     home,
     winslash = "/",
@@ -361,6 +376,7 @@ initialize_project <- function(
         real_data_is_fake = state$real_data_is_fake,
         one_file_home = server$home,
         one_file_folders = server$folders,
+        one_file_workers = one_file_workers,
         project = if (is.null(generated)) basename(home) else generated$project,
         env = env,
         sourced = defined_names(env, before)
@@ -552,6 +568,31 @@ check_one_file_paths <- function(home, folders, project, generated) {
     home = drop_final_separator(home),
     folders = drop_final_separator(folders[want])
   ))
+}
+
+# The workers of the server `workers` as an integer, or NULL without them.
+# Stops on a value that is not one whole number of 1 or more, and on workers
+# without `home`, the path of the server. The file of to_one_file() gives no
+# one_file_home, so it stops there too.
+check_one_file_workers <- function(workers, home) {
+  if (is.null(workers)) {
+    return(NULL)
+  }
+  if (is.null(home)) {
+    stop(
+      "one_file_workers is for the file of pbn::to_one_file(), so it needs ",
+      "one_file_home and one_file_folders.",
+      call. = FALSE
+    )
+  }
+  if (!is_count(workers)) {
+    stop(
+      "`one_file_workers` must be one whole number of 1 or more, for ",
+      "example 1L.",
+      call. = FALSE
+    )
+  }
+  return(as.integer(workers))
 }
 
 # TRUE when `x` is a call of `{`, the block of quote({ ... }).

@@ -13,8 +13,9 @@ one_file_comment_pattern <- paste0(
   "(to_one_file|check_one_file)[[:space:]]*\\([[:space:]]*\\)[[:space:]]*$"
 )
 
-# The arguments of pbn::initialize_project() with the paths of the server.
-server_path_args <- c("one_file_home", "one_file_folders")
+# The arguments of pbn::initialize_project() with the paths and the workers
+# of the server.
+server_path_args <- c("one_file_home", "one_file_folders", "one_file_workers")
 
 # The md5 of the run script `path` for manifest$source_md5. `raw` is the md5
 # of its bytes. It is the md5 of the bytes without the text of
@@ -67,9 +68,10 @@ run_script_kept <- function(bytes) {
 # without overlaps. Each line but the last ends in LF in the file, and a line
 # MAY end in CR. NULL when the lines do not parse.
 # These are the ranges:
-# - each argument one_file_home and one_file_folders of a top-level call
-#   pbn::initialize_project(), from the comma before its name to the last
-#   character of its value. An argument without a comma before it stays.
+# - each argument one_file_home, one_file_folders and one_file_workers of a
+#   top-level call pbn::initialize_project(), from the comma before its name
+#   to the last character of its value. An argument without a comma before
+#   it stays.
 # - each line that holds only a comment of one_file_comment_pattern, with
 #   its LF.
 run_script_skips <- function(lines) {
@@ -202,11 +204,16 @@ is_skipped_arg <- function(kids, k, tokens) {
   return(is_literal_paths(tokens, kids$id[k + 2], kids$text[k]))
 }
 
-# TRUE when the value node `id` of the argument `arg` is literal strings, as
-# the parse data `tokens` gives it, without evaluating it: one string
-# constant, or for one_file_folders also a call c(...) whose arguments are
-# each one string constant, with or without a name.
+# TRUE when the value node `id` of the argument `arg` is literal, as the
+# parse data `tokens` gives it, without evaluating it: for one_file_workers
+# one number constant, otherwise one string constant, or for
+# one_file_folders also a call c(...) whose arguments are each one string
+# constant, with or without a name.
 is_literal_paths <- function(tokens, id, arg) {
+  if (arg == "one_file_workers") {
+    kids <- node_children(tokens, id)
+    return(nrow(kids) == 1 && kids$token == "NUM_CONST")
+  }
   if (is_string_node(tokens, id)) {
     return(TRUE)
   }

@@ -1,3 +1,7 @@
+# pbn 2026.12.23
+
+- `initialize_project()` has the argument `one_file_workers`, for example `one_file_workers = 1L`, for a server with fewer cores or less memory than this computer. `to_one_file()` writes it as `workers` of the one call `pbn::run_plan()` of its file, and the run script keeps its own `workers`. The header of the file says that the workers come from `one_file_workers`. It needs `one_file_home`, and `to_one_file()` stops when the run script has not exactly one call `pbn::run_plan()`. The md5 of the run script leaves out a literal `one_file_workers`, as it leaves out the paths of the server.
+
 # pbn 2026.12.22
 
 - `export_blocks()` prints the session information of the run after the blocks, as pages with the header line `pbn-session` and an md5, in the plain and in the hex form. It holds `pbn_version`, `r_version`, `run_date`, `version`, `scenario`, `source_md5` and `packages` of the manifest of the real results, and the platform of the server.

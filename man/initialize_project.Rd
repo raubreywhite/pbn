@@ -13,6 +13,7 @@ initialize_project(
   fake_real_data = FALSE,
   one_file_home = NULL,
   one_file_folders = NULL,
+  one_file_workers = NULL,
   generated = NULL,
   packages_missing_ok = character()
 )
@@ -51,6 +52,13 @@ server and The folder fake/.}
 character vector, or \code{NULL}, the default. It MUST name exactly the
 folders of \code{folders}. One folder MAY have no name on both sides, and it
 then gets the name \code{main}.}
+
+\item{one_file_workers}{The number of workers of \code{\link[=run_plan]{run_plan()}} on the
+server, one whole number of 1 or more, for example \code{1L}, or \code{NULL}, the
+default. \code{\link[=to_one_file]{to_one_file()}} writes it as the argument \code{workers} of the one
+call \code{pbn::run_plan()} of its file. The run script keeps its own
+\code{workers} for this computer. It needs \code{one_file_home}. See the section
+Paths of the server.}
 
 \item{generated}{\code{NULL}. The file of \code{\link[=to_one_file]{to_one_file()}} gives a value here.
 Do not write it by hand. See the section One file.}
@@ -231,6 +239,11 @@ the paths, and a commented line \verb{# pbn::to_one_file()} follows the call:
 # pbn::to_one_file()
 }\if{html}{\out{</div>}}
 
+A server MAY have fewer cores or less memory than this computer. Then
+give \code{one_file_workers} too, for example \code{one_file_workers = 1L}. The file
+of \code{\link[=to_one_file]{to_one_file()}} then calls \code{pbn::run_plan()} with that number of
+workers, and the run script keeps its own number for this computer.
+
 Write both values as literal strings: \code{one_file_home} as one string, and
 \code{one_file_folders} as one string or as \code{c()} of strings. Only then does
 the md5 of the run script leave them out, because a value that is code
@@ -250,12 +263,14 @@ the manifest, a cache key or the run log.
 text that cannot change the results and that a project adds for the
 server:
 \itemize{
-\item each argument \code{one_file_home} and \code{one_file_folders} of a top-level call
-\code{pbn::initialize_project()} with a literal value, from the comma before
-its name to the end of its value. A literal value of \code{one_file_home} is
-one string constant. A literal value of \code{one_file_folders} is one string
-constant, or a call \code{c()} whose arguments are each one string constant,
-with or without a name. pbn reads this from the parse data and
+\item each argument \code{one_file_home}, \code{one_file_folders} and
+\code{one_file_workers} of a top-level call \code{pbn::initialize_project()} with
+a literal value, from the comma before its name to the end of its value.
+A literal value of \code{one_file_home} is one string constant. A literal
+value of \code{one_file_folders} is one string constant, or a call \code{c()}
+whose arguments are each one string constant, with or without a name. A
+literal value of \code{one_file_workers} is one number constant, such as
+\code{1L} or \code{1}. pbn reads this from the parse data and
 evaluates nothing.
 \item each line that holds only a comment with a call of \code{to_one_file()} or
 \code{check_one_file()} without arguments, for example

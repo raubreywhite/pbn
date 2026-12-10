@@ -109,8 +109,9 @@ it on its last line.
 
 The file has LF line ends. pbn does not cut long lines, and it prints the
 length of the longest line. The file keeps the \code{workers} of
-\code{pbn::run_plan()} of the run script, and its header says how to change
-it. The paths go into the file as they are given, without a final \code{/} or
+\code{pbn::run_plan()} of the run script, or takes \code{one_file_workers} of
+\code{\link[=initialize_project]{initialize_project()}} when the run script gives it, and its header says
+how to change it. The paths go into the file as they are given, without a final \code{/} or
 \verb{\\}, so give \code{/} in a path for Windows too, for example
 \code{"N:/durable/project"}.
 

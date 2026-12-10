@@ -45,18 +45,90 @@ one_file_script <- function(script, version, home, folders, code) {
     paste(deparse(matched$env), collapse = " ")
   }
   call_lines <- init_call_lines(version, home, folders, env_text, code)
-  # The later edit first, so that the places of the earlier one hold.
-  init_ref <- as.integer(refs[[init]][1:4])
-  after <- sc[[1]] > init_ref[[3]] ||
-    (sc[[1]] == init_ref[[3]] && sc[[2]] > init_ref[[4]])
-  if (after) {
-    script <- replace_span(script, sc, "pbn::scenarios(CFG, only = \"real\")")
-    script <- replace_span(script, init_ref, call_lines)
-  } else {
-    script <- replace_span(script, init_ref, call_lines)
-    script <- replace_span(script, sc, "pbn::scenarios(CFG, only = \"real\")")
+  edits <- list(
+    list(span = as.integer(refs[[init]][1:4]), text = call_lines),
+    list(span = sc, text = "pbn::scenarios(CFG, only = \"real\")")
+  )
+  workers <- run_plan_workers(tokens)
+  if (!is.null(state$one_file_workers)) {
+    edits <- c(edits, list(run_plan_edit(tokens, script, state$one_file_workers)))
+    workers <- paste(deparse(state$one_file_workers), collapse = " ")
   }
-  return(list(lines = script, workers = run_plan_workers(tokens)))
+  # The later edits first, so that the places of the earlier ones hold.
+  starts <- vapply(
+    edits,
+    function(e) return(e$span[[1]] * 1e6 + e$span[[2]]),
+    numeric(1)
+  )
+  edits <- edits[order(starts)]
+  check_no_overlap(edits, version)
+  for (e in rev(edits)) {
+    script <- replace_span(script, e$span, e$text)
+  }
+  return(list(
+    lines = script,
+    workers = workers,
+    from_arg = !is.null(state$one_file_workers)
+  ))
+}
+
+# Stops when two of the edits `edits`, sorted by their start, overlap: one
+# would replace the other, built from the text before it.
+check_no_overlap <- function(edits, version) {
+  for (i in seq_along(edits)[-1]) {
+    end <- edits[[i - 1]]$span[3:4]
+    start <- edits[[i]]$span[1:2]
+    if (start[[1]] < end[[1]] || (start[[1]] == end[[1]] && start[[2]] <= end[[2]])) {
+      stop(
+        version,
+        "_run.R has a call of pbn::initialize_project(), pbn::scenarios() or ",
+        "pbn::run_plan() inside another of them. pbn::to_one_file() changes ",
+        "each, so each MUST stand on its own.",
+        call. = FALSE
+      )
+    }
+  }
+  return(invisible(NULL))
+}
+
+# The edit of the one call pbn::run_plan() of the parse data `tokens` of the
+# run script `script` that gives it the argument workers = `workers`: its
+# place, as scenarios_call() gives it, and its new text, the call
+# pbn::run_plan(<p>, workers = <workers>) with the argument p of the call.
+# Stops when there is not exactly one call, or when the call gives no p, as
+# in a pipe.
+run_plan_edit <- function(tokens, script, workers) {
+  ids <- pbn_call_ids(tokens, "run_plan")
+  if (length(ids) != 1) {
+    stop(
+      "With one_file_workers, pbn::to_one_file() needs exactly one call of ",
+      "pbn::run_plan() in the run script, and it has ",
+      length(ids),
+      ".",
+      call. = FALSE
+    )
+  }
+  call <- str2lang(utils::getParseText(tokens, ids))
+  matched <- tryCatch(match.call(run_plan, call), error = function(e) {
+    return(NULL)
+  })
+  if (is.null(matched) || is.null(matched$p)) {
+    stop(
+      "With one_file_workers, pbn::to_one_file() needs the call of ",
+      "pbn::run_plan() to give its plan as an argument, for example ",
+      "pbn::run_plan(p, workers = 18), and not through a pipe.",
+      call. = FALSE
+    )
+  }
+  call <- as.call(list(call[[1]], matched$p, workers = workers))
+  row <- tokens[tokens$id == ids, , drop = FALSE]
+  span <- c(
+    row$line1,
+    col_to_byte(script[row$line1], row$col1),
+    row$line2,
+    col_to_byte(script[row$line2], row$col2)
+  )
+  return(list(span = span, text = paste(deparse(call), collapse = " ")))
 }
 
 # The ids of the parse data `tokens` of each call of pbn::<name>.
@@ -192,7 +264,8 @@ quoted <- function(x) {
 }
 
 # The header of the file of to_one_file(): what it is, where it comes from,
-# the md5 of each file `included` in it, and the workers `workers`.
+# the md5 of each file `included` in it, and the workers `workers`, a list
+# with the text `workers` and `from_arg`, see workers_lines().
 one_file_header <- function(version, home, included, workers) {
   width <- max(nchar(included))
   return(c(
@@ -235,13 +308,24 @@ one_file_header <- function(version, home, included, workers) {
       "_results/."
     ),
     "#",
-    workers_lines(workers),
+    workers_lines(workers$workers, workers$from_arg),
     ""
   ))
 }
 
-# The lines of the header on the workers of pbn::run_plan().
-workers_lines <- function(workers) {
+# The lines of the header on the workers of pbn::run_plan(). `from_arg` is
+# TRUE when they come from one_file_workers of initialize_project().
+workers_lines <- function(workers, from_arg = FALSE) {
+  if (from_arg) {
+    return(c(
+      paste0(
+        "# Workers: pbn::run_plan() below runs with workers = ",
+        workers,
+        ", from one_file_workers."
+      ),
+      "# To change the number of workers, change one_file_workers in the run script."
+    ))
+  }
   if (is.na(workers)) {
     return(paste(
       "# The run script has not exactly one call of pbn::run_plan(), so this",

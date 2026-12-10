@@ -73,6 +73,7 @@ reference:
     - plot_path_model
     - block
     - figure
+    - table_sheet
     - make_figures
     - bin_counts
     - txt

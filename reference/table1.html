@@ -9,7 +9,7 @@ all rows. With a style, it also formats these numbers as text."><meta property="
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.25</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -167,8 +167,9 @@ valid. They are <code>cont.median_digits</code>, the section <code>cat</code>, a
 the optional fields <code>cat.level_prefix</code> and <code>missing.row_label</code>. In pbn
 2026.12.8, <code>cont.mean_digits</code>, <code>cont.sd_digits</code> and <code>missing.template</code>
 became optional. A style needs each of them only when it uses it, as the
-list of fields says. An optional field that is present gets the same
-checks as the other fields.</p>
+list of fields says. pbn 2026.12.25 added the optional section <code>decimal</code>.
+An optional field that is present gets the same checks as the other
+fields.</p>
 <p>A template is text with placeholders in braces, such as <code>{events}</code>. A
 template can hold only the placeholders of its field, in any order, and
 it can hold none. These are the fields:</p><ul><li><p><code>bin.template</code>: the cell of a <code>"bin"</code> row, over <code>{events}</code>, <code>{n}</code> and
@@ -211,6 +212,13 @@ string <code>""</code> gives no separator.</p></li>
 <li><p><code>thousands.from</code>: a number above 0. A number gets the separator when its
 rounded absolute value is <code>thousands.from</code> or more. With 10000, 12347
 prints as <code>12,347</code> and 9999 prints as <code>9999</code>.</p></li>
+<li><p><code>decimal</code> (an optional section): when it is present, it MUST hold the
+field <code>decimal.mark</code>.</p></li>
+<li><p><code>decimal.mark</code>: the decimal point of each number, <code>p.lower</code> and
+<code>p.upper</code> included. It is one character that is not a digit, and it
+MUST differ from <code>thousands.mark</code>. The mid-line point <code>"·"</code> of The
+Lancet gives <code>23·4</code>. Without the section <code>decimal</code>, the decimal
+point is <code>"."</code>.</p></li>
 <li><p><code>missing.show</code>: <code>never</code>, <code>if_any</code>, <code>always</code>, <code>row_if_any</code> or
 <code>row_always</code>. With <code>if_any</code>, a cell gets <code>missing.template</code> when
 <code>missing</code> is above 0. With <code>always</code>, each cell that is not <code>NA</code> gets
@@ -304,11 +312,13 @@ in each cell. So each printed cell of it that is not empty MUST be an
 exception with the rule <code>not_computable</code>.</p>
 <p>A label cell, in the first column, passes when the two strings are
 identical. A value cell passes when the two strings have the same shape.
-The shape is the string with each number masked:</p><ul><li><p>The digits before a decimal point <code>.</code> collapse to one <code>N</code>. A thousands
+The shape is the string with each number masked:</p><ul><li><p>The decimal point is the <code>decimal.mark</code> of the style, <code>.</code> without it.
+Another mark, such as <code>·</code> with the decimal point <code>.</code>, stays as printed.</p></li>
+<li><p>The digits before a decimal point collapse to one <code>N</code>. A thousands
 separator between them stays as printed, so <code>12,347</code> gives <code>N,N</code> and
 <code>1234</code> gives <code>N</code>.</p></li>
 <li><p>Each digit after a decimal point becomes its own <code>N</code>, so the shape keeps
-the number of decimals.</p></li>
+the number of decimals. With <code>decimal.mark</code> <code>·</code>, <code>0·04</code> gives <code>N·NN</code>.</p></li>
 <li><p>Every other character stays as printed, and an empty cell stays empty.</p></li>
 </ul><p>So <code>397 (27.0%)</code> and <code>5 (2.8%)</code> share the shape <code>N (N.N%)</code>, and
 <code>57 (76%)</code> gives <code>N (N%)</code>. <code>&lt;0.001</code> gives <code>&lt;N.NNN</code>, and <code>P =0.010</code> gives

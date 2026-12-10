@@ -133,8 +133,9 @@ fields `missing.row_template` and `missing.row_pct_digits`. pbn
 2026.12.4 added the optional fields `cat.level_prefix` and
 `missing.row_label`. In pbn 2026.12.8, `cont.mean_digits`,
 `cont.sd_digits` and `missing.template` became optional. A style needs
-each of them only when it uses it, as the list of fields says. An
-optional field that is present gets the same checks as the other fields.
+each of them only when it uses it, as the list of fields says. pbn
+2026.12.25 added the optional section `decimal`. An optional field that
+is present gets the same checks as the other fields.
 
 A template is text with placeholders in braces, such as `{events}`. A
 template can hold only the placeholders of its field, in any order, and
@@ -197,6 +198,15 @@ it can hold none. These are the fields:
 - `thousands.from`: a number above 0. A number gets the separator when
   its rounded absolute value is `thousands.from` or more. With 10000,
   12347 prints as `12,347` and 9999 prints as `9999`.
+
+- `decimal` (an optional section): when it is present, it MUST hold the
+  field `decimal.mark`.
+
+- `decimal.mark`: the decimal point of each number, `p.lower` and
+  `p.upper` included. It is one character that is not a digit, and it
+  MUST differ from `thousands.mark`. The mid-line point `"·"` of The
+  Lancet gives `23·4`. Without the section `decimal`, the decimal point
+  is `"."`.
 
 - `missing.show`: `never`, `if_any`, `always`, `row_if_any` or
   `row_always`. With `if_any`, a cell gets `missing.template` when
@@ -321,12 +331,17 @@ A label cell, in the first column, passes when the two strings are
 identical. A value cell passes when the two strings have the same shape.
 The shape is the string with each number masked:
 
-- The digits before a decimal point `.` collapse to one `N`. A thousands
+- The decimal point is the `decimal.mark` of the style, `.` without it.
+  Another mark, such as `·` with the decimal point `.`, stays as
+  printed.
+
+- The digits before a decimal point collapse to one `N`. A thousands
   separator between them stays as printed, so `12,347` gives `N,N` and
   `1234` gives `N`.
 
 - Each digit after a decimal point becomes its own `N`, so the shape
-  keeps the number of decimals.
+  keeps the number of decimals. With `decimal.mark` `·`, `0·04` gives
+  `N·NN`.
 
 - Every other character stays as printed, and an empty cell stays empty.
 

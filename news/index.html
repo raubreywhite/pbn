@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.25</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,11 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.25" id="pbn-20261225">pbn 2026.12.25<a class="anchor" aria-label="anchor" href="#pbn-20261225"></a></h2>
+<ul><li>A <code><a href="../reference/table1.html">table1()</a></code> style gained the optional field <code>decimal.mark</code>, the decimal point of each number that <code><a href="../reference/table1.html">table1()</a></code> prints. A style without it prints <code>.</code> as before. The Lancet asks for the mid-line point <code>·</code>, as in <code>23·4</code>.</li>
+<li>The shape rule of a style proof changed to use the <code>decimal.mark</code> of the style as the decimal point. With <code>·</code>, <code>0·04</code> gives <code>N·NN</code> and keeps its number of decimals. A style without <code>decimal.mark</code> gets the same shapes as before.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.24" id="pbn-20261224">pbn 2026.12.24<a class="anchor" aria-label="anchor" href="#pbn-20261224"></a></h2>
 <ul><li>New <code><a href="../reference/figure.html">figure()</a></code> declares a figure that is drawn from the raw value of one block only. Give it as the new argument <code>figure</code> of <code><a href="../reference/block.html">block()</a></code>. Its name is an output name such as <code>fig_2_&lt;name&gt;</code>, with at most 31 characters.</li>

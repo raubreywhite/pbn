@@ -82,8 +82,9 @@
 #' the optional fields `cat.level_prefix` and `missing.row_label`. In pbn
 #' 2026.12.8, `cont.mean_digits`, `cont.sd_digits` and `missing.template`
 #' became optional. A style needs each of them only when it uses it, as the
-#' list of fields says. An optional field that is present gets the same
-#' checks as the other fields.
+#' list of fields says. pbn 2026.12.25 added the optional section `decimal`.
+#' An optional field that is present gets the same checks as the other
+#' fields.
 #'
 #' A template is text with placeholders in braces, such as `{events}`. A
 #' template can hold only the placeholders of its field, in any order, and
@@ -129,6 +130,13 @@
 #' - `thousands.from`: a number above 0. A number gets the separator when its
 #'   rounded absolute value is `thousands.from` or more. With 10000, 12347
 #'   prints as `12,347` and 9999 prints as `9999`.
+#' - `decimal` (an optional section): when it is present, it MUST hold the
+#'   field `decimal.mark`.
+#' - `decimal.mark`: the decimal point of each number, `p.lower` and
+#'   `p.upper` included. It is one character that is not a digit, and it
+#'   MUST differ from `thousands.mark`. The mid-line point `"·"` of The
+#'   Lancet gives `23·4`. Without the section `decimal`, the decimal
+#'   point is `"."`.
 #' - `missing.show`: `never`, `if_any`, `always`, `row_if_any` or
 #'   `row_always`. With `if_any`, a cell gets `missing.template` when
 #'   `missing` is above 0. With `always`, each cell that is not `NA` gets
@@ -232,11 +240,13 @@
 #' A label cell, in the first column, passes when the two strings are
 #' identical. A value cell passes when the two strings have the same shape.
 #' The shape is the string with each number masked:
-#' - The digits before a decimal point `.` collapse to one `N`. A thousands
+#' - The decimal point is the `decimal.mark` of the style, `.` without it.
+#'   Another mark, such as `·` with the decimal point `.`, stays as printed.
+#' - The digits before a decimal point collapse to one `N`. A thousands
 #'   separator between them stays as printed, so `12,347` gives `N,N` and
 #'   `1234` gives `N`.
 #' - Each digit after a decimal point becomes its own `N`, so the shape keeps
-#'   the number of decimals.
+#'   the number of decimals. With `decimal.mark` `·`, `0·04` gives `N·NN`.
 #' - Every other character stays as printed, and an empty cell stays empty.
 #'
 #' So `397 (27.0%)` and `5 (2.8%)` share the shape `N (N.N%)`, and
@@ -860,6 +870,9 @@ style_schema <- list(
     mark = list(type = "string"),
     from = list(type = "positive")
   ),
+  decimal = list(
+    mark = list(type = "mark")
+  ),
   missing = list(
     show = list(
       type = "choice",
@@ -876,7 +889,7 @@ style_schema <- list(
   )
 )
 
-optional_sections <- "cat"
+optional_sections <- c("cat", "decimal")
 
 # The names of the placeholders in the template `x`, without the braces.
 template_keys <- function(x) {
@@ -935,6 +948,13 @@ check_string_value <- function(x, spec) {
   return("must be one quoted string.")
 }
 
+check_mark_value <- function(x, spec) {
+  if (is_style_string(x) && nchar(x) == 1 && !grepl("[0-9]", x)) {
+    return(NULL)
+  }
+  return("must be one character that is not a digit.")
+}
+
 check_positive_value <- function(x, spec) {
   if (is_style_number(x) && x > 0) {
     return(NULL)
@@ -958,6 +978,7 @@ style_checks <- list(
   digits = check_digits_value,
   threshold = check_threshold_value,
   string = check_string_value,
+  mark = check_mark_value,
   positive = check_positive_value,
   choice = check_choice_value
 )
@@ -1030,6 +1051,7 @@ check_style <- function(fields, file) {
   }
   check_footnotes(fields$footnotes, file)
   check_thresholds(fields$p, file)
+  check_decimal_mark(fields, file)
   check_needs(fields, file)
   return(invisible(NULL))
 }
@@ -1168,7 +1190,42 @@ check_thresholds <- function(p, file) {
   return(invisible(NULL))
 }
 
+# decimal.mark MUST differ from thousands.mark, or a reader cannot tell them
+# apart.
+check_decimal_mark <- function(fields, file) {
+  mark <- fields[["decimal"]][["mark"]]$value
+  if (identical(mark, fields$thousands$mark$value)) {
+    field_error("decimal.mark", file, "must differ from thousands.mark.")
+  }
+  return(invisible(NULL))
+}
+
 # formatting ------------------------------------------------------------------
+
+# The decimal mark of `style`. A style without decimal.mark has ".".
+decimal_mark <- function(style) {
+  mark <- style[["decimal"]][["mark"]]$value
+  if (is.null(mark)) {
+    return(".")
+  }
+  return(mark)
+}
+
+# `x` rounded by formatC() with `digits` decimals and the decimal mark
+# `decimal`. formatC() gets decimal.mark only when it is not ".", so a style
+# without decimal.mark calls formatC() exactly as pbn 2026.12.24 did.
+format_fixed <- function(x, digits, decimal, big.mark = "") {
+  if (identical(decimal, ".")) {
+    return(formatC(x, format = "f", digits = digits, big.mark = big.mark))
+  }
+  return(formatC(
+    x,
+    format = "f",
+    digits = digits,
+    big.mark = big.mark,
+    decimal.mark = decimal
+  ))
+}
 
 # `template` with each {key} replaced by the element of values[[key]]. The
 # result is NA where a value of a placeholder in the template is NA.
@@ -1191,30 +1248,32 @@ fill_template <- function(template, values) {
   return(out)
 }
 
-# `x` with `digits` decimals. A number whose rounded absolute value is
-# thousands.from or more gets the thousands mark. NA stays NA.
-format_number <- function(x, digits, thousands) {
+# `x` with `digits` decimals and the decimal mark `decimal`. A number whose
+# rounded absolute value is thousands.from or more gets the thousands mark.
+# NA stays NA.
+format_number <- function(x, digits, thousands, decimal = ".") {
   out <- formatC(x, format = "f", digits = digits)
   big <- !is.na(x)
   big[big] <- abs(as.numeric(out[big])) >= thousands$from$value
-  out[big] <- formatC(
-    x[big],
-    format = "f",
-    digits = digits,
-    big.mark = thousands$mark$value
-  )
+  out <- format_fixed(x, digits, decimal)
+  out[big] <- format_fixed(x[big], digits, decimal, thousands$mark$value)
   out[is.na(x)] <- NA_character_
   return(out)
 }
 
 # The cell of a "bin" or a "cat" row. `fields` is the section bin or cat.
-format_count <- function(rows, fields, thousands) {
+format_count <- function(rows, fields, thousands, decimal) {
   return(fill_template(
     fields$template$value,
     list(
       events = format_number(rows$events, 0, thousands),
       n = format_number(rows$n, 0, thousands),
-      pct = format_number(rows$pct, fields$pct_digits$value, thousands)
+      pct = format_number(
+        rows$pct,
+        fields$pct_digits$value,
+        thousands,
+        decimal
+      )
     )
   ))
 }
@@ -1233,7 +1292,12 @@ format_cont <- function(rows, style) {
   )
   values <- list()
   for (key in names(Filter(Negate(is.null), digits))) {
-    values[[key]] <- format_number(rows[[key]], digits[[key]], th)
+    values[[key]] <- format_number(
+      rows[[key]],
+      digits[[key]],
+      th,
+      decimal_mark(style)
+    )
   }
   if (length(values) == 0) {
     return(rep(s$template$value, length(rows$mean)))
@@ -1261,7 +1325,8 @@ format_missing_row <- function(missing, n, style) {
       pct = format_number(
         pct,
         style$missing$row_pct_digits$value,
-        style$thousands
+        style$thousands,
+        decimal_mark(style)
       )
     )
   ))
@@ -1357,23 +1422,24 @@ add_missing <- function(value, missing, style) {
 format_p <- function(p, style) {
   s <- style$p
   digits <- s$digits$value
+  decimal <- decimal_mark(style)
   out <- fill_template(
     s$template$value,
-    list(p = formatC(p, format = "f", digits = digits))
+    list(p = format_fixed(p, digits, decimal))
   )
   out[is.na(p)] <- NA_character_
   lower <- s$lower$value
   if (!is.null(lower)) {
     out[!is.na(p) & p < lower] <- fill_template(
       s$below_template$value,
-      list(lower = formatC(lower, format = "f", digits = digits))
+      list(lower = format_fixed(lower, digits, decimal))
     )
   }
   upper <- s$upper$value
   if (!is.null(upper)) {
     out[!is.na(p) & p > upper] <- fill_template(
       s$above_template$value,
-      list(upper = formatC(upper, format = "f", digits = digits))
+      list(upper = format_fixed(upper, digits, decimal))
     )
   }
   return(out)
@@ -1393,7 +1459,12 @@ format_table1 <- function(out, type, index, n_groups, style, labels, sections) {
   value <- rep(NA_character_, nrow(out))
   for (t in intersect(c("bin", "cat"), type)) {
     keep <- type == t
-    value[keep] <- format_count(rows_of(out, keep), style[[t]], style$thousands)
+    value[keep] <- format_count(
+      rows_of(out, keep),
+      style[[t]],
+      style$thousands,
+      decimal_mark(style)
+    )
   }
   cont <- type == "cont"
   value[cont] <- format_cont(rows_of(out, cont), style)

@@ -131,7 +131,8 @@ proof_failures <- function(file, dir) {
       do.call(rbind, c(list(empty_cells()), cells[!bad])),
       exceptions$entries,
       compared = names(cells)[!bad],
-      known = paste0("reference_", found$all, recycle0 = TRUE)
+      known = paste0("reference_", found$all, recycle0 = TRUE),
+      decimal = decimal_mark(style)
     )
   ))
 }
@@ -893,7 +894,8 @@ cell_name <- function(reference, row, label, column) {
 # `compared` names the references whose cells are in `cells`, and `known`
 # each reference of the folder. An exception of a cell that a compared
 # reference does not have fails, and so does one of an unknown reference.
-match_exceptions <- function(cells, entries, compared, known) {
+# `decimal` is the decimal mark of the style.
+match_exceptions <- function(cells, entries, compared, known, decimal) {
   valid <- Filter(
     function(x) return(is.null(exception_key_problem(x, 0))),
     entries
@@ -930,7 +932,7 @@ match_exceptions <- function(cells, entries, compared, known) {
     } else {
       NULL
     }
-    out <- c(out, cell_problem(cells[m, ], x))
+    out <- c(out, cell_problem(cells[m, ], x, decimal))
   }
   ref <- vapply(valid, function(x) return(x$reference), character(1))
   orphan <- !ex_key %in% cell_key & (ref %in% compared | !ref %in% known)
@@ -955,37 +957,48 @@ match_exceptions <- function(cells, entries, compared, known) {
 
 #' The shape of a cell string
 #'
-#' The shape is the string with each number masked. The digits before a
-#' decimal point `.` collapse to one `N`, and a thousands separator between
-#' them stays as printed. Each digit after a decimal point becomes its own
-#' `N`, so the shape keeps the number of decimals. Every other character stays
-#' as printed, and the empty string stays empty.
+#' The shape is the string with each number masked. The decimal point is
+#' `decimal`, the `decimal.mark` of the style. The digits before a decimal
+#' point collapse to one `N`, and a thousands separator between them stays as
+#' printed. Each digit after a decimal point becomes its own `N`, so the shape
+#' keeps the number of decimals. Every other character stays as printed, and
+#' the empty string stays empty.
 #'
 #' So `"397 (27.0%)"` and `"5 (2.8%)"` share the shape `"N (N.N%)"`.
 #' `"57 (76%)"` gives `"N (N%)"`, `"<0.0001"` gives `"<N.NNNN"`, and
-#' `"12,347 (61.7%)"` gives `"N,N (N.N%)"`.
+#' `"12,347 (61.7%)"` gives `"N,N (N.N%)"`. With `decimal` `"·"`, `"0·04"`
+#' gives `"N·NN"`, and with `"."` it gives `"N·N"`.
 #'
 #' @param x A character vector of cell strings.
+#' @param decimal The decimal mark, one character.
 #' @return A character vector of the shapes, of the length of `x`.
 #' @noRd
-cell_shape <- function(x) {
-  x <- gsub("(?:\\.|\\G(?!^))\\K[0-9]", "N", enc2utf8(x), perl = TRUE)
+cell_shape <- function(x, decimal = ".") {
+  mark <- gsub("([][.\\\\|()^$*+?{}])", "\\\\\\1", decimal, perl = TRUE)
+  x <- gsub(
+    paste0("(?:", mark, "|\\G(?!^))\\K[0-9]"),
+    "N",
+    enc2utf8(x),
+    perl = TRUE
+  )
   return(gsub("[0-9]+", "N", x))
 }
 
 # The failure of one cell, or NULL. `x` is its exception, or NULL. A label
 # cell compares the two strings, and a value cell compares their shapes. A
 # cell that matches MUST NOT have an exception. An exception holds when its
-# two strings match those of its cell in the same way.
-cell_problem <- function(cell, x) {
+# two strings match those of its cell in the same way. `decimal` is the
+# decimal mark of the style.
+cell_problem <- function(cell, x, decimal) {
   printed <- enc2utf8(cell$printed)
   styled <- enc2utf8(cell$style)
-  key <- if (cell$is_label) identity else cell_shape
+  shape <- function(s) return(cell_shape(s, decimal))
+  key <- if (cell$is_label) identity else shape
   shown <- function(s) {
     if (cell$is_label) {
       return(quoted_list(s))
     }
-    return(paste0(quoted_list(s), " of the shape ", quoted_list(cell_shape(s))))
+    return(paste0(quoted_list(s), " of the shape ", quoted_list(shape(s))))
   }
   name <- cell_name(cell$reference, cell$row, cell$label, cell$column)
   if (key(printed) == key(styled)) {

@@ -128,6 +128,27 @@ test_that("the shape of a cell: P =0.010 gives P =N.NNN and 0.010 gives N.NNN", 
   expect_identical(cell_shape(c("P =0.010", "0.010")), c("P =N.NNN", "N.NNN"))
 })
 
+test_that("the shape of a cell: with the decimal mark \".\", a mid-line point is no decimal point, so 1\u00b7234 gives N\u00b7N", {
+  expect_identical(cell_shape("1\u00b7234"), "N\u00b7N")
+  expect_identical(cell_shape("1\u00b7234", "."), "N\u00b7N")
+})
+
+test_that("the shape of a cell: with the decimal mark \"\u00b7\", 0\u00b704 gives N\u00b7NN and 0\u00b74 gives N\u00b7N", {
+  expect_identical(
+    cell_shape(
+      c("0\u00b704", "0\u00b74", "12 (4\u00b75%)", "<0\u00b7001"),
+      "\u00b7"
+    ),
+    c("N\u00b7NN", "N\u00b7N", "N (N\u00b7N%)", "<N\u00b7NNN")
+  )
+  # The full stop is then no decimal point.
+  expect_identical(cell_shape("0.04", "\u00b7"), "N.N")
+})
+
+test_that("the shape of a cell: with the decimal mark \",\", 1,2 gives N,N and 1,23 gives N,NN", {
+  expect_identical(cell_shape(c("1,2", "1,23"), ","), c("N,N", "N,NN"))
+})
+
 test_that("the shape of a cell: an empty cell stays empty", {
   expect_identical(cell_shape(""), "")
 })
@@ -182,6 +203,69 @@ test_that("a changed reference cell of another shape that no exception lists fai
       "reference_1, row 2 (Smoker), column \"All (n = 20)\": printed ",
       "\"6 (30%)\" of the shape \"N (N%)\", the style gives \"6 (30.0%)\" ",
       "of the shape \"N (N.N%)\", and exceptions.yml does not list the cell."
+    ))
+  )
+})
+
+# A copy of the fixture style with decimal.mark "," and no thousands mark. Its
+# reference tables and exceptions.yml print a comma for each decimal point.
+# `change` is then applied to the folder.
+comma_copy <- function(
+  change = function(dir) return(NULL),
+  env = parent.frame()
+) {
+  f <- proof_copy(
+    function(dir) {
+      comma <- function(x) return(gsub("\\.(?=[0-9])", ",", x, perl = TRUE))
+      for (k in 1:2) {
+        csv <- file.path(dir, paste0("reference_", k, ".csv"))
+        writeLines(
+          comma(readLines(csv, encoding = "UTF-8")),
+          csv,
+          useBytes = TRUE
+        )
+      }
+      ex <- file.path(dir, "exceptions.yml")
+      x <- yaml::read_yaml(ex)
+      for (i in seq_along(x$exceptions)) {
+        x$exceptions[[i]]$printed <- comma(x$exceptions[[i]]$printed)
+        x$exceptions[[i]]$style <- comma(x$exceptions[[i]]$style)
+      }
+      yaml::write_yaml(x, ex)
+      change(dir)
+      return(NULL)
+    },
+    env = env
+  )
+  s <- yaml::read_yaml(f)
+  s$thousands$mark$value <- ""
+  s$decimal <- list(
+    mark = list(
+      value = ",",
+      source = "Fixture guide for authors, p. 3: a comma marks the decimals."
+    )
+  )
+  yaml::write_yaml(s, f)
+  return(f)
+}
+
+test_that("a style proof with decimal.mark \",\" passes with commas as decimal points, and fails on a cell that differs only in its number of decimals", {
+  expect_identical(style_proof(comma_copy()), character(0))
+  f <- comma_copy(function(dir) {
+    change_line(
+      file.path(dir, "reference_1.csv"),
+      "\"Smoker\",\"6 (30,0%)\",\"2 (20,0%)\",\"4 (45,0%)\",\"0,628\"",
+      "\"Smoker\",\"6 (30,00%)\",\"2 (20,0%)\",\"4 (45,0%)\",\"0,628\""
+    )
+    return(NULL)
+  })
+  expect_identical(
+    style_proof(f),
+    with_name(paste0(
+      "reference_1, row 2 (Smoker), column \"All (n = 20)\": printed ",
+      "\"6 (30,00%)\" of the shape \"N (N,NN%)\", the style gives ",
+      "\"6 (30,0%)\" of the shape \"N (N,N%)\", and exceptions.yml does ",
+      "not list the cell."
     ))
   )
 })

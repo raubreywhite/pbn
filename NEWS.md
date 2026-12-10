@@ -1,3 +1,8 @@
+# pbn 2026.12.25
+
+- A `table1()` style gained the optional field `decimal.mark`, the decimal point of each number that `table1()` prints. A style without it prints `.` as before. The Lancet asks for the mid-line point `·`, as in `23·4`.
+- The shape rule of a style proof changed to use the `decimal.mark` of the style as the decimal point. With `·`, `0·04` gives `N·NN` and keeps its number of decimals. A style without `decimal.mark` gets the same shapes as before.
+
 # pbn 2026.12.24
 
 - New `figure()` declares a figure that is drawn from the raw value of one block only. Give it as the new argument `figure` of `block()`. Its name is an output name such as `fig_2_<name>`, with at most 31 characters.

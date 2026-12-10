@@ -373,6 +373,7 @@ test_that("every field of the schema is checked: an ill-typed value, a missing f
     p.above_template = string,
     thousands.mark = string,
     thousands.from = "must be a number above 0.",
+    decimal.mark = "must be one character that is not a digit.",
     missing.show = paste0(
       "must be one of: never, if_any, always, row_if_any, row_always."
     ),
@@ -689,4 +690,144 @@ test_that("table1_styles() does not list a withdrawn style, and pbn installs no 
   ))
   local_mocked_bindings(table1_style_dir = function() return(dir))
   expect_identical(table1_styles(), "a_2026_01_01")
+})
+
+# decimal.mark ------------------------------------------------------------------
+
+# The style `base` with decimal.mark `mark`.
+with_decimal <- function(mark, env = parent.frame(), base = fixture_style) {
+  return(style_with(
+    function(s) {
+      s$decimal <- list(mark = list(value = mark, source = "editorial choice"))
+      return(s)
+    },
+    env = env,
+    base = base
+  ))
+}
+
+test_that("decimal.mark prints the mid-line decimal point in pct, mean, sd, median, q1, q3 and p", {
+  mid <- with_decimal("\u00b7")
+  # 12 of 267 = 4.494%. The mean of z is 23.4 and its sd is 0.
+  d <- data.table::data.table(
+    g = rep(c("a", "b"), c(167, 100)),
+    x = c(rep(1, 12), rep(0, 255)),
+    z = rep(23.4, 267)
+  )
+  t1 <- table1(d, by = "g", vars = vars20, style = mid)
+  expect_identical(t1$value_pretty[1], "12 (4\u00b75)")
+  expect_identical(t1$value_pretty[4], "23\u00b74 (0\u00b700)")
+  f <- style_with(
+    function(s) {
+      s$bin$template$value <- "{events} ({pct}%)"
+      s$p$template$value <- "{p}"
+      return(s)
+    },
+    base = mid
+  )
+  t1 <- table1(d, by = "g", vars = vars20, style = f)
+  expect_identical(t1$value_pretty[1], "12 (4\u00b75%)")
+  style <- read_table1_style(f)
+  expect_identical(
+    format_p(c(0.0341, 0.0004, 0.9996), style),
+    c("0\u00b7034", "P <0\u00b7001", "P >0\u00b7999")
+  )
+  # Each number of the default output, with the mid-line point. The full
+  # style gives the median, the quartiles and the pct of a Missing row.
+  for (base in c(fixture_style, full_style)) {
+    dot <- table1(d20, by = "g", vars = vars20, style = base)
+    t1 <- table1(
+      d20,
+      by = "g",
+      vars = vars20,
+      style = with_decimal("\u00b7", base = base)
+    )
+    expect_identical(
+      t1$value_pretty,
+      gsub(".", "\u00b7", dot$value_pretty, fixed = TRUE)
+    )
+    expect_identical(
+      t1$p_pretty,
+      gsub(".", "\u00b7", dot$p_pretty, fixed = TRUE)
+    )
+  }
+  # The thousands mark stays.
+  t1 <- table1(dbig, by = "g", vars = varsbig, style = mid)
+  expect_identical(
+    t1$value_pretty,
+    c("13,581 (54\u00b73)", "12,347 (61\u00b77)", "1234 (24\u00b77)")
+  )
+})
+
+test_that("without decimal.mark, and with decimal.mark \".\", a style prints as before", {
+  # The strings of pbn 2026.12.24, before decimal.mark.
+  before <- list(
+    fixture = list(
+      value = c(
+        "9 (50.0); 2 missing",
+        "3 (30.0)",
+        "6 (75.0); 2 missing",
+        "8.7 (7.35)",
+        "1.8 (1.01)",
+        "15.5 (3.03)"
+      ),
+      p = c(rep("P =0.153", 3), rep(NA, 3))
+    ),
+    full = list(
+      value = c(
+        "9 (50.0)",
+        "3 (30.0)",
+        "6 (75.0)",
+        "2 (10.0%)",
+        "0 (0.0%)",
+        "2 (20.0%)",
+        "7.2 (1.9-15.2)",
+        "1.8 (1.1-2.6)",
+        "15.5 (13.2-17.8)"
+      ),
+      p = c(rep("P =0.153", 3), rep(NA, 6))
+    )
+  )
+  bases <- c(fixture = fixture_style, full = full_style)
+  for (name in names(bases)) {
+    t1 <- table1(d20, by = "g", vars = vars20, style = bases[[name]])
+    expect_identical(t1$value_pretty, before[[name]]$value, label = name)
+    expect_identical(t1$p_pretty, before[[name]]$p, label = name)
+    dot <- with_decimal(".", base = bases[[name]])
+    expect_identical(
+      table1(d20, by = "g", vars = vars20, style = dot),
+      t1,
+      label = name
+    )
+  }
+})
+
+test_that("decimal.mark must be one character that is not a digit, and not thousands.mark", {
+  for (mark in list(",", "..", "", "5", 1)) {
+    f <- with_decimal(mark)
+    expect_identical(
+      error_message(read_table1_style(f)),
+      paste0(
+        "The field decimal.mark of the style file ",
+        f,
+        " ",
+        if (identical(mark, ",")) {
+          "must differ from thousands.mark."
+        } else {
+          "must be one character that is not a digit."
+        }
+      ),
+      label = deparse(mark)
+    )
+  }
+  # With no thousands mark, the comma is a good decimal mark.
+  f <- style_with(
+    function(s) {
+      s$thousands$mark$value <- ""
+      return(s)
+    },
+    base = with_decimal(",")
+  )
+  t1 <- table1(d20, by = "g", vars = vars20, style = f)
+  expect_identical(t1$value_pretty[4], "8,7 (7,35)")
 })

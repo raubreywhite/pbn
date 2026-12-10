@@ -113,8 +113,9 @@ valid. They are \code{cont.median_digits}, the section \code{cat}, and the field
 the optional fields \code{cat.level_prefix} and \code{missing.row_label}. In pbn
 2026.12.8, \code{cont.mean_digits}, \code{cont.sd_digits} and \code{missing.template}
 became optional. A style needs each of them only when it uses it, as the
-list of fields says. An optional field that is present gets the same
-checks as the other fields.
+list of fields says. pbn 2026.12.25 added the optional section \code{decimal}.
+An optional field that is present gets the same checks as the other
+fields.
 
 A template is text with placeholders in braces, such as \code{{events}}. A
 template can hold only the placeholders of its field, in any order, and
@@ -160,6 +161,13 @@ string \code{""} gives no separator.
 \item \code{thousands.from}: a number above 0. A number gets the separator when its
 rounded absolute value is \code{thousands.from} or more. With 10000, 12347
 prints as \verb{12,347} and 9999 prints as \code{9999}.
+\item \code{decimal} (an optional section): when it is present, it MUST hold the
+field \code{decimal.mark}.
+\item \code{decimal.mark}: the decimal point of each number, \code{p.lower} and
+\code{p.upper} included. It is one character that is not a digit, and it
+MUST differ from \code{thousands.mark}. The mid-line point \code{"·"} of The
+Lancet gives \verb{23·4}. Without the section \code{decimal}, the decimal
+point is \code{"."}.
 \item \code{missing.show}: \code{never}, \code{if_any}, \code{always}, \code{row_if_any} or
 \code{row_always}. With \code{if_any}, a cell gets \code{missing.template} when
 \code{missing} is above 0. With \code{always}, each cell that is not \code{NA} gets
@@ -268,11 +276,13 @@ A label cell, in the first column, passes when the two strings are
 identical. A value cell passes when the two strings have the same shape.
 The shape is the string with each number masked:
 \itemize{
-\item The digits before a decimal point \code{.} collapse to one \code{N}. A thousands
+\item The decimal point is the \code{decimal.mark} of the style, \code{.} without it.
+Another mark, such as \verb{·} with the decimal point \code{.}, stays as printed.
+\item The digits before a decimal point collapse to one \code{N}. A thousands
 separator between them stays as printed, so \verb{12,347} gives \verb{N,N} and
 \code{1234} gives \code{N}.
 \item Each digit after a decimal point becomes its own \code{N}, so the shape keeps
-the number of decimals.
+the number of decimals. With \code{decimal.mark} \verb{·}, \verb{0·04} gives \verb{N·NN}.
 \item Every other character stays as printed, and an empty cell stays empty.
 }
 

@@ -60,6 +60,10 @@ thousands:
   from:
     value: 10000
     source: editorial choice
+decimal:
+  mark:
+    value: "."
+    source: editorial choice
 missing:
   show:
     value: row_if_any

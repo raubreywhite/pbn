@@ -1,5 +1,18 @@
 # Changelog
 
+## pbn 2026.12.29
+
+- [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  has the new argument `width`, the most characters of one line of hex.
+  The default is `getOption("width")`, the width of the console, which
+  RStudio keeps up to date. Before, each line of hex had 192 hex
+  characters and 203 characters in all. In a narrower console each line
+  wrapped onto two rows, and a reader of the screen could not match the
+  rows.
+  [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  reads lines of any length, so it also reads the pages of an older pbn.
+  Pages printed without `hex = TRUE` do not change.
+
 ## pbn 2026.12.28
 
 - [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.28</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,11 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.29" id="pbn-20261229">pbn 2026.12.29<a class="anchor" aria-label="anchor" href="#pbn-20261229"></a></h2>
+<ul><li>
+<code><a href="../reference/export_blocks.html">export_blocks()</a></code> has the new argument <code>width</code>, the most characters of one line of hex. The default is <code>getOption("width")</code>, the width of the console, which RStudio keeps up to date. Before, each line of hex had 192 hex characters and 203 characters in all. In a narrower console each line wrapped onto two rows, and a reader of the screen could not match the rows. <code><a href="../reference/export_blocks.html">import_blocks()</a></code> reads lines of any length, so it also reads the pages of an older pbn. Pages printed without <code>hex = TRUE</code> do not change.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.28" id="pbn-20261228">pbn 2026.12.28<a class="anchor" aria-label="anchor" href="#pbn-20261228"></a></h2>
 <ul><li>

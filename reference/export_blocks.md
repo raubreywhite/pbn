@@ -8,7 +8,12 @@ values for a manuscript.
 ## Usage
 
 ``` r
-export_blocks(version = NULL, hex = FALSE, max_numbers = 1000)
+export_blocks(
+  version = NULL,
+  hex = FALSE,
+  max_numbers = 1000,
+  width = getOption("width")
+)
 
 import_blocks(version, home = ".")
 
@@ -34,6 +39,14 @@ read_blocks(version, home = ".")
   The most numbers of the raw value of one block without a warning, as
   for
   [`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md).
+
+- width:
+
+  The most characters of one line of hex. The default is the width of
+  the console, which RStudio keeps up to date. A narrower line does not
+  wrap on the screen, so the reader of the screen sees one line of hex
+  as one row. It MUST be 27 or more. The header line has about 85
+  characters and is not cut.
 
 - home:
 
@@ -118,10 +131,10 @@ The first line is the header line
 the count of bytes, `<n>` the count of lines of hex, and `<m>` the md5
 of all the hex characters, joined with no separator. Each line of hex is
 `<i> <s> <hex>`: the line number with at least 4 digits, the checksum
-with 5 digits, and at most 192 hex characters. The checksum is the sum
-of each hex digit times its position in the line, modulo 65521. The hex
-has only digits and the letters a to f, because OCR confuses the letter
-O with 0 and B with 8.
+with 5 digits, and as many hex characters as fit in `width`. The
+checksum is the sum of each hex digit times its position in the line,
+modulo 65521. The hex has only digits and the letters a to f, because
+OCR confuses the letter O with 0 and B with 8.
 
 ### import_blocks()
 

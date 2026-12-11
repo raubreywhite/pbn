@@ -584,8 +584,8 @@ test_that("from house_2026_12_12, the locked rule no_nonum_outputs fails each no
     check_project(p$home),
     paste0(
       "pbn.yml: allow: no_nonum_outputs is locked, so pbn.yml cannot allow ",
-      "a path for it. It keeps each result in the manuscript, where a ",
-      "reader sees it."
+      "a path for it. It fails each output name and sheet name that starts ",
+      "with nonum_."
     ),
     fixed = TRUE
   )
@@ -631,6 +631,34 @@ test_that("on house_2026_12_12, a project without nonum_ outputs passes no_nonum
       detail = paste(
         "no output name of the newest run version, and no sheet name of an",
         ".xlsx output, starts with nonum_"
+      )
+    )
+  )
+})
+
+test_that("no_nonum_outputs matches the prefix nonum_ in any case, in a sheet name and in a file name", {
+  p <- local_project_27()
+  write_lines(p$home, "pbn.yml", "extends: house_2026_12_12")
+  write_lines(p$home, file.path(real_out, "NONUM_x.png"), "")
+  write_xlsx_sheets(
+    p$home,
+    file.path(real_out, "tables.xlsx"),
+    c("tab_1", "Nonum_x", "NONUM_y")
+  )
+  books <- file.path(real_out, "tables.xlsx")
+  png <- file.path(real_out, "NONUM_x.png")
+  expect_identical(
+    nonum_rows(p$home),
+    data.frame(
+      status = rep("FAIL", 3),
+      path = c(png, books, books),
+      detail = paste0(
+        c(
+          paste0(png, ": the output name starts with nonum_"),
+          paste0(books, ": the sheet \"Nonum_x\" starts with nonum_"),
+          paste0(books, ": the sheet \"NONUM_y\" starts with nonum_")
+        ),
+        nonum_fix
       )
     )
   )

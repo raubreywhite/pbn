@@ -556,9 +556,10 @@
 #'   output of the newest run version starts with `nonum_`. The rule reads
 #'   the output folders of `display_numbering`, and each name there without
 #'   the prefix `fake_data_`. Each file `nonum_<name>` fails. Each sheet
-#'   `nonum_<name>` of another `.xlsx` file there fails too. Each finding
-#'   names the file, and the sheet for a sheet. A result goes into the
-#'   manuscript as a numbered figure or table, and not into a side file.
+#'   `nonum_<name>` of another `.xlsx` file there fails too. A workbook
+#'   `nonum_<name>.xlsx` fails as a file, and the rule does not read its
+#'   sheets. The prefix matches in any case, so `Nonum_x` fails too. Each
+#'   finding names the file, and the sheet for a sheet.
 #'   The rule does not read `manuscript/built/vNN/`: `built_outputs_current`
 #'   fails each copy there without its output file.
 #' - `figures_from_blocks` (WARN): a figure file of the output is not a
@@ -700,7 +701,7 @@
 #' `fake_data_names`. The first two keep data for each person out of git. The
 #' third keeps the output of fake data apart from the output of real data.
 #' From the set `house_2026_12_12`, `no_nonum_outputs` is locked too. It
-#' keeps each result in the manuscript.
+#' fails each output name and sheet name that starts with `nonum_`.
 #' `pbn.yml` cannot set a locked rule to `warn` or `off`, and cannot allow a
 #' path for it. It cannot name a rule of [check_results()] either.
 #'

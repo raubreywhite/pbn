@@ -1,7 +1,6 @@
 # The house rules of pbn::check_project(), the set house_2026_12_12. It is
 # the set house_2026_12_11 with one new locked rule, no_nonum_outputs: an
-# output name or a sheet name that starts with nonum_ fails. Each result
-# goes into the manuscript as a numbered figure or table.
+# output name or a sheet name that starts with nonum_, in any case, fails.
 #
 # pbn never changes this file. A change to the house rules is a new file
 # beside it, with the date of the change in its name. A project names its
@@ -13,7 +12,7 @@
 #   off   check_project() does not run the rule, and prints OFF.
 #
 # locked: true marks a rule that protects data for each person, keeps fake
-# output apart from real output, or keeps each result in the manuscript.
+# output apart from real output, or fails an output without a number.
 # pbn.yml cannot set it to warn or off, and cannot allow a path for it.
 #
 # The rules are in the order that check_project() prints them.
@@ -221,10 +220,10 @@ guidelines_covered: warn
 # the fake output when there is no real output.
 display_numbering: fail
 
-# No output of the newest run version starts with nonum_. The rule reads
-# each file of an output folder, after the prefix fake_data_, and each sheet
-# of an .xlsx file there. Each result is a numbered figure or table of the
-# manuscript.
+# No output of the newest run version starts with nonum_, in any case. The
+# rule reads each file of an output folder, after the prefix fake_data_, and
+# each sheet of an .xlsx file there. A workbook nonum_<name>.xlsx fails as a
+# file, and the rule does not read its sheets.
 no_nonum_outputs:
   level: fail
   locked: true

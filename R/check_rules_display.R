@@ -213,7 +213,9 @@ is_output_name <- function(name) {
 # The rule no_nonum_outputs, from the set house_2026_12_12. It fails each
 # output file of the newest run version whose name starts with nonum_, after
 # the prefix fake_data_. It also fails each sheet nonum_ of another .xlsx
-# output file. display_numbering still allows both. The rule is locked, so
+# output file. The prefix matches in any case, such as Nonum_ or NONUM_,
+# because lower_case_names does not read sheet names. display_numbering
+# still allows nonum_ in lower case only. The rule is locked, so
 # it reads the folders of ignore too. built_outputs_current ties each copy
 # in manuscript/built/vNN/ to its output file, so this rule does not read
 # manuscript/built/.
@@ -221,11 +223,13 @@ rule_no_nonum_outputs <- function(path) {
   entries <- project_entries(path, ignore = character(0))
   files <- entries[!dir.exists(file.path(path, entries))]
   outputs <- display_output_files(files, display_newest_run(files))
-  nonum <- grepl(display_nonum_pattern, outputs$name)
-  books <- outputs$file[!nonum & grepl("\\.xlsx$", outputs$name)]
+  nonum <- grepl(display_nonum_pattern, outputs$name, ignore.case = TRUE)
+  books <- outputs$file[
+    !nonum & grepl("\\.xlsx$", outputs$name, ignore.case = TRUE)
+  ]
   sheets <- lapply(books, function(f) {
     s <- xlsx_sheets(file.path(path, f))
-    s <- s[grepl(display_nonum_pattern, s)]
+    s <- s[grepl(display_nonum_pattern, s, ignore.case = TRUE)]
     return(data.frame(file = rep(f, length(s)), sheet = as.character(s)))
   })
   sheets <- do.call(

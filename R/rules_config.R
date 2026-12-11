@@ -33,7 +33,7 @@ locked_reasons <- c(
   fake_data_names = paste(
     "It keeps the output of fake data apart from the output of real data."
   ),
-  no_nonum_outputs = "It keeps each result in the manuscript, where a reader sees it."
+  no_nonum_outputs = "It fails each output name and sheet name that starts with nonum_."
 )
 
 # The names of the rule sets that this pbn ships, oldest first. A set is

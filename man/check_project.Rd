@@ -592,9 +592,10 @@ the folder.
 output of the newest run version starts with \code{nonum_}. The rule reads
 the output folders of \code{display_numbering}, and each name there without
 the prefix \code{fake_data_}. Each file \verb{nonum_<name>} fails. Each sheet
-\verb{nonum_<name>} of another \code{.xlsx} file there fails too. Each finding
-names the file, and the sheet for a sheet. A result goes into the
-manuscript as a numbered figure or table, and not into a side file.
+\verb{nonum_<name>} of another \code{.xlsx} file there fails too. A workbook
+\verb{nonum_<name>.xlsx} fails as a file, and the rule does not read its
+sheets. The prefix matches in any case, so \code{Nonum_x} fails too. Each
+finding names the file, and the sheet for a sheet.
 The rule does not read \verb{manuscript/built/vNN/}: \code{built_outputs_current}
 fails each copy there without its output file.
 \item \code{figures_from_blocks} (WARN): a figure file of the output is not a
@@ -738,7 +739,7 @@ Three rules are locked: \code{results_contract}, \code{gitexclude_not_tracked} a
 \code{fake_data_names}. The first two keep data for each person out of git. The
 third keeps the output of fake data apart from the output of real data.
 From the set \code{house_2026_12_12}, \code{no_nonum_outputs} is locked too. It
-keeps each result in the manuscript.
+fails each output name and sheet name that starts with \code{nonum_}.
 \code{pbn.yml} cannot set a locked rule to \code{warn} or \code{off}, and cannot allow a
 path for it. It cannot name a rule of \code{\link[=check_results]{check_results()}} either.
 

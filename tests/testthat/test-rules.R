@@ -149,7 +149,7 @@ test_that("the bytes of each shipped set are pinned", {
     house_2026_12_03 = "eea3f825b35fb517431b971bfc526c88",
     house_2026_12_10 = "add29ad528cf8ab6ad3ca3335dd71875",
     house_2026_12_11 = "55747d7c995296d6f324d45978c39a3f",
-    house_2026_12_12 = "68151d07af7a90f9f06dad588e3b1c32"
+    house_2026_12_12 = "f5ba5ff7e5615b901b1b7a79624d6297"
   )
   folder <- system.file("rules", package = "pbn")
   files <- list.files(folder, pattern = "\\.yml$")

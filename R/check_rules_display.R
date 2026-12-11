@@ -210,6 +210,51 @@ is_output_name <- function(name) {
   return(display_kind(name) %in% allowed)
 }
 
+# The rule no_nonum_outputs, from the set house_2026_12_12. It fails each
+# output file of the newest run version whose name starts with nonum_, after
+# the prefix fake_data_. It also fails each sheet nonum_ of another .xlsx
+# output file. display_numbering still allows both. The rule is locked, so
+# it reads the folders of ignore too. built_outputs_current ties each copy
+# in manuscript/built/vNN/ to its output file, so this rule does not read
+# manuscript/built/.
+rule_no_nonum_outputs <- function(path) {
+  entries <- project_entries(path, ignore = character(0))
+  files <- entries[!dir.exists(file.path(path, entries))]
+  outputs <- display_output_files(files, display_newest_run(files))
+  nonum <- grepl(display_nonum_pattern, outputs$name)
+  books <- outputs$file[!nonum & grepl("\\.xlsx$", outputs$name)]
+  sheets <- lapply(books, function(f) {
+    s <- xlsx_sheets(file.path(path, f))
+    s <- s[grepl(display_nonum_pattern, s)]
+    return(data.frame(file = rep(f, length(s)), sheet = as.character(s)))
+  })
+  sheets <- do.call(
+    rbind,
+    c(list(data.frame(file = character(0), sheet = character(0))), sheets)
+  )
+  bad <- outputs$file[nonum]
+  return(rbind(
+    project_row(
+      "no_nonum_outputs",
+      "FAIL",
+      bad,
+      paste0(bad, ": the output name starts with nonum_", recycle0 = TRUE)
+    ),
+    project_row(
+      "no_nonum_outputs",
+      "FAIL",
+      sheets$file,
+      paste0(
+        sheets$file,
+        ": the sheet \"",
+        sheets$sheet,
+        "\" starts with nonum_",
+        recycle0 = TRUE
+      )
+    )
+  ))
+}
+
 # The key of each name `x` that starts with a key, such as fig_1 of
 # fig_1_gap.png or of the sheet fig_1_cutoffs, and fig_ed4 of fig_ed4_x.pdf.
 display_key <- function(x) {

@@ -149,7 +149,10 @@ test_that("house_2026_12_02 is house_2026_12_01 with the four new rules, and a n
   expect_identical(setdiff(names(new), names(old)), rules_2026_12_02)
   expect_identical(
     names(new),
-    setdiff(names(project_rules()), c(rules_2026_12_03, rules_2026_12_10))
+    setdiff(
+      names(project_rules()),
+      c(rules_2026_12_03, rules_2026_12_10, rules_2026_12_12)
+    )
   )
   expect_identical(
     vapply(new[rules_2026_12_02], function(r) return(r$level), character(1)),
@@ -165,7 +168,7 @@ test_that("house_2026_12_02 is house_2026_12_01 with the four new rules, and a n
     function(r) return(r$locked),
     logical(1)
   )))
-  expect_identical(starter_line(), "extends: house_2026_12_11")
+  expect_identical(starter_line(), "extends: house_2026_12_12")
   expect_identical(create_project_set, "house_2026_12_11")
   expect_identical(new_exports[["render_built"]], "house_2026_12_02")
   shown <- utils::capture.output(table <- rules(local_project_1202()$home))

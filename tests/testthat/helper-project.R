@@ -259,6 +259,9 @@ rules_2026_12_03 <- "figures_from_blocks"
 # The rule that the set house_2026_12_10 adds to house_2026_12_03.
 rules_2026_12_10 <- "figures_drawn"
 
+# The rule that the set house_2026_12_12 adds to house_2026_12_11.
+rules_2026_12_12 <- "no_nonum_outputs"
+
 # The line of AGENTS.md that the rule agents_points_to_rules of
 # house_2026_12_01 needs.
 agents_line <- paste(

@@ -36,7 +36,9 @@
 #' the folder of the newest version. `frozen_versions_unchanged` checks the
 #' older versions.
 #'
-#' The rules, with their level in the set `house_2026_12_11`, are below.
+#' The rules, with their level in the set `house_2026_12_12`, are below.
+#' The set `house_2026_12_11` has the same rules at the same levels, without
+#' `no_nonum_outputs`.
 #' The set `house_2026_12_03` has the same rules at the same levels, without
 #' `figures_drawn`.
 #' The set `house_2026_12_02` has the same rules at the same levels, without
@@ -504,7 +506,8 @@
 #'   - `fig_N_<name>_external.txt` or `tab_N_<name>_external.txt`, an item
 #'     that the output function does not make, such as a flow chart. `sN` or
 #'     `edN` MAY replace `N`.
-#'   - `nonum_<name>`, anything else.
+#'   - `nonum_<name>`, anything else. From the set `house_2026_12_12`,
+#'     `no_nonum_outputs` fails this name.
 #'
 #'   A sheet `nonum_<name>` passes in both workbooks. A file `tab_N_<name>`
 #'   that does not end with `_external.txt` fails, because tables go in
@@ -549,6 +552,15 @@
 #'   MUST be cited or captioned in the manuscript. Each item of the
 #'   manuscript MUST be a numbered item of the outputs. The PASS line names
 #'   the folder.
+#' - `no_nonum_outputs` (FAIL, locked, from the set `house_2026_12_12`): an
+#'   output of the newest run version starts with `nonum_`. The rule reads
+#'   the output folders of `display_numbering`, and each name there without
+#'   the prefix `fake_data_`. Each file `nonum_<name>` fails. Each sheet
+#'   `nonum_<name>` of another `.xlsx` file there fails too. Each finding
+#'   names the file, and the sheet for a sheet. A result goes into the
+#'   manuscript as a numbered figure or table, and not into a side file.
+#'   The rule does not read `manuscript/built/vNN/`: `built_outputs_current`
+#'   fails each copy there without its output file.
 #' - `figures_from_blocks` (WARN): a figure file of the output is not a
 #'   block figure. The rule reads the names `fig_N_<name>`, `fig_sN_<name>`
 #'   and `fig_edN_<name>` in the output folders of the newest run version,
@@ -687,6 +699,8 @@
 #' Three rules are locked: `results_contract`, `gitexclude_not_tracked` and
 #' `fake_data_names`. The first two keep data for each person out of git. The
 #' third keeps the output of fake data apart from the output of real data.
+#' From the set `house_2026_12_12`, `no_nonum_outputs` is locked too. It
+#' keeps each result in the manuscript.
 #' `pbn.yml` cannot set a locked rule to `warn` or `off`, and cannot allow a
 #' path for it. It cannot name a rule of [check_results()] either.
 #'

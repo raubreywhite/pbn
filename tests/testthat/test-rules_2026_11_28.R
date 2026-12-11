@@ -121,11 +121,20 @@ test_that("house_2026_11_28 is house_2026_11_27 with results_current at fail, an
   expect_identical(rules_2026_11_28, "results_current")
   expect_identical(
     names(new),
-    setdiff(names(project_rules()), c(rules_2026_12_01, rules_2026_12_02, rules_2026_12_03, rules_2026_12_10))
+    setdiff(
+      names(project_rules()),
+      c(
+        rules_2026_12_01,
+        rules_2026_12_02,
+        rules_2026_12_03,
+        rules_2026_12_10,
+        rules_2026_12_12
+      )
+    )
   )
   expect_identical(new$results_current$level, "fail")
   expect_identical(new$results_current$locked, FALSE)
-  expect_identical(starter_line(), "extends: house_2026_12_11")
+  expect_identical(starter_line(), "extends: house_2026_12_12")
   # create_project() names house_2026_12_02: its template passes the set.
   expect_identical(create_project_set, "house_2026_12_11")
 })
@@ -338,7 +347,11 @@ test_that("under house_2026_11_28 a block that names an item with not_applicable
     ),
     ignore_attr = TRUE
   )
-  expect_rule_red("guidelines_covered", project_findings(p$home), level = "warn")
+  expect_rule_red(
+    "guidelines_covered",
+    project_findings(p$home),
+    level = "warn"
+  )
 })
 
 # A project for make_checklists(): guidelines/mini.yml with a result item 1

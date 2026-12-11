@@ -32,7 +32,8 @@ locked_reasons <- c(
   gitexclude_not_tracked = "It keeps the files with data for each person out of git.",
   fake_data_names = paste(
     "It keeps the output of fake data apart from the output of real data."
-  )
+  ),
+  no_nonum_outputs = "It keeps each result in the manuscript, where a reader sees it."
 )
 
 # The names of the rule sets that this pbn ships, oldest first. A set is

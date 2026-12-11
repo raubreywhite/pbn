@@ -61,7 +61,10 @@ test_that("house_2026_12_01 is house_2026_11_28 with built_outputs_current at fa
   expect_identical(setdiff(names(new), names(old)), rules_2026_12_01)
   expect_identical(
     names(new),
-    setdiff(names(project_rules()), c(rules_2026_12_02, rules_2026_12_03, rules_2026_12_10))
+    setdiff(
+      names(project_rules()),
+      c(rules_2026_12_02, rules_2026_12_03, rules_2026_12_10, rules_2026_12_12)
+    )
   )
   expect_identical(new$built_outputs_current$level, "fail")
   expect_identical(new$built_outputs_current$locked, FALSE)
@@ -71,7 +74,7 @@ test_that("house_2026_12_01 is house_2026_11_28 with built_outputs_current at fa
     ],
     "built_outputs_current"
   )
-  expect_identical(starter_line(), "extends: house_2026_12_11")
+  expect_identical(starter_line(), "extends: house_2026_12_12")
   expect_identical(create_project_set, "house_2026_12_11")
   expect_identical(
     new_exports[c("copy_outputs", "panel_numbers")],

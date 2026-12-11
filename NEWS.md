@@ -1,3 +1,7 @@
+# pbn 2027.1.1
+
+- New rule set `house_2026_12_12`: the set `house_2026_12_11` with the new locked rule `no_nonum_outputs`. It fails each output of the newest run version whose name starts with `nonum_`. It also fails each sheet `nonum_<name>` of an `.xlsx` output. So each result goes into the manuscript. `pbn.yml` cannot allow it, or set it to `warn` or `off`. The line for a new `pbn.yml` names `house_2026_12_12`. `create_project()` still names `house_2026_12_11`, because its output function writes `nonum_risk_difference.csv`. Projects of an older set see no change, and `display_numbering` still allows `nonum_`.
+
 # pbn 2026.12.31
 
 - `table1()` styles have the optional field `p.significant`: `p` with that many significant figures, and at most `p.digits` decimals. The Lancet asks for two significant figures, at most four decimals, or p<0·0001 (#4).

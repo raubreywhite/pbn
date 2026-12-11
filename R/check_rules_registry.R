@@ -377,6 +377,14 @@ project_rules <- function() {
         "of the manuscript in the order of their first citation"
       )
     ),
+    no_nonum_outputs = list(
+      rule_no_nonum_outputs,
+      paste(
+        "no output name of the newest run version, and no sheet name of an",
+        ".xlsx output, starts with nonum_"
+      ),
+      "give the output the number of its display in the manuscript, or remove it"
+    ),
     figures_from_blocks = list(
       rule_figures_from_blocks,
       "each figure file of the output is a figure of a pbn::block()",

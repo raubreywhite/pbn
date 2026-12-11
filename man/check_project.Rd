@@ -51,7 +51,9 @@ items, such as \code{adhoc/x.R}. In \verb{vNN_results/}, \code{unknown_path} rea
 the folder of the newest version. \code{frozen_versions_unchanged} checks the
 older versions.
 
-The rules, with their level in the set \code{house_2026_12_11}, are below.
+The rules, with their level in the set \code{house_2026_12_12}, are below.
+The set \code{house_2026_12_11} has the same rules at the same levels, without
+\code{no_nonum_outputs}.
 The set \code{house_2026_12_03} has the same rules at the same levels, without
 \code{figures_drawn}.
 The set \code{house_2026_12_02} has the same rules at the same levels, without
@@ -539,7 +541,8 @@ more than one sheet.
 \item \verb{fig_N_<name>_external.txt} or \verb{tab_N_<name>_external.txt}, an item
 that the output function does not make, such as a flow chart. \code{sN} or
 \code{edN} MAY replace \code{N}.
-\item \verb{nonum_<name>}, anything else.
+\item \verb{nonum_<name>}, anything else. From the set \code{house_2026_12_12},
+\code{no_nonum_outputs} fails this name.
 }
 
 A sheet \verb{nonum_<name>} passes in both workbooks. A file \verb{tab_N_<name>}
@@ -585,6 +588,15 @@ as \verb{fake/output_fake_data/} of a one-file project. Each numbered item
 MUST be cited or captioned in the manuscript. Each item of the
 manuscript MUST be a numbered item of the outputs. The PASS line names
 the folder.
+\item \code{no_nonum_outputs} (FAIL, locked, from the set \code{house_2026_12_12}): an
+output of the newest run version starts with \code{nonum_}. The rule reads
+the output folders of \code{display_numbering}, and each name there without
+the prefix \code{fake_data_}. Each file \verb{nonum_<name>} fails. Each sheet
+\verb{nonum_<name>} of another \code{.xlsx} file there fails too. Each finding
+names the file, and the sheet for a sheet. A result goes into the
+manuscript as a numbered figure or table, and not into a side file.
+The rule does not read \verb{manuscript/built/vNN/}: \code{built_outputs_current}
+fails each copy there without its output file.
 \item \code{figures_from_blocks} (WARN): a figure file of the output is not a
 block figure. The rule reads the names \verb{fig_N_<name>}, \verb{fig_sN_<name>}
 and \verb{fig_edN_<name>} in the output folders of the newest run version,
@@ -725,6 +737,8 @@ rule \code{allow}.
 Three rules are locked: \code{results_contract}, \code{gitexclude_not_tracked} and
 \code{fake_data_names}. The first two keep data for each person out of git. The
 third keeps the output of fake data apart from the output of real data.
+From the set \code{house_2026_12_12}, \code{no_nonum_outputs} is locked too. It
+keeps each result in the manuscript.
 \code{pbn.yml} cannot set a locked rule to \code{warn} or \code{off}, and cannot allow a
 path for it. It cannot name a rule of \code{\link[=check_results]{check_results()}} either.
 

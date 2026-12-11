@@ -13,7 +13,7 @@ test_that("house_2026_11_27 is house_2026_11_26 with display_numbering at fail, 
   )
   expect_identical(new$display_numbering$level, "fail")
   expect_identical(new$display_numbering$locked, FALSE)
-  expect_identical(starter_line(), "extends: house_2026_12_11")
+  expect_identical(starter_line(), "extends: house_2026_12_12")
   # create_project() names house_2026_12_02: its template passes the set.
   expect_identical(create_project_set, "house_2026_12_11")
 })
@@ -516,4 +516,122 @@ test_that("in a one-file project the manuscript matches fake/output_fake_data/",
   write_lines(p$home, file.path(fake, "fake_data_fig_s1_flow_external.txt"), "")
   write_paper(p$home, "Figure S1 shows the flow.")
   expect_identical(display_rows(p$home), pass_match(paste0(fake, "/")))
+})
+
+# The findings of no_nonum_outputs of the project in `home`.
+nonum_rows <- function(home) {
+  found <- project_findings(home)
+  out <- found[found$rule == "no_nonum_outputs", c("status", "path", "detail")]
+  rownames(out) <- NULL
+  return(out)
+}
+
+nonum_fix <- paste0(
+  ". Fix: give the output the number of its display in the manuscript, ",
+  "or remove it."
+)
+
+test_that("from house_2026_12_12, the locked rule no_nonum_outputs fails each nonum_ output file and sheet, and house_2026_12_11 passes them", {
+  old <- read_house_set("house_2026_12_11")
+  new <- read_house_set("house_2026_12_12")
+  expect_identical(new[names(old)], old)
+  expect_identical(setdiff(names(new), names(old)), "no_nonum_outputs")
+  expect_identical(new$no_nonum_outputs$level, "fail")
+  expect_identical(new$no_nonum_outputs$locked, TRUE)
+
+  p <- local_project_27()
+  write_lines(p$home, "pbn.yml", "extends: house_2026_12_12")
+  fake <- "v01_results/fake/output_fake_data"
+  write_lines(p$home, file.path(real_out, "nonum_x.png"), "")
+  write_lines(p$home, file.path(fake, "fake_data_nonum_y.csv"), "")
+  write_xlsx_sheets(
+    p$home,
+    file.path(real_out, "tables.xlsx"),
+    c("tab_1", "nonum_x")
+  )
+  found <- project_findings(p$home)
+  expect_rule_red("no_nonum_outputs", found)
+  books <- file.path(real_out, "tables.xlsx")
+  png <- file.path(real_out, "nonum_x.png")
+  csv <- file.path(fake, "fake_data_nonum_y.csv")
+  expect_identical(
+    nonum_rows(p$home),
+    data.frame(
+      status = rep("FAIL", 3),
+      path = c(csv, png, books),
+      detail = paste0(
+        c(
+          paste0(csv, ": the output name starts with nonum_"),
+          paste0(png, ": the output name starts with nonum_"),
+          paste0(books, ": the sheet \"nonum_x\" starts with nonum_")
+        ),
+        nonum_fix
+      )
+    )
+  )
+
+  # pbn.yml cannot allow a path of a locked rule, or set it to warn or off.
+  write_lines(
+    p$home,
+    "pbn.yml",
+    c(
+      "extends: house_2026_12_12",
+      "allow:",
+      paste0("  no_nonum_outputs: [", png, "]")
+    )
+  )
+  expect_error(
+    check_project(p$home),
+    paste0(
+      "pbn.yml: allow: no_nonum_outputs is locked, so pbn.yml cannot allow ",
+      "a path for it. It keeps each result in the manuscript, where a ",
+      "reader sees it."
+    ),
+    fixed = TRUE
+  )
+  for (level in c("warn", "off")) {
+    write_lines(
+      p$home,
+      "pbn.yml",
+      c(
+        "extends: house_2026_12_12",
+        "rules:",
+        paste0("  no_nonum_outputs: ", level)
+      )
+    )
+    expect_error(
+      check_project(p$home),
+      paste0(
+        "pbn.yml: rules: no_nonum_outputs is locked, so pbn.yml cannot set ",
+        "it to ",
+        level,
+        "."
+      ),
+      fixed = TRUE
+    )
+  }
+
+  # The older set has no such rule, and display_numbering passes nonum_.
+  write_lines(p$home, "pbn.yml", "extends: house_2026_12_11")
+  expect_identical(nrow(nonum_rows(p$home)), 0L)
+  expect_identical(display_rows(p$home), pass_names)
+})
+
+test_that("on house_2026_12_12, a project without nonum_ outputs passes no_nonum_outputs", {
+  p <- local_project_27()
+  write_lines(p$home, "pbn.yml", "extends: house_2026_12_12")
+  write_xlsx_sheets(p$home, file.path(real_out, "tables.xlsx"), "tab_1")
+  found <- project_findings(p$home)
+  expect_rule_green("no_nonum_outputs", found)
+  expect_identical(
+    nonum_rows(p$home),
+    data.frame(
+      status = "PASS",
+      path = "",
+      detail = paste(
+        "no output name of the newest run version, and no sheet name of an",
+        ".xlsx output, starts with nonum_"
+      )
+    )
+  )
 })

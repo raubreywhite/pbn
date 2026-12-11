@@ -127,11 +127,11 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_new_version_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 14 files in /tmp/RtmpaXU7Hu/pbn_new_version_example. The project is at version v01. Run pbn::verify("v01") in that folder.
+#> create_project(): wrote 14 files in /tmp/RtmpV5MktX/pbn_new_version_example. The project is at version v01. Run pbn::verify("v01") in that folder.
 pbn::new_version("v01", home = home)
 #> new_version(): v01 is now frozen in v01_frozen.md5. Wrote v02_run.R and v02_functions/. Added the section ## v02 to CHANGELOG.md.
 pbn::check_project(home)
-#> Rules: house_2026_12_10, 0 overrides, 0 allowed paths (pbn.yml)
+#> Rules: house_2026_12_11, 0 overrides, 0 allowed paths (pbn.yml)
 #> PASS  lower_case_names  no capital letter in a name
 #> PASS  run_script_initialises  the newest vNN_run.R calls pbn::initialize_project() with its own version
 #> PASS  version_items_complete  every vNN_run.R has a vNN_functions/, and the reverse
@@ -153,7 +153,7 @@ pbn::check_project(home)
 #> PASS  built_outputs_current  the newest vNN_run.R calls pbn::copy_outputs("vNN") after pbn::make_outputs(), every file of vNN_results/real/output/ has a copy of the same md5 in manuscript/built/vNN/, and no other file there has an output name
 #> PASS  built_layout  the top of manuscript/built/vNN/ of the newest run version holds only .docx files, the copies of pbn::copy_outputs() and the folder resources/
 #> PASS  manual_not_ahead  every manuscript/manual/vNN_<INITIALS>.docx is older than the newest run version
-#> PASS  manual_has_supplement  every manuscript/manual/vNN_<INITIALS>.docx has a supplement manuscript/manual/vMM_<INITIALS>_si.docx of any initials with MM at or below NN
+#> PASS  manual_has_supplement  every manuscript/manual/vNN_<INITIALS>.docx of the newest manual version NN has a supplement manuscript/manual/vMM_<INITIALS>_si.docx of any initials with MM at or below NN
 #> PASS  manual_si_has_main  every manuscript/manual/vNN_<INITIALS>_si.docx has the main file manuscript/manual/vNN_<INITIALS>.docx
 #> PASS  fake_data_names  every file in an output_fake_data/ folder, and no file elsewhere, has a name that starts with fake_data_
 #> PASS  no_local_copy_of_pbn_function  no file of the newest vNN_functions/ defines a pbn export

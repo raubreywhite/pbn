@@ -1,3 +1,7 @@
+# pbn 2026.12.29
+
+- `export_blocks()` has the new argument `width`, the most characters of one line of hex. The default is `getOption("width")`, the width of the console, which RStudio keeps up to date. Before, each line of hex had 192 hex characters and 203 characters in all. In a narrower console each line wrapped onto two rows, and a reader of the screen could not match the rows. `import_blocks()` reads lines of any length, so it also reads the pages of an older pbn. Pages printed without `hex = TRUE` do not change.
+
 # pbn 2026.12.28
 
 - `copy_outputs()` in a one-file version without `<version>_results/real/output/` no longer stops. It prints the steps to run, `import_blocks()`, `make_figures()` and `copy_outputs()`, and returns `character(0)` invisibly. In a one-file version only `make_figures()` writes that folder, so a run script that calls `copy_outputs()`, as `built_outputs_current` asks, stopped on every run on fake data. Other projects see no change.

@@ -672,6 +672,23 @@ test_that("import_blocks() of export_blocks(hex = TRUE) writes the same blocks.q
   expect_identical(as_frames(got), as_frames(run))
 })
 
+test_that("each hex line of export_blocks(hex = TRUE) fits the width of the console, and import_blocks() reads it", {
+  p <- server_project()
+  plain <- round_trip(p, utils::capture.output(export_blocks()))
+  for (w in c(60L, 120L)) {
+    lines <- withr::with_options(list(width = w), hex_export(p))
+    expect_true(all(nchar(lines[-1]) <= w))
+    expect_identical(round_trip(p, lines), plain)
+  }
+  lines <- utils::capture.output(export_blocks(hex = TRUE, width = 50))
+  expect_true(all(nchar(lines[-1]) <= 50))
+  expect_identical(round_trip(p, lines), plain)
+  expect_error(
+    export_blocks(hex = TRUE, width = 20),
+    "`width` must be a whole number of 27 or more."
+  )
+})
+
 test_that("a changed hex digit stops import_blocks(), and the error names every bad line", {
   p <- server_project()
   lines <- hex_export(p)

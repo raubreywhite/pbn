@@ -13,6 +13,11 @@
 #'   checksum each. The default `FALSE` prints the pages as text.
 #' @param max_numbers The most numbers of the raw value of one block without
 #'   a warning, as for [show_blocks()].
+#' @param width The most characters of one line of hex. The default is the
+#'   width of the console, which RStudio keeps up to date. A narrower line
+#'   does not wrap on the screen, so the reader of the screen sees one line
+#'   of hex as one row. It MUST be 27 or more. The header line has about
+#'   85 characters and is not cut.
 #' @details
 #' ## export_blocks()
 #'
@@ -72,7 +77,7 @@
 #' the count of bytes, `<n>` the count of lines of hex, and `<m>` the md5
 #' of all the hex characters, joined with no separator. Each line of hex is
 #' `<i> <s> <hex>`: the line number with at least 4 digits, the checksum with 5
-#' digits, and at most 192 hex characters. The checksum is the sum of each
+#' digits, and as many hex characters as fit in `width`. The checksum is the sum of each
 #' hex digit times its position in the line, modulo 65521. The hex has
 #' only digits and the letters a to f, because OCR confuses the letter O
 #' with 0 and B with 8.
@@ -152,8 +157,17 @@
 #' @family one file
 #' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
 #' @export
-export_blocks <- function(version = NULL, hex = FALSE, max_numbers = 1000) {
+export_blocks <- function(version = NULL, hex = FALSE, max_numbers = 1000,
+                          width = getOption("width")) {
   check_max_numbers(max_numbers)
+  if (!is_count(width) || width < hex_min_width) {
+    stop(
+      "`width` must be a whole number of ",
+      hex_min_width,
+      " or more.",
+      call. = FALSE
+    )
+  }
   restore <- keep_options()
   on.exit(restore(), add = TRUE)
   ctx <- blocks_context(version, NULL)
@@ -166,7 +180,7 @@ export_blocks <- function(version = NULL, hex = FALSE, max_numbers = 1000) {
   }
   out <- c(out, export_session(ctx))
   if (isTRUE(hex)) {
-    out <- export_hex(out, ctx)
+    out <- export_hex(out, ctx, width)
   }
   # The warnings come before the first header line, where import_blocks()
   # ignores them.

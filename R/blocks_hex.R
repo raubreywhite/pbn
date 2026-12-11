@@ -1,8 +1,9 @@
 # The hex mode of export_blocks() and import_blocks(): the pages,
 # compressed with xz, as lines of hex with a checksum each.
 
-# The hex characters of one line of export_blocks(hex = TRUE).
-hex_line_chars <- 192L
+# The smallest width of export_blocks(hex = TRUE): a line number of 4
+# digits, a checksum of 5, two spaces and 16 hex characters.
+hex_min_width <- 27L
 
 # The modulus of the checksum of a hex line.
 hex_checksum_mod <- 65521L
@@ -40,12 +41,22 @@ string_md5 <- function(x) {
 
 # The lines of export_blocks(hex = TRUE) for the lines `out` of the pages
 # of `ctx`: a header line, then each line of hex as
-# "<line> <checksum> <hex>".
-export_hex <- function(out, ctx) {
+# "<line> <checksum> <hex>", at most `width` characters.
+export_hex <- function(out, ctx, width) {
   z <- memCompress(charToRaw(enc2utf8(paste(out, collapse = "\n"))), "xz")
   h <- paste(as.character(z), collapse = "")
-  starts <- seq(1L, nchar(h), by = hex_line_chars)
-  hex <- substring(h, starts, starts + hex_line_chars - 1L)
+  # The line number has at least 4 digits, and more when there are more
+  # than 9999 lines, which leaves fewer characters for the hex.
+  digits <- 4L
+  repeat {
+    chars <- width - digits - 7L
+    if (nchar(ceiling(nchar(h) / chars)) <= digits) {
+      break
+    }
+    digits <- digits + 1L
+  }
+  starts <- seq(1L, nchar(h), by = chars)
+  hex <- substring(h, starts, starts + chars - 1L)
   header <- sprintf(
     "pbn-hex %s run %s bytes %d lines %d md5 %s",
     ctx$version,
@@ -55,7 +66,7 @@ export_hex <- function(out, ctx) {
     string_md5(h)
   )
   sums <- vapply(hex, hex_checksum, numeric(1), USE.NAMES = FALSE)
-  return(c(header, sprintf("%04d %05d %s", seq_along(hex), sums, hex)))
+  return(c(header, sprintf("%0*d %05d %s", digits, seq_along(hex), sums, hex)))
 }
 
 # TRUE when the lines `lines` of export_blocks.txt hold the header line of

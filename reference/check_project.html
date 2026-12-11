@@ -11,7 +11,7 @@ it quits with status 1 when any rule fails."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.31</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -104,7 +104,9 @@ that read each <code>.R</code> file still read an <code>.R</code> file outside t
 items, such as <code>adhoc/x.R</code>. In <code>vNN_results/</code>, <code>unknown_path</code> reads only
 the folder of the newest version. <code>frozen_versions_unchanged</code> checks the
 older versions.</p>
-<p>The rules, with their level in the set <code>house_2026_12_11</code>, are below.
+<p>The rules, with their level in the set <code>house_2026_12_12</code>, are below.
+The set <code>house_2026_12_11</code> has the same rules at the same levels, without
+<code>no_nonum_outputs</code>.
 The set <code>house_2026_12_03</code> has the same rules at the same levels, without
 <code>figures_drawn</code>.
 The set <code>house_2026_12_02</code> has the same rules at the same levels, without
@@ -546,7 +548,8 @@ more than one sheet.</p></li>
 <li><p><code>fig_N_&lt;name&gt;_external.txt</code> or <code>tab_N_&lt;name&gt;_external.txt</code>, an item
 that the output function does not make, such as a flow chart. <code>sN</code> or
 <code>edN</code> MAY replace <code>N</code>.</p></li>
-<li><p><code>nonum_&lt;name&gt;</code>, anything else.</p></li>
+<li><p><code>nonum_&lt;name&gt;</code>, anything else. From the set <code>house_2026_12_12</code>,
+<code>no_nonum_outputs</code> fails this name.</p></li>
 </ul><p>A sheet <code>nonum_&lt;name&gt;</code> passes in both workbooks. A file <code>tab_N_&lt;name&gt;</code>
 that does not end with <code>_external.txt</code> fails, because tables go in
 <code>tables.xlsx</code>. Each figure file other than an <code>_external.txt</code> item MUST
@@ -588,6 +591,16 @@ as <code>fake/output_fake_data/</code> of a one-file project. Each numbered item
 MUST be cited or captioned in the manuscript. Each item of the
 manuscript MUST be a numbered item of the outputs. The PASS line names
 the folder.</p></li>
+<li><p><code>no_nonum_outputs</code> (FAIL, locked, from the set <code>house_2026_12_12</code>): an
+output of the newest run version starts with <code>nonum_</code>. The rule reads
+the output folders of <code>display_numbering</code>, and each name there without
+the prefix <code>fake_data_</code>. Each file <code>nonum_&lt;name&gt;</code> fails. Each sheet
+<code>nonum_&lt;name&gt;</code> of another <code>.xlsx</code> file there fails too. A workbook
+<code>nonum_&lt;name&gt;.xlsx</code> fails as a file, and the rule does not read its
+sheets. The prefix matches in any case, so <code>Nonum_x</code> fails too. Each
+finding names the file, and the sheet for a sheet.
+The rule does not read <code>manuscript/built/vNN/</code>: <code>built_outputs_current</code>
+fails each copy there without its output file.</p></li>
 <li><p><code>figures_from_blocks</code> (WARN): a figure file of the output is not a
 block figure. The rule reads the names <code>fig_N_&lt;name&gt;</code>, <code>fig_sN_&lt;name&gt;</code>
 and <code>fig_edN_&lt;name&gt;</code> in the output folders of the newest run version,
@@ -709,6 +722,8 @@ rule <code>allow</code>.</p>
 <p>Three rules are locked: <code>results_contract</code>, <code>gitexclude_not_tracked</code> and
 <code>fake_data_names</code>. The first two keep data for each person out of git. The
 third keeps the output of fake data apart from the output of real data.
+From the set <code>house_2026_12_12</code>, <code>no_nonum_outputs</code> is locked too. It
+fails each output name and sheet name that starts with <code>nonum_</code>.
 <code>pbn.yml</code> cannot set a locked rule to <code>warn</code> or <code>off</code>, and cannot allow a
 path for it. It cannot name a rule of <code><a href="check_results.html">check_results()</a></code> either.</p>
 <p>The key <code>ignore</code> MAY list folders at the top level, such as <code>archive/</code>,

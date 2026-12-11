@@ -57,30 +57,32 @@ items, such as `adhoc/x.R`. In `vNN_results/`, `unknown_path` reads only
 the folder of the newest version. `frozen_versions_unchanged` checks the
 older versions.
 
-The rules, with their level in the set `house_2026_12_11`, are below.
-The set `house_2026_12_03` has the same rules at the same levels,
-without `figures_drawn`. The set `house_2026_12_02` has the same rules
-at the same levels, without `figures_from_blocks`, and its
-`real_folder_from_server` fails the folders `output/` and
-`output_fake_data/` of `real/`. The set `house_2026_12_01` also does not
-have `pbn_yml_committed`, `draft_manuscript_names`, `built_layout` and
-`real_folder_from_server`. Its `readme_and_changelog` and
-`display_numbering` do not read what this set adds to them, and its
-`guidelines_valid` fails the key `reported_in`. The set
-`house_2026_11_28` also does not have `agents_points_to_rules` and
-`built_outputs_current`. The set `house_2026_11_27` also does not have
-`results_current`, and its `guidelines_valid` fails the key
-`not_applicable`. The set `house_2026_11_26` also does not have
-`display_numbering`. The set `house_2026_11_25` also does not have
-`built_reads_source`, `manual_has_supplement`, `manual_si_has_main`,
-`guidelines_valid` and `guidelines_covered`. The set `house_2026_11_20`
-also does not have `no_plot_title`, `no_plot_subtitle` and
-`no_plot_caption`. The set `house_2026_11_19` also does not have
-`built_reads_own_version`, `built_has_run` and `manual_not_ahead`. The
-set `house_2026_11_17` also does not have `frozen_versions_unchanged`,
-`readme_and_changelog`, `changelog_with_code`, `comment_share`,
-`no_cross_version_reads` and `no_escape_hatches`. A rule that the set of
-the project does not have prints no line.
+The rules, with their level in the set `house_2026_12_12`, are below.
+The set `house_2026_12_11` has the same rules at the same levels,
+without `no_nonum_outputs`. The set `house_2026_12_03` has the same
+rules at the same levels, without `figures_drawn`. The set
+`house_2026_12_02` has the same rules at the same levels, without
+`figures_from_blocks`, and its `real_folder_from_server` fails the
+folders `output/` and `output_fake_data/` of `real/`. The set
+`house_2026_12_01` also does not have `pbn_yml_committed`,
+`draft_manuscript_names`, `built_layout` and `real_folder_from_server`.
+Its `readme_and_changelog` and `display_numbering` do not read what this
+set adds to them, and its `guidelines_valid` fails the key
+`reported_in`. The set `house_2026_11_28` also does not have
+`agents_points_to_rules` and `built_outputs_current`. The set
+`house_2026_11_27` also does not have `results_current`, and its
+`guidelines_valid` fails the key `not_applicable`. The set
+`house_2026_11_26` also does not have `display_numbering`. The set
+`house_2026_11_25` also does not have `built_reads_source`,
+`manual_has_supplement`, `manual_si_has_main`, `guidelines_valid` and
+`guidelines_covered`. The set `house_2026_11_20` also does not have
+`no_plot_title`, `no_plot_subtitle` and `no_plot_caption`. The set
+`house_2026_11_19` also does not have `built_reads_own_version`,
+`built_has_run` and `manual_not_ahead`. The set `house_2026_11_17` also
+does not have `frozen_versions_unchanged`, `readme_and_changelog`,
+`changelog_with_code`, `comment_share`, `no_cross_version_reads` and
+`no_escape_hatches`. A rule that the set of the project does not have
+prints no line.
 
 - `lower_case_names` (FAIL): a file or folder name has a capital letter.
   Everything under `background/` is not checked. These are exempt:
@@ -696,7 +698,8 @@ the project does not have prints no line.
     that the output function does not make, such as a flow chart. `sN`
     or `edN` MAY replace `N`.
 
-  - `nonum_<name>`, anything else.
+  - `nonum_<name>`, anything else. From the set `house_2026_12_12`,
+    `no_nonum_outputs` fails this name.
 
   A sheet `nonum_<name>` passes in both workbooks. A file `tab_N_<name>`
   that does not end with `_external.txt` fails, because tables go in
@@ -741,6 +744,17 @@ the project does not have prints no line.
   item MUST be cited or captioned in the manuscript. Each item of the
   manuscript MUST be a numbered item of the outputs. The PASS line names
   the folder.
+
+- `no_nonum_outputs` (FAIL, locked, from the set `house_2026_12_12`): an
+  output of the newest run version starts with `nonum_`. The rule reads
+  the output folders of `display_numbering`, and each name there without
+  the prefix `fake_data_`. Each file `nonum_<name>` fails. Each sheet
+  `nonum_<name>` of another `.xlsx` file there fails too. A workbook
+  `nonum_<name>.xlsx` fails as a file, and the rule does not read its
+  sheets. The prefix matches in any case, so `Nonum_x` fails too. Each
+  finding names the file, and the sheet for a sheet. The rule does not
+  read `manuscript/built/vNN/`: `built_outputs_current` fails each copy
+  there without its output file.
 
 - `figures_from_blocks` (WARN): a figure file of the output is not a
   block figure. The rule reads the names `fig_N_<name>`, `fig_sN_<name>`
@@ -911,8 +925,10 @@ the rule `allow`.
 Three rules are locked: `results_contract`, `gitexclude_not_tracked` and
 `fake_data_names`. The first two keep data for each person out of git.
 The third keeps the output of fake data apart from the output of real
-data. `pbn.yml` cannot set a locked rule to `warn` or `off`, and cannot
-allow a path for it. It cannot name a rule of
+data. From the set `house_2026_12_12`, `no_nonum_outputs` is locked too.
+It fails each output name and sheet name that starts with `nonum_`.
+`pbn.yml` cannot set a locked rule to `warn` or `off`, and cannot allow
+a path for it. It cannot name a rule of
 [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md)
 either.
 

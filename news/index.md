@@ -1,5 +1,19 @@
 # Changelog
 
+## pbn 2027.1.1
+
+- New rule set `house_2026_12_12`: the set `house_2026_12_11` with the
+  new locked rule `no_nonum_outputs`. It fails each output file of the
+  newest run version whose name starts with `nonum_`, in any case. It
+  also fails each such sheet of another `.xlsx` output file. A workbook
+  named `nonum_<name>.xlsx` fails as a file, and the rule does not read
+  its sheets. `pbn.yml` cannot allow it, or set it to `warn` or `off`.
+  The line for a new `pbn.yml` names `house_2026_12_12`.
+  [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  still names `house_2026_12_11`, because its output function writes
+  `nonum_risk_difference.csv`. Projects of an older set see no change,
+  and `display_numbering` still allows `nonum_`.
+
 ## pbn 2026.12.31
 
 - [`table1()`](https://www.rwhite.no/pbn/reference/table1.md) styles

@@ -50,7 +50,9 @@ different or stale.
 An output name is a name that the rule `display_numbering` allows in an
 output folder: `fig_N_<name>`, `fig_sN_<name>`, `fig_edN_<name>`,
 `tables.xlsx`, `data_behind_figures.xlsx`, `<key>_<name>_external.txt`
-and `nonum_<name>`. `copy_outputs()` deletes no file with another name,
+and `nonum_<name>`. From the set `house_2026_12_12`, the rule
+`no_nonum_outputs` fails each output `nonum_<name>`. `copy_outputs()`
+still copies it. `copy_outputs()` deletes no file with another name,
 such as `manuscript.qmd`. A file with an output name in
 `manuscript/built/<version>/` belongs to `copy_outputs()`: do not put
 one there by hand.

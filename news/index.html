@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.31</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,10 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2027.1.1" id="pbn-202711">pbn 2027.1.1<a class="anchor" aria-label="anchor" href="#pbn-202711"></a></h2>
+<ul><li>New rule set <code>house_2026_12_12</code>: the set <code>house_2026_12_11</code> with the new locked rule <code>no_nonum_outputs</code>. It fails each output file of the newest run version whose name starts with <code>nonum_</code>, in any case. It also fails each such sheet of another <code>.xlsx</code> output file. A workbook named <code>nonum_&lt;name&gt;.xlsx</code> fails as a file, and the rule does not read its sheets. <code>pbn.yml</code> cannot allow it, or set it to <code>warn</code> or <code>off</code>. The line for a new <code>pbn.yml</code> names <code>house_2026_12_12</code>. <code><a href="../reference/create_project.html">create_project()</a></code> still names <code>house_2026_12_11</code>, because its output function writes <code>nonum_risk_difference.csv</code>. Projects of an older set see no change, and <code>display_numbering</code> still allows <code>nonum_</code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.31" id="pbn-20261231">pbn 2026.12.31<a class="anchor" aria-label="anchor" href="#pbn-20261231"></a></h2>
 <ul><li>

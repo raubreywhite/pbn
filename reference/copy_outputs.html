@@ -13,7 +13,7 @@ that is not in the output folder now, so a removed figure does not stay."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.31</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,7 +100,9 @@ different or stale.</p>
 <p>An output name is a name that the rule <code>display_numbering</code> allows in an
 output folder: <code>fig_N_&lt;name&gt;</code>, <code>fig_sN_&lt;name&gt;</code>, <code>fig_edN_&lt;name&gt;</code>, <code>tables.xlsx</code>,
 <code>data_behind_figures.xlsx</code>, <code>&lt;key&gt;_&lt;name&gt;_external.txt</code> and
-<code>nonum_&lt;name&gt;</code>. <code>copy_outputs()</code> deletes no file with another name, such as
+<code>nonum_&lt;name&gt;</code>. From the set <code>house_2026_12_12</code>, the rule
+<code>no_nonum_outputs</code> fails each output <code>nonum_&lt;name&gt;</code>. <code>copy_outputs()</code>
+still copies it. <code>copy_outputs()</code> deletes no file with another name, such as
 <code>manuscript.qmd</code>. A file with an output name in <code>manuscript/built/&lt;version&gt;/</code>
 belongs to <code>copy_outputs()</code>: do not put one there by hand.</p>
     </div>

@@ -11,7 +11,7 @@ it quits with status 1 when any rule fails."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.30</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.31</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -104,7 +104,7 @@ that read each <code>.R</code> file still read an <code>.R</code> file outside t
 items, such as <code>adhoc/x.R</code>. In <code>vNN_results/</code>, <code>unknown_path</code> reads only
 the folder of the newest version. <code>frozen_versions_unchanged</code> checks the
 older versions.</p>
-<p>The rules, with their level in the set <code>house_2026_12_10</code>, are below.
+<p>The rules, with their level in the set <code>house_2026_12_11</code>, are below.
 The set <code>house_2026_12_03</code> has the same rules at the same levels, without
 <code>figures_drawn</code>.
 The set <code>house_2026_12_02</code> has the same rules at the same levels, without
@@ -308,8 +308,11 @@ nothing to compare. It then prints one PASS line that says so.</p></li>
 The initials of the supplement MAY differ. The supplement suffix is
 exactly <code>si</code>, so a file with another suffix is neither a main file nor a
 supplement. The rule reads <code>manuscript/manual/</code> only, so a draft in
-<code>manuscript/draft/</code> does not count. A project without a supplement turns
-the rule off with <code>rules: manual_has_supplement: off</code> in <code>pbn.yml</code>.</p></li>
+<code>manuscript/draft/</code> does not count. From the set <code>house_2026_12_11</code>,
+the rule reads only the main files of the newest manual version, so a
+manual from before the project had a supplement passes. A project
+without a supplement turns the rule off with
+<code>rules: manual_has_supplement: off</code> in <code>pbn.yml</code>.</p></li>
 <li><p><code>manual_si_has_main</code> (FAIL): a supplement
 <code>manuscript/manual/vNN_&lt;INITIALS&gt;_si.docx</code> has no main file
 <code>manuscript/manual/vNN_&lt;INITIALS&gt;.docx</code> with the same version and the

@@ -57,7 +57,7 @@ items, such as `adhoc/x.R`. In `vNN_results/`, `unknown_path` reads only
 the folder of the newest version. `frozen_versions_unchanged` checks the
 older versions.
 
-The rules, with their level in the set `house_2026_12_10`, are below.
+The rules, with their level in the set `house_2026_12_11`, are below.
 The set `house_2026_12_03` has the same rules at the same levels,
 without `figures_drawn`. The set `house_2026_12_02` has the same rules
 at the same levels, without `figures_from_blocks`, and its
@@ -327,9 +327,11 @@ the project does not have prints no line.
   The initials of the supplement MAY differ. The supplement suffix is
   exactly `si`, so a file with another suffix is neither a main file nor
   a supplement. The rule reads `manuscript/manual/` only, so a draft in
-  `manuscript/draft/` does not count. A project without a supplement
-  turns the rule off with `rules: manual_has_supplement: off` in
-  `pbn.yml`.
+  `manuscript/draft/` does not count. From the set `house_2026_12_11`,
+  the rule reads only the main files of the newest manual version, so a
+  manual from before the project had a supplement passes. A project
+  without a supplement turns the rule off with
+  `rules: manual_has_supplement: off` in `pbn.yml`.
 
 - `manual_si_has_main` (FAIL): a supplement
   `manuscript/manual/vNN_<INITIALS>_si.docx` has no main file

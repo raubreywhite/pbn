@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.30</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.31</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,16 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.31" id="pbn-20261231">pbn 2026.12.31<a class="anchor" aria-label="anchor" href="#pbn-20261231"></a></h2>
+<ul><li>
+<code><a href="../reference/table1.html">table1()</a></code> styles have the optional field <code>p.significant</code>: <code>p</code> with that many significant figures, and at most <code>p.digits</code> decimals. The Lancet asks for two significant figures, at most four decimals, or p&lt;0·0001 (<a href="https://github.com/raubreywhite/pbn/issues/4" class="external-link">#4</a>).</li>
+<li>
+<code><a href="../reference/table1.html">table1()</a></code> styles have the optional field <code>cont.other_template</code>. A <code>"cont"</code> variable with <code>template = "other"</code> in <code>vars</code> gets it, so a table can give mean (SD) and median (IQR) for different variables (<a href="https://github.com/raubreywhite/pbn/issues/4" class="external-link">#4</a>).</li>
+<li>The fake data of a style proof can have a weight: a row of type <code>weight</code> in <code>vars_&lt;k&gt;.csv</code> names a column of whole numbers, and the test counts each fake person that many times. So a large Table 1 keeps its printed counts and their thousands mark, and its cells can be checked (<a href="https://github.com/raubreywhite/pbn/issues/4" class="external-link">#4</a>).</li>
+<li>A source of a style or an exception can cite a guideline by a line of its text file, as <code>L54</code>, in place of a page (<a href="https://github.com/raubreywhite/pbn/issues/4" class="external-link">#4</a>).</li>
+<li>The formatting code of <code><a href="../reference/table1.html">table1()</a></code> moved from <code>R/table1.R</code> to <code>R/table1_format.R</code>, to keep each file under 1000 code lines.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.30" id="pbn-20261230">pbn 2026.12.30<a class="anchor" aria-label="anchor" href="#pbn-20261230"></a></h2>
 <ul><li>New rule set <code>house_2026_12_11</code>: the set <code>house_2026_12_10</code>, but <code>manual_has_supplement</code> reads only the main files of the newest manual version. A manual from before the project had a supplement cannot change, so under the older sets it failed for ever. The line for a new <code>pbn.yml</code> and <code><a href="../reference/create_project.html">create_project()</a></code> now name <code>house_2026_12_11</code>. Projects of an older set see no change.</li>

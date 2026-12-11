@@ -26,7 +26,9 @@ table1(d, by, vars, style = NULL)
   variable, or `"cat"` for a categorical variable. Two text columns are
   optional. `label` is the printed label of the variable, and `NA` gives
   its name. `section` names the section that the variable belongs to,
-  and `NA` or `""` gives none.
+  and `NA` or `""` gives none. `template` is `"other"` for a `"cont"`
+  variable that a style formats with `cont.other_template`, and `NA` or
+  `""` for `cont.template`.
 
 - style:
 
@@ -134,8 +136,9 @@ fields `missing.row_template` and `missing.row_pct_digits`. pbn
 `missing.row_label`. In pbn 2026.12.8, `cont.mean_digits`,
 `cont.sd_digits` and `missing.template` became optional. A style needs
 each of them only when it uses it, as the list of fields says. pbn
-2026.12.25 added the optional section `decimal`. An optional field that
-is present gets the same checks as the other fields.
+2026.12.25 added the optional section `decimal`, and pbn 2026.12.30 the
+optional fields `cont.other_template` and `p.significant`. An optional
+field that is present gets the same checks as the other fields.
 
 A template is text with placeholders in braces, such as `{events}`. A
 template can hold only the placeholders of its field, in any order, and
@@ -158,6 +161,12 @@ it can hold none. These are the fields:
 
 - `cont.median_digits` (optional): the decimals of `median`, `q1` and
   `q3`, a whole number from 0 to 10.
+
+- `cont.other_template` (optional): the cell of a `"cont"` row whose
+  variable has `template` `"other"` in `vars`, over the placeholders of
+  `cont.template`. It needs the same digits as `cont.template`. So a
+  table can give mean (SD) for some variables and median (IQR) for
+  others.
 
 - `cat` (an optional section): it MUST be present when `vars` has a
   `"cat"` variable. When it is present, it MUST hold the three fields
@@ -191,6 +200,12 @@ it can hold none. These are the fields:
 
 - `p.above_template`: the text of such a `p`, over `{upper}`. With
   `p.upper` 0.999, `"P >{upper}"` gives `P >0.999`.
+
+- `p.significant` (optional): the significant figures of `p`, a whole
+  number from 1 to 10. `p` then has at most `p.digits` decimals. With 2
+  and `p.digits` 4, 0.0234 prints as `0.023`, 0.5 as `0.50` and 0.00012
+  as `0.0001`. The figures count after the rounding, so 0.0995 prints as
+  `0.10`. Without it, `p` has `p.digits` decimals.
 
 - `thousands.mark`: the thousands separator, such as `","`. The empty
   string `""` gives no separator.
@@ -299,11 +314,15 @@ it. Beside the file `inst/table1/<name>.yml` is the folder
   and column. They need not give the printed numbers.
 
 - `vars_<k>.csv`: the columns `var`, `type`, `label`, `levels` and
-  `section`. The one row of type `by` names the column of the groups.
-  The other rows, with `var`, `type`, `label` and `section`, are the
-  argument `vars`. `levels` gives the order of the groups, or of the
-  levels of a `"cat"` variable, separated by `|`. `levels` and `section`
-  can be empty.
+  `section`, and the optional column `template`. The one row of type
+  `by` names the column of the groups. At most one row of type `weight`
+  names a column of whole numbers of 1 or more. The test counts each
+  fake person that many times, so the fake data of a large table need
+  few rows, and the counts keep their printed size and thousands mark.
+  The other rows, with `var`, `type`, `label`, `section` and `template`,
+  are the argument `vars`. `levels` gives the order of the groups, or of
+  the levels of a `"cat"` variable, separated by `|`. `levels` and
+  `section` can be empty.
 
 - `layout_<k>.yml`: the map of the output onto the printed table. Each
   item of `columns` names a printed column, except the first, in order.
@@ -369,7 +388,7 @@ item has these fields:
 `rule` is one of these:
 
 - `guideline`: the reference departs from the author guidelines, and the
-  style follows them. `source` names the guideline and its page.
+  style follows them. `source` names the guideline and its page or line.
 
 - `other_reference`: two references disagree, and the style follows the
   other one. `source` cites a cell of the other reference.
@@ -410,7 +429,8 @@ The test fails a style in each of these cases:
   2.  the family name of the first author of a reference, with
       `Table <n>` of its source.
 
-  3.  a guide or a guideline with its page, as `p. 4` or `page 4`.
+  3.  a guide or a guideline with its page, as `p. 4` or `page 4`, or
+      with a line of its text file, as `L54`.
 
   4.  a decision of a named person, as
       `decision: <Name>, <YYYY-MM-DD>: <reason>`.

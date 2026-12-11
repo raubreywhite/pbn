@@ -9,7 +9,7 @@ all rows. With a style, it also formats these numbers as text."><meta property="
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.30</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.31</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,7 +79,9 @@ column in <code>d</code>. <code>type</code> is <code>"bin"</code> for a 0/1 vari
 numeric variable, or <code>"cat"</code> for a categorical variable. Two text
 columns are optional. <code>label</code> is the printed label of the variable, and
 <code>NA</code> gives its name. <code>section</code> names the section that the variable
-belongs to, and <code>NA</code> or <code>""</code> gives none.</p></dd>
+belongs to, and <code>NA</code> or <code>""</code> gives none. <code>template</code> is <code>"other"</code> for a
+<code>"cont"</code> variable that a style formats with <code>cont.other_template</code>, and
+<code>NA</code> or <code>""</code> for <code>cont.template</code>.</p></dd>
 
 
 <dt id="arg-style">style<a class="anchor" aria-label="anchor" href="#arg-style"></a></dt>
@@ -167,7 +169,9 @@ valid. They are <code>cont.median_digits</code>, the section <code>cat</code>, a
 the optional fields <code>cat.level_prefix</code> and <code>missing.row_label</code>. In pbn
 2026.12.8, <code>cont.mean_digits</code>, <code>cont.sd_digits</code> and <code>missing.template</code>
 became optional. A style needs each of them only when it uses it, as the
-list of fields says. pbn 2026.12.25 added the optional section <code>decimal</code>.
+list of fields says. pbn 2026.12.25 added the optional section <code>decimal</code>,
+and pbn 2026.12.30 the optional fields <code>cont.other_template</code> and
+<code>p.significant</code>.
 An optional field that is present gets the same checks as the other
 fields.</p>
 <p>A template is text with placeholders in braces, such as <code>{events}</code>. A
@@ -185,6 +189,10 @@ holds <code>{mean}</code> needs <code>cont.mean_digits</code>, and one that hold
 needs <code>cont.sd_digits</code>.</p></li>
 <li><p><code>cont.median_digits</code> (optional): the decimals of <code>median</code>, <code>q1</code> and
 <code>q3</code>, a whole number from 0 to 10.</p></li>
+<li><p><code>cont.other_template</code> (optional): the cell of a <code>"cont"</code> row whose
+variable has <code>template</code> <code>"other"</code> in <code>vars</code>, over the placeholders of
+<code>cont.template</code>. It needs the same digits as <code>cont.template</code>. So a table
+can give mean (SD) for some variables and median (IQR) for others.</p></li>
 <li><p><code>cat</code> (an optional section): it MUST be present when <code>vars</code> has a
 <code>"cat"</code> variable. When it is present, it MUST hold the three fields
 below that are not optional.</p></li>
@@ -207,6 +215,11 @@ and <code>"{p}"</code> gives the number only.</p></li>
 <code>p.above_template</code>.</p></li>
 <li><p><code>p.above_template</code>: the text of such a <code>p</code>, over <code>{upper}</code>. With
 <code>p.upper</code> 0.999, <code>"P &gt;{upper}"</code> gives <code>P &gt;0.999</code>.</p></li>
+<li><p><code>p.significant</code> (optional): the significant figures of <code>p</code>, a whole
+number from 1 to 10. <code>p</code> then has at most <code>p.digits</code> decimals. With 2
+and <code>p.digits</code> 4, 0.0234 prints as <code>0.023</code>, 0.5 as <code>0.50</code> and 0.00012
+as <code>0.0001</code>. The figures count after the rounding, so 0.0995 prints as
+<code>0.10</code>. Without it, <code>p</code> has <code>p.digits</code> decimals.</p></li>
 <li><p><code>thousands.mark</code>: the thousands separator, such as <code>","</code>. The empty
 string <code>""</code> gives no separator.</p></li>
 <li><p><code>thousands.from</code>: a number above 0. A number gets the separator when its
@@ -286,9 +299,13 @@ number or the pages, and <code>table</code> is the number of the table.
 <code>NA</code> is a missing value. The fake data MUST give every printed row and
 column. They need not give the printed numbers.</p></li>
 <li><p><code>vars_&lt;k&gt;.csv</code>: the columns <code>var</code>, <code>type</code>, <code>label</code>, <code>levels</code> and
-<code>section</code>. The one row of type <code>by</code> names the column of the groups. The
-other rows, with <code>var</code>, <code>type</code>, <code>label</code> and <code>section</code>, are the argument
-<code>vars</code>. <code>levels</code> gives the order of the groups, or of the levels of a
+<code>section</code>, and the optional column <code>template</code>. The one row of type <code>by</code>
+names the column of the groups. At most one row of type <code>weight</code> names
+a column of whole numbers of 1 or more. The test counts each fake
+person that many times, so the fake data of a large table need few
+rows, and the counts keep their printed size and thousands mark. The
+other rows, with <code>var</code>, <code>type</code>, <code>label</code>, <code>section</code> and <code>template</code>, are
+the argument <code>vars</code>. <code>levels</code> gives the order of the groups, or of the levels of a
 <code>"cat"</code> variable, separated by <code>|</code>. <code>levels</code> and <code>section</code> can be
 empty.</p></li>
 <li><p><code>layout_&lt;k&gt;.yml</code>: the map of the output onto the printed table. Each
@@ -335,7 +352,7 @@ of the printed row after the header, and the printed header.</p></li>
 <li><p><code>rule</code>, <code>source</code> and <code>justification</code>: why the two differ. <code>source</code> and
 <code>justification</code> MUST NOT be empty.</p></li>
 </ul><p><code>rule</code> is one of these:</p><ul><li><p><code>guideline</code>: the reference departs from the author guidelines, and the
-style follows them. <code>source</code> names the guideline and its page.</p></li>
+style follows them. <code>source</code> names the guideline and its page or line.</p></li>
 <li><p><code>other_reference</code>: two references disagree, and the style follows the
 other one. <code>source</code> cites a cell of the other reference.</p></li>
 <li><p><code>not_computable</code>: <code>table1()</code> cannot compute the cell, such as a P of a
@@ -359,7 +376,8 @@ case.</p></li>
 <li><p>The <code>source</code> of a field cites none of the four forms of a citation:</p><ol><li><p>a cell, as <code>reference_1, row 2, column "P"</code>.</p></li>
 <li><p>the family name of the first author of a reference, with
 <code>Table &lt;n&gt;</code> of its source.</p></li>
-<li><p>a guide or a guideline with its page, as <code>p. 4</code> or <code>page 4</code>.</p></li>
+<li><p>a guide or a guideline with its page, as <code>p. 4</code> or <code>page 4</code>, or
+with a line of its text file, as <code>L54</code>.</p></li>
 <li><p>a decision of a named person, as
 <code>decision: &lt;Name&gt;, &lt;YYYY-MM-DD&gt;: &lt;reason&gt;</code>.</p></li>
 </ol></li>

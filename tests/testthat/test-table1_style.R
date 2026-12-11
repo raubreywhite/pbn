@@ -831,3 +831,21 @@ test_that("decimal.mark must be one character that is not a digit, and not thous
   t1 <- table1(d20, by = "g", vars = vars20, style = f)
   expect_identical(t1$value_pretty[4], "8,7 (7,35)")
 })
+
+test_that("table1() formats as without OutDec when options(OutDec = \",\") is set", {
+  withr::local_options(OutDec = ",")
+  t1 <- table1(dbig, by = "g", vars = varsbig, style = fixture_style)
+  expect_identical(
+    t1$value_pretty,
+    c("13,581 (54.3)", "12,347 (61.7)", "1234 (24.7)")
+  )
+  th <- read_table1_style(fixture_style)$thousands
+  expect_identical(
+    format_number(c(9999.94, 9999.96, 1234567.891, NA), 1, th),
+    c("9999.9", "10,000.0", "1,234,567.9", NA)
+  )
+  expect_identical(
+    format_number(c(12.34, 12345.6), 1, th, decimal = "·"),
+    c("12·3", "12,345·6")
+  )
+})

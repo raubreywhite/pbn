@@ -63,7 +63,7 @@ rules_table <- function(config) {
     return(data.frame(
       rule = rule,
       level = as.character(entry$level),
-      needs = if (is.function(def[[2]])) def[[2]](entry) else def[[2]],
+      needs = rule_needs(def, entry, config$set),
       fix = def[[3]],
       parameters = paste0(
         names(params),

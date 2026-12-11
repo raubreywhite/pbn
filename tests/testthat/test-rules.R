@@ -26,7 +26,8 @@ test_that("each shipped set names every rule of check_project() in its order, an
       "house_2026_12_01",
       "house_2026_12_02",
       "house_2026_12_03",
-      "house_2026_12_10"
+      "house_2026_12_10",
+      "house_2026_12_11"
     )
   )
   for (set in house_sets()) {
@@ -40,7 +41,7 @@ test_that("each shipped set names every rule of check_project() in its order, an
     expect_true(all(levels %in% rule_levels), info = set)
   }
   expect_identical(
-    names(read_house_set("house_2026_12_10")),
+    names(read_house_set("house_2026_12_11")),
     names(project_rules())
   )
   expect_identical(
@@ -135,7 +136,8 @@ test_that("the bytes of each shipped set are pinned", {
     house_2026_12_01 = "e74477e8220ea387ef56cb559913d036",
     house_2026_12_02 = "5d5d7b239b887963bdb247be907977a1",
     house_2026_12_03 = "eea3f825b35fb517431b971bfc526c88",
-    house_2026_12_10 = "add29ad528cf8ab6ad3ca3335dd71875"
+    house_2026_12_10 = "add29ad528cf8ab6ad3ca3335dd71875",
+    house_2026_12_11 = "55747d7c995296d6f324d45978c39a3f"
   )
   folder <- system.file("rules", package = "pbn")
   files <- list.files(folder, pattern = "\\.yml$")
@@ -170,7 +172,7 @@ test_that("a project without pbn.yml stops check_project() and initialize_projec
     "There is no pbn.yml in ",
     p$home,
     ". Create it with this one line:\n\n",
-    "extends: house_2026_12_10\n\n",
+    "extends: house_2026_12_11\n\n",
     "The line names the house rules of check_project(). ",
     "?check_project tells how pbn.yml changes them."
   )
@@ -187,7 +189,7 @@ test_that("a project without pbn.yml stops check_project() and initialize_projec
     paste0(
       "There is no pbn.yml in ",
       normalizePath(p$home, winslash = "/"),
-      ". Create it with this one line:\n\nextends: house_2026_12_10\n\n"
+      ". Create it with this one line:\n\nextends: house_2026_12_11\n\n"
     ),
     fixed = TRUE
   )
@@ -247,7 +249,7 @@ test_that("a file pbn_allow.txt stops with its lines as the YAML of the section 
     paste0(
       "pbn reads no pbn_allow.txt. Move its lines into the section allow: ",
       "of a new file pbn.yml, and delete pbn_allow.txt. This is the file:\n\n",
-      paste(c("extends: house_2026_12_10", section), collapse = "\n")
+      paste(c("extends: house_2026_12_11", section), collapse = "\n")
     )
   )
 
@@ -291,7 +293,7 @@ test_that("extends MUST name a set of pbn, and is never the newest set by defaul
     paste0(
       ". The sets are: house_2026_11_17, house_2026_11_19, house_2026_11_20, ",
       "house_2026_11_25, house_2026_11_26, house_2026_11_27, ",
-      "house_2026_11_28, house_2026_12_01, house_2026_12_02, house_2026_12_03, house_2026_12_10."
+      "house_2026_11_28, house_2026_12_01, house_2026_12_02, house_2026_12_03, house_2026_12_10, house_2026_12_11."
     )
   )
   expect_identical(
@@ -304,7 +306,7 @@ test_that("extends MUST name a set of pbn, and is never the newest set by defaul
   )
   no_extends <- paste0(
     "pbn.yml has no key extends. Add this line:\n\n",
-    "extends: house_2026_12_10"
+    "extends: house_2026_12_11"
   )
   expect_identical(rules_error("rules:\n  loc_per_file: off"), no_extends)
   expect_identical(rules_error(""), no_extends)

@@ -71,8 +71,8 @@ test_that("house_2026_12_01 is house_2026_11_28 with built_outputs_current at fa
     ],
     "built_outputs_current"
   )
-  expect_identical(starter_line(), "extends: house_2026_12_10")
-  expect_identical(create_project_set, "house_2026_12_10")
+  expect_identical(starter_line(), "extends: house_2026_12_11")
+  expect_identical(create_project_set, "house_2026_12_11")
   expect_identical(
     new_exports[c("copy_outputs", "panel_numbers")],
     c(copy_outputs = "house_2026_12_01", panel_numbers = "house_2026_12_01")

@@ -250,3 +250,55 @@ test_that("under house_2026_11_25 the same projects give no row of manual_has_su
     supplement_rules %in% names(read_house_set("house_2026_11_25"))
   ))
 })
+
+test_that("from house_2026_12_11, manual_has_supplement reads only the main files of the newest manual version, so an older manual without a supplement passes", {
+  p <- local_project_26()
+  write_lines(p$home, "pbn.yml", "extends: house_2026_12_11")
+  # The set has the rules and the levels of house_2026_12_10.
+  expect_identical(
+    read_house_set("house_2026_12_11"),
+    read_house_set("house_2026_12_10")
+  )
+  newest_pass <- paste(
+    "every manuscript/manual/vNN_<INITIALS>.docx of the newest manual",
+    "version NN has a supplement manuscript/manual/vMM_<INITIALS>_si.docx",
+    "of any initials with MM at or below NN"
+  )
+  write_manual(p$home, c("v01_CD.docx", "v02_AB.docx", "v02_AB_si.docx"))
+  expect_identical(
+    supplement_rows(p$home)[, c("rule", "status", "path")],
+    data.frame(
+      rule = supplement_rules,
+      status = c("PASS", "PASS"),
+      path = c("", "")
+    ),
+    ignore_attr = TRUE
+  )
+  expect_identical(supplement_rows(p$home)$detail[1], newest_pass)
+  # The newest version without a supplement still fails, and only it.
+  write_manual(p$home, c("v01_CD.docx", "v02_AB.docx", "v02_CD.docx"))
+  expect_identical(
+    supplement_rows(p$home)[, c("rule", "status", "path")],
+    data.frame(
+      rule = c("manual_has_supplement", "manual_has_supplement", "manual_si_has_main"),
+      status = c("FAIL", "FAIL", "PASS"),
+      path = c(
+        "manuscript/manual/v02_AB.docx",
+        "manuscript/manual/v02_CD.docx",
+        ""
+      )
+    ),
+    ignore_attr = TRUE
+  )
+  # An older supplement still covers the newest version.
+  write_manual(p$home, c("v01_AB.docx", "v01_AB_si.docx", "v03_CD.docx"))
+  expect_identical(supplement_rows(p$home)$status, c("PASS", "PASS"))
+  # The set house_2026_12_10 keeps reading every main file.
+  write_lines(p$home, "pbn.yml", "extends: house_2026_12_10")
+  write_manual(p$home, c("v01_CD.docx", "v02_AB.docx", "v02_AB_si.docx"))
+  expect_identical(
+    supplement_rows(p$home)[, c("status", "path")],
+    data.frame(status = c("FAIL", "PASS"), path = c("manuscript/manual/v01_CD.docx", "")),
+    ignore_attr = TRUE
+  )
+})

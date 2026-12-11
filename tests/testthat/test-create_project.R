@@ -51,7 +51,7 @@ test_that("create_project writes the files of a project that passes every rule o
   expect_rule_green("version_items_complete", found)
   expect_identical(
     unique(found$rule),
-    names(read_house_set("house_2026_12_10"))
+    names(read_house_set("house_2026_12_11"))
   )
   expect_rule_green("built_layout", found)
   expect_rule_green("pbn_yml_committed", found)
@@ -59,7 +59,7 @@ test_that("create_project writes the files of a project that passes every rule o
   expect_rule_green("real_folder_from_server", found)
   expect_identical(
     readLines(file.path(home, "pbn.yml")),
-    "extends: house_2026_12_10"
+    "extends: house_2026_12_11"
   )
   expect_identical(readLines(file.path(home, ".gitignore")), "*gitexclude*")
   expect_identical(

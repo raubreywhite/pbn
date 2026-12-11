@@ -36,7 +36,7 @@
 #' the folder of the newest version. `frozen_versions_unchanged` checks the
 #' older versions.
 #'
-#' The rules, with their level in the set `house_2026_12_10`, are below.
+#' The rules, with their level in the set `house_2026_12_11`, are below.
 #' The set `house_2026_12_03` has the same rules at the same levels, without
 #' `figures_drawn`.
 #' The set `house_2026_12_02` has the same rules at the same levels, without
@@ -245,8 +245,11 @@
 #'   The initials of the supplement MAY differ. The supplement suffix is
 #'   exactly `si`, so a file with another suffix is neither a main file nor a
 #'   supplement. The rule reads `manuscript/manual/` only, so a draft in
-#'   `manuscript/draft/` does not count. A project without a supplement turns
-#'   the rule off with `rules: manual_has_supplement: off` in `pbn.yml`.
+#'   `manuscript/draft/` does not count. From the set `house_2026_12_11`,
+#'   the rule reads only the main files of the newest manual version, so a
+#'   manual from before the project had a supplement passes. A project
+#'   without a supplement turns the rule off with
+#'   `rules: manual_has_supplement: off` in `pbn.yml`.
 #' - `manual_si_has_main` (FAIL): a supplement
 #'   `manuscript/manual/vNN_<INITIALS>_si.docx` has no main file
 #'   `manuscript/manual/vNN_<INITIALS>.docx` with the same version and the
@@ -842,6 +845,19 @@ add_fix <- function(findings, fixes) {
   return(findings)
 }
 
+# The text of what the rule with the definition `def` of project_rules()
+# needs, for the entry `entry` of the rules of the project. A function with
+# the argument `set` gets the name of the set `set` when it is not NULL.
+rule_needs <- function(def, entry, set = NULL) {
+  if (!is.function(def[[2]])) {
+    return(def[[2]])
+  }
+  if (!is.null(set) && "set" %in% names(formals(def[[2]]))) {
+    return(def[[2]](entry, set = set))
+  }
+  return(def[[2]](entry))
+}
+
 # The fix of a finding on a file that R cannot parse, for each rule.
 parse_fix <- "correct the syntax of the file"
 
@@ -860,7 +876,7 @@ rule_findings <- function(path, rule, def, entry, set = NULL) {
   }
   found <- do.call(def[[1]], args)
   if (nrow(found) == 0) {
-    pass <- if (is.function(def[[2]])) def[[2]](entry) else def[[2]]
+    pass <- rule_needs(def, entry, set)
     return(project_row(rule, "PASS", "", pass))
   }
   open <- found$status != "PASS"

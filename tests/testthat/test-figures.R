@@ -473,13 +473,13 @@ test_that("figure(formats) writes a PNG beside the PDF, and rejects another form
   expect_identical(readBin(png, "raw", 8), as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)))
 })
 
-test_that("the set house_2026_12_10 is house_2026_12_03 with figures_drawn at warn, and new projects name it", {
+test_that("the set house_2026_12_10 is house_2026_12_03 with figures_drawn at warn, and new projects name the newest set", {
   old <- read_house_set("house_2026_12_03")
   new <- read_house_set("house_2026_12_10")
   expect_identical(setdiff(names(new), names(old)), "figures_drawn")
   expect_identical(new$figures_drawn$level, "warn")
   expect_identical(new[names(old)], old)
-  expect_identical(create_project_set, "house_2026_12_10")
+  expect_identical(create_project_set, "house_2026_12_11")
 })
 
 test_that("after import_blocks(), it names the next step, and figures_drawn warns until make_figures() draws the figure from the imported blocks", {

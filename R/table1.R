@@ -1212,12 +1212,9 @@ decimal_mark <- function(style) {
 }
 
 # `x` rounded by formatC() with `digits` decimals and the decimal mark
-# `decimal`. formatC() gets decimal.mark only when it is not ".", so a style
-# without decimal.mark calls formatC() exactly as pbn 2026.12.24 did.
+# `decimal`. formatC() always gets decimal.mark, because its default is
+# getOption("OutDec"), which a user MAY set to ",".
 format_fixed <- function(x, digits, decimal, big.mark = "") {
-  if (identical(decimal, ".")) {
-    return(formatC(x, format = "f", digits = digits, big.mark = big.mark))
-  }
   return(formatC(
     x,
     format = "f",
@@ -1252,7 +1249,7 @@ fill_template <- function(template, values) {
 # rounded absolute value is thousands.from or more gets the thousands mark.
 # NA stays NA.
 format_number <- function(x, digits, thousands, decimal = ".") {
-  out <- formatC(x, format = "f", digits = digits)
+  out <- formatC(x, format = "f", digits = digits, decimal.mark = ".")
   big <- !is.na(x)
   big[big] <- abs(as.numeric(out[big])) >= thousands$from$value
   out <- format_fixed(x, digits, decimal)

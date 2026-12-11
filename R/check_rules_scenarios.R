@@ -396,14 +396,36 @@ manual_si_files <- function(path) {
   return(files[grepl("_si\\.docx$", basename(files))])
 }
 
+# The PASS line of manual_has_supplement under the set `set`, for the entry
+# `entry` of the rules of the project.
+manual_has_supplement_pass <- function(entry, set = "house_2026_11_26") {
+  scope <- if (set_is_from(set, "house_2026_12_11")) {
+    " of the newest manual version NN"
+  } else {
+    ""
+  }
+  return(paste0(
+    "every manuscript/manual/vNN_<INITIALS>.docx",
+    scope,
+    " has a supplement manuscript/manual/vMM_<INITIALS>_si.docx of any ",
+    "initials with MM at or below NN"
+  ))
+}
+
 # The rule manual_has_supplement, from the set house_2026_11_26: each main
 # file vNN_X.docx of manuscript/manual/ has a supplement vMM_Y_si.docx with
-# MM at or below NN, whatever the initials Y.
-rule_manual_has_supplement <- function(path) {
+# MM at or below NN, whatever the initials Y. From the set house_2026_12_11
+# of `set`, only the main files of the newest manual version NN, because an
+# older manual cannot change.
+rule_manual_has_supplement <- function(path, set = "house_2026_11_26") {
   rule <- "manual_has_supplement"
   main <- manual_main_files(path)
-  si <- version_number(basename(manual_si_files(path)))
   n <- version_number(basename(main))
+  if (set_is_from(set, "house_2026_12_11") && length(n) > 0) {
+    main <- main[n == max(n)]
+    n <- n[n == max(n)]
+  }
+  si <- version_number(basename(manual_si_files(path)))
   bad <- main[vapply(n, function(x) return(!any(si <= x)), logical(1))]
   return(project_row(
     rule,

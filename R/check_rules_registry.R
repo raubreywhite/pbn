@@ -192,11 +192,7 @@ project_rules <- function() {
     ),
     manual_has_supplement = list(
       rule_manual_has_supplement,
-      paste(
-        "every manuscript/manual/vNN_<INITIALS>.docx has a supplement",
-        "manuscript/manual/vMM_<INITIALS>_si.docx of any initials with MM at",
-        "or below NN"
-      ),
+      manual_has_supplement_pass,
       paste(
         "add the supplement manuscript/manual/vNN_<INITIALS>_si.docx, or",
         "turn the rule off with the line manual_has_supplement: off under",

@@ -1,3 +1,8 @@
+# pbn 2026.12.30
+
+- New rule set `house_2026_12_11`: the set `house_2026_12_10`, but `manual_has_supplement` reads only the main files of the newest manual version. A manual from before the project had a supplement cannot change, so under the older sets it failed for ever. The line for a new `pbn.yml` and `create_project()` now name `house_2026_12_11`. Projects of an older set see no change.
+- `table1()` no longer stops or prints a comma as the decimal point under `options(OutDec = ",")`. It formats each number with the decimal point `.`, or the `decimal.mark` of the style (#4).
+
 # pbn 2026.12.29
 
 - `export_blocks()` has the new argument `width`, the most characters of one line of hex. The default is `getOption("width")`, the width of the console, which RStudio keeps up to date. Before, each line of hex had 192 hex characters and 203 characters in all. In a narrower console each line wrapped onto two rows, and a reader of the screen could not match the rows. `import_blocks()` reads lines of any length, so it also reads the pages of an older pbn. Pages printed without `hex = TRUE` do not change.

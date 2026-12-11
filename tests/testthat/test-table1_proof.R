@@ -1006,3 +1006,68 @@ test_that("a printed row of none with cells is an exception with the rule not_co
     )
   }
 })
+
+# A line `line` added to vars_1.csv, and the column `w` with the values
+# `w` added to fake_1.csv, of a copy of the fixture folder.
+weight_copy <- function(w, line = "w,weight,,,", env = parent.frame()) {
+  return(proof_copy(
+    function(dir) {
+      vars <- file.path(dir, "vars_1.csv")
+      writeLines(c(readLines(vars), line), vars)
+      fake <- file.path(dir, "fake_1.csv")
+      x <- utils::read.csv(fake, check.names = FALSE, colClasses = "character")
+      x$w <- rep_len(w, nrow(x))
+      utils::write.csv(x, fake, row.names = FALSE)
+      return(NULL)
+    },
+    env = env
+  ))
+}
+
+test_that("a row of type weight in vars counts each fake person that many times, and the column is no variable", {
+  f <- weight_copy("2")
+  dir <- sub("\\.yml$", "", f)
+  cells <- proof_cells(read_proof_inputs(dir, 1), f)
+  smoker <- cells$style[cells$row == 2 & !cells$is_label]
+  # The fixture gives 6 (30.0%), 2 (20.0%) and 4 (40.0%) with one row each.
+  expect_identical(smoker[1:3], c("12 (30.0%)", "4 (20.0%)", "8 (40.0%)"))
+  # The shapes do not change, so the style stays proven.
+  expect_identical(style_proof(f), character(0))
+  # With a weight of 1000 a count of 10,000 or more gets the thousands mark,
+  # so the printed cell "10 (50.0%)" of epidural no longer has its shape.
+  big <- proof_cells(read_proof_inputs(sub("\\.yml$", "", weight_copy("1000")), 1), f)
+  expect_identical(big$style[big$row == 3 & big$column == "All (n = 20)"], "10,000 (50.0%)")
+})
+
+test_that("a weight must be a whole number of 1 or more, and vars has at most one row of type weight", {
+  for (bad in c("0", "1.5", "", "-1", "Inf")) {
+    f <- weight_copy(c("1", bad))
+    expect_match(
+      style_proof(f),
+      "fake_1.csv: the weight w must be a whole number of 1 or more in each row.",
+      fixed = TRUE,
+      info = bad
+    )
+  }
+  f <- weight_copy("1", line = "smoker,weight,,,")
+  expect_match(
+    style_proof(f),
+    "vars_1.csv names the weight smoker in another row too.",
+    fixed = TRUE
+  )
+  f <- weight_copy("1", line = c("w,weight,,,", "w2,weight,,,"))
+  expect_match(
+    style_proof(f),
+    "vars_1.csv must have at most one row of type weight.",
+    fixed = TRUE
+  )
+})
+
+test_that("a guideline source can cite a line as L<n> in place of a page", {
+  expect_true(cites_guideline_page("Lancet observational guidelines, L54-55: two significant figures."))
+  expect_true(cites_guideline_page("Guide L54: a P value."))
+  expect_true(cites_guideline_page("Guide p. 4: a P value."))
+  expect_false(cites_guideline_page("The Lancet, L54: no source document named."))
+  expect_false(cites_guideline_page("Guide line 54 with no number form."))
+  expect_false(cites_guideline_page("Guide FL54: not a line."))
+})

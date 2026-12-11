@@ -375,13 +375,20 @@ check_vars <- function(vars, layout, k) {
   if (sum(vars$type == "by") != 1) {
     proof_stop(file, " must have one row of type by.")
   }
-  bad <- vars$var[!vars$type %in% c("by", "bin", "cont", "cat")]
+  if (sum(vars$type == "weight") > 1) {
+    proof_stop(file, " must have at most one row of type weight.")
+  }
+  w <- vars$var[vars$type == "weight"]
+  if (sum(vars$var %in% w) > 1) {
+    proof_stop(file, " names the weight ", w, " in another row too.")
+  }
+  bad <- vars$var[!vars$type %in% c("by", "weight", "bin", "cont", "cat")]
   if (length(bad) > 0) {
     proof_stop(
       file,
       " gives ",
       bad[1],
-      " a type other than by, bin, cont or cat."
+      " a type other than by, weight, bin, cont or cat."
     )
   }
   row_vars <- vapply(
@@ -389,7 +396,7 @@ check_vars <- function(vars, layout, k) {
     function(r) return(if (is_text(r$var)) r$var else NA_character_),
     character(1)
   )
-  shown <- vars$var[vars$type != "by"]
+  shown <- vars$var[!vars$type %in% c("by", "weight")]
   absent <- setdiff(shown, row_vars)
   if (length(absent) > 0) {
     proof_stop("layout_", k, ".yml has no row of the variable ", absent[1], ".")
@@ -434,11 +441,34 @@ fake_levels <- function(x, var, levels, k) {
   return(factor(x, levels = levels))
 }
 
+# The fake data `d` with each row repeated as often as its weight, the
+# column of the row of type weight in `vars`, and without that column. The
+# data without such a row stay as they are.
+weighted_fake <- function(d, vars, k) {
+  w <- vars$var[vars$type == "weight"]
+  if (length(w) == 0) {
+    return(d)
+  }
+  n <- suppressWarnings(as.numeric(d[[w]]))
+  if (is.null(d[[w]]) || !all(is.finite(n)) || any(n < 1 | n != round(n))) {
+    proof_stop(
+      "fake_",
+      k,
+      ".csv: the weight ",
+      w,
+      " must be a whole number of 1 or more in each row."
+    )
+  }
+  d <- d[rep(seq_len(nrow(d)), n), , drop = FALSE]
+  d[[w]] <- NULL
+  return(d)
+}
+
 # The cells of one reference: the printed string and the string of the style
 # for each row and each column but the first.
 proof_cells <- function(x, file) {
   vars <- x$vars
-  d <- x$fake
+  d <- weighted_fake(x$fake, vars, x$k)
   for (i in which(nzchar(vars$levels))) {
     if (vars$var[i] %in% names(d)) {
       d[[vars$var[i]]] <- fake_levels(
@@ -449,17 +479,21 @@ proof_cells <- function(x, file) {
       )
     }
   }
-  keep <- vars$type != "by"
+  keep <- !vars$type %in% c("by", "weight")
+  t1_vars <- data.table::data.table(
+    var = vars$var[keep],
+    type = vars$type[keep],
+    label = vars$label[keep],
+    section = vars$section[keep]
+  )
+  if (!is.null(vars[["template"]])) {
+    data.table::set(t1_vars, j = "template", value = vars$template[keep])
+  }
   t1 <- tryCatch(
     table1(
       d,
-      by = vars$var[!keep],
-      vars = data.table::data.table(
-        var = vars$var[keep],
-        type = vars$type[keep],
-        label = vars$label[keep],
-        section = vars$section[keep]
-      ),
+      by = vars$var[vars$type == "by"],
+      vars = t1_vars,
       style = file
     ),
     error = function(e) proof_stop("table1() stops: ", conditionMessage(e))
@@ -660,11 +694,13 @@ citable_references <- function(dir, ks) {
   return(Filter(Negate(is.null), out))
 }
 
-# TRUE when `src` names a guide or a guideline and a page.
+# TRUE when `src` names a guide or a guideline and a page, as p. 4, or a
+# line of a text file, as L54.
 cites_guideline_page <- function(src) {
   return(
     grepl("guide", src, ignore.case = TRUE) &&
-      grepl("\\b(pp?\\.|page) ?[0-9]+", src, ignore.case = TRUE)
+      (grepl("\\b(pp?\\.|page) ?[0-9]+", src, ignore.case = TRUE) ||
+        grepl("\\bL[0-9]+", src))
   )
 }
 

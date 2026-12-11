@@ -10,7 +10,9 @@
 #'   numeric variable, or `"cat"` for a categorical variable. Two text
 #'   columns are optional. `label` is the printed label of the variable, and
 #'   `NA` gives its name. `section` names the section that the variable
-#'   belongs to, and `NA` or `""` gives none.
+#'   belongs to, and `NA` or `""` gives none. `template` is `"other"` for a
+#'   `"cont"` variable that a style formats with `cont.other_template`, and
+#'   `NA` or `""` for `cont.template`.
 #' @param style `NULL`, the name of an installed style, or the path to a style
 #'   file that ends in `.yml`. [table1_styles()] gives the names of the
 #'   installed styles. With `NULL`, `table1()` does no formatting. The section
@@ -82,7 +84,9 @@
 #' the optional fields `cat.level_prefix` and `missing.row_label`. In pbn
 #' 2026.12.8, `cont.mean_digits`, `cont.sd_digits` and `missing.template`
 #' became optional. A style needs each of them only when it uses it, as the
-#' list of fields says. pbn 2026.12.25 added the optional section `decimal`.
+#' list of fields says. pbn 2026.12.25 added the optional section `decimal`,
+#' and pbn 2026.12.30 the optional fields `cont.other_template` and
+#' `p.significant`.
 #' An optional field that is present gets the same checks as the other
 #' fields.
 #'
@@ -103,6 +107,10 @@
 #'   needs `cont.sd_digits`.
 #' - `cont.median_digits` (optional): the decimals of `median`, `q1` and
 #'   `q3`, a whole number from 0 to 10.
+#' - `cont.other_template` (optional): the cell of a `"cont"` row whose
+#'   variable has `template` `"other"` in `vars`, over the placeholders of
+#'   `cont.template`. It needs the same digits as `cont.template`. So a table
+#'   can give mean (SD) for some variables and median (IQR) for others.
 #' - `cat` (an optional section): it MUST be present when `vars` has a
 #'   `"cat"` variable. When it is present, it MUST hold the three fields
 #'   below that are not optional.
@@ -125,6 +133,11 @@
 #'   `p.above_template`.
 #' - `p.above_template`: the text of such a `p`, over `{upper}`. With
 #'   `p.upper` 0.999, `"P >{upper}"` gives `P >0.999`.
+#' - `p.significant` (optional): the significant figures of `p`, a whole
+#'   number from 1 to 10. `p` then has at most `p.digits` decimals. With 2
+#'   and `p.digits` 4, 0.0234 prints as `0.023`, 0.5 as `0.50` and 0.00012
+#'   as `0.0001`. The figures count after the rounding, so 0.0995 prints as
+#'   `0.10`. Without it, `p` has `p.digits` decimals.
 #' - `thousands.mark`: the thousands separator, such as `","`. The empty
 #'   string `""` gives no separator.
 #' - `thousands.from`: a number above 0. A number gets the separator when its
@@ -211,9 +224,13 @@
 #'   `NA` is a missing value. The fake data MUST give every printed row and
 #'   column. They need not give the printed numbers.
 #' - `vars_<k>.csv`: the columns `var`, `type`, `label`, `levels` and
-#'   `section`. The one row of type `by` names the column of the groups. The
-#'   other rows, with `var`, `type`, `label` and `section`, are the argument
-#'   `vars`. `levels` gives the order of the groups, or of the levels of a
+#'   `section`, and the optional column `template`. The one row of type `by`
+#'   names the column of the groups. At most one row of type `weight` names
+#'   a column of whole numbers of 1 or more. The test counts each fake
+#'   person that many times, so the fake data of a large table need few
+#'   rows, and the counts keep their printed size and thousands mark. The
+#'   other rows, with `var`, `type`, `label`, `section` and `template`, are
+#'   the argument `vars`. `levels` gives the order of the groups, or of the levels of a
 #'   `"cat"` variable, separated by `|`. `levels` and `section` can be
 #'   empty.
 #' - `layout_<k>.yml`: the map of the output onto the printed table. Each
@@ -269,7 +286,7 @@
 #'
 #' `rule` is one of these:
 #' - `guideline`: the reference departs from the author guidelines, and the
-#'   style follows them. `source` names the guideline and its page.
+#'   style follows them. `source` names the guideline and its page or line.
 #' - `other_reference`: two references disagree, and the style follows the
 #'   other one. `source` cites a cell of the other reference.
 #' - `not_computable`: `table1()` cannot compute the cell, such as a P of a
@@ -296,7 +313,8 @@
 #'   1. a cell, as `reference_1, row 2, column "P"`.
 #'   2. the family name of the first author of a reference, with
 #'      `Table <n>` of its source.
-#'   3. a guide or a guideline with its page, as `p. 4` or `page 4`.
+#'   3. a guide or a guideline with its page, as `p. 4` or `page 4`, or
+#'      with a line of its text file, as `L54`.
 #'   4. a decision of a named person, as
 #'      `decision: <Name>, <YYYY-MM-DD>: <reason>`.
 #' - A `source` starts with `decision:`, and it does not have the form of
@@ -404,6 +422,7 @@ table1 <- function(d, by, vars, style = NULL) {
   return(format_table1(
     out,
     type = rep(vars$type, n_rows),
+    template = rep(var_templates(vars), n_rows),
     index = rep(seq_along(rows), n_rows),
     n_groups = length(levels_by) + 1L,
     style = style,
@@ -475,12 +494,52 @@ check_table1_args <- function(d, by, vars) {
     )
   }
   check_vars_text(vars)
+  check_vars_template(vars)
   return(invisible(NULL))
+}
+
+# The optional column template of `vars`: NA, "" or "other", and "other" only
+# for a "cont" variable.
+check_vars_template <- function(vars) {
+  x <- vars[["template"]]
+  if (is.null(x)) {
+    return(invisible(NULL))
+  }
+  bad <- vars$var[!is.na(x) & !x %in% c("", "other")]
+  if (length(bad) > 0) {
+    stop(
+      "The column template of `vars` must be NA, \"\" or \"other\". ",
+      "It is not for: ",
+      paste(bad, collapse = ", "),
+      call. = FALSE
+    )
+  }
+  bad <- vars$var[x %in% "other" & vars$type != "cont"]
+  if (length(bad) > 0) {
+    stop(
+      "The column template of `vars` can be \"other\" only for a ",
+      "\"cont\" variable. It is not for: ",
+      paste(bad, collapse = ", "),
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+# The field of the section cont that formats each variable of `vars`:
+# "other_template" where the column template is "other", and "template"
+# otherwise.
+var_templates <- function(vars) {
+  x <- vars[["template"]]
+  if (is.null(x)) {
+    return(rep("template", nrow(vars)))
+  }
+  return(ifelse(x %in% "other", "other_template", "template"))
 }
 
 # The optional columns label and section of `vars` are text.
 check_vars_text <- function(vars) {
-  for (column in intersect(c("label", "section"), names(vars))) {
+  for (column in intersect(c("label", "section", "template"), names(vars))) {
     if (!is.character(vars[[column]])) {
       stop(
         "The column ",
@@ -850,7 +909,12 @@ style_schema <- list(
     ),
     mean_digits = list(type = "digits", optional = TRUE),
     sd_digits = list(type = "digits", optional = TRUE),
-    median_digits = list(type = "digits", optional = TRUE)
+    median_digits = list(type = "digits", optional = TRUE),
+    other_template = list(
+      type = "template",
+      keys = c("mean", "sd", "median", "q1", "q3"),
+      optional = TRUE
+    )
   ),
   cat = list(
     template = list(type = "template", keys = c("events", "n", "pct")),
@@ -864,7 +928,8 @@ style_schema <- list(
     lower = list(type = "threshold"),
     below_template = list(type = "template", keys = "lower"),
     upper = list(type = "threshold"),
-    above_template = list(type = "template", keys = "upper")
+    above_template = list(type = "template", keys = "upper"),
+    significant = list(type = "significant", optional = TRUE)
   ),
   thousands = list(
     mark = list(type = "string"),
@@ -934,6 +999,13 @@ check_digits_value <- function(x, spec) {
   return("must be a whole number from 0 to 10.")
 }
 
+check_significant_value <- function(x, spec) {
+  if (is_style_number(x) && x == round(x) && x >= 1 && x <= 10) {
+    return(NULL)
+  }
+  return("must be a whole number from 1 to 10.")
+}
+
 check_threshold_value <- function(x, spec) {
   if (is.null(x) || (is_style_number(x) && x > 0 && x < 1)) {
     return(NULL)
@@ -976,6 +1048,7 @@ check_choice_value <- function(x, spec) {
 style_checks <- list(
   template = check_template_value,
   digits = check_digits_value,
+  significant = check_significant_value,
   threshold = check_threshold_value,
   string = check_string_value,
   mark = check_mark_value,
@@ -1109,10 +1182,17 @@ check_needs <- function(fields, file) {
   return(invisible(NULL))
 }
 
-# cont.template needs cont.mean_digits when it holds {mean}, cont.sd_digits
-# when it holds {sd}, and cont.median_digits when it holds {median}, {q1} or
-# {q3}.
+# cont.template and cont.other_template need cont.mean_digits when they hold
+# {mean}, cont.sd_digits when they hold {sd}, and cont.median_digits when
+# they hold {median}, {q1} or {q3}.
 check_cont_needs <- function(cont, file) {
+  for (name in intersect(c("template", "other_template"), names(cont))) {
+    check_template_needs(cont, name, file)
+  }
+  return(invisible(NULL))
+}
+
+check_template_needs <- function(cont, name, file) {
   digits <- c(
     mean = "mean_digits",
     sd = "sd_digits",
@@ -1120,10 +1200,10 @@ check_cont_needs <- function(cont, file) {
     q1 = "median_digits",
     q3 = "median_digits"
   )
-  for (key in intersect(template_keys(cont$template$value), names(digits))) {
+  for (key in intersect(template_keys(cont[[name]]$value), names(digits))) {
     if (is.null(cont[[digits[[key]]]])) {
       field_error(
-        "cont.template",
+        paste0("cont.", name),
         file,
         paste0(
           "holds {",
@@ -1138,8 +1218,21 @@ check_cont_needs <- function(cont, file) {
   return(invisible(NULL))
 }
 
-# A style without the section cat cannot format a "cat" variable.
+# A style without the section cat cannot format a "cat" variable, and one
+# without cont.other_template cannot format a variable with the template
+# "other".
 check_style_types <- function(style, vars) {
+  other <- vars$var[var_templates(vars) == "other_template"]
+  if (length(other) > 0 && is.null(style$cont[["other_template"]])) {
+    stop(
+      "The style file ",
+      attr(style, "file"),
+      " has no field cont.other_template, so it cannot format the variable ",
+      paste(other, collapse = ", "),
+      " with the template \"other\".",
+      call. = FALSE
+    )
+  }
   cat_vars <- vars$var[vars$type == "cat"]
   if (length(cat_vars) > 0 && is.null(style[["cat"]])) {
     stop(
@@ -1198,302 +1291,4 @@ check_decimal_mark <- function(fields, file) {
     field_error("decimal.mark", file, "must differ from thousands.mark.")
   }
   return(invisible(NULL))
-}
-
-# formatting ------------------------------------------------------------------
-
-# The decimal mark of `style`. A style without decimal.mark has ".".
-decimal_mark <- function(style) {
-  mark <- style[["decimal"]][["mark"]]$value
-  if (is.null(mark)) {
-    return(".")
-  }
-  return(mark)
-}
-
-# `x` rounded by formatC() with `digits` decimals and the decimal mark
-# `decimal`. formatC() always gets decimal.mark, because its default is
-# getOption("OutDec"), which a user MAY set to ",".
-format_fixed <- function(x, digits, decimal, big.mark = "") {
-  return(formatC(
-    x,
-    format = "f",
-    digits = digits,
-    big.mark = big.mark,
-    decimal.mark = decimal
-  ))
-}
-
-# `template` with each {key} replaced by the element of values[[key]]. The
-# result is NA where a value of a placeholder in the template is NA.
-fill_template <- function(template, values) {
-  out <- rep(template, length(values[[1]]))
-  for (key in names(values)) {
-    out <- vapply(
-      seq_along(out),
-      function(i) {
-        return(gsub(
-          paste0("{", key, "}"),
-          values[[key]][i],
-          out[i],
-          fixed = TRUE
-        ))
-      },
-      character(1)
-    )
-  }
-  return(out)
-}
-
-# `x` with `digits` decimals and the decimal mark `decimal`. A number whose
-# rounded absolute value is thousands.from or more gets the thousands mark.
-# NA stays NA.
-format_number <- function(x, digits, thousands, decimal = ".") {
-  out <- formatC(x, format = "f", digits = digits, decimal.mark = ".")
-  big <- !is.na(x)
-  big[big] <- abs(as.numeric(out[big])) >= thousands$from$value
-  out <- format_fixed(x, digits, decimal)
-  out[big] <- format_fixed(x[big], digits, decimal, thousands$mark$value)
-  out[is.na(x)] <- NA_character_
-  return(out)
-}
-
-# The cell of a "bin" or a "cat" row. `fields` is the section bin or cat.
-format_count <- function(rows, fields, thousands, decimal) {
-  return(fill_template(
-    fields$template$value,
-    list(
-      events = format_number(rows$events, 0, thousands),
-      n = format_number(rows$n, 0, thousands),
-      pct = format_number(
-        rows$pct,
-        fields$pct_digits$value,
-        thousands,
-        decimal
-      )
-    )
-  ))
-}
-
-# The cell of a "cont" row. A number is a placeholder only when the style
-# has its digits: the mean, the SD, and the median and the quartiles.
-format_cont <- function(rows, style) {
-  th <- style$thousands
-  s <- style$cont
-  digits <- list(
-    mean = s[["mean_digits"]]$value,
-    sd = s[["sd_digits"]]$value,
-    median = s[["median_digits"]]$value,
-    q1 = s[["median_digits"]]$value,
-    q3 = s[["median_digits"]]$value
-  )
-  values <- list()
-  for (key in names(Filter(Negate(is.null), digits))) {
-    values[[key]] <- format_number(
-      rows[[key]],
-      digits[[key]],
-      th,
-      decimal_mark(style)
-    )
-  }
-  if (length(values) == 0) {
-    return(rep(s$template$value, length(rows$mean)))
-  }
-  return(fill_template(s$template$value, values))
-}
-
-# The percent of all rows of the group that are missing, missing ones
-# included. NA for a group with no row.
-missing_pct <- function(missing, n) {
-  total <- missing + n
-  pct <- 100 * missing / total
-  pct[total == 0] <- NA_real_
-  return(pct)
-}
-
-# The cell of a Missing row: the missing count, and its percent of all rows
-# of the group, missing ones included.
-format_missing_row <- function(missing, n, style) {
-  pct <- missing_pct(missing, n)
-  return(fill_template(
-    style$missing$row_template$value,
-    list(
-      missing = format_number(missing, 0, style$thousands),
-      pct = format_number(
-        pct,
-        style$missing$row_pct_digits$value,
-        style$thousands,
-        decimal_mark(style)
-      )
-    )
-  ))
-}
-
-# The rows of one variable with the rows that the style adds: for a "cat"
-# variable a heading row first, which takes the P of the variable, and the
-# Missing row last when missing.show asks for it. The first `n_groups` rows
-# hold one row per group.
-add_style_rows <- function(rows, type, n_groups, style, label) {
-  first <- data.table::as.data.table(rows_of(rows, seq_len(n_groups)))
-  heading <- NULL
-  if (type == "cat") {
-    heading <- extra_rows(
-      first,
-      "heading",
-      rep(style$cat$heading_template$value, n_groups),
-      first$p_pretty,
-      label
-    )
-    data.table::set(rows, j = "p_pretty", value = NA_character_)
-    rows <- data.table::as.data.table(rows_of(rows, !is.na(rows$level)))
-    prefix <- style$cat[["level_prefix"]]$value
-    if (!is.null(prefix)) {
-      data.table::set(rows, j = "label", value = paste0(prefix, rows$level))
-    }
-  }
-  missing <- NULL
-  show <- style$missing$show$value
-  if (
-    show == "row_always" || (show == "row_if_any" && any(first$missing > 0))
-  ) {
-    row_label <- style$missing[["row_label"]]$value
-    missing <- extra_rows(
-      first,
-      "missing",
-      format_missing_row(first$missing, first$n, style),
-      NA_character_,
-      if (is.null(row_label)) NA_character_ else row_label
-    )
-    data.table::set(
-      missing,
-      j = "pct",
-      value = missing_pct(first$missing, first$n)
-    )
-  }
-  return(data.table::rbindlist(list(heading, rows, missing)))
-}
-
-# A heading row or a Missing row for each group of `first`. It keeps var,
-# grp, n, missing, p and test, and the other numbers are NA.
-extra_rows <- function(first, row, value, p_pretty, label) {
-  out <- data.table::copy(first)
-  for (j in c("mean", "sd", "pct", "median", "q1", "q3")) {
-    data.table::set(out, j = j, value = NA_real_)
-  }
-  data.table::set(out, j = "events", value = NA_integer_)
-  data.table::set(out, j = "level", value = NA_character_)
-  data.table::set(out, j = "label", value = label)
-  data.table::set(out, j = "row", value = row)
-  data.table::set(out, j = "value_pretty", value = value)
-  data.table::set(out, j = "p_pretty", value = p_pretty)
-  return(out)
-}
-
-# One section row for each group of `first`: `row` "section", `grp` the
-# group, `label` the section, and NA in every other column.
-section_rows <- function(first, section) {
-  out <- data.table::copy(first)
-  for (j in setdiff(names(out), c("grp", "label", "row"))) {
-    data.table::set(out, j = j, value = out[[j]][NA_integer_])
-  }
-  data.table::set(out, j = "label", value = section)
-  data.table::set(out, j = "row", value = "section")
-  return(out)
-}
-
-# Adds missing.template to the end of each cell that missing.show selects.
-add_missing <- function(value, missing, style) {
-  show <- style$missing$show$value
-  add <- !is.na(value) &
-    (show == "always" | (show == "if_any" & missing > 0))
-  value[add] <- paste0(
-    value[add],
-    fill_template(
-      style$missing$template$value,
-      list(missing = format_number(missing[add], 0, style$thousands))
-    )
-  )
-  return(value)
-}
-
-format_p <- function(p, style) {
-  s <- style$p
-  digits <- s$digits$value
-  decimal <- decimal_mark(style)
-  out <- fill_template(
-    s$template$value,
-    list(p = format_fixed(p, digits, decimal))
-  )
-  out[is.na(p)] <- NA_character_
-  lower <- s$lower$value
-  if (!is.null(lower)) {
-    out[!is.na(p) & p < lower] <- fill_template(
-      s$below_template$value,
-      list(lower = format_fixed(lower, digits, decimal))
-    )
-  }
-  upper <- s$upper$value
-  if (!is.null(upper)) {
-    out[!is.na(p) & p > upper] <- fill_template(
-      s$above_template$value,
-      list(upper = format_fixed(upper, digits, decimal))
-    )
-  }
-  return(out)
-}
-
-# The columns of `out` at the rows `keep`, as a list. pbn does not import
-# data.table, so `out[keep]` would select columns.
-rows_of <- function(out, keep) {
-  return(lapply(as.list(out), function(v) return(v[keep])))
-}
-
-# The output of table1() with the columns row, value_pretty and p_pretty, the
-# rows that the style adds, and the attribute footnotes. `type` is the type
-# of each row, `index` the number of its variable in `vars`, and `n_groups`
-# the number of groups, "All" included.
-format_table1 <- function(out, type, index, n_groups, style, labels, sections) {
-  value <- rep(NA_character_, nrow(out))
-  for (t in intersect(c("bin", "cat"), type)) {
-    keep <- type == t
-    value[keep] <- format_count(
-      rows_of(out, keep),
-      style[[t]],
-      style$thousands,
-      decimal_mark(style)
-    )
-  }
-  cont <- type == "cont"
-  value[cont] <- format_cont(rows_of(out, cont), style)
-  value <- add_missing(value, out$missing, style)
-  data.table::set(out, j = "row", value = rep("value", nrow(out)))
-  data.table::set(out, j = "value_pretty", value = value)
-  data.table::set(out, j = "p_pretty", value = format_p(out$p, style))
-  show <- style$missing$show$value
-  starts <- nzchar(sections) & !duplicated(sections)
-  if (
-    any(type == "cat") || show %in% c("row_if_any", "row_always") || any(starts)
-  ) {
-    pieces <- split(seq_len(nrow(out)), index)
-    out <- data.table::rbindlist(lapply(seq_along(pieces), function(k) {
-      i <- pieces[[k]]
-      rows <- data.table::as.data.table(rows_of(out, i))
-      first <- data.table::as.data.table(rows_of(rows, seq_len(n_groups)))
-      rows <- add_style_rows(rows, type[i[1]], n_groups, style, labels[k])
-      if (!starts[k]) {
-        return(rows)
-      }
-      return(data.table::rbindlist(list(
-        section_rows(first, sections[k]),
-        rows
-      )))
-    }))
-  }
-  notes <- vapply(
-    style$footnotes,
-    function(f) return(f$value),
-    character(1)
-  )
-  data.table::setattr(out, "footnotes", notes)
-  return(out)
 }

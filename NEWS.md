@@ -1,3 +1,11 @@
+# pbn 2026.12.31
+
+- `table1()` styles have the optional field `p.significant`: `p` with that many significant figures, and at most `p.digits` decimals. The Lancet asks for two significant figures, at most four decimals, or p<0·0001 (#4).
+- `table1()` styles have the optional field `cont.other_template`. A `"cont"` variable with `template = "other"` in `vars` gets it, so a table can give mean (SD) and median (IQR) for different variables (#4).
+- The fake data of a style proof can have a weight: a row of type `weight` in `vars_<k>.csv` names a column of whole numbers, and the test counts each fake person that many times. So a large Table 1 keeps its printed counts and their thousands mark, and its cells can be checked (#4).
+- A source of a style or an exception can cite a guideline by a line of its text file, as `L54`, in place of a page (#4).
+- The formatting code of `table1()` moved from `R/table1.R` to `R/table1_format.R`, to keep each file under 1000 code lines.
+
 # pbn 2026.12.30
 
 - New rule set `house_2026_12_11`: the set `house_2026_12_10`, but `manual_has_supplement` reads only the main files of the newest manual version. A manual from before the project had a supplement cannot change, so under the older sets it failed for ever. The line for a new `pbn.yml` and `create_project()` now name `house_2026_12_11`. Projects of an older set see no change.

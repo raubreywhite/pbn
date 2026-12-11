@@ -361,6 +361,7 @@ test_that("every field of the schema is checked: an ill-typed value, a missing f
     cont.mean_digits = digits,
     cont.sd_digits = digits,
     cont.median_digits = digits,
+    cont.other_template = string,
     cat.template = string,
     cat.pct_digits = digits,
     cat.heading_template = string,
@@ -371,6 +372,7 @@ test_that("every field of the schema is checked: an ill-typed value, a missing f
     p.below_template = string,
     p.upper = threshold,
     p.above_template = string,
+    p.significant = "must be a whole number from 1 to 10.",
     thousands.mark = string,
     thousands.from = "must be a number above 0.",
     decimal.mark = "must be one character that is not a digit.",
@@ -393,6 +395,16 @@ test_that("every field of the schema is checked: an ill-typed value, a missing f
     return(paste0(section, ".", names(style_schema[[section]])))
   }))
   expect_identical(sort(fields), sort(names(ill)))
+  # The full style with the optional fields of pbn 2026.12.30 too. They are
+  # not in fixture_full.yml, because p.significant would change its outputs.
+  full_style <- style_with(function(s) {
+    s$cont$other_template <- list(
+      value = "{median} [{q1}-{q3}]",
+      source = "editorial choice"
+    )
+    s$p$significant <- list(value = 2, source = "editorial choice")
+    return(s)
+  }, base = test_path("fixtures", "fixture_full.yml"))
   for (section in names(style_schema)) {
     for (name in names(style_schema[[section]])) {
       field <- paste0(section, ".", name)
@@ -422,7 +434,9 @@ test_that("every field of the schema is checked: an ill-typed value, a missing f
         "missing.row_label",
         "cont.mean_digits",
         "cont.sd_digits",
-        "missing.template"
+        "missing.template",
+        "cont.other_template",
+        "p.significant"
       )
       absent <- if (field %in% unused) {
         "no error"
@@ -847,5 +861,133 @@ test_that("table1() formats as without OutDec when options(OutDec = \",\") is se
   expect_identical(
     format_number(c(12.34, 12345.6), 1, th, decimal = "·"),
     c("12·3", "12,345·6")
+  )
+})
+
+# A style with p.significant 2, p.digits 4 and p.lower 0.0001, as The Lancet
+# asks: two significant figures, at most four decimals, or <0.0001.
+significant_style <- function(env = parent.frame()) {
+  return(style_with(
+    function(s) {
+      s$p$digits$value <- 4
+      s$p$lower$value <- 0.0001
+      s$p$significant <- list(value = 2, source = "editorial choice")
+      return(s)
+    },
+    env = env
+  ))
+}
+
+test_that("p.significant prints p with that many significant figures, capped at p.digits decimals", {
+  st <- read_table1_style(significant_style())
+  expect_identical(
+    format_p(c(0.0234, 0.5, 0.0995, 0.00012, 0.00004, 0.99, NA), st),
+    c(
+      "P =0.023",
+      "P =0.50",
+      "P =0.10",
+      "P =0.0001",
+      "P <0.0001",
+      "P =0.99",
+      NA
+    )
+  )
+  # Without p.significant, p keeps p.digits decimals.
+  st$p$significant <- NULL
+  expect_identical(format_p(c(0.0234, 0.5), st), c("P =0.0234", "P =0.5000"))
+})
+
+test_that("p.significant must be a whole number from 1 to 10", {
+  for (bad in list(0, 1.5, 11, "2")) {
+    f <- style_with(function(s) {
+      s$p$significant <- list(value = bad, source = "editorial choice")
+      return(s)
+    })
+    expect_match(
+      error_message(table1(d20, by = "g", vars = vars20, style = f)),
+      "The field p.significant of the style file .* must be a whole number from 1 to 10.",
+      info = format(bad)
+    )
+  }
+})
+
+# The fixture style with cont.other_template, the median and quartiles.
+other_style <- function(env = parent.frame()) {
+  return(style_with(
+    function(s) {
+      s$cont$other_template <- list(
+        value = "{median} [{q1}-{q3}]",
+        source = "editorial choice"
+      )
+      s$cont$median_digits <- list(value = 1, source = "editorial choice")
+      return(s)
+    },
+    env = env
+  ))
+}
+
+test_that("a cont variable with template \"other\" in vars gets cont.other_template, and the others keep cont.template", {
+  d <- data.table::copy(d20)
+  d$w <- d$z
+  vars <- data.table::data.table(
+    var = c("z", "w"),
+    type = c("cont", "cont"),
+    template = c(NA, "other")
+  )
+  t1 <- table1(d, by = "g", vars = vars, style = other_style())
+  plain <- table1(d, by = "g", vars = vars[, c("var", "type")], style = other_style())
+  expect_identical(t1$value_pretty[t1$var == "z"], plain$value_pretty[plain$var == "z"])
+  w <- t1[t1$var == "w", ]
+  expect_identical(
+    w$value_pretty,
+    sprintf(
+      "%s [%s-%s]",
+      formatC(w$median, format = "f", digits = 1),
+      formatC(w$q1, format = "f", digits = 1),
+      formatC(w$q3, format = "f", digits = 1)
+    )
+  )
+  # "" in template is the same as NA.
+  vars$template <- c("", "other")
+  expect_identical(table1(d, by = "g", vars = vars, style = other_style()), t1)
+})
+
+test_that("the column template of vars is checked: other needs cont.other_template, a cont variable and no other value", {
+  d <- data.table::copy(d20)
+  vars <- data.table::data.table(
+    var = c("x", "z"),
+    type = c("bin", "cont"),
+    template = c(NA, "other")
+  )
+  expect_identical(
+    error_message(table1(d, by = "g", vars = vars, style = fixture_style)),
+    paste0(
+      "The style file ",
+      fixture_style,
+      " has no field cont.other_template, so it cannot format the variable ",
+      "z with the template \"other\"."
+    )
+  )
+  vars$template <- c("other", NA)
+  expect_identical(
+    error_message(table1(d, by = "g", vars = vars, style = other_style())),
+    "The column template of `vars` can be \"other\" only for a \"cont\" variable. It is not for: x"
+  )
+  vars$template <- c(NA, "median")
+  expect_identical(
+    error_message(table1(d, by = "g", vars = vars)),
+    "The column template of `vars` must be NA, \"\" or \"other\". It is not for: z"
+  )
+  # cont.other_template needs the digits of each number it holds.
+  f <- style_with(function(s) {
+    s$cont$other_template <- list(
+      value = "{median} [{q1}-{q3}]",
+      source = "editorial choice"
+    )
+    return(s)
+  })
+  expect_match(
+    error_message(table1(d20, by = "g", vars = vars20, style = f)),
+    "The field cont.other_template of the style file .* holds \\{median\\}, so the style needs the field cont.median_digits."
   )
 })

@@ -51,7 +51,7 @@ items, such as \code{adhoc/x.R}. In \verb{vNN_results/}, \code{unknown_path} rea
 the folder of the newest version. \code{frozen_versions_unchanged} checks the
 older versions.
 
-The rules, with their level in the set \code{house_2026_12_10}, are below.
+The rules, with their level in the set \code{house_2026_12_11}, are below.
 The set \code{house_2026_12_03} has the same rules at the same levels, without
 \code{figures_drawn}.
 The set \code{house_2026_12_02} has the same rules at the same levels, without
@@ -265,8 +265,11 @@ nothing to compare. It then prints one PASS line that says so.
 The initials of the supplement MAY differ. The supplement suffix is
 exactly \code{si}, so a file with another suffix is neither a main file nor a
 supplement. The rule reads \verb{manuscript/manual/} only, so a draft in
-\verb{manuscript/draft/} does not count. A project without a supplement turns
-the rule off with \code{rules: manual_has_supplement: off} in \code{pbn.yml}.
+\verb{manuscript/draft/} does not count. From the set \code{house_2026_12_11},
+the rule reads only the main files of the newest manual version, so a
+manual from before the project had a supplement passes. A project
+without a supplement turns the rule off with
+\code{rules: manual_has_supplement: off} in \code{pbn.yml}.
 \item \code{manual_si_has_main} (FAIL): a supplement
 \verb{manuscript/manual/vNN_<INITIALS>_si.docx} has no main file
 \verb{manuscript/manual/vNN_<INITIALS>.docx} with the same version and the

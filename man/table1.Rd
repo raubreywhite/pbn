@@ -16,7 +16,9 @@ column in \code{d}. \code{type} is \code{"bin"} for a 0/1 variable, \code{"cont"
 numeric variable, or \code{"cat"} for a categorical variable. Two text
 columns are optional. \code{label} is the printed label of the variable, and
 \code{NA} gives its name. \code{section} names the section that the variable
-belongs to, and \code{NA} or \code{""} gives none.}
+belongs to, and \code{NA} or \code{""} gives none. \code{template} is \code{"other"} for a
+\code{"cont"} variable that a style formats with \code{cont.other_template}, and
+\code{NA} or \code{""} for \code{cont.template}.}
 
 \item{style}{\code{NULL}, the name of an installed style, or the path to a style
 file that ends in \code{.yml}. \code{\link[=table1_styles]{table1_styles()}} gives the names of the
@@ -113,7 +115,9 @@ valid. They are \code{cont.median_digits}, the section \code{cat}, and the field
 the optional fields \code{cat.level_prefix} and \code{missing.row_label}. In pbn
 2026.12.8, \code{cont.mean_digits}, \code{cont.sd_digits} and \code{missing.template}
 became optional. A style needs each of them only when it uses it, as the
-list of fields says. pbn 2026.12.25 added the optional section \code{decimal}.
+list of fields says. pbn 2026.12.25 added the optional section \code{decimal},
+and pbn 2026.12.30 the optional fields \code{cont.other_template} and
+\code{p.significant}.
 An optional field that is present gets the same checks as the other
 fields.
 
@@ -134,6 +138,10 @@ holds \code{{mean}} needs \code{cont.mean_digits}, and one that holds \code{{sd}
 needs \code{cont.sd_digits}.
 \item \code{cont.median_digits} (optional): the decimals of \code{median}, \code{q1} and
 \code{q3}, a whole number from 0 to 10.
+\item \code{cont.other_template} (optional): the cell of a \code{"cont"} row whose
+variable has \code{template} \code{"other"} in \code{vars}, over the placeholders of
+\code{cont.template}. It needs the same digits as \code{cont.template}. So a table
+can give mean (SD) for some variables and median (IQR) for others.
 \item \code{cat} (an optional section): it MUST be present when \code{vars} has a
 \code{"cat"} variable. When it is present, it MUST hold the three fields
 below that are not optional.
@@ -156,6 +164,11 @@ and \code{"{p}"} gives the number only.
 \code{p.above_template}.
 \item \code{p.above_template}: the text of such a \code{p}, over \code{{upper}}. With
 \code{p.upper} 0.999, \code{"P >{upper}"} gives \code{P >0.999}.
+\item \code{p.significant} (optional): the significant figures of \code{p}, a whole
+number from 1 to 10. \code{p} then has at most \code{p.digits} decimals. With 2
+and \code{p.digits} 4, 0.0234 prints as \code{0.023}, 0.5 as \code{0.50} and 0.00012
+as \code{0.0001}. The figures count after the rounding, so 0.0995 prints as
+\code{0.10}. Without it, \code{p} has \code{p.digits} decimals.
 \item \code{thousands.mark}: the thousands separator, such as \code{","}. The empty
 string \code{""} gives no separator.
 \item \code{thousands.from}: a number above 0. A number gets the separator when its
@@ -245,9 +258,13 @@ number or the pages, and \code{table} is the number of the table.
 \code{NA} is a missing value. The fake data MUST give every printed row and
 column. They need not give the printed numbers.
 \item \verb{vars_<k>.csv}: the columns \code{var}, \code{type}, \code{label}, \code{levels} and
-\code{section}. The one row of type \code{by} names the column of the groups. The
-other rows, with \code{var}, \code{type}, \code{label} and \code{section}, are the argument
-\code{vars}. \code{levels} gives the order of the groups, or of the levels of a
+\code{section}, and the optional column \code{template}. The one row of type \code{by}
+names the column of the groups. At most one row of type \code{weight} names
+a column of whole numbers of 1 or more. The test counts each fake
+person that many times, so the fake data of a large table need few
+rows, and the counts keep their printed size and thousands mark. The
+other rows, with \code{var}, \code{type}, \code{label}, \code{section} and \code{template}, are
+the argument \code{vars}. \code{levels} gives the order of the groups, or of the levels of a
 \code{"cat"} variable, separated by \code{|}. \code{levels} and \code{section} can be
 empty.
 \item \verb{layout_<k>.yml}: the map of the output onto the printed table. Each
@@ -309,7 +326,7 @@ of the printed row after the header, and the printed header.
 \code{rule} is one of these:
 \itemize{
 \item \code{guideline}: the reference departs from the author guidelines, and the
-style follows them. \code{source} names the guideline and its page.
+style follows them. \code{source} names the guideline and its page or line.
 \item \code{other_reference}: two references disagree, and the style follows the
 other one. \code{source} cites a cell of the other reference.
 \item \code{not_computable}: \code{table1()} cannot compute the cell, such as a P of a
@@ -339,7 +356,8 @@ case.
 \item a cell, as \verb{reference_1, row 2, column "P"}.
 \item the family name of the first author of a reference, with
 \verb{Table <n>} of its source.
-\item a guide or a guideline with its page, as \verb{p. 4} or \verb{page 4}.
+\item a guide or a guideline with its page, as \verb{p. 4} or \verb{page 4}, or
+with a line of its text file, as \code{L54}.
 \item a decision of a named person, as
 \verb{decision: <Name>, <YYYY-MM-DD>: <reason>}.
 }

@@ -18,20 +18,22 @@ session_fields <- c(
 )
 
 # The header line of a page of the session information, with the groups
-# version, run date, page, pages, md5 and the token " fake".
+# version, run date, export, page, pages, md5 and the token " fake".
 session_header_pattern <- paste0(
-  "^pbn-session (v[0-9]{3}) run (.+?) page ([0-9]+)/([0-9]+) ",
+  "^pbn-session (v[0-9]{3}) run (.+?) export ([0-9a-f]{8}) ",
+  "page ([0-9]+)/([0-9]+) ",
   "md5 ([0-9a-f]{8})( fake)?$"
 )
 
 # The session information of `ctx`: the fields session_fields of the
-# manifest of the real results, the stamp of the values, and the platform of
-# this R session.
-session_value <- function(ctx) {
+# manifest of the real results, the stamp of the values, the digest `md5` of
+# all exported values, and the platform of this R session.
+session_value <- function(ctx, md5) {
   return(c(
     ctx$manifest[session_fields],
     list(
       stamp = blocks_stamp_of(ctx$values),
+      values_md5 = md5,
       platform = R.version$platform,
       sysname = Sys.info()[["sysname"]],
       running = utils::sessionInfo()$running
@@ -39,17 +41,17 @@ session_value <- function(ctx) {
   ))
 }
 
-# The pages of the session information of `ctx`: each page is its header
-# line, its lines of text and an empty line.
-export_session <- function(ctx) {
-  text <- export_text(session_value(ctx))
+# The pages of the text `text` of the session information of `ctx`: each page
+# is its header line, its lines of text and an empty line.
+export_session <- function(text, ctx) {
   pages <- split(text, ceiling(seq_along(text) / (export_page_lines - 1L)))
   out <- character(0)
   for (p in seq_along(pages)) {
     header <- sprintf(
-      "pbn-session %s run %s page %d/%d md5 %s",
+      "pbn-session %s run %s export %s page %d/%d md5 %s",
       ctx$version,
       ctx$run_date,
+      ctx$export,
       p,
       length(pages),
       page_md5(pages[[p]])
@@ -64,10 +66,11 @@ export_session <- function(ctx) {
 
 # The lines `lines` of export_blocks.txt split in two: `blocks`, the lines
 # without the pages of the session information, and `session`, the text of
-# those pages in page order. Also `stamp`, the stamp of writeit in it, and
-# `run` and `fake`, the run date and the token fake of their header lines. Stops on a
-# fault of a page, see check_session_page() and check_session_set(), and
-# on text that R cannot read as a list.
+# those pages in page order. Also `stamp` and `values_md5`, the stamp of writeit
+# and the digest of all values in it, and `run`, `export` and `fake` of their
+# header lines. Stops on a fault of a page, see check_session_page() and
+# check_session_set(), on text that R cannot read as a list, and on a list
+# without the stamp or the digest.
 split_session <- function(lines, version) {
   lines <- sub("[[:space:]]+$", "", lines)
   lines <- lines[nzchar(lines)]
@@ -90,7 +93,7 @@ split_session <- function(lines, version) {
     check_session_page(f[i, ], text[[i]], version)
   }
   check_session_set(f, text)
-  p <- as.integer(f[, 4])
+  p <- as.integer(f[, 5])
   first <- !duplicated(p)
   session <- unlist(text[first][order(p[first])])
   value <- tryCatch(
@@ -103,12 +106,23 @@ split_session <- function(lines, version) {
       call. = FALSE
     )
   }
+  lost <- setdiff(c("stamp", "values_md5"), names(value))
+  if (length(lost) > 0) {
+    stop(
+      "The session information has no element ",
+      lost[1],
+      ". Export the blocks again with pbn::export_blocks() of this pbn.",
+      call. = FALSE
+    )
+  }
   return(list(
     blocks = lines[!inside],
     session = session,
     stamp = value[["stamp"]],
+    values_md5 = value[["values_md5"]],
     run = f[1, 3],
-    fake = f[1, 7] == paste0(" ", fake_token)
+    export = f[1, 4],
+    fake = f[1, 8] == paste0(" ", fake_token)
   ))
 }
 
@@ -127,16 +141,16 @@ check_session_page <- function(f, text, version) {
     )
   }
   got <- page_md5(text)
-  if (!identical(got, f[6])) {
+  if (!identical(got, f[7])) {
     stop(
       "The session information, page ",
-      f[4],
-      " of ",
       f[5],
+      " of ",
+      f[6],
       ": the md5 of its lines is ",
       got,
       ", and its header line says ",
-      f[6],
+      f[7],
       ". Correct the lines of that page from the screen.",
       call. = FALSE
     )
@@ -145,18 +159,18 @@ check_session_page <- function(f, text, version) {
 }
 
 # Stops when the pages of the session information with the header fields
-# `f` and the lines `text` name more than one run date, token fake or count
-# of pages, when a page comes twice with other text, or when a page is
+# `f` and the lines `text` name more than one run date, export, token fake or
+# count of pages, when a page comes twice with other text, or when a page is
 # missing.
 check_session_set <- function(f, text) {
-  if (nrow(unique(f[, c(3, 5, 7), drop = FALSE])) != 1) {
+  if (nrow(unique(f[, c(3, 4, 6, 8), drop = FALSE])) != 1) {
     stop(
       "The pages of the session information come from more than one export. ",
       "Keep the pages of one export only.",
       call. = FALSE
     )
   }
-  p <- as.integer(f[, 4])
+  p <- as.integer(f[, 5])
   for (i in which(duplicated(p))) {
     if (!identical(text[[i]], text[[match(p[i], p)]])) {
       stop(
@@ -168,7 +182,7 @@ check_session_set <- function(f, text) {
       )
     }
   }
-  lost <- setdiff(seq_len(as.integer(f[1, 5])), p)
+  lost <- setdiff(seq_len(as.integer(f[1, 6])), p)
   if (length(lost) > 0) {
     stop(
       "The session information, page ",
@@ -181,13 +195,47 @@ check_session_set <- function(f, text) {
 }
 
 # Stops when the session information `parts` of split_session() has
-# another run date or token fake than the pages `pages` of the blocks.
+# another run date, export or token fake than the pages `pages` of the blocks.
 check_session_blocks <- function(parts, pages) {
-  if (parts$run != pages$run[1] || parts$fake != pages$fake[1]) {
+  same <- parts$run == pages$run[1] &&
+    parts$export == pages$export[1] &&
+    parts$fake == pages$fake[1]
+  if (!same) {
     stop(
       "The session information and the blocks come from different exports: ",
-      "their header lines differ in the run date or the token fake. Keep ",
-      "the pages of one export only.",
+      "their header lines differ in the run date, the export or the token ",
+      "fake. Keep the pages of one export only.",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+# Stops when the text of all pages is not that of one export: when the md5 of the
+# blocks `pages`, in order, and of the session information `parts` is not the
+# export of the header lines, or when the md5 of the blocks is not the digest of
+# all values in the session information.
+check_export_text <- function(parts, pages) {
+  text <- unlist(pages$text)
+  got <- page_md5(c(text, parts$session))
+  if (!identical(got, parts$export)) {
+    stop(
+      "The md5 of the text of all pages is ",
+      got,
+      ", and the header lines name the export ",
+      parts$export,
+      ". Keep the pages of one export only, and correct the header lines from ",
+      "the screen.",
+      call. = FALSE
+    )
+  }
+  if (!identical(values_md5(text), parts$values_md5)) {
+    stop(
+      "The digest of all values is ",
+      values_md5(text),
+      ", and the session information says ",
+      parts$values_md5,
+      ". Export the blocks again with pbn::export_blocks().",
       call. = FALSE
     )
   }
@@ -198,6 +246,7 @@ check_session_blocks <- function(parts, pages) {
 # session_info_file in the folder `real`.
 write_session <- function(session, real) {
   out <- file.path(real, session_info_file)
-  writeLines(enc2utf8(session), out, useBytes = TRUE)
+  # Bytes, so the line ends are LF on Windows too.
+  write_lf_lines(session, out)
   return(invisible(out))
 }

@@ -61,7 +61,7 @@ test_that("create_project writes the files of a project that passes every rule w
     readLines(file.path(home, "pbn.yml")),
     house_line
   )
-  expect_identical(readLines(file.path(home, ".gitignore")), "*gitexclude*")
+  expect_identical(readLines(file.path(home, ".gitignore")), gitignore_lines)
   expect_identical(
     readLines(file.path(home, "AGENTS.md")),
     readLines(system.file("templates", "AGENTS.md", package = "pbn"))
@@ -81,6 +81,34 @@ test_that("create_project writes the files of a project that passes every rule w
   }
   bytes <- readBin(file.path(home, "v001_run.R"), "raw", 10000)
   expect_false(as.raw(13) %in% bytes)
+})
+
+test_that("git tracks the real results of a new project and the log beside them, and no result of fake data, also in archive/", {
+  skip_if_not(nzchar(Sys.which("git")), "git is not on the PATH")
+  home <- local_empty_home()
+  suppressMessages(create_project(home = home))
+  tracked <- c(
+    "results/v001/run.md",
+    "results/v001/scenarios.csv",
+    "results/v001/real/results.qs2",
+    "results/v001/real/output/tables.xlsx",
+    "archive/results/v001/real/blocks.qs2"
+  )
+  left_out <- c(
+    "results/v001/known/results.qs2",
+    "results/v001/known/output/fake_data_tables.xlsx",
+    "results/v002/fake/blocks.qs2",
+    "results/v001/real/results_gitexclude.qs2",
+    "results/v001/real/sims_gitexclude/sim_0001.qs2",
+    "results/v001/run_errors_gitexclude.md",
+    "archive/results/v001/known/results.qs2"
+  )
+  for (f in c(tracked, left_out)) {
+    write_lines(home, f, "x")
+  }
+  git_in(home, "init", "-q")
+  git_in(home, "add", "-A")
+  expect_setequal(git_in(home, "ls-files"), c(new_project_files, tracked))
 })
 
 test_that("the AGENTS.md template holds the pointer to pbn::rules(), the decisions of a person and notes, and no MUST or SHOULD", {

@@ -29,7 +29,7 @@ pbn applies these rules to a statistical analysis project, in four layers. This 
 <text x="320" y="38" font-weight="bold">1.&#160;Layout&#160;and&#160;API:&#160;one&#160;way&#160;to&#160;do&#160;each&#160;thing</text>
 <text x="320" y="60" font-size="13">one&#160;run&#160;script,&#160;four&#160;data&#160;steps,&#160;pbn::folder(),&#160;no&#160;assign()</text>
 <text x="320" y="108" font-weight="bold">2.&#160;Checks:&#160;a&#160;correction&#160;that&#160;code&#160;can&#160;check&#160;becomes&#160;a&#160;check</text>
-<text x="320" y="130" font-size="13">check_project(),&#160;the&#160;checks&#160;between&#160;the&#160;data&#160;steps</text>
+<text x="320" y="130" font-size="13">check_all(),&#160;the&#160;checks&#160;between&#160;the&#160;data&#160;steps</text>
 <text x="320" y="178" font-weight="bold">3.&#160;Verification&#160;on&#160;fake&#160;data</text>
 <text x="320" y="200" font-size="13">scenarios&#160;with&#160;expected&#160;values,&#160;check.csv,&#160;run.md</text>
 <text x="320" y="248" font-weight="bold">4.&#160;Prose</text>
@@ -59,9 +59,22 @@ d <- data.frame(Group = rep(c("a", "b"), 200), X = round(rnorm(400, 50, 10)))
 d$Outcome <- rbinom(400, 1, ifelse(d$Group == "b", 0.4, 0.25))
 d$Outcome[sample(400, 12)] <- NA
 data.table::fwrite(d, file.path(root, "data", "d.csv"))
-writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
-writeLines("*gitexclude*", file.path(home, ".gitignore"))
-writeLines("pbn::check_project()", file.path(home, "check_project.R"))
+writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
+writeLines(c("**/results/v[0-9][0-9][0-9]/*/", "!**/results/v[0-9][0-9][0-9]/real/", "*gitexclude*"), file.path(home, ".gitignore"))
+check_file <- file.path(root, "check.R")
+writeLines("pbn::check_all()", check_file)
+dir.create(file.path(home, "manuscript"))
+writeLines(c(
+  "blocks <- list(",
+  "  odds_ratio = writeit::block(",
+  "    function(results) {",
+  "      m <- results$models",
+  "      return(data.frame(est = exp(m$estimate), lo = exp(m$lower), hi = exp(m$upper)))",
+  "    },",
+  "    format = \"ci\"",
+  "  )",
+  ")"
+), file.path(home, "manuscript", "blocks.R"))
 invisible(file.copy(system.file("templates", "AGENTS.md", package = "pbn"), home))
 writeLines(c("# A fake project", "", "It compares a 0/1 outcome between the groups a and b."), file.path(home, "README.md"))
 writeLines(c("# Changelog", "", "## v001", "", "- Fitted the models of the outcome."), file.path(home, "CHANGELOG.md"))
@@ -171,7 +184,7 @@ An agent copies the patterns it finds. Where a project allows two ways to do a t
 
 | An agent would otherwise choose | What pbn sets |
 |---|---|
-| where a file goes | one layout, and `check_project()` warns about a path that the layout does not name |
+| where a file goes | one layout, and `check_all()` warns about a path that the layout does not name |
 | where an exclusion happens | the step `cohort` only, through `$exclude_and_track()`, so that the exclusion table counts it |
 | how code reaches the data | `pbn::folder()` only. No absolute path and no environment variable. |
 | where an analysis keeps state | nowhere. No `assign()` or `<<-`, and an analysis that changes `CFG` fails. |
@@ -231,7 +244,7 @@ stopifnot(dropped$status == 1, any(grepl("Put each exclusion in the step cohort"
 <figcaption>Each correction goes into code where it can. A check holds for every later agent. An agent can ignore a line of instructions.</figcaption>
 </figure>
 
-pbn contains the checks for the corrections that apply to every project. `check_project()` checks the project folder against the rules that `pbn.yml` names, and `check_project.R` runs it in one line. Here an agent makes two changes. It writes the path of the data as an absolute path. It also adds its own version of `pbn::folder()` that reads an environment variable:
+pbn contains the checks for the corrections that apply to every project. `check_all()` checks the project folder against the rules that `pbn.yml` names. They are the rules of pbn, of writeit and of checkit, see [The packages](stack.html). Here an agent makes two changes. It writes the path of the data as an absolute path. It also adds its own version of `pbn::folder()` that reads an environment variable:
 
 ```{r}
 raw_file <- file.path(home, "v001_functions", "data_raw.R")
@@ -242,7 +255,7 @@ writeLines(c(
   '  file.path(Sys.getenv("DATA_DIR"), file)',
   "}"
 ), file.path(home, "v001_functions", "data_folder.R"))
-checked <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
+checked <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
 checked$status
 cat(grep("^FAIL|PASS, ", strsplit(checked$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
 writeLines(raw_code, raw_file)
@@ -251,12 +264,12 @@ unlink(file.path(home, "v001_functions", "data_folder.R"))
 
 ```{r, include = FALSE}
 fails <- grep("^FAIL", strsplit(checked$stdout, "\r?\n")[[1]], value = TRUE)
-stopifnot(checked$status == 1, length(fails) == 6, sum(startsWith(fails, "FAIL  results_current")) == 3)
+stopifnot(checked$status == 1, length(fails) == 9, sum(startsWith(fails, "FAIL  results_current")) == 3, sum(startsWith(fails, "FAIL  results_pbn")) == 3)
 ```
 
-Each finding names the rule, the file, the line where one applies, and the fix. The rule `results_current` also fails the results of each scenario, because their code changed after the run. Tan also notes that an agent copies a workaround as if it were the pattern of the code. The rule `no_local_copy_of_pbn_function` stops one such workaround: a local copy that patches a pbn function. The fix belongs in pbn, where every project gets it.
+Each finding names the rule, the file, the line where one applies, and the fix. The rules `results_current` and `results_pbn` also fail the results of each scenario, because a file changed and another came after the run. Tan also notes that an agent copies a workaround as if it were the pattern of the code. The rule `no_local_copy_of_pbn_function` stops one such workaround: a local copy that patches a pbn function. The fix belongs in pbn, where every project gets it.
 
-A project MAY set a rule to warn or off in `pbn.yml`. The finding then shows as WARN or OFF. A person who reads `pbn.yml` thus sees every exception of the project. `?check_project` lists the locked rules, which `pbn.yml` cannot change.
+A project MAY set a rule to warn or off in `pbn.yml`. The finding then shows as WARN or OFF. A person who reads `pbn.yml` thus sees every exception of the project. `?check_all` lists the locked rules, which `pbn.yml` cannot change.
 
 Some requirements apply to one project only, for example a variable that MUST NOT be in a model. Put such a requirement in a check in a data step, or in an assertion of an `expect_` function.
 
@@ -300,16 +313,16 @@ pbn::read_results("v001", scenario = "confounded", home = home)
 pbn::read_results("v001", home = home)
 ```
 
-`check_project()` also fails the project:
+`check_all()` also fails the project. The run stopped before it wrote the blocks, so `check_blocks` fails too:
 
 ```{r}
-checked <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
+checked <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
 cat(grep("^FAIL", strsplit(checked$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
 ```
 
 ```{r, include = FALSE}
 fails <- grep("^FAIL", strsplit(checked$stdout, "\r?\n")[[1]], value = TRUE)
-stopifnot(checked$status == 1, length(fails) == 1, startsWith(fails, "FAIL  scenario_checks"))
+stopifnot(checked$status == 1, length(fails) == 4, startsWith(fails[1], "FAIL  scenario_checks"), all(startsWith(fails[-1], "FAIL  check_blocks")))
 ```
 
 Put the code back, and the run succeeds:

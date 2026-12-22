@@ -27,7 +27,12 @@
 #' - `CHANGELOG.md`, with the section `## v001`.
 #' - `AGENTS.md`, a copy of
 #'   `system.file("templates", "AGENTS.md", package = "pbn")`.
-#' - `.gitignore`, with the line `*gitexclude*`.
+#' - `.gitignore`. git leaves out each path with `gitexclude` in its name, and
+#'   each folder `results/<version>/<scenario>/` but `real/`. So it tracks no
+#'   result of a fake scenario, and none in `fake/` of a one-file project. It
+#'   tracks `run.md` and `scenarios.csv` of each version. It also tracks fake
+#'   data in `real/`, from `fake_real_data = TRUE`. The same holds for old
+#'   results in `archive/`.
 #'
 #' `CFG$scenarios` has the scenario `real` and the fake scenario `known`.
 #' `known` has 10 rows. The step cohort excludes 1, and the difference of the
@@ -142,12 +147,22 @@ project_template <- function(home, folders) {
   return(c(
     list(
       pbn.yml = starter_line(),
-      .gitignore = "*gitexclude*",
+      .gitignore = gitignore_lines,
       AGENTS.md = readLines(agents, warn = FALSE, encoding = "UTF-8")
     ),
     files
   ))
 }
+
+# The lines of the .gitignore of a new project. git reads the last pattern that
+# matches a path. The first two leave out each scenario folder of a version but real/,
+# also in archive/, and keep the files beside them, such as run.md. The last one
+# leaves out data for each person, also in real/.
+gitignore_lines <- c(
+  "**/results/v[0-9][0-9][0-9]/*/",
+  "!**/results/v[0-9][0-9][0-9]/real/",
+  "*gitexclude*"
+)
 
 # The line that installs pbn and cohort, for the error of create_project()
 # and the prompt of README.md. DESCRIPTION names both under Remotes.

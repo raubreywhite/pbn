@@ -206,16 +206,17 @@ test_that("check_one_file passes a project whose labels are not ASCII", {
   expect_identical(res$status, 0L, info = res$stdout)
   init_server(p)
   utils::capture.output(to_one_file())
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_identical(
     out,
     paste0(
       "PASS: the file of pbn::to_one_file() gives the real results of the ",
       "project, apart from manifest$run_date, manifest$packages, ",
-      "manifest$data_cache$from_cache, manifest$fake, ",
-      "and ",
-      "manifest$failed_fake_checks. It does not compare the blocks of ",
-      "manuscript/blocks.R, because the file does not hold them."
+      "manifest$data_cache$from_cache, manifest$fake and ",
+      "manifest$failed_fake_checks. It gives the names, the raw values and the stamps of 2 blocks too. ",
+      "The results and the raw values are identical."
     )
   )
   expect_true(ok)
@@ -359,5 +360,7 @@ test_that("to_one_file keeps a multi-line label table on its own lines", {
   # The call of pbn::initialize_project() of the run script holds the path
   # of the data on this computer, and the file holds the server path there.
   code <- code[!startsWith(code, "pbn::initialize_project(")]
+  # The copies of the files hold each line in a string.
+  lines <- lines[!startsWith(lines, "          \"")]
   expect_identical(max(nchar(lines)), max(nchar(c(code, want))))
 })

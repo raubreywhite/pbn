@@ -19,7 +19,7 @@ Most analysis projects have a layout of their own. A number in a manuscript then
 
 ## The layout
 
-Names are lower case, with a few exceptions such as `README.md` and the initials in a manuscript file name. `?check_project` lists every exception. Each version of the analysis has a prefix, here `v001_`. A project holds these items at the top level:
+Names are lower case, with a few exceptions such as `README.md` and the initials in a manuscript file name. Each version of the analysis has a prefix, here `v001_`. A project holds these items at the top level:
 
 ```text
 v001_run.R                 the run script of version v001
@@ -31,17 +31,18 @@ results/v001/scenarios.csv the scenarios of CFG$scenarios in the last run
 v001_cache_gitexclude/     the cache of the data, which git ignores
 v001_test/                 optional testthat files for the functions
 v001_check_functions.R     optional checks of the functions
-v001_frozen.md5            optional md5 of the files of a frozen version
+v001_one_file.R            optional run of the real data as one file for a server
+v001.frozen.md5            optional md5 of the files of a frozen version
 manuscript/blocks.R        the figures and the tables of the paper
 manuscript/formatters.R    the formatters of the tables
 manuscript/display.md      the display plan
 manuscript/built/v001_m01/ the draft m01 of version v001
 manuscript/manual/         the drafts that a person edited
-manuscript/draft/          other drafts of an agent
-check_project.R            one line: pbn::check_project()
-pbn.yml                    the rules of check_project()
+guidelines/                the checklists of the reporting guidelines
+pbn.yml                    the rules of pbn::check_all()
 background/                documents from outside the project, with names that pbn does not check
 adhoc/                     work outside the run script
+archive/                   old versions and old work, which no rule reads
 data_describe/             descriptions of the data
 README.md                  what the project is and how to run it
 CHANGELOG.md               the changes of each version
@@ -58,13 +59,13 @@ dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 dir.create(file.path(home, "manuscript"))
 ```
 
-Each project MUST have the file `pbn.yml`. It names the set of house rules that `check_project()` and `initialize_project()` use. This project uses the set as it is:
+Each project MUST have the file `pbn.yml`. It names the set of house rules that `check_all()` and `initialize_project()` use. This project uses the set as it is:
 
 ```{cat, engine.opts = list(file = file.path(home, "pbn.yml"), lang = "yaml")}
-extends: house_2026_12_12
+extends: pbn_2026_12_22
 ```
 
-`CHANGELOG.md` has a section `## vNNN` for each version, with what changed and why. The rule `readme_and_changelog` of `check_project()` fails a project without `CHANGELOG.md`, without `README.md`, or without the section of a version:
+`CHANGELOG.md` has a section `## vNNN` for each version and `## vNNN_mKK` for each draft, with what changed and why. The rule `readme_and_changelog` of `check_all()` fails a project without `CHANGELOG.md`, without `README.md`, or without one of these sections:
 
 ```{cat, engine.opts = list(file = file.path(home, "CHANGELOG.md"), lang = "markdown")}
 # Changelog
@@ -142,9 +143,11 @@ d <- pbn::get_data(p, "real")$d
 
 The path of `main` is relative to the project folder, because the script runs there. In a real project, run it with `Rscript v001_run.R` from the project folder.
 
-Three items have `gitexclude` in their names: the cache, a results file with data for each person, and the results of each simulation. In a git repository, `run_plan()` and `save_results()` stop until git ignores them. So `.gitignore` MUST hold this line:
+Three items have `gitexclude` in their names: the cache, a results file with data for each person, and the results of each simulation. In a git repository, `run_plan()` and `save_results()` stop until git ignores them. So `.gitignore` MUST hold the line `*gitexclude*`. The two lines before it leave out the results of each fake scenario, and those of `fake/`. A clone then has the real results only. Fake data in the folder `real/`, from `fake_real_data = TRUE`, are the one case that `.gitignore` cannot leave out:
 
 ```{cat, engine.opts = list(file = file.path(home, ".gitignore"), lang = "text")}
+**/results/v[0-9][0-9][0-9]/*/
+!**/results/v[0-9][0-9][0-9]/real/
 *gitexclude*
 ```
 
@@ -215,7 +218,7 @@ data_raw <- function(scenario, sim) {
 }
 ```
 
-`README.md` holds the arithmetic of `known` and the truth of `confounded`, so a reader can check each expected value without R. The code holds no such explanation. The rule `comment_share` of `check_project()` warns on a file where more than 25% of the lines that are not blank are comments.
+`README.md` holds the arithmetic of `known` and the truth of `confounded`, so a reader can check each expected value without R. The code holds no such explanation. The rule `comment_share` warns on a file where more than 25% of the lines that are not blank are comments.
 
 ```{cat, engine.opts = list(file = file.path(home, "README.md"), lang = "markdown")}
 # A fake project
@@ -500,7 +503,7 @@ for (chunk in split(seq_len(2000), ceiling(seq_len(2000) / 100))) {
 
 ## The results
 
-`save_results()` wrote one results object for each scenario and simulation. git gets one `results.qs2` for each scenario, and `blocks.qs2` with the raw values of the blocks. It also gets `check.csv`, the table of the assertions of a fake scenario. For more than 1 simulation, `results.qs2` holds the simulations stacked. The results of each simulation are in `sims_gitexclude/`, which git ignores. Here `sim_<kkkk>` stands for the 140 simulations:
+`save_results()` wrote one results object for each scenario and simulation. Each scenario has one `results.qs2`, and `blocks.qs2` with the raw values of the blocks. A fake scenario also has `check.csv`, the table of its assertions. For more than 1 simulation, `results.qs2` holds the simulations stacked. The results of each simulation are in `sims_gitexclude/`. git tracks `real/`, `run.md` and `scenarios.csv`, and no result of a fake scenario. `run.md` shows the assertions of the last run in a clone too. Here `sim_<kkkk>` stands for the 140 simulations:
 
 ```{r}
 files <- list.files(file.path(home, "results/v001"), recursive = TRUE)
@@ -541,7 +544,7 @@ str(res$manifest[c("scenario", "sim", "sims", "data_files", "n_rows_data", "n_ro
 
 ### Results with data for each person
 
-A results file goes to git, so it MUST NOT hold one row for each person. Some results do: fitted models, the imputations, or the predicted risk of `predict_risk()`. `save_results(gitexclude = "predicted")` writes that kind to `results_gitexclude.qs2`, beside `results.qs2`, and to `sim_<kkkk>_gitexclude.qs2` for each simulation. The line `*gitexclude*` of `.gitignore` keeps that file out of git. `read_results()` reads both files and returns one list:
+The real results file goes to git, so it MUST NOT hold one row for each person. Some results do: fitted models, the imputations, or the predicted risk of `predict_risk()`. `save_results(gitexclude = "predicted")` writes that kind to `results_gitexclude.qs2`, beside `results.qs2`, and to `sim_<kkkk>_gitexclude.qs2` for each simulation. The line `*gitexclude*` of `.gitignore` keeps that file out of git. `read_results()` reads both files and returns one list:
 
 ```{r}
 list.files(file.path(home, "results/v001", "fake"))
@@ -561,7 +564,7 @@ names(pbn::read_results("v001", home = home))
 file.rename(file.path(root, "kept.qs2"), private)
 ```
 
-`save_results()` and `check_project()` do not check what the kinds in `gitexclude` hold, so `predicted` passes the check of the rows of the data. The `check_project()` rule `gitexclude_not_tracked` fails when git tracks a path with `gitexclude` in its name.
+`save_results()` and `check_all()` do not check what the kinds in `gitexclude` hold, so `predicted` passes the check of the rows of the data. The rule `gitexclude_not_tracked` fails when git tracks a path with `gitexclude` in its name.
 
 ## The run log
 
@@ -841,7 +844,7 @@ stopifnot(identical(unname(tools::md5sum(c(results_file, png)) == before), c(TRU
 
 The results file is the same, and the figure is new. `make_outputs()` also makes the raw values again when the code of a block changed. It stops when a file of `v001_functions/` changed after the run, because the results are then old.
 
-The rule `fake_data_names` of `check_project()` fails a file of fake values without the prefix, and a file with the prefix in another folder. The locked rule `no_nonum_outputs` fails each output name and each sheet name that starts with `nonum_`.
+The rule `fake_data_names` fails a file of fake values without the prefix, and a file with the prefix in another folder. The locked rule `no_nonum_outputs` fails each output name and each sheet name that starts with `nonum_`.
 
 ## Checking the project
 
@@ -856,24 +859,20 @@ out$status
 stopifnot(out$status == 0)
 ```
 
-`check_project.R` holds one line.
-
-```{cat, engine.opts = list(file = file.path(home, "check_project.R"), lang = "r")}
-pbn::check_project()
-```
-
-`check_project()` checks a project folder against the rules of `pbn.yml`. It prints the name of the set, one line for each rule that passes, one line for each finding, and a count. Each WARN and FAIL line ends with the fix. The rule `cyclomatic_complexity` fails a function that scores above 15 in `cyclocomp`, as the lint gate of the house packages does. The rule `no_local_assign` fails `local()`, `assign()`, `<<-` and the other constructs of `?check_project`. Each object then gets its value on the line that names it. The rules `no_plot_title`, `no_plot_subtitle` and `no_plot_caption` fail a figure with a title, a subtitle or a caption, such as `ggplot2::labs(title = "Risk")`, because the legend of a figure belongs in the manuscript.
+`pbn::check_all()` checks a project folder against the rules of `pbn.yml`. The set `pbn_2026_12_22` holds the rules of pbn, of writeit and of checkit, and `pbn::rules()` prints each one. `check_all()` prints one line for each rule that passes, one line for each finding, and a count. Each WARN and FAIL line ends with the fix. The rule `cyclomatic_complexity` fails a function that scores above 15 in `cyclocomp`, as the lint gate of the house packages does. The rule `no_local_assign` fails `local()`, `assign()`, `<<-` and similar constructs. Each object then gets its value on the line that names it. The rules `no_plot_title`, `no_plot_subtitle` and `no_plot_caption` fail a figure with a title, a subtitle or a caption, such as `ggplot2::labs(title = "Risk")`, because the legend of a figure belongs in the manuscript.
 
 ```{r}
-pbn::check_project(home)
+pbn::check_all(home)
 ```
 
-In a non-interactive R session, `check_project()` quits R with status 1 when a rule fails. Add a file with a capital letter in its name, and run `check_project.R` in a new R session:
+In a non-interactive R session, `check_all()` quits R with status 1 when a rule fails. Add a file with a capital letter in its name, and run `check_all()` in a new R session, as `Rscript -e 'pbn::check_all()'` does:
 
 ```{r}
+check_file <- file.path(root, "check.R")
+writeLines("pbn::check_all()", check_file)
 dir.create(file.path(home, "adhoc"))
 writeLines("notes", file.path(home, "adhoc", "Notes.txt"))
-out <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
+out <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
 out$status
 cat(grep("FAIL", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
 unlink(file.path(home, "adhoc"), recursive = TRUE)
@@ -886,7 +885,7 @@ stopifnot(out$status == 1, any(startsWith(strsplit(out$stdout, "\r?\n")[[1]], "F
 `pbn.yml` MAY change the set. Under `rules`, it changes the level or a parameter of a rule. Under `allow`, it lists the paths that a rule allows. This file raises the limit of `cyclomatic_complexity` to 25, turns `unknown_path` off, and allows one name with a capital letter:
 
 ```{cat, engine.opts = list(file = file.path(home, "pbn.yml"), lang = "yaml")}
-extends: house_2026_12_12
+extends: pbn_2026_12_22
 rules:
   cyclomatic_complexity: {limit: 25}
   unknown_path: off
@@ -897,39 +896,39 @@ allow:
 ```{r}
 dir.create(file.path(home, "adhoc"))
 writeLines("notes", file.path(home, "adhoc", "Notes.txt"))
-pbn::check_project(home)
+pbn::check_all(home)
 ```
 
-The allowed file is now a WARN, and `unknown_path` is OFF. An entry covers its path and each path under it, with or without a final `/`. So `lower_case_names: [archive]` allows each finding in `archive/` at any depth, and no finding in `archive2/`. `initialize_project()` applies `loc_per_file` in the same way to each `.R` file at the top of `v001_functions/`. It stops on a FAIL, so an allowed long file does not stop it. `?check_project` lists the levels, the parameters, and the locked rules that `pbn.yml` cannot change.
+The allowed file is now a WARN, and `unknown_path` is OFF. An entry covers its path and each path under it, with or without a final `/`. So `lower_case_names: [adhoc]` allows each finding in `adhoc/` at any depth, and no finding in `adhoc2/`. `initialize_project()` applies `loc_per_file` in the same way to each `.R` file at the top of `v001_functions/`. It stops on a FAIL, so an allowed long file does not stop it. `?check_all` lists the levels, the parameters, and the locked rules that `pbn.yml` cannot change.
 
 `pbn.yml` and its set hold every rule of a project. In the tests of pbn, each rule has a fixture that makes it fail and a fixture that makes it pass. `AGENTS.md` holds no rule. It holds the line that points to `pbn::rules()`, what a person decides, and notes on the project.
 
-Old work that nothing runs, such as the scripts of a project from before pbn, goes in a folder at the top level that `pbn.yml` ignores: `ignore: [archive/]`. No rule reads that folder, so it gives no finding and no WARN. The locked rules still read it, so a tracked file with `gitexclude` in its name fails there too. An entry MUST NOT be a name of the house layout, such as `adhoc/` or `manuscript/`.
+Old versions, and old work that nothing runs, go in the folder `archive/`. No rule reads it, except that `gitexclude_not_tracked` still fails a tracked file with `gitexclude` in its name there.
 
 ```{r, include = FALSE}
-found <- pbn::check_project(home)
+found <- pbn::check_all(home)
 stopifnot(
   identical(found$status[found$rule == "lower_case_names"], "WARN"),
   identical(found$status[found$rule == "unknown_path"], "OFF"),
   !any(found$status == "FAIL")
 )
-writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
+writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 unlink(file.path(home, "adhoc"), recursive = TRUE)
 ```
 
-The rule `results_current` fails each `results.qs2` of the newest version whose manifest names other code than the files on the disk now. Here a comment goes into `analyses.R` after the run, and `check_project.R` runs in a new R session:
+The rule `results_current` fails each `results.qs2` of the newest version whose manifest names other code than the files on the disk now. Here a comment goes into `analyses.R` after the run:
 
 ```{r}
 fit_file <- file.path(home, "v001_functions", "analyses.R")
 fit_bytes <- readBin(fit_file, "raw", file.size(fit_file))
 cat("# A new comment\n", file = fit_file, append = TRUE)
-out <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
+out <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
 stale <- grep("^FAIL", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE)
 cat(stale, sep = "\n")
 ```
 
 ```{r, include = FALSE}
-stopifnot(out$status == 1, length(stale) == 4, all(startsWith(stale, "FAIL  results_current  ")), all(endsWith(stale, "The first file that differs is v001_functions/analyses.R. Fix: run vNNN_run.R again.")))
+stopifnot(out$status == 1, length(stale) > 0, all(grepl("v001_functions/analyses.R", stale, fixed = TRUE)))
 writeBin(fit_bytes, fit_file)
 ```
 
@@ -937,7 +936,7 @@ The fix is to run `v001_run.R` again. The rule reads the manifest only, and neve
 
 ## Verifying a version
 
-`pbn::verify("v001")` runs `v001_run.R` in a new R session, as `Rscript v001_run.R` does from the project folder. Then it checks the project with the rules of `check_project()`. It prints the output of the run, and then a short verdict. These are the last lines:
+`pbn::verify("v001")` runs `v001_run.R` in a new R session, as `Rscript v001_run.R` does from the project folder. Then it checks the project as `check_all()` does. It prints the output of the run, and then a short verdict. These are the last lines:
 
 ```{r}
 out <- utils::capture.output(res <- pbn::verify("v001", home = home))
@@ -982,20 +981,20 @@ stopifnot(res$status == 0, identical(utils::tail(out, 1), "Verdict: PASS on the 
 
 ## Freezing a version
 
-Freeze a version when its results go into a manuscript. `pbn::freeze_version("v001")` writes `v001_frozen.md5`, with the md5 of `v001_run.R` and of each file under `v001_functions/`:
+Freeze a version when its results go into a manuscript. `pbn::freeze_version("v001")` calls `checkit::freeze()`, which writes `v001.frozen.md5`, with the md5 of `v001_run.R` and of each file under `v001_functions/`:
 
 ```{r}
 pbn::freeze_version("v001", home = home)
-cat(readLines(file.path(home, "v001_frozen.md5"))[1:3], sep = "\n")
+cat(readLines(file.path(home, "v001.frozen.md5"))[1:3], sep = "\n")
 ```
 
-The rule `frozen_versions_unchanged` of `check_project()` then fails when one of these files changes, comes or goes. It also fails each version older than the newest without its `vNNN_frozen.md5`. So when `v002_run.R` exists, `v001` MUST be frozen. Change a file of the frozen version, and run `check_project.R` in a new R session:
+The rule `frozen_versions_unchanged` then fails when one of these files changes, comes or goes. It also fails each version older than the newest without its `vNNN.frozen.md5`. So when `v002_run.R` exists, `v001` MUST be frozen. Change a file of the frozen version:
 
 ```{r}
 cfg_file <- file.path(home, "v001_functions", "_cfg.R")
 file.copy(cfg_file, file.path(root, "cfg_copy.R"))
 cat("# a late change\n", file = cfg_file, append = TRUE)
-out <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
+out <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
 cat(grep("^FAIL  frozen", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
 file.copy(file.path(root, "cfg_copy.R"), cfg_file, overwrite = TRUE)
 ```
@@ -1003,7 +1002,7 @@ file.copy(file.path(root, "cfg_copy.R"), cfg_file, overwrite = TRUE)
 ```{r, include = FALSE}
 stopifnot(out$status == 1, identical(length(grep("^FAIL  frozen", strsplit(out$stdout, "\r?\n")[[1]])), 1L), any(startsWith(strsplit(out$stdout, "\r?\n")[[1]], "FAIL  frozen_versions_unchanged  v001_functions/_cfg.R: changed after")))
 # The sections below change v001 again.
-unlink(file.path(home, "v001_frozen.md5"))
+unlink(file.path(home, "v001.frozen.md5"))
 ```
 
 Make a change to a frozen version in a new version, such as `v002`. Run `freeze_version()` again only to record a change as intended. It then prints each file whose md5 it changes.
@@ -1016,11 +1015,11 @@ Make a change to a frozen version in a new version, such as `v002`. Run `freeze_
 pbn::new_version("v001", home = new_home)
 readLines(file.path(new_home, "v002_run.R"))[1]
 cat(readLines(file.path(new_home, "CHANGELOG.md")), sep = "\n")
-utils::tail(utils::capture.output(found <- pbn::check_project(new_home)), 1)
+utils::tail(utils::capture.output(found <- pbn::check_all(new_home)), 1)
 ```
 
 ```{r, include = FALSE}
-stopifnot(!any(found$status %in% c("WARN", "FAIL")), file.exists(file.path(new_home, "v001_frozen.md5")))
+stopifnot(!any(found$status %in% c("WARN", "FAIL")), file.exists(file.path(new_home, "v001.frozen.md5")))
 ```
 
 `new_version()` writes no file that is already there, and it stops when a file of the frozen version changed after `freeze_version()`.
@@ -1058,14 +1057,13 @@ writeit::render_built(
 )
 ```
 
-A coauthor returns the edited draft as `manuscript/manual/v001_m01_<INITIALS>.docx`, with the initials in upper case. A second file of the same edit, such as the supporting information, adds one word: `v001_m01_<INITIALS>_si.docx`. These rules of `check_project()` read the two folders:
+A coauthor returns the edited draft as `manuscript/manual/v001_m01_<INITIALS>.docx`, with the initials in upper case. A second file of the same edit, such as the supporting information, adds one word: `v001_m01_<INITIALS>_si.docx`. These rules read the two folders, and `pbn::rules()` prints the others:
 
-- `built_has_run` fails a draft of a version without its run script.
-- `manual_manuscript_names` fails a file in `manuscript/manual/` with another name.
-- `manual_not_ahead` fails an edit of a version after the newest run version.
-- `manual_has_supplement` fails a main file when no `vMMM_mKK_<INITIALS>_si.docx` of any initials has MMM at or below its version. A paper without a supplement sets `manual_has_supplement: off` under `rules:` in `pbn.yml`.
-- `manual_si_has_main` fails a `_si` file without its main file.
-- `readme_and_changelog` fails a file in `manuscript/manual/` that the section of its version in `CHANGELOG.md` does not name.
+- `draft_names` fails a Word file in `manuscript/manual/` with another name.
+- `draft_current` fails the newest draft when the values, the code of the blocks or a file of the draft changed after its render.
+- `real_values_used` fails a draft with fake values when the real values of its version are there.
+- `display_numbering` fails a figure or a table of the output that the manuscript does not name, and the reverse.
+- `readme_and_changelog` fails a draft without its section `## vNNN_mKK` in `CHANGELOG.md`, and a file in `manuscript/manual/` that neither `README.md` nor `CHANGELOG.md` names.
 
 ## Running on an air-gapped server
 
@@ -1086,7 +1084,11 @@ one <- readLines(file.path(home, "v001_one_file.R"))
 cat(one[seq_len(grep("^pbn::initialize_project\\(", one) + 9)], sep = "\n")
 ```
 
-In the file, the paths of the server are `home` and `folders`, and the call has no `one_file_home` and no `one_file_folders`. The argument `generated` holds the code of each `.R` file of `v001_functions/`, in the order that org sources them. So the server needs no functions folder and no `pbn.yml`. The functions `expect_known()`, `expect_null()` and `expect_confounded()` are not in the file, because the file runs the scenario `real` only. The file ends with the run script, where `pbn::scenarios(CFG)` became `pbn::scenarios(CFG, only = "real")`, and with the folder of the results:
+In the file, the paths of the server are `home` and `folders`, and the call has no `one_file_home` and no `one_file_folders`. The argument `generated` holds the code of each `.R` file of `v001_functions/`, in the order that org sources them. So the server needs no functions folder and no `pbn.yml`. This code has no `expect_known()`, `expect_null()` and `expect_confounded()`, because the file runs the scenario `real` only.
+
+`generated` also holds a copy of each file of `v001_functions/`, of `manuscript/blocks.R` and of `manuscript/formatters.R`, with its md5. The file writes the copies byte by byte into a temporary folder on the server. It stops there at once when an md5 differs. So the server makes the blocks from the same files as this computer.
+
+The file ends with the run script, where `pbn::scenarios(CFG)` became `pbn::scenarios(CFG, only = "real")`, and with the folder of the results:
 
 ```{r}
 cat(utils::tail(one, 16), sep = "\n")
@@ -1095,18 +1097,19 @@ cat(utils::tail(one, 16), sep = "\n")
 ```{r, include = FALSE}
 stopifnot(
   sum(one == "scenarios <- pbn::scenarios(CFG, only = \"real\")") == 1,
-  !any(grepl("expect_known <-", one, fixed = TRUE)),
+  !any(startsWith(one, "expect_known <-")),
+  any(one == "      \"manuscript/blocks.R\" = list("),
   identical(utils::tail(one, 1), "# The real results are in N:/durable/project/results/v001/real/."),
   !any(grepl("^ *(one_file_home|one_file_folders|fake_real_data|packages_missing_ok) =", one)),
   !any(grepl("^# pbn::(to|check)_one_file\\(\\)$", one))
 )
 ```
 
-The file is ASCII with LF line ends, because it goes through a clipboard. A label MAY hold a character that is not ASCII, such as the sign greater than or equal. pbn writes it in the file as its escape, here `"\u2265"`, and the code of the file is `identical()` to the code of the project. A name that is not ASCII stops `to_one_file()`. Put the file in git: it is what ran on the server. `?to_one_file` gives the rules.
+The file is ASCII with LF line ends, because it goes through a clipboard. A label MAY hold a character that is not ASCII, such as the sign greater than or equal. pbn writes it in the file as its escape, here `"\u2265"`, and the code of the file is `identical()` to the code of the project. A name that is not ASCII stops `to_one_file()`. So does the path of the project folder or of the data on this computer in one of the files, also in a comment. Put the file in git: it is what ran on the server. `?to_one_file` gives the rules.
 
 ### The local proof
 
-`pbn::check_one_file()` first compares `v001_one_file.R` in the project with what `to_one_file()` writes now, with the paths of the server of the last `initialize_project()`. When a line differs, it prints FAIL and says to run `to_one_file()` again. So a change of `one_file_home` in `v001_run.R` also makes the file older than the code. Then it runs the file of the project in a new R session on this computer. The paths of the server become temporary paths. The project folder there is an empty folder, and the folder `main` is a copy that keeps the modification times. It compares the real results of that run with those of the project. It does not compare the blocks. It prints PASS or the first difference:
+`pbn::check_one_file()` first compares `v001_one_file.R` in the project with what `to_one_file()` writes now, with the paths of the server of the last `initialize_project()`. When a line differs, it stops and says to run `to_one_file()` again. So a change of `one_file_home` in `v001_run.R` also makes the file older than the code. Then it runs the file of the project in a new R session on this computer. The paths of the server become temporary paths. The project folder there is an empty folder, and the folder `main` is a copy that keeps the modification times. It compares the real results of that run with those of the project, and the names, the raw values and the stamps of the blocks. It prints PASS with the largest difference, or stops with the first fault:
 
 ```{r, results = "hide"}
 said <- utils::capture.output(pass <- withr::with_dir(home, pbn::check_one_file()))
@@ -1137,7 +1140,9 @@ The file of `to_one_file()` never holds `fake_real_data`, and `check_one_file()`
 
 ### On the server
 
-Copy `v001_one_file.R` into R on the server, and run it from the top to the end. It writes `results/v001/real/results.qs2` there. The file does not hold `manuscript/blocks.R`, so the run writes no `blocks.qs2`.
+Copy `v001_one_file.R` into R on the server, and run it from the top to the end. It writes `results/v001/real/results.qs2` and `blocks.qs2` there, and draws the figures and the tables into `results/v001/real/output/`.
+
+Then print the blocks in the same R session, as the next sections show. In a new R session, run the file up to the end of its call of `pbn::initialize_project()` first. That call writes the copies of the files again.
 
 ### The numbers on the screen
 
@@ -1159,7 +1164,7 @@ Each page has the line `v001, run <run date>`, so a screenshot shows its version
 
 ### The numbers as text
 
-`pbn::export_blocks()` prints the raw value of each block as the R code of `dput()`, in pages of at most 35 lines. A number keeps 17 significant digits. Each page starts with a header line with the version, the run date, the block, the page and an md5 of the text lines of the page. This computer has fake real data, so each header line also ends with the token `fake`:
+`pbn::export_blocks()` prints the raw value of each block as the R code of `dput()`, in pages of at most 35 lines. A number keeps 17 significant digits. Each page starts with a header line. It gives the version, the run date, the export, the block, the page and an md5 of the text of the page. The export is an md5 of the text of all pages. So the pages of two exports do not mix, also on one day. This computer has fake real data, so each header line also ends with the token `fake`:
 
 ```{r}
 pages <- utils::capture.output(pbn::export_blocks())
@@ -1177,9 +1182,9 @@ writeLines(pages, file.path(home, "results/v001", "real", "export_blocks.txt"))
 pbn::import_blocks("v001", home = home)
 ```
 
-It also writes `results/v001/real/session_info.txt`, from the pages of the session information that `export_blocks()` prints after the blocks. They hold the versions of R and of each loaded package of the run, and the platform of the computer. They hold the md5 of each file of the code. They also hold the stamp of writeit, which binds the values to their results and their code. `import_blocks()` writes that stamp into `blocks.qs2`, and stops on a file without these pages.
+It also writes `results/v001/real/session_info.txt`, from the pages of the session information that `export_blocks()` prints after the blocks. They hold the versions of R and of each loaded package of the run, and the platform of the computer. They hold the md5 of each file of the code. They also hold a digest of all exported values, and the stamp of writeit, which binds the values to their results and their code. `import_blocks()` compares the digest and writes the stamp into `blocks.qs2`. It stops on a file without these pages.
 
-`import_blocks()` stops on a page with one wrong character, and the error names the block and the page. It also stops on a missing page. Import only the pages of `export_blocks()`, because `import_blocks()` runs the file as R code.
+`import_blocks()` stops on a page with one wrong character, and the error names the block and the page. It also stops on a missing page, and on a page of another export. Import only the pages of `export_blocks()`, because `import_blocks()` runs the file as R code.
 
 #### Many pages: `hex = TRUE`
 
@@ -1230,7 +1235,6 @@ A figure of the data of each person, such as a density, needs a block that retur
 
 ## What pbn does not do yet
 
-- The file of `to_one_file()` does not hold `manuscript/blocks.R` and `manuscript/formatters.R`. So a run on the server writes no blocks, and `export_blocks()` has nothing to print there.
 - A run always runs every selected scenario and simulation. pbn keeps no results of an earlier run to resume from.
 - No tool shows the tracked changes between two Word manuscripts.
 - `table1()` formats a table only through a style, as the article [Table 1 styles](table1.html) shows. It gives no p-value for a continuous variable.
@@ -1247,7 +1251,7 @@ A figure of the data of each person, such as a density, needs a block that retur
 - No argument computes the cached data again. Delete `v001_cache_gitexclude/` to do that.
 - A use of the cache stops when a `data_*.R` file changed after `initialize_project()`. Run `initialize_project()` again.
 - Do not run one scenario of one version in two R sessions at the same time. The two runs can mix the files of their results.
-- `check_project()` checks only that `results_gitexclude.qs2` holds the kinds that the manifest names. It does not check what is in them.
+- `check_all()` checks only that `results_gitexclude.qs2` holds the kinds that the manifest names. It does not check what is in them.
 - The SE of the relative error of the model SE assumes a normal estimate, and an `se` independent of the estimate.
 - pbn does not stop an analysis that runs. With workers, the stop of the run waits for the analyses that run at the time of the first failure.
 

@@ -1,5 +1,18 @@
 # pbn 2027.1.3
 
+**A project from an older pbn needs pbn 2027.1.2 until its conversion.** To keep that version, run `pak::pak("raubreywhite/pbn@e6b8650")`.
+
+This version reads the new layout only: versions such as `v001`, results in `results/v001/`, blocks in `manuscript/blocks.R`, and the one rule set `pbn_2026_12_22`.
+
+- The file of `to_one_file()` holds a copy of each file of the functions folder, of `manuscript/blocks.R` and of `manuscript/formatters.R`. The run on the server writes the copies byte by byte into a temporary folder, and stops when an md5 differs. It then writes `blocks.qs2` and draws the output, with the digests of this computer.
+- `to_one_file()` stops when a file for the server holds the path of the project folder or of a data folder of this computer. A path in a comment counts too.
+- Behaviour change: `check_one_file()` also compares the names, the raw values and the stamps of the blocks. It stops with an error on each difference, on each earlier fault and without `manuscript/blocks.R`. Raw values MUST be identical when the results are identical. Before, it printed FAIL and returned `FALSE`.
+- Breaking change: each header line of `export_blocks()` names the export, an md5 of the text of all pages. The session information holds a digest of all values. `import_blocks()` compares both, so pages of two exports of one day do not mix. It stops on an export without a stamp or a digest.
+- `import_blocks()` gives each data.table back as a data.table, also in a list. Before, it gave a data.frame.
+- Behaviour change: the `.gitignore` of `create_project()` leaves out the results of the fake scenarios and of `fake/`, in each `results/<version>/<scenario>/` but `real/`. git tracks `run.md` and `scenarios.csv`.
+- Behaviour change: `save_results()` stops after it wrote the results when the project has no `manuscript/blocks.R`. `to_one_file()` stops without it or without `manuscript/formatters.R`.
+- New article [The packages](https://www.rwhite.no/pbn/articles/stack.html) says what checkit, writeit, pbn and swereg each do.
+- pbn needs writeit 2026.12.24, for `writeit::read_rendered()`.
 - Breaking change: pbn has one rule set, `pbn_2026_12_22`. The 13 older sets are gone, and a `pbn.yml` that names one stops with a message that names the one set. A project on an older set needs a conversion, or the pbn that it was written with.
 - Breaking change: `check_all()` replaces `check_project()` and the file `check_project.R`. One run of `checkit::check_folder()` checks a project against the 15 rules of pbn, the 25 rules of `writeit::writeit_rules()` and the 12 rules of `checkit::general_rules()`. `verify()` ends with it, and `rules()` prints all 52 rules, one line each.
 - Breaking change: 22 more rules left pbn. checkit has 11 of them. writeit has the 3 on the text of plots, `results_contract` and `results_current`. Other rules of writeit replace the 6 on `manuscript/`: `built_has_run`, `draft_manuscript_names`, `manual_has_supplement`, `manual_manuscript_names`, `manual_not_ahead` and `manual_si_has_main`.
@@ -21,8 +34,7 @@
 - Breaking change: `stamp_fake()`, `make_figures()`, `update_blocks()`, `end_unless_real()` and `render_run()` are gone. `make_outputs()` does the work of the first three.
 - The manifest has the new elements `fake`, on each results file, `output` and `run_script_md5`. `output` tells whether `make_outputs()` draws the scenario, and `drawings_current` reads it. `fake` replaces `fake_real_data`. `source_md5` holds the files of `vNNN_functions/` only.
 - The rules `blocks_list`, `built_layout`, `built_outputs_current`, `built_reads_own_version`, `display_numbering`, `figures_drawn`, `figures_from_blocks`, `guidelines_covered`, `guidelines_valid` and `manuscript_reads_real` are gone, because writeit has them.
-- `export_blocks()` also prints the stamp of the values, and `import_blocks()` writes it. An export of an older pbn stops `import_blocks()`.
-- The file of `to_one_file()` holds no blocks in this version. So a run on a server writes no `blocks.qs2`, and `check_one_file()` does not compare the blocks.
+- `export_blocks()` also prints the stamp of the values, and `import_blocks()` writes it.
 - `create_project()` writes the new layout, with one figure and one table in `manuscript/blocks.R`.
 - `create_project()` writes `extends: pbn_2026_12_22`.
 - `run_plan(workers = )` tries up to 20 other ports when its port is taken. Before, two runs that started at the same moment could collide, and one stopped.

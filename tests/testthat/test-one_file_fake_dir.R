@@ -99,11 +99,13 @@ test_that("a one-file project run by its run script passes check_one_file() and 
   expect_false(dir.exists(real))
   init_server(p)
   utils::capture.output(to_one_file())
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_true(ok)
   expect_match(
     out,
-    "^PASS: .*It does not compare the blocks of manuscript/blocks\\.R"
+    "^PASS: .*the names, the raw values and the stamps of 2 blocks too\\. The results and the raw values are identical\\.$"
   )
   expect_false(dir.exists(real))
   out <- utils::capture.output(v <- verify_result("v001", p$home))

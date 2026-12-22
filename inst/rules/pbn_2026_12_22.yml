@@ -23,7 +23,7 @@
 # of each rule.
 
 # The packages that this set needs, each with its minimum version.
-packages: {checkit: 2026.12.22, writeit: 2026.12.23}
+packages: {checkit: 2026.12.22, writeit: 2026.12.24}
 
 # The rules of pbn ----------------------------------------------------------------
 

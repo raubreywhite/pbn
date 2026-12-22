@@ -174,7 +174,7 @@ manuscript_source <- function(path, files) {
   }
   scenario <- character(0)
   if (length(draft) == 1) {
-    values <- writeit:::read_rendered(file.path(path, draft))$values
+    values <- writeit::read_rendered(file.path(path, draft))$values
     pattern <- "^results/v[0-9]{3}/([^/]+)/blocks\\.qs2$"
     if (length(values) == 1 && grepl(pattern, values)) {
       scenario <- sub(pattern, "\\1", values)

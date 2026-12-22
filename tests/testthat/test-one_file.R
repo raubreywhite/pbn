@@ -84,8 +84,10 @@ test_that("to_one_file writes the header, the server paths as given, the code in
   expect_false(any(grepl("pbn::scenarios(CFG)", lines, fixed = TRUE)))
   expect_identical(sum(startsWith(lines, "pbn::initialize_project(")), 1L)
   # The fake expect_ functions are left out, and expect_real() stays.
-  expect_false(any(grepl("expect_known <-", lines, fixed = TRUE)))
-  expect_false(any(grepl("expect_null <-", lines, fixed = TRUE)))
+  # Only the copy of each file, in strings, holds them.
+  code_lines <- lines[seq_len(which(lines == "    files = list("))]
+  expect_false(any(grepl("expect_known <-", code_lines, fixed = TRUE)))
+  expect_false(any(grepl("expect_null <-", code_lines, fixed = TRUE)))
   expect_true(any(lines == "expect_real <- function(results) {"))
   expect_identical(
     utils::tail(lines, 2),
@@ -115,7 +117,23 @@ test_that("to_one_file writes the header, the server paths as given, the code in
   # manuscript/ is there.
   expect_identical(one$source_md5, state$source_md5)
   expect_false(any(startsWith(names(one$source_md5), "manuscript/")))
-  expect_false(any(grepl("writeit::block", lines, fixed = TRUE)))
+  # The copies are the files of the project, byte by byte.
+  expect_identical(
+    names(one$files),
+    c(
+      setdiff(names(state$source_md5), "v001_run.R"),
+      "manuscript/blocks.R",
+      "manuscript/formatters.R"
+    )
+  )
+  for (f in names(one$files)) {
+    expect_identical(
+      text_to_bytes(one$files[[f]]$text),
+      read_bytes(file.path(p$home, f)),
+      info = f
+    )
+    expect_identical(one$files[[f]]$md5, md5_of(file.path(p$home, f)))
+  }
 })
 
 test_that("to_one_file stops before initialize_project(), on a path that is not ASCII, and on a changed file", {
@@ -255,16 +273,17 @@ test_that("check_one_file prints PASS for the file of the project, and the first
   # The new R session gets its library paths from check_one_file(), not
   # from R_LIBS of this R session, as in R CMD build.
   withr::local_envvar(R_LIBS = NA)
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_identical(
     out,
     paste0(
       "PASS: the file of pbn::to_one_file() gives the real results of the ",
       "project, apart from manifest$run_date, manifest$packages, ",
-      "manifest$data_cache$from_cache, manifest$fake, ",
-      "and ",
-      "manifest$failed_fake_checks. It does not compare the blocks of ",
-      "manuscript/blocks.R, because the file does not hold them."
+      "manifest$data_cache$from_cache, manifest$fake and ",
+      "manifest$failed_fake_checks. It gives the names, the raw values and the stamps of 2 blocks too. ",
+      "The results and the raw values are identical."
     )
   )
   expect_true(ok)
@@ -273,7 +292,9 @@ test_that("check_one_file prints PASS for the file of the project, and the first
   csv <- file.path(p$data_default, "d.csv")
   writeLines(c(readLines(csv), "\"b\",0,7,1"), csv)
   init_server(p)
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_false(ok)
   expect_match(
     out,
@@ -286,16 +307,18 @@ test_that("initialize_project with generated evaluates its code, needs no functi
   local_clean_state()
   server <- file.path(p$root, "server")
   dir.create(server)
+  files <- embedded_texts("v001_functions/data_x.R" = "# The data.\n")
   one <- list(
     project = "project",
     source_md5 = c(
-      "v001_functions/data_x.R" = "00112233445566778899aabbccddeeff",
+      "v001_functions/data_x.R" = files[["v001_functions/data_x.R"]]$md5,
       v001_run.R = "ffeeddccbbaa99887766554433221100"
     ),
     code = quote({
       CFG <- list(scenarios = data.frame(scenario = "real", sims = 1))
       data_x <- function(scenario, sim) return(data.frame(x = 1:2))
-    })
+    }),
+    files = files
   )
   env <- new.env(parent = globalenv())
   suppressMessages(initialize_project(
@@ -438,7 +461,7 @@ test_that("to_one_file parses the whole file as its last step, and writes no fil
 
 test_that("check_one_file prints the exit status and the last lines of the output when the run of the file stops", {
   skip_if_pbn_not_installed()
-  p <- local_project()
+  p <- local_project_with_block()
   res <- run_script(p$home)
   expect_identical(res$status, 0L, info = res$stdout)
   init_server(p)
@@ -447,7 +470,9 @@ test_that("check_one_file prints the exit status and the last lines of the outpu
     return(c(made(...), "stop(\"boom in the new session\")"))
   })
   utils::capture.output(to_one_file())
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_false(ok)
   expect_match(
     out[1],
@@ -494,7 +519,9 @@ test_that("check_one_file says that the results are older than the code, and run
   init_server(p)
   utils::capture.output(to_one_file())
   local_mocked_bindings(run_rscript = function(...) stop("no run expected"))
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_false(ok)
   expect_identical(
     out,
@@ -510,7 +537,9 @@ test_that("check_one_file says that the results are older than the code, and run
 test_that("check_one_file without real results compares the file of the project first, and then says to run the project", {
   p <- local_project()
   init_server(p)
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_false(ok)
   expect_identical(
     out,
@@ -564,7 +593,9 @@ test_that("check_one_file fails when the file of the project is older than the c
   md5 <- c(
     unname(tools::md5sum(file.path(p$home, "v001_functions/double_it.R")))
   )
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_false(ok)
   expect_identical(
     out,
@@ -592,7 +623,9 @@ test_that("check_one_file fails when the file of the project is older than the c
   utils::capture.output(to_one_file())
   file <- file.path(p$home, "v001_one_file.R")
   writeLines(c(readLines(file), "# a line by hand"), file)
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_false(ok)
   expect_match(
     out,
@@ -600,7 +633,9 @@ test_that("check_one_file fails when the file of the project is older than the c
   )
   # A file without a call of pbn::initialize_project().
   writeLines("x <- 1", file)
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_false(ok)
   expect_match(
     out,
@@ -640,7 +675,7 @@ test_that("the FAIL of a file that is older than the code cuts each quoted line 
 })
 
 test_that("check_one_file runs the file of the project with the temporary paths, and the line of the pbn version and the date does not count", {
-  p <- local_project()
+  p <- local_project_with_block()
   save_run(p, only = c("real", "known"))
   init_server(p)
   utils::capture.output(to_one_file())
@@ -660,7 +695,9 @@ test_that("check_one_file runs the file of the project with the temporary paths,
     writeLines("stopped by the test", log)
     return(3L)
   })
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_false(ok)
   expect_match(out[1], "with the exit status 3", fixed = TRUE)
   # The run got the file of the project, with its own line of the date. Only
@@ -708,21 +745,13 @@ check_failed_null <- function(p, env = parent.frame()) {
   testthat::expect_identical(res$status, 1L, info = res$stdout)
   init_server(p, env = env)
   utils::capture.output(to_one_file())
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   return(list(out = out, ok = ok))
 }
 
-test_that("check_one_file refuses real results whose fake scenario failed, in a project without blocks, and runs nothing", {
-  skip_if_pbn_not_installed()
-  p <- local_project()
-  add_one_file_files(p)
-  unlink(file.path(p$home, "manuscript", "blocks.R"))
-  got <- check_failed_null(p)
-  expect_identical(got$out, failed_null_refusal(p))
-  expect_false(got$ok)
-})
-
-test_that("check_one_file refuses real results whose fake scenario failed, in a project with blocks", {
+test_that("check_one_file refuses real results whose fake scenario failed, and runs nothing", {
   skip_if_pbn_not_installed()
   p <- local_project()
   add_one_file_files(p)

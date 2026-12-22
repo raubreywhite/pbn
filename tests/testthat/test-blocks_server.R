@@ -104,6 +104,15 @@ real_stamp <- function(p) {
   return(blocks_stamp_of(qs2::qs_read(results_path(p, "real", "blocks.qs2"))))
 }
 
+# The value of results/v001/real/session_info.txt of `p`, or NULL.
+real_session <- function(p) {
+  file <- results_path(p, "real", "session_info.txt")
+  if (!file.exists(file)) {
+    return(NULL)
+  }
+  return(eval(parse(file, encoding = "UTF-8"), envir = baseenv()))
+}
+
 # Saves `lines` as the export of `p`, deletes real/blocks.qs2, runs
 # import_blocks(), and returns the values of the new real/blocks.qs2, or
 # NULL when the import wrote none.
@@ -159,10 +168,31 @@ pages_of <- function(value, fake = FALSE) {
     manifest = list(version = "v001", run_date = "2026-11-27"),
     values = structure(list(a = value), writeit_blocks = stamp)
   )
-  return(c(
-    export_pages(export_text(list(a = value)), ctx, 1L, 1L),
-    export_session(ctx)
-  ))
+  return(export_lines(ctx))
+}
+
+# The pages `lines` after a change of their text, as an export of that text
+# prints them: each header line gets the md5 of its page, and the export of all
+# pages. `digest` TRUE also writes the digest of the changed values.
+signed_again <- function(lines, digest = TRUE) {
+  heads <- grep("^pbn-(blocks|session) ", lines)
+  text <- lapply(heads, function(h) return(page_text_at(lines, h)))
+  session <- startsWith(lines[heads], "pbn-session ")
+  if (digest) {
+    now <- eval(parse(text = lines[unlist(text[session])]))$values_md5
+    new <- values_md5(lines[unlist(text[!session])])
+    lines <- sub(now, new, lines, fixed = TRUE)
+  }
+  export <- page_md5(lines[unlist(text)])
+  for (i in seq_along(heads)) {
+    h <- sub("export [0-9a-f]{8}", paste("export", export), lines[heads[i]])
+    lines[heads[i]] <- sub(
+      "md5 [0-9a-f]{8}",
+      paste("md5", page_md5(lines[text[[i]]])),
+      h
+    )
+  }
+  return(lines)
 }
 
 test_that("import_blocks() of the pages of export_blocks() gives the values and the stamp of the run", {
@@ -172,7 +202,8 @@ test_that("import_blocks() of the pages of export_blocks() gives the values and 
   expect_true(data.table::is.data.table(run$Table))
   expect_identical(class(run$Text$line), "character")
   got <- round_trip(p, utils::capture.output(export_blocks()))
-  expect_same_values(as_frames(got), as_frames(run))
+  # The table is a data.table again, with its pointer.
+  expect_same_values(got, run)
   expect_same_values(got$Numbers$z[1:3], c(0.1234567890123, 1e-17, 1 / 3))
   expect_identical(real_stamp(p), stamp)
   expect_false(stamp$fake)
@@ -244,7 +275,7 @@ test_that("export_blocks() prints every block, the character vector too", {
   p <- server_project()
   lines <- utils::capture.output(export_blocks())
   fields <- header_fields(lines)
-  blocks <- unique(vapply(fields, function(f) return(f[4]), character(1)))
+  blocks <- unique(vapply(fields, function(f) return(f[5]), character(1)))
   expect_identical(blocks, as.character(1:7))
 })
 
@@ -254,7 +285,7 @@ test_that("each page of export_blocks() has a header line and at most 34 text li
   expect_identical(out, lines)
   expect_match(
     lines[1],
-    "^pbn-blocks v001 run [0-9]{4}-[0-9]{2}-[0-9]{2} block 1/7 page 1/1 md5 [0-9a-f]{8}$"
+    "^pbn-blocks v001 run [0-9]{4}-[0-9]{2}-[0-9]{2} export [0-9a-f]{8} block 1/7 page 1/1 md5 [0-9a-f]{8}$"
   )
   heads <- header_at(lines)
   fields <- header_fields(lines)
@@ -269,22 +300,22 @@ test_that("each page of export_blocks() has a header line and at most 34 text li
     tmp <- tempfile()
     writeBin(charToRaw(paste(text, collapse = "\n")), tmp)
     expect_identical(
-      fields[[j]][8],
+      fields[[j]][9],
       substr(unname(tools::md5sum(tmp)), 1, 8),
       info = lines[heads[j]]
     )
     unlink(tmp)
     expect_identical(fields[[j]][2:3], c("v001", run_date))
   }
-  blocks <- vapply(fields, function(f) return(f[4]), character(1))
+  blocks <- vapply(fields, function(f) return(f[5]), character(1))
   expect_true(all(
-    vapply(fields, function(f) return(f[5]), character(1)) == "7"
+    vapply(fields, function(f) return(f[6]), character(1)) == "7"
   ))
   # The block Long, block 6, has more than one page.
   long <- fields[blocks == "6"]
   expect_gt(length(long), 1)
   expect_identical(
-    vapply(long, function(f) return(paste0(f[6], "/", f[7])), character(1)),
+    vapply(long, function(f) return(paste0(f[7], "/", f[8])), character(1)),
     paste0(seq_along(long), "/", length(long))
   )
 })
@@ -303,7 +334,7 @@ test_that("each header line of the pages of fake data ends with the token fake",
   heads <- lines[header_at(lines)]
   expect_gt(length(heads), 7)
   expect_true(all(grepl(
-    "^pbn-blocks v001 run [0-9-]+ block [0-9]+/7 page [0-9]+/[0-9]+ md5 [0-9a-f]{8} fake$",
+    "^pbn-blocks v001 run [0-9-]+ export [0-9a-f]{8} block [0-9]+/7 page [0-9]+/[0-9]+ md5 [0-9a-f]{8} fake$",
     heads
   )))
 })
@@ -377,7 +408,7 @@ test_that("a change to the text of any page stops import_blocks(), and names tha
     write_export(p, changed)
     expect_match(
       import_error(p),
-      paste0("^The block ", f[4], ", page ", f[6], " of ", f[7], ": the md5 "),
+      paste0("^The block ", f[5], ", page ", f[7], " of ", f[8], ": the md5 "),
       info = lines[h]
     )
   }
@@ -445,12 +476,7 @@ test_that("import_blocks() evaluates the text in baseenv(), so it does not see a
   withr::defer(rm("pbn_test_object", envir = globalenv()))
   pages <- pages_of(1)
   pages[2] <- "list(a = pbn_test_object)"
-  pages[1] <- sub(
-    "md5 [0-9a-f]{8}$",
-    paste0("md5 ", page_md5(pages[2])),
-    pages[1]
-  )
-  write_export(p, pages)
+  write_export(p, signed_again(pages))
   expect_match(
     import_error(p),
     "^The block 1: R cannot read its lines: object 'pbn_test_object' not found$"
@@ -673,6 +699,152 @@ test_that("built_reads_source has nothing to check without the imported blocks, 
   expect_identical(source_rows(p)$status, "PASS")
 })
 
+# A second run of the project `p` of server_project() on the same day, with other
+# results, and the pages of its export.
+second_export <- function(p) {
+  file <- file.path(p$home, "v001_functions", "double_it.R")
+  writeLines("double_it <- function(x) return(x + x)", file)
+  res <- save_run(p)
+  expect_false(inherits(res$err, "error"))
+  return(utils::capture.output(export_blocks()))
+}
+
+test_that("pages of two exports of one day do not mix: import_blocks() stops on a page of a block and on a page of the session information of the other", {
+  p <- server_project()
+  first <- utils::capture.output(export_blocks())
+  second <- second_export(p)
+  # The values are the same, and the code of the runs is not.
+  dates <- vapply(
+    header_fields(c(first, second)),
+    function(f) return(f[3]),
+    character(1)
+  )
+  expect_length(unique(dates), 1)
+  blocks <- function(x) return(x[seq_len(grep("^pbn-session ", x)[1] - 1)])
+  text <- function(x) return(x[!grepl("^pbn-", x)])
+  expect_identical(text(blocks(first)), text(blocks(second)))
+  unlink(results_path(p, "real", "blocks.qs2"))
+  # One block of the second export in the place of that of the first.
+  page <- seq_len(header_at(first)[2] - 1)
+  write_export(p, c(second[page], first[-page]))
+  expect_match(
+    import_error(p),
+    "^The pages come from more than one export: they name the exports [0-9a-f]{8}, [0-9a-f]{8}\\.$"
+  )
+  # The last page of the session information.
+  n <- length(first)
+  last <- utils::tail(grep("^pbn-session ", first), 1)
+  other <- utils::tail(grep("^pbn-session ", second), 1)
+  expect_gt(last, grep("^pbn-session ", first)[1])
+  write_export(p, c(first[-(last:n)], second[other:length(second)]))
+  expect_match(
+    import_error(p),
+    "^The pages of the session information come from more than one export"
+  )
+  # All blocks of one, and all session information of the other.
+  s1 <- grep("^pbn-session ", first)[1]
+  s2 <- grep("^pbn-session ", second)[1]
+  write_export(p, c(first[seq_len(s1 - 1)], second[s2:length(second)]))
+  expect_match(
+    import_error(p),
+    "^The session information and the blocks come from different exports"
+  )
+  expect_null(real_blocks(p))
+  write_export(p, second)
+  expect_identical(import_error(p), "no error")
+})
+
+test_that("a missing page of the session information stops import_blocks(), and the error names it", {
+  p <- server_project()
+  lines <- utils::capture.output(export_blocks())
+  unlink(results_path(p, "real", "blocks.qs2"))
+  h <- grep("^pbn-session .* page 1/", lines)
+  expect_length(h, 1)
+  write_export(p, lines[-c(h, page_text_at(lines, h))])
+  expect_identical(
+    import_error(p),
+    "The session information, page 1 is missing from the file."
+  )
+  expect_null(real_blocks(p))
+})
+
+test_that("import_blocks() computes the export of the header lines again from the text of all pages", {
+  p <- local_project()
+  lines <- sub(" export [0-9a-f]{8} ", " export 00000000 ", pages_of(1))
+  write_export(p, lines)
+  expect_match(
+    import_error(p),
+    "^The md5 of the text of all pages is [0-9a-f]{8}, and the header lines name the export 00000000\\."
+  )
+  expect_null(real_blocks(p))
+})
+
+test_that("the session information holds the digest of all exported values, and import_blocks() stops when the values have another one", {
+  p <- server_project()
+  lines <- utils::capture.output(export_blocks())
+  heads <- header_at(lines)
+  text <- unlist(lapply(heads, function(h) return(page_text_at(lines, h))))
+  write_export(p, lines)
+  expect_identical(import_error(p), "no error")
+  expect_identical(real_session(p)$values_md5, values_md5(lines[text]))
+  unlink(results_path(p, "real", "blocks.qs2"))
+  # A page with another number, its own md5 and the export of all pages.
+  changed <- sub("0.1234567890123", "0.2234567890123", lines, fixed = TRUE)
+  expect_identical(sum(changed != lines), 1L)
+  write_export(p, signed_again(changed, digest = FALSE))
+  expect_match(
+    import_error(p),
+    "^The digest of all values is [0-9a-f]{32}, and the session information says"
+  )
+  expect_null(real_blocks(p))
+  write_export(p, signed_again(changed))
+  expect_identical(import_error(p), "no error")
+})
+
+test_that("an export without the stamp or without the digest stops import_blocks()", {
+  p <- local_project()
+  for (k in c("stamp", "values_md5")) {
+    lines <- pages_of(1)
+    h <- grep("^pbn-session ", lines)
+    session <- eval(parse(text = lines[page_text_at(lines, h)]))
+    lines <- c(
+      lines[seq_len(h)],
+      export_text(session[names(session) %in% setdiff(names(session), k)]),
+      ""
+    )
+    write_export(p, signed_again(lines, digest = FALSE))
+    expect_identical(
+      import_error(p),
+      paste0(
+        "The session information has no element ",
+        k,
+        ". Export the blocks again with pbn::export_blocks() of this pbn."
+      )
+    )
+    expect_null(real_blocks(p))
+  }
+})
+
+test_that("the tables in a list come back as they were, each data.table with its key and its pointer", {
+  p <- local_project()
+  value <- list(
+    curve = data.table::data.table(g = c("b", "a"), n = 2:1, key = "g"),
+    bins = data.frame(
+      day = as.Date("2026-11-27") + 0:1,
+      f = factor(c("x", NA), levels = c("y", "x")),
+      row.names = c("r1", "r2")
+    )
+  )
+  # As read_blocks() gives them on the server.
+  file <- withr::local_tempfile(fileext = ".qs2")
+  qs2::qs_save(value, file)
+  value <- qs2::qs_read(file)
+  got <- round_trip(p, pages_of(value))$a
+  expect_identical(got, value)
+  expect_identical(data.table::key(got$curve), "g")
+  expect_true(".internal.selfref" %in% names(attributes(got$curve)))
+})
+
 # The hex mode of export_blocks(): xz-compressed hex lines with a checksum
 # each, for a server read from the screen.
 
@@ -764,15 +936,6 @@ test_that("import_blocks() maps O to 0 in a hex line and drops the marker of an 
 # The session information of export_blocks(): the pages after the blocks,
 # and results/v001/real/session_info.txt of import_blocks().
 
-# The value of results/v001/real/session_info.txt of `p`, or NULL.
-real_session <- function(p) {
-  file <- results_path(p, "real", "session_info.txt")
-  if (!file.exists(file)) {
-    return(NULL)
-  }
-  return(eval(parse(file, encoding = "UTF-8"), envir = baseenv()))
-}
-
 test_that("import_blocks() writes session_info.txt with the fields of the manifest of the run, from the plain pages and from the hex", {
   p <- server_project()
   manifest <- qs2::qs_read(results_path(p, "real", "results.qs2"))$manifest
@@ -805,7 +968,7 @@ test_that("the pages of the session information have a header line with an md5, 
   expect_gt(length(h), 0)
   expect_match(
     lines[h[1]],
-    "^pbn-session v001 run [0-9-]+ page 1/[0-9]+ md5 [0-9a-f]{8}$"
+    "^pbn-session v001 run [0-9-]+ export [0-9a-f]{8} page 1/[0-9]+ md5 [0-9a-f]{8}$"
   )
   changed <- lines
   changed[h[1] + 1] <- paste0(changed[h[1] + 1], "#")

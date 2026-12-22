@@ -48,9 +48,10 @@ with a checksum. \code{import_blocks()} reads the captured pages into
 \code{export_blocks()} runs on the server, after the file of \code{\link[=to_one_file]{to_one_file()}}.
 It needs \code{\link[=initialize_project]{initialize_project()}} in this R session, and it reads the
 blocks and the real results as \code{\link[=show_blocks]{show_blocks()}} does. For each block, it
-prints the raw value of \code{blocks.qs2}, without its formatter. It turns a
-data.table into a data.frame, because R cannot read the pointer of a
-data.table back.
+prints the raw value of \code{blocks.qs2}, without its formatter. It leaves out
+the pointer of a data.table, because R cannot write one as text.
+\code{import_blocks()} makes the pointer again, so each table comes back as it was,
+also a table in a list.
 
 The text of block \code{k} is the output of base R \code{dput()} for a list. The
 list holds one element: the raw value, with the name of the block. The
@@ -60,8 +61,11 @@ so the number after the import is the same double.
 
 Each page has at most 35 lines: a header line and at most 34 lines of
 text. The header line is
-\verb{pbn-blocks <version> run <run date> block <k>/<n> page <p>/<P> md5 <m>}.
-The run date is that of \code{\link[=show_block]{show_block()}}. \verb{<m>} is the first 8 hex
+\verb{pbn-blocks <version> run <run date> export <e> block <k>/<n> page <p>/<P> md5 <m>}.
+The run date is that of \code{\link[=show_block]{show_block()}}. \verb{<e>} is the first 8 hex characters
+of the md5 of the text of all pages, with the session information. So the
+pages of two exports of one day have other header lines, unless all their
+text is the same. \verb{<m>} is the first 8 hex
 characters of \code{\link[tools:md5sum]{tools::md5sum()}} of the text lines of the page. pbn takes
 them without trailing white space, joined by \code{"\\n"}, with no final
 newline. An empty line follows each page.
@@ -71,14 +75,19 @@ each header line ends with the token \code{ fake}. Examples are a run of a
 one-file project on this computer, see \code{\link[=initialize_project]{initialize_project()}}. The pages
 of real data have no token.
 
-After the blocks come the pages of the session information, with the
-header line \verb{pbn-session <version> run <run date> page <p>/<P> md5 <m>},
-and the token \code{ fake} as above. Its text is the output of \code{dput()} of a
-list: the fields \code{pbn_version}, \code{r_version}, \code{run_date}, \code{version},
-\code{scenario}, \code{source_md5}, \code{run_script_md5} and \code{packages} of the manifest of
-the real results, see \code{\link[=save_results]{save_results()}}, the stamp of the values as \code{stamp},
-see \code{\link[writeit:blocks_stamp]{writeit::blocks_stamp()}}, and \code{platform}, \code{sysname} and \code{running} of the
-R session of the export.
+After the blocks come the pages of the session information. Their header
+line is
+\verb{pbn-session <version> run <run date> export <e> page <p>/<P> md5 <m>},
+and the token \code{ fake} as above. The text is the output of \code{dput()} of a list
+with these elements:
+\itemize{
+\item \code{pbn_version}, \code{r_version}, \code{run_date}, \code{version}, \code{scenario}, \code{source_md5},
+\code{run_script_md5} and \code{packages} of the manifest of the real results, see
+\code{\link[=save_results]{save_results()}}.
+\item \code{stamp}, the stamp of the values, see \code{\link[writeit:blocks_stamp]{writeit::blocks_stamp()}}.
+\item \code{values_md5}, the md5 of the text of all blocks.
+\item \code{platform}, \code{sysname} and \code{running} of the R session of the export.
+}
 
 Before the first page, \code{export_blocks()} prints a line that starts with
 \verb{Warning:} for each block whose raw value holds more than \code{max_numbers}
@@ -118,8 +127,8 @@ page.
 \code{import_blocks()} stops and writes nothing when:
 \itemize{
 \item the file has no header line,
-\item a header line names another version, or the pages name more than one
-run date or more than one count of blocks,
+\item a header line names another version,
+\item the pages name more than one run date, export or count of blocks,
 \item some header lines end with the token \code{ fake} and some do not,
 \item the md5 of the text of a page differs from its header, and the error
 names the block and the page,
@@ -143,10 +152,14 @@ Read only those lines again. It then stops on a wrong md5 of all the
 hex. Else it decompresses the pages and checks them as above.
 
 It checks the pages of the session information as it checks a page of a
-block, and writes their text to \verb{results/<version>/real/session_info.txt}.
+block. It stops when the md5 of the text of all pages is not the export of the
+header lines. It also stops when the md5 of the text of all blocks is not
+\code{values_md5}.
+It writes the text of these pages to \verb{results/<version>/real/session_info.txt}.
 Read it with \code{eval(parse("session_info.txt"))}. It stops when the file has no
-such pages, because they hold the stamp. It also stops when the session
-information and the blocks differ in the run date or the token fake.
+such pages, or when they hold no stamp or no \code{values_md5}. It also stops when
+the session information and the blocks differ in the run date, the export or
+the token fake.
 
 It rebuilds each value with \code{eval(parse(text = text), envir = baseenv())}.
 So import only the pages that \code{export_blocks()} printed, because

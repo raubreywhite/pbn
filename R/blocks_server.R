@@ -23,9 +23,10 @@
 #' `export_blocks()` runs on the server, after the file of [to_one_file()].
 #' It needs [initialize_project()] in this R session, and it reads the
 #' blocks and the real results as [show_blocks()] does. For each block, it
-#' prints the raw value of `blocks.qs2`, without its formatter. It turns a
-#' data.table into a data.frame, because R cannot read the pointer of a
-#' data.table back.
+#' prints the raw value of `blocks.qs2`, without its formatter. It leaves out
+#' the pointer of a data.table, because R cannot write one as text.
+#' `import_blocks()` makes the pointer again, so each table comes back as it was,
+#' also a table in a list.
 #'
 #' The text of block `k` is the output of base R `dput()` for a list. The
 #' list holds one element: the raw value, with the name of the block. The
@@ -36,8 +37,11 @@
 #'
 #' Each page has at most 35 lines: a header line and at most 34 lines of
 #' text. The header line is
-#' `pbn-blocks <version> run <run date> block <k>/<n> page <p>/<P> md5 <m>`.
-#' The run date is that of [show_block()]. `<m>` is the first 8 hex
+#' `pbn-blocks <version> run <run date> export <e> block <k>/<n> page <p>/<P> md5 <m>`.
+#' The run date is that of [show_block()]. `<e>` is the first 8 hex characters
+#' of the md5 of the text of all pages, with the session information. So the
+#' pages of two exports of one day have other header lines, unless all their
+#' text is the same. `<m>` is the first 8 hex
 #' characters of [tools::md5sum()] of the text lines of the page. pbn takes
 #' them without trailing white space, joined by `"\n"`, with no final
 #' newline. An empty line follows each page.
@@ -47,14 +51,17 @@
 #' one-file project on this computer, see [initialize_project()]. The pages
 #' of real data have no token.
 #'
-#' After the blocks come the pages of the session information, with the
-#' header line `pbn-session <version> run <run date> page <p>/<P> md5 <m>`,
-#' and the token ` fake` as above. Its text is the output of `dput()` of a
-#' list: the fields `pbn_version`, `r_version`, `run_date`, `version`,
-#' `scenario`, `source_md5`, `run_script_md5` and `packages` of the manifest of
-#' the real results, see [save_results()], the stamp of the values as `stamp`,
-#' see [writeit::blocks_stamp()], and `platform`, `sysname` and `running` of the
-#' R session of the export.
+#' After the blocks come the pages of the session information. Their header
+#' line is
+#' `pbn-session <version> run <run date> export <e> page <p>/<P> md5 <m>`,
+#' and the token ` fake` as above. The text is the output of `dput()` of a list
+#' with these elements:
+#' - `pbn_version`, `r_version`, `run_date`, `version`, `scenario`, `source_md5`,
+#'   `run_script_md5` and `packages` of the manifest of the real results, see
+#'   [save_results()].
+#' - `stamp`, the stamp of the values, see [writeit::blocks_stamp()].
+#' - `values_md5`, the md5 of the text of all blocks.
+#' - `platform`, `sysname` and `running` of the R session of the export.
 #'
 #' Before the first page, `export_blocks()` prints a line that starts with
 #' `Warning:` for each block whose raw value holds more than `max_numbers`
@@ -91,8 +98,8 @@
 #'
 #' `import_blocks()` stops and writes nothing when:
 #' - the file has no header line,
-#' - a header line names another version, or the pages name more than one
-#'   run date or more than one count of blocks,
+#' - a header line names another version,
+#' - the pages name more than one run date, export or count of blocks,
 #' - some header lines end with the token ` fake` and some do not,
 #' - the md5 of the text of a page differs from its header, and the error
 #'   names the block and the page,
@@ -115,10 +122,14 @@
 #' hex. Else it decompresses the pages and checks them as above.
 #'
 #' It checks the pages of the session information as it checks a page of a
-#' block, and writes their text to `results/<version>/real/session_info.txt`.
+#' block. It stops when the md5 of the text of all pages is not the export of the
+#' header lines. It also stops when the md5 of the text of all blocks is not
+#' `values_md5`.
+#' It writes the text of these pages to `results/<version>/real/session_info.txt`.
 #' Read it with `eval(parse("session_info.txt"))`. It stops when the file has no
-#' such pages, because they hold the stamp. It also stops when the session
-#' information and the blocks differ in the run date or the token fake.
+#' such pages, or when they hold no stamp or no `values_md5`. It also stops when
+#' the session information and the blocks differ in the run date, the export or
+#' the token fake.
 #'
 #' It rebuilds each value with `eval(parse(text = text), envir = baseenv())`.
 #' So import only the pages that `export_blocks()` printed, because
@@ -152,19 +163,13 @@ export_blocks <- function(
   restore <- keep_options()
   on.exit(restore(), add = TRUE)
   ctx <- blocks_context(version, NULL)
-  values <- lapply(ctx$values, export_value)
-  n <- length(values)
-  out <- character(0)
-  for (k in seq_len(n)) {
-    out <- c(out, export_pages(export_text(values[k]), ctx, k, n))
-  }
-  out <- c(out, export_session(ctx))
+  out <- export_lines(ctx)
   if (isTRUE(hex)) {
     out <- export_hex(out, ctx, width)
   }
   # The warnings come before the first header line, where import_blocks()
   # ignores them.
-  warn <- big_block_lines(values, max_numbers)
+  warn <- big_block_lines(ctx$values, max_numbers)
   cat(paste0(c(warn, out), "\n"), sep = "")
   return(invisible(out))
 }
@@ -205,6 +210,7 @@ import_blocks <- function(version, home = ".") {
   parts <- split_session(lines, version)
   pages <- check_pages(read_pages(file, parts$blocks), version)
   check_session_blocks(parts, pages)
+  check_export_text(parts, pages)
   values <- list()
   for (k in seq_len(pages$n[1])) {
     values <- c(values, rebuild_block(pages[pages$k == k, ], k))
@@ -260,23 +266,63 @@ export_control <- c(
 )
 
 # The header line of a page of export_blocks(), with the groups version,
-# run date, block, blocks, page, pages, md5 and the token " fake" of the
-# pages of fake data.
+# run date, export, block, blocks, page, pages, md5 and the token " fake" of
+# the pages of fake data.
 page_header_pattern <- paste0(
-  "^pbn-blocks (v[0-9]{3}) run (.+?) block ([0-9]+)/([0-9]+) ",
+  "^pbn-blocks (v[0-9]{3}) run (.+?) export ([0-9a-f]{8}) ",
+  "block ([0-9]+)/([0-9]+) ",
   "page ([0-9]+)/([0-9]+) md5 ([0-9a-f]{8})( fake)?$"
 )
 
 # The token at the end of the header line of a page of fake data.
 fake_token <- "fake"
 
-# The raw value `value` of a block for a page: each data.frame without the
-# class of data.table, whose pointer R cannot write as text.
+# The raw value `value` of a block for a page: each data.table without its
+# pointer, which R cannot write as text. restored_value() makes the pointer
+# again.
 export_value <- function(value) {
   if (is.data.frame(value)) {
-    return(as.data.frame(value))
+    attr(value, ".internal.selfref") <- NULL
+    return(value)
   }
-  return(lapply(value, as.data.frame))
+  if (is.list(value)) {
+    value[] <- lapply(value, export_value)
+  }
+  return(value)
+}
+
+# The value `value` of export_value() as it was before the export: each
+# data.table has its pointer again, so `:=` works on it.
+restored_value <- function(value) {
+  if (data.table::is.data.table(value)) {
+    return(data.table::setalloccol(value))
+  }
+  if (is.list(value) && !is.data.frame(value)) {
+    value[] <- lapply(value, restored_value)
+  }
+  return(value)
+}
+
+# Each page of export_blocks() for `ctx`, a value of blocks_context(): the
+# pages of the blocks, and then those of the session information.
+export_lines <- function(ctx) {
+  n <- length(ctx$values)
+  texts <- lapply(seq_len(n), function(k) {
+    return(export_text(lapply(ctx$values[k], export_value)))
+  })
+  session <- export_text(session_value(ctx, values_md5(unlist(texts))))
+  ctx$export <- page_md5(c(unlist(texts), session))
+  out <- character(0)
+  for (k in seq_len(n)) {
+    out <- c(out, export_pages(texts[[k]], ctx, k, n))
+  }
+  return(c(out, export_session(session, ctx)))
+}
+
+# The digest of all exported values: the md5 of the lines `text` of all blocks,
+# in order. The session information holds it.
+values_md5 <- function(text) {
+  return(string_md5(paste(text, collapse = "\n")))
 }
 
 # The lines of dput() of `x`, without trailing white space.
@@ -293,9 +339,10 @@ export_pages <- function(text, ctx, k, n) {
   out <- character(0)
   for (p in seq_along(pages)) {
     header <- sprintf(
-      "pbn-blocks %s run %s block %d/%d page %d/%d md5 %s",
+      "pbn-blocks %s run %s export %s block %d/%d page %d/%d md5 %s",
       ctx$version,
       ctx$run_date,
+      ctx$export,
       k,
       n,
       p,
@@ -330,7 +377,7 @@ read_pages <- function(file, lines) {
     stop(
       file,
       " has no page of pbn::export_blocks(): no line matches ",
-      "pbn-blocks <version> run <date> block <k>/<n> page <p>/<P> md5 <m>.",
+      "pbn-blocks <version> run <date> export <e> block <k>/<n> page <p>/<P> md5 <m>.",
       call. = FALSE
     )
   }
@@ -348,12 +395,13 @@ read_pages <- function(file, lines) {
   pages <- data.frame(
     version = fields[, 2],
     run = fields[, 3],
-    k = as.integer(fields[, 4]),
-    n = as.integer(fields[, 5]),
-    p = as.integer(fields[, 6]),
-    pages = as.integer(fields[, 7]),
-    md5 = fields[, 8],
-    fake = fields[, 9] == paste0(" ", fake_token)
+    export = fields[, 4],
+    k = as.integer(fields[, 5]),
+    n = as.integer(fields[, 6]),
+    p = as.integer(fields[, 7]),
+    pages = as.integer(fields[, 8]),
+    md5 = fields[, 9],
+    fake = fields[, 10] == paste0(" ", fake_token)
   )
   pages$text <- unname(lapply(groups, function(g) return(g[-1])))
   return(pages)
@@ -374,11 +422,13 @@ check_pages <- function(pages, version) {
       call. = FALSE
     )
   }
-  for (field in c("run", "n")) {
+  what <- c(run = "run dates", export = "exports", n = "counts of blocks")
+  for (field in names(what)) {
     if (length(unique(pages[[field]])) != 1) {
       stop(
         "The pages come from more than one export: they name the ",
-        if (field == "run") "run dates " else "counts of blocks ",
+        what[[field]],
+        " ",
         paste(unique(pages[[field]]), collapse = ", "),
         ".",
         call. = FALSE
@@ -503,5 +553,5 @@ rebuild_block <- function(pages, k) {
       call. = FALSE
     )
   }
-  return(value)
+  return(lapply(value, restored_value))
 }

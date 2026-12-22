@@ -4,8 +4,7 @@
 gitexclude_file <- "results_gitexclude.qs2"
 
 # The folder of the results of each simulation, in the folder of a scenario
-# with more than 1 simulation. Its name holds gitexclude, so git ignores it,
-# and only the stacked results go to git.
+# with more than 1 simulation. Its name holds gitexclude, so git ignores it.
 sims_folder <- "sims_gitexclude"
 
 # The file of the results of simulation `sim`, relative to the folder of the

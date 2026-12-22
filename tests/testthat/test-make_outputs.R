@@ -310,6 +310,7 @@ test_that("make_outputs() skips real when its manifest names a failed fake scena
 
   p <- local_project()
   run <- save_run(p, only = "real")
+  unlink(file.path(p$home, "manuscript/blocks.R"))
   said <- utils::capture.output(make_outputs(run$scenarios))
   expect_match(said[1], "the project has no manuscript/blocks.R")
 })

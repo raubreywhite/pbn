@@ -130,7 +130,7 @@ test_that("changelog_with_code warns on each changed, staged, untracked or delet
   git_in(p$home, "add", "v001_functions/_cfg.R")
   write_lines(p$home, "v001_functions/new.R", "n <- function() return(1)")
   unlink(file.path(p$home, "v001_functions", "double_it.R"))
-  write_lines(p$home, "manuscript/formatters.R", plain_formatters)
+  write_lines(p$home, "manuscript/formatters.R", c(plain_formatters, "a <- 1"))
   # A change outside the versions and manuscript/ needs no line in CHANGELOG.md.
   write_lines(p$home, "adhoc/notes.R", "x <- 1")
   found <- project_findings(p$home)

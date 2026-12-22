@@ -5,8 +5,9 @@
 # The lines of the run script `script` of `version` for the file of
 # to_one_file(), and `workers`, the text of the argument workers of
 # pbn::run_plan(), "1" without it, or NA when the script has not exactly one
-# such call. `code` is the code of the functions folder.
-one_file_script <- function(script, version, home, folders, code) {
+# such call. `code` is the code of the functions folder, and `files` the lines of
+# embedded_lines().
+one_file_script <- function(script, version, home, folders, code, files) {
   exprs <- parse(text = script, keep.source = TRUE)
   refs <- attr(exprs, "srcref")
   init <- which(vapply(
@@ -44,9 +45,17 @@ one_file_script <- function(script, version, home, folders, code) {
   } else {
     paste(deparse(matched$env), collapse = " ")
   }
-  call_lines <- init_call_lines(version, home, folders, env_text, code)
+  # The call gets the paths of the server, so its paths of this computer go. The
+  # rest of the script keeps its lines.
+  span <- as.integer(refs[[init]][1:4])
+  blank <- rep("", span[[3]] - span[[1]] + 1L)
+  check_local_paths(
+    replace_span(script, span, blank),
+    paste0(version, "_run.R")
+  )
+  call_lines <- init_call_lines(version, home, folders, env_text, code, files)
   edits <- list(
-    list(span = as.integer(refs[[init]][1:4]), text = call_lines),
+    list(span = span, text = call_lines),
     list(span = sc, text = "pbn::scenarios(CFG, only = \"real\")")
   )
   workers <- run_plan_workers(tokens)
@@ -225,8 +234,9 @@ run_plan_workers <- function(tokens) {
 # The lines of the call of pbn::initialize_project() of the file of
 # to_one_file(): the version, the paths of the server, the argument `env` of
 # the run script as `env_text` or NULL, and `generated` with the project,
-# the md5 of the files of the project and the code `code`.
-init_call_lines <- function(version, home, folders, env_text, code) {
+# the md5 of the files of the project, the code `code` and the lines `files` of
+# embedded_lines().
+init_call_lines <- function(version, home, folders, env_text, code, files) {
   # The md5 values of the project, so that the server writes the same
   # manifest$source_md5 and manifest$run_script_md5.
   md5 <- state$source_md5
@@ -258,7 +268,8 @@ init_call_lines <- function(version, home, folders, env_text, code) {
     "    ),",
     "    code = quote({",
     code,
-    "    })",
+    "    }),",
+    files,
     "  )",
     ")"
   ))
@@ -270,9 +281,10 @@ quoted <- function(x) {
 }
 
 # The header of the file of to_one_file(): what it is, where it comes from,
-# the md5 of each file `included` in it, and the workers `workers`, a list
+# the md5 `md5` of each file in it, by its name, and the workers `workers`, a list
 # with the text `workers` and `from_arg`, see workers_lines().
-one_file_header <- function(version, home, included, workers) {
+one_file_header <- function(version, home, md5, workers) {
+  included <- names(md5)
   width <- max(nchar(included))
   return(c(
     paste0(
@@ -302,7 +314,7 @@ one_file_header <- function(version, home, included, workers) {
       "#   ",
       formatC(included, width = -width),
       "  ",
-      unname(state$source_md5[included])
+      unname(md5)
     ),
     "#",
     "# Paste the whole file into R on the server, and run it from the top to",

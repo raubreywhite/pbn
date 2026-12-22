@@ -296,11 +296,18 @@ file. The run log names the project with it.
 functions folder on that computer. The manifest stores them.
 \item \code{code}, the code of the functions folder as one quoted block, in the
 order that org sources the files.
+\item \code{files}, a list with the md5 and the text of each file of the functions
+folder, of \code{manuscript/blocks.R} and of \code{manuscript/formatters.R}. A list
+without one of them stops.
 }
 
 With \code{generated}, \code{initialize_project()} reads no \code{pbn.yml}, needs no
 functions folder, and checks no code lines. It evaluates \code{code} in \code{env}
-in the place of the source of the functions folder. A use of the cache then
+in the place of the source of the functions folder. It writes \code{files} byte by
+byte into a new temporary folder. It stops when an md5 is not that of the
+project. \code{\link[=save_results]{save_results()}}, \code{\link[=make_outputs]{make_outputs()}},
+\code{\link[=show_blocks]{show_blocks()}} and \code{\link[=export_blocks]{export_blocks()}} read the code of the blocks there. R
+deletes the folder at the end of the R session. A use of the cache then
 does not check the \code{data_*.R} files on the disk, because the code is in the
 file.
 }

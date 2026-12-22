@@ -38,7 +38,12 @@ and the arithmetic of the fake scenario.
 \item \code{CHANGELOG.md}, with the section \verb{## v001}.
 \item \code{AGENTS.md}, a copy of
 \code{system.file("templates", "AGENTS.md", package = "pbn")}.
-\item \code{.gitignore}, with the line \verb{*gitexclude*}.
+\item \code{.gitignore}. git leaves out each path with \code{gitexclude} in its name, and
+each folder \verb{results/<version>/<scenario>/} but \verb{real/}. So it tracks no
+result of a fake scenario, and none in \verb{fake/} of a one-file project. It
+tracks \code{run.md} and \code{scenarios.csv} of each version. It also tracks fake
+data in \verb{real/}, from \code{fake_real_data = TRUE}. The same holds for old
+results in \verb{archive/}.
 }
 
 \code{CFG$scenarios} has the scenario \code{real} and the fake scenario \code{known}.

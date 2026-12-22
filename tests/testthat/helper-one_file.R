@@ -52,3 +52,39 @@ add_one_file_files <- function(p) {
   )
   return(invisible(p))
 }
+
+# What check_one_file() says, a list: `out`, its printed lines or the lines of its
+# error, and `ok`, TRUE for a PASS and FALSE for an error. It gives no other value.
+said_check <- function() {
+  ok <- NULL
+  out <- utils::capture.output(
+    err <- tryCatch(
+      {
+        ok <- check_one_file()
+        NULL
+      },
+      error = function(e) return(e)
+    )
+  )
+  if (is.null(err)) {
+    testthat::expect_true(ok)
+    return(list(out = out, ok = TRUE))
+  }
+  testthat::expect_identical(out, character(0))
+  said <- strsplit(conditionMessage(err), "\n", fixed = TRUE)[[1]]
+  return(list(out = said, ok = FALSE))
+}
+
+# The element `files` of the file of to_one_file(), with the texts `...` by the name
+# of the file, and both files of manuscript/.
+embedded_texts <- function(...) {
+  texts <- c(
+    ...,
+    "manuscript/blocks.R" = "blocks <- list()\n",
+    "manuscript/formatters.R" = ""
+  )
+  return(lapply(as.list(texts), function(x) {
+    bytes <- charToRaw(x)
+    return(list(md5 = bytes_md5(bytes), text = bytes_to_text(bytes)))
+  }))
+}

@@ -113,10 +113,22 @@ test_that("a block does not get the kinds of gitexclude", {
   expect_setequal(names, c("table1", "models_crude", "manifest"))
 })
 
-test_that("a project without manuscript/blocks.R writes no blocks.qs2", {
+test_that("save_results() stops in a project without manuscript/blocks.R, and its results files stay", {
   p <- local_project()
-  expect_identical(run_error(save_run(p, only = "known")), "no error")
+  unlink(file.path(p$home, "manuscript/blocks.R"))
+  expect_identical(
+    run_error(save_run(p, only = "known")),
+    paste0(
+      "The project has no manuscript/blocks.R, so save_results() wrote no ",
+      "blocks. The results files are there. Declare the blocks, and run ",
+      "pbn::make_outputs()."
+    )
+  )
   expect_false(file.exists(blocks_path(p, "known")))
+  expect_true(file.exists(file.path(
+    dirname(blocks_path(p, "known")),
+    "results.qs2"
+  )))
 })
 
 test_that("a block calls a function and a constant of the functions folder, and _cfg.R MAY call pbn::real_data_is_fake()", {

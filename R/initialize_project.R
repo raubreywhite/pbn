@@ -236,10 +236,17 @@ state <- new.env(parent = emptyenv())
 #'   functions folder on that computer. The manifest stores them.
 #' - `code`, the code of the functions folder as one quoted block, in the
 #'   order that org sources the files.
+#' - `files`, a list with the md5 and the text of each file of the functions
+#'   folder, of `manuscript/blocks.R` and of `manuscript/formatters.R`. A list
+#'   without one of them stops.
 #'
 #' With `generated`, `initialize_project()` reads no `pbn.yml`, needs no
 #' functions folder, and checks no code lines. It evaluates `code` in `env`
-#' in the place of the source of the functions folder. A use of the cache then
+#' in the place of the source of the functions folder. It writes `files` byte by
+#' byte into a new temporary folder. It stops when an md5 is not that of the
+#' project. [save_results()], [make_outputs()],
+#' [show_blocks()] and [export_blocks()] read the code of the blocks there. R
+#' deletes the folder at the end of the R session. A use of the cache then
 #' does not check the `data_*.R` files on the disk, because the code is in the
 #' file.
 #' @return Invisibly, a list with `version`, `home`, `results` and
@@ -310,6 +317,8 @@ initialize_project <- function(
     )
   }
   found <- folders_listing(folders, home, version)
+  # Before the run, so that a fault of the copy stops at once.
+  embedded <- if (!is.null(generated)) write_embedded(generated$files)
   # The objects that the folder defines are the new ones and those with a
   # new address. run_plan() fails an analysis that changes one of them.
   before <- object_addresses(env)
@@ -346,6 +355,7 @@ initialize_project <- function(
     )
     eval(generated$code, envir = env)
   }
+  code_folder <- if (is.null(generated)) home else embedded
   out <- list(
     version = version,
     home = home,
@@ -366,6 +376,7 @@ initialize_project <- function(
         run_script_md5 = as.vector(code$md5[script]),
         source_stat = code$stat,
         generated = !is.null(generated),
+        code_folder = code_folder,
         fake_real_data = fake_real_data || one_file,
         one_file = one_file,
         real_data_is_fake = state$real_data_is_fake,
@@ -479,17 +490,18 @@ check_fake_real_data <- function(fake_real_data, generated, one_file_home) {
 }
 
 # Stops when `generated` is not NULL and not the list that the file of
-# to_one_file() writes: `project`, `source_md5` and `code`.
+# to_one_file() writes: `project`, `source_md5`, `code` and `files`.
 check_generated_arg <- function(generated) {
   if (is.null(generated)) {
     return(invisible(NULL))
   }
   shape <- is.list(generated) &&
-    identical(names(generated), c("project", "source_md5", "code"))
+    identical(names(generated), c("project", "source_md5", "code", "files"))
   ok <- shape &&
     is_one_string(generated$project) &&
     is_data_md5(generated$source_md5) &&
-    is_block_call(generated$code)
+    is_block_call(generated$code) &&
+    is_embedded(generated$files, generated$source_md5)
   if (!ok) {
     stop(
       "`generated` is for the file of pbn::to_one_file() only. Generate the ",

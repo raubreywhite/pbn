@@ -326,7 +326,14 @@ test_that("a failed assertion stops after every scenario, and check_all() then f
     "  known: events of x in group a (expected 5, observed 4)"
   )
   # null came after known, and it was checked and written too.
-  expect_identical(results_files(p), setdiff(expected_tree, script_output))
+  # The stop comes before the blocks.
+  expect_identical(
+    results_files(p),
+    setdiff(
+      grep("blocks", expected_tree, value = TRUE, invert = TRUE),
+      script_output
+    )
+  )
   expect_true(any(grepl(
     "Assertions of the scenario \"null\"",
     out,
@@ -530,7 +537,10 @@ test_that("save_results stops for real when a folder did not exist, names it, an
   utils::capture.output(save_results(r, plan, fake))
   expect_identical(
     results_files(p),
-    setdiff(expected_tree, c(script_output, "real/results.qs2"))
+    setdiff(
+      expected_tree,
+      c(script_output, "real/blocks.qs2", "real/results.qs2")
+    )
   )
   # With real in the plan, the missing data folder stops before the run is
   # saved.
@@ -691,7 +701,7 @@ test_that("in a git repository, save_results stops until git ignores sims_gitexc
   seen <- git_in(p$home, "ls-files", "--others", "--exclude-standard")
   expect_identical(
     sort(grep("^results/v001/null/", seen, value = TRUE)),
-    c("results/v001/null/check.csv", "results/v001/null/results.qs2")
+    paste0("results/v001/null/", c("blocks.qs2", "check.csv", "results.qs2"))
   )
 })
 

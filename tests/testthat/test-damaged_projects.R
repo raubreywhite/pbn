@@ -476,3 +476,49 @@ test_that("check_all() passes a complete project without a SKIP, and each damage
     )
   }
 })
+
+test_that("a clone of a complete project has the real results only, and passes check_all()", {
+  skip_if_not(nzchar(Sys.which("git")), "git is not on the PATH")
+  home <- complete_project()
+  versions <- file.path("results/v001", c("known", "known_3", "real"))
+  expect_true(all(dir.exists(file.path(home, versions))))
+  commit_all(home)
+  clone <- file.path(dirname(home), "clone")
+  # The md5 values are those of the bytes, so git changes no line end.
+  system2(
+    "git",
+    c("-c", "core.autocrlf=false", "clone", "-q", shQuote(home), shQuote(clone))
+  )
+  expect_setequal(
+    list.files(file.path(clone, "results/v001")),
+    c("real", "run.md", "scenarios.csv")
+  )
+  expect_setequal(
+    list.files(file.path(clone, "results/v001/real"), recursive = TRUE),
+    list.files(file.path(home, "results/v001/real"), recursive = TRUE)
+  )
+  expect_identical(open_findings(project_findings(clone)), character(0))
+})
+
+test_that("check_all() fails a draft whose record names no valid values or no valid fake mark", {
+  home <- complete_project()
+  record <- file.path(home, complete_draft, "resources/rendered.tsv")
+  lines <- readLines(record)
+  damages <- list(
+    "values without a tab" = c("^values\t.*$", "values"),
+    "values empty" = c("^values\t.*$", "values\t"),
+    "values cut off" = c("^(values\t.*)\\.qs2$", "\\1"),
+    "fake cut off" = c("^fake\tFALSE$", "fake\tFAL")
+  )
+  for (k in names(damages)) {
+    changed <- sub(damages[[k]][1], damages[[k]][2], lines)
+    expect_identical(sum(changed != lines), 1L)
+    writeLines(changed, record)
+    found <- project_findings(home)
+    failed <- found$rule[found$status == "FAIL" & found$path == complete_draft]
+    expect_true(
+      all(c("draft_current", "real_values_used") %in% failed),
+      label = k
+    )
+  }
+})

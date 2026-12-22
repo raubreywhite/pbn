@@ -2,8 +2,8 @@
 #'
 #' `check_one_file()` runs the file `<version>_one_file.R` of the project in a
 #' new R session, on copies of the folders of the project. It prints PASS
-#' when the real results are those of the project, or else the first
-#' difference.
+#' when the real results and their blocks are those of the project, and else
+#' stops with the first difference.
 #'
 #' @param ... Nothing. A call with an argument stops. `check_one_file()`
 #'   takes the version and the paths of the server from the last
@@ -25,37 +25,44 @@
 #'    paths, so a change of `one_file_home` in the run script also makes the
 #'    file older. Only the line of the header with the version of pbn and the
 #'    date does not count. When a line differs, the file is older than the
-#'    code of the project. It prints FAIL with the number of the first line
+#'    code of the project. The error gives the number of the first line
 #'    that differs and the line in both files, each cut to 80 characters. It
 #'    says to run [to_one_file()] again. A file of an older pbn, with the
-#'    argument `one_file`, also gets this FAIL, and the text says so. It
-#'    prints FAIL also when the project has no such file.
+#'    argument `one_file`, also stops here, and the text says so. A project
+#'    without such a file stops too.
 #' 2. Without real results, it stops here. So the file of a project MAY be
 #'    checked for ASCII, for a parse and for a left-out function before the
 #'    first full run.
 #' 3. It compares `source_md5` and `run_script_md5` of the manifest of the real
 #'    results with the md5 of the files of the project now.
 #'    When they differ, the results of the project are older than its code.
-#'    It prints FAIL with the changed files and says to run
+#'    The error names the changed files and says to run
 #'    `<version>_run.R` again. It runs nothing.
 #' 4. It reads `manifest$failed_fake_checks` of the real results. When it
-#'    names a fake scenario with a failed assertion, it prints FAIL with the
+#'    names a fake scenario with a failed assertion, the error gives the
 #'    scenario and its `check.csv`, as [read_results()] does. It runs
 #'    nothing.
-#' 5. It makes a temporary folder with an empty project folder, and a copy of
+#' 5. It reads the `blocks.qs2` of the real results with
+#'    [writeit::read_blocks()], which stops on values that are older than the
+#'    results or the code. It also stops when no block in
+#'    `manuscript/blocks.R` has a value.
+#' 6. It makes a temporary folder with an empty project folder, and a copy of
 #'    each folder of the project with all its files. The empty project folder
 #'    stands for the server, where there is no functions folder and no
 #'    `pbn.yml`.
-#' 6. It writes a copy of the file of the project to the temporary folder. In
+#' 7. It writes a copy of the file of the project to the temporary folder. In
 #'    the copy, each line with a path of the server gets the temporary path.
 #'    These are the lines where [to_one_file()] with the temporary paths
 #'    writes another line. It runs the copy with `Rscript` in a new R session.
 #'    So the check runs the file that goes into git.
-#' 7. It compares `results.qs2` and `results_gitexclude.qs2` of the real
+#' 8. It compares `results.qs2` and `results_gitexclude.qs2` of the real
 #'    results of the run with those of the project, element by element.
-#'
-#' The file of [to_one_file()] does not hold `manuscript/blocks.R`, so a run of
-#' the file writes no blocks, and the check does not compare them.
+#' 9. It compares the two `blocks.qs2`. The names of the blocks in both MUST be
+#'    those of the blocks with a value in `manuscript/blocks.R`. When the two
+#'    results are identical, the raw values of the blocks MUST be identical too.
+#'    When the results differ within the tolerance below, the raw values have the
+#'    same tolerance. The stamps MUST be identical, see
+#'    [writeit::blocks_stamp()].
 #'
 #' Six fields of the manifest MAY differ, and the comparison leaves them
 #' out:
@@ -67,6 +74,9 @@
 #'   See [initialize_project()].
 #' - `failed_fake_checks`, because the file runs no fake scenario. Step 4
 #'   checks it on the real results of the project.
+#'
+#' The comparison of the stamps leaves out the same fields, and `results_md5`,
+#' because the two results files differ in these fields.
 #'
 #' Every other element MUST be the same, also `source_md5`, `data_files` and
 #' `cache_key`. Two doubles are the same when they differ by at most 1e-6 of
@@ -83,11 +93,15 @@
 #' looks like changed data. The times are whole seconds, so a copy that
 #' loses a part of a second, as on Windows, still agrees.
 #'
-#' When the run of the file stops with an error, `check_one_file()` prints
-#' FAIL with the exit status and the last 20 lines of the output of the run,
-#' and compares nothing. On PASS, it deletes the temporary folder. On FAIL,
-#' it keeps it, and the text names the folder with the file and the output
-#' of its run.
+#' The line of the PASS says that the results and the raw values are identical, or
+#' gives the largest relative difference of each. It is the difference of two
+#' doubles over the larger absolute value, so it can be large for values near zero.
+#'
+#' Each difference and each earlier fault is an error, whose message starts with
+#' `FAIL: `. When the run of the file stops, the message gives the exit status
+#' and the last 20 lines of the output of the run. On PASS, `check_one_file()`
+#' deletes the temporary folder. After a fault of the run, it keeps it, and the
+#' message names the folder with the file and the output of its run.
 #'
 #' The check copies each folder, so it needs the disk space of the real data
 #' once more. These are its limits:
@@ -98,7 +112,7 @@
 #'   on `interactive()`.
 #' - pbn reads no content of a data file. A data file that changed in place
 #'   and kept its size and its modification time is not seen.
-#' @return Invisibly, `TRUE` on PASS and `FALSE` on FAIL.
+#' @return Invisibly, `TRUE`. It stops when the check does not pass.
 #' @family one file
 #' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
 #' @export
@@ -107,8 +121,7 @@ check_one_file <- function(...) {
   version <- state$version
   disk <- disk_one_file(version)
   if (!is.null(disk$found)) {
-    cat("FAIL: ", disk$found, "\n", sep = "")
-    return(invisible(FALSE))
+    stop_one_file(disk$found)
   }
   local <- scenario_dir(state, "real")
   if (!file.exists(file.path(local, "results.qs2"))) {
@@ -122,22 +135,17 @@ check_one_file <- function(...) {
       call. = FALSE
     )
   }
-  stale <- stale_results(local, version)
-  if (!is.null(stale)) {
-    cat("FAIL: ", stale, "\n", sep = "")
-    return(invisible(FALSE))
+  found <- stale_results(local, version)
+  if (is.null(found)) {
+    found <- failed_run_of_real(local)
   }
-  failed <- tryCatch(
-    check_run_of_real(
-      local,
-      file.path(local, "results.qs2"),
-      results_manifest(local)
-    ),
-    error = function(e) return(conditionMessage(e))
-  )
-  if (is.character(failed)) {
-    cat("FAIL: ", failed, "\n", sep = "")
-    return(invisible(FALSE))
+  own <- NULL
+  if (is.null(found)) {
+    own <- blocks_of_run(local)
+    found <- own$found
+  }
+  if (!is.null(found)) {
+    stop_one_file(found)
   }
   tmp <- tempfile("pbn_one_file_")
   create_folder(file.path(tmp, "home"))
@@ -151,12 +159,170 @@ check_one_file <- function(...) {
   log <- file.path(tmp, "run.log")
   status <- run_rscript(file, log)
   if (!identical(status, 0L)) {
-    return(one_file_verdict(child_failure(status, log), tmp))
+    found <- child_failure(status, log)
+  } else {
+    # The temporary project folder has no run script, as on the server, so
+    # its real results are in real/.
+    remote <- scenario_dir(version, "real", home)
+    here <- comparable_files(local)
+    there <- comparable_files(remote)
+    found <- one_file_difference(here, there)
+    if (is.null(found)) {
+      same <- identical(here, there)
+      other <- blocks_of_run(remote)
+      found <- blocks_difference(own, other, same)
+    }
   }
-  # The temporary project folder has no run script, as on the server, so
-  # its real results are in real/.
-  found <- one_file_difference(local, scenario_dir(version, "real", home))
-  return(one_file_verdict(found, tmp))
+  if (!is.null(found)) {
+    stop_one_file(found, tmp)
+  }
+  unlink(tmp, recursive = TRUE)
+  cat(
+    "PASS: the file of pbn::to_one_file() gives the real results of the ",
+    "project, apart from manifest$run_date, manifest$packages, ",
+    "manifest$data_cache$from_cache, manifest$fake and ",
+    "manifest$failed_fake_checks. It gives the names, the raw values and the ",
+    "stamps of ",
+    length(own$names),
+    if (length(own$names) == 1) " block" else " blocks",
+    " too. ",
+    if (same) {
+      "The results and the raw values are identical."
+    } else {
+      sprintf(
+        paste0(
+          "The largest relative difference is %.2g in the results and %.2g in ",
+          "the raw values."
+        ),
+        largest_difference(here, there),
+        largest_difference(own$values, other$values)
+      )
+    },
+    "\n",
+    sep = ""
+  )
+  return(invisible(TRUE))
+}
+
+# Stops check_one_file() with the text `found`, and names the folder `tmp` of the
+# run of the file when there was one.
+stop_one_file <- function(found, tmp = NULL) {
+  # R prints 1000 characters of an error by default, and the last lines of a run
+  # that stopped are longer.
+  old <- options(warning.length = 8170L)
+  on.exit(options(old), add = TRUE)
+  stop(
+    "FAIL: ",
+    found,
+    if (!is.null(tmp)) paste0(" The file and its run are in ", tmp, "."),
+    call. = FALSE
+  )
+}
+
+# The text of check_one_file() when the real results in the folder `local` name a
+# fake scenario with a failed assertion, or NULL.
+failed_run_of_real <- function(local) {
+  return(tryCatch(
+    {
+      check_run_of_real(
+        local,
+        file.path(local, "results.qs2"),
+        results_manifest(local)
+      )
+      NULL
+    },
+    error = function(e) return(conditionMessage(e))
+  ))
+}
+
+# The blocks of the real run in the folder `folder`, a list: `names`, the names of
+# the blocks of manuscript/blocks.R with a value, `values` and `stamp`. `found` is
+# the text of the fault, or NULL: no block has a value, or writeit::read_blocks() stops, because the values are
+# absent or do not come from the results and the code.
+blocks_of_run <- function(folder) {
+  code <- file.path(state$home, blocks_r_file)
+  values <- tryCatch(
+    writeit::read_blocks(file.path(folder, blocks_qs2_file), code),
+    error = function(e) return(e)
+  )
+  if (inherits(values, "error")) {
+    return(list(found = conditionMessage(values)))
+  }
+  declared <- valued_blocks(code)
+  if (length(declared) == 0) {
+    return(list(
+      found = paste0(
+        "no block of ",
+        blocks_r_file,
+        " has a value, so there is nothing to compare."
+      )
+    ))
+  }
+  stamp <- blocks_stamp_of(values)
+  attr(values, "writeit_blocks") <- NULL
+  return(list(names = declared, values = values, stamp = stamp, found = NULL))
+}
+
+# The names of the blocks of the file `file` that have a value, so a function `fn`.
+# writeit::read_blocks() checked the shape of the file.
+valued_blocks <- function(file) {
+  env <- new.env(parent = parent.env(globalenv()))
+  sys.source(file, envir = env)
+  has <- vapply(
+    env[["blocks"]],
+    function(b) return(!is.null(b[["fn"]])),
+    logical(1)
+  )
+  return(as.character(names(env[["blocks"]])[has]))
+}
+
+# The first difference between the blocks `own` of the project and `other` of the
+# file of to_one_file(), two values of blocks_of_run(), as text, or NULL. The names
+# of both MUST be those of the declarations. With `same` TRUE the results of the two
+# runs are identical, and then the raw values MUST be identical too. Otherwise the
+# raw values have the tolerance of the results. The stamps MUST be identical apart
+# from the elements that comparable_stamp() leaves out.
+blocks_difference <- function(own, other, same) {
+  if (!is.null(other$found)) {
+    return(other$found)
+  }
+  for (side in list(own, other)) {
+    if (!identical(names(side$values), own$names)) {
+      return(paste0(
+        "blocks.qs2 holds the blocks ",
+        toString(names(side$values)),
+        ", and ",
+        blocks_r_file,
+        " declares ",
+        toString(own$names),
+        "."
+      ))
+    }
+  }
+  found <- first_difference(
+    own$values,
+    other$values,
+    blocks_qs2_file,
+    if (same) no_tolerance else one_file_tolerance
+  )
+  if (!is.null(found)) {
+    return(found)
+  }
+  return(first_difference(
+    comparable_stamp(own$stamp),
+    comparable_stamp(other$stamp),
+    "the stamp of blocks.qs2",
+    no_tolerance
+  ))
+}
+
+# The stamp `stamp` without the elements that MAY differ between the normal run and
+# the run of the file of to_one_file(). writeit::read_blocks() compared
+# results_md5 with the results file of each run.
+comparable_stamp <- function(stamp) {
+  stamp[c("results_md5", "fake")] <- NULL
+  stamp$manifest_extra <- comparable_manifest(stamp$manifest_extra)
+  return(stamp)
 }
 
 # The file <version>_one_file.R of the project, against the lines that
@@ -320,28 +486,6 @@ child_failure <- function(status, log) {
   ))
 }
 
-# Prints the line of check_one_file() for the difference `found`, or NULL
-# for PASS, and deletes `tmp` on PASS. Returns TRUE on PASS, invisibly.
-one_file_verdict <- function(found, tmp) {
-  if (is.null(found)) {
-    cat(
-      "PASS: the file of pbn::to_one_file() gives the real results of the ",
-      "project, apart from manifest$run_date, manifest$packages, ",
-      "manifest$data_cache$from_cache, manifest$fake, ",
-      "and ",
-      "manifest$failed_fake_checks. ",
-      "It does not compare the blocks of manuscript/blocks.R, because the ",
-      "file does not hold them.",
-      "\n",
-      sep = ""
-    )
-    unlink(tmp, recursive = TRUE)
-    return(invisible(TRUE))
-  }
-  cat("FAIL: ", found, " The file and its run are in ", tmp, ".\n", sep = "")
-  return(invisible(FALSE))
-}
-
 # Copies each folder of the named paths `folders` with all its files into
 # `root`/<folder name>, and returns the named paths of the copies. A folder
 # that does not exist gets a path, and no copy.
@@ -402,28 +546,33 @@ run_rscript <- function(file, log) {
   return(as.integer(status))
 }
 
-# The first difference between the real results in the folder `local` and
-# in the folder `remote`, as text, or NULL. It compares results.qs2 and
-# results_gitexclude.qs2 without the fields of the manifest that MAY differ.
+# The real results in the folder `folder` for the comparison: results.qs2 and
+# results_gitexclude.qs2, each that is there, by name, without the fields of the
+# manifest that MAY differ.
+comparable_files <- function(folder) {
+  files <- c("results.qs2", gitexclude_file)
+  files <- files[file.exists(file.path(folder, files))]
+  out <- lapply(files, function(f) {
+    return(comparable_results(qs2::qs_read(file.path(folder, f))))
+  })
+  names(out) <- files
+  return(out)
+}
+
+# The first difference between the results `local` of the project and `remote` of
+# the file of to_one_file(), two values of comparable_files(), as text, or NULL.
 one_file_difference <- function(local, remote) {
-  for (f in c("results.qs2", gitexclude_file)) {
-    here <- file.exists(file.path(local, f))
-    there <- file.exists(file.path(remote, f))
-    if (!here && !there) {
-      next
-    }
-    if (here != there) {
+  for (f in union(names(local), names(remote))) {
+    if (is.null(local[[f]]) || is.null(remote[[f]])) {
       return(paste0(
         "the ",
-        if (here) "project" else "file of pbn::to_one_file()",
+        if (is.null(remote[[f]])) "project" else "file of pbn::to_one_file()",
         " has a ",
         f,
         ", and the other has none."
       ))
     }
-    a <- comparable_results(qs2::qs_read(file.path(local, f)))
-    b <- comparable_results(qs2::qs_read(file.path(remote, f)))
-    found <- first_difference(a, b, f)
+    found <- first_difference(local[[f]], remote[[f]], f)
     if (!is.null(found)) {
       return(found)
     }
@@ -439,56 +588,79 @@ comparable_results <- function(x) {
   }
   # The manifest is last in the file. Its differences come first.
   x <- x[order(names(x) != "manifest")]
-  x$manifest$run_date <- NULL
-  x$manifest$packages <- NULL
-  x$manifest$fake <- NULL
-  # check_one_file() refuses real results with a failed fake scenario
-  # before the run, and the file runs no fake scenario.
-  x$manifest$failed_fake_checks <- NULL
-  if (is.data.frame(x$manifest$data_cache)) {
-    x$manifest$data_cache$from_cache <- NULL
-  }
+  x$manifest <- comparable_manifest(x$manifest)
   return(x)
 }
 
-# The relative tolerance of first_difference() for doubles. The same
-# computation in two R sessions MAY differ in the last digits, for example
-# through the order of a sum. An iterative fit, such as lme4::lmer(), stops
-# at its own convergence tolerance, so it MAY differ in the eighth digit.
-one_file_tolerance <- 1e-6
+# The elements `m` of a manifest without those that MAY differ.
+comparable_manifest <- function(m) {
+  # check_one_file() refuses real results with a failed fake scenario
+  # before the run, and the file runs no fake scenario.
+  m[c("run_date", "packages", "fake", "failed_fake_checks")] <- NULL
+  if (is.data.frame(m$data_cache)) {
+    m$data_cache$from_cache <- NULL
+  }
+  return(m)
+}
 
-# The absolute limit of first_difference() for doubles near zero, the
-# tolerance of all.equal(). So two small p-values MUST still agree closely.
-one_file_floor <- sqrt(.Machine$double.eps)
+# The tolerance of first_difference() for doubles: `relative` to the larger absolute
+# value, and `near_zero`, an absolute limit. The same computation in two R sessions
+# MAY differ in the last digits, for example through the order of a sum. An iterative
+# fit, such as lme4::lmer(), stops at its own convergence tolerance, so it MAY differ
+# in the eighth digit. The limit near zero is the tolerance of all.equal(), so two
+# small p-values MUST still agree closely.
+one_file_tolerance <- c(relative = 1e-6, near_zero = sqrt(.Machine$double.eps))
+
+# The tolerance of first_difference() for values that MUST be identical.
+no_tolerance <- c(relative = 0, near_zero = 0)
+
+# The largest relative difference between the finite plain doubles of `a` and `b`,
+# for which first_difference() is NULL: abs(x - y) / max(abs(x), abs(y)).
+largest_difference <- function(a, b) {
+  if (is.list(a)) {
+    parts <- vapply(
+      seq_along(a),
+      function(i) return(largest_difference(a[[i]], b[[i]])),
+      numeric(1)
+    )
+    return(max(0, parts))
+  }
+  if (!is.double(a) || !is.double(b) || is.object(a)) {
+    return(0)
+  }
+  x <- as.vector(a)
+  y <- as.vector(b)
+  other <- is.finite(x) & is.finite(y) & x != y
+  return(max(0, (abs(x - y) / pmax(abs(x), abs(y)))[other]))
+}
 
 # The first place where `a`, of the project, and `b`, of the file of
 # to_one_file(), differ, as text that starts with the path `path`, or NULL
 # when they are the same. Lists and data.frames are compared element by
-# element, and an atomic vector value by value. Two doubles are the same when
-# they differ by at most one_file_tolerance of the larger absolute value, or
-# by at most one_file_floor.
+# element, and an atomic vector value by value. Two doubles are the same within
+# `tolerance`, a value such as one_file_tolerance.
 # Every other value MUST be identical, also a double with a class, and so
 # MUST the attributes.
-first_difference <- function(a, b, path) {
+first_difference <- function(a, b, path, tolerance = one_file_tolerance) {
   if (identical(a, b)) {
     return(NULL)
   }
   if (is.list(a) && is.list(b)) {
-    return(list_difference(a, b, path))
+    return(list_difference(a, b, path, tolerance))
   }
   same_shape <- is.atomic(a) &&
     is.atomic(b) &&
     length(a) == length(b) &&
     identical(class(a), class(b))
   if (same_shape) {
-    return(value_difference(a, b, path))
+    return(value_difference(a, b, path, tolerance))
   }
   return(paste0(path, " differs in its type or its length."))
 }
 
 # The first difference of the lists `a` and `b`, which are not identical,
 # element by element, as first_difference() gives it.
-list_difference <- function(a, b, path) {
+list_difference <- function(a, b, path, tolerance) {
   if (!identical(names(a), names(b)) || length(a) != length(b)) {
     return(paste0(path, " has other names or another length."))
   }
@@ -499,7 +671,7 @@ list_difference <- function(a, b, path) {
     } else {
       paste0(path, "$", nm)
     }
-    found <- first_difference(a[[i]], b[[i]], where)
+    found <- first_difference(a[[i]], b[[i]], where, tolerance)
     if (!is.null(found)) {
       return(found)
     }
@@ -509,7 +681,7 @@ list_difference <- function(a, b, path) {
 
 # The first value that differs in the atomic vectors `a` and `b` of the same
 # class and length, which are not identical, as first_difference() gives it.
-value_difference <- function(a, b, path) {
+value_difference <- function(a, b, path, tolerance) {
   same <- vapply(
     seq_along(a),
     function(i) return(identical(a[i], b[i])),
@@ -521,21 +693,27 @@ value_difference <- function(a, b, path) {
     y <- as.vector(b)
     ok <- is.finite(x) & is.finite(y)
     size <- pmax(abs(x), abs(y))
-    limit <- pmax(one_file_tolerance * size, one_file_floor)
+    limit <- pmax(tolerance[["relative"]] * size, tolerance[["near_zero"]])
     same <- same | (ok & abs(x - y) <= limit)
   }
   if (all(same)) {
     return(attributes_difference(a, b, path))
   }
   i <- which(!same)[1]
+  # Two doubles that differ in their last bit have the same 15 digits.
+  digits <- if (format(a[i], digits = 15) == format(b[i], digits = 15)) {
+    17
+  } else {
+    15
+  }
   return(paste0(
     path,
     "[",
     i,
     "] is ",
-    format(a[i], digits = 15),
+    format(a[i], digits = digits),
     " in the project and ",
-    format(b[i], digits = 15),
+    format(b[i], digits = digits),
     " in the file of pbn::to_one_file()."
   ))
 }

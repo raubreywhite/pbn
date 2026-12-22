@@ -239,7 +239,7 @@ blocks_are_current <- function(folder) {
     {
       writeit::read_blocks(
         file.path(folder, blocks_qs2_file),
-        file.path(state$home, blocks_r_file)
+        file.path(code_folder(), blocks_r_file)
       )
       TRUE
     },
@@ -254,10 +254,10 @@ draw_folder <- function(s, folder, blocks_only = FALSE) {
   dir <- file.path(folder, output_folder)
   files <- writeit::draw_blocks(
     file.path(folder, blocks_qs2_file),
-    file.path(state$home, blocks_r_file),
+    file.path(code_folder(), blocks_r_file),
     dir,
     blocks_only = blocks_only,
-    home = state$home
+    home = code_folder()
   )
   cat(
     "pbn: the output of the scenario \"",
@@ -298,7 +298,7 @@ delete_output <- function(dirs) {
 # with a failed assertion. It also deletes the output folder. NULL otherwise.
 skip_scenario <- function(folder, s) {
   problem <- assertion_problem(folder)
-  reason <- if (!file.exists(file.path(state$home, blocks_r_file))) {
+  reason <- if (!file.exists(file.path(code_folder(), blocks_r_file))) {
     paste("the project has no", blocks_r_file)
   } else if (!file.exists(file.path(folder, "results.qs2"))) {
     "it has no results.qs2. Run the scenario first"

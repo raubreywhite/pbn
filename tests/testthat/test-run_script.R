@@ -13,9 +13,11 @@ tree_md5 <- function(p) {
 
 # Every results object under results/v001/, without source_md5, which holds
 # the md5 of the run script, and without packages, the loaded packages.
-# Each element of the list holds the object and the names of its packages.
+# Each element of the list holds the object and the names of its packages. The
+# stamp of a blocks.qs2 names the bytes of its results file, so none is here.
 results_without_source <- function(p) {
   files <- grep("\\.qs2$", results_files(p), value = TRUE)
+  files <- files[basename(files) != "blocks.qs2"]
   out <- lapply(files, function(f) {
     x <- qs2::qs_read(file.path(p$home, "results/v001", f))
     packages <- names(x$manifest$packages)
@@ -26,7 +28,7 @@ results_without_source <- function(p) {
   return(stats::setNames(out, files))
 }
 
-test_that("the target run script runs end to end, writes exactly the expected tree, and check_all() finds only that it has no blocks", {
+test_that("the target run script runs end to end, writes exactly the expected tree, and check_all() finds nothing", {
   skip_if_pbn_not_installed()
   p <- local_project()
   res <- run_script(p$home)
@@ -50,15 +52,7 @@ test_that("the target run script runs end to end, writes exactly the expected tr
     "models_crude" %in% names(read_results("v001", "known", home = p$home))
   )
   found <- project_findings(p$home)
-  # This project has no blocks, and each scenario folder needs its blocks.qs2.
-  expect_identical(
-    open_findings(found),
-    paste0(
-      "check_blocks results/v001/",
-      c("known", "null", "real"),
-      "/blocks.qs2"
-    )
-  )
+  expect_identical(open_findings(found), character(0))
 })
 
 test_that("the data function runs exactly once for each scenario and simulation, with 1 and with 2 workers", {
@@ -179,7 +173,7 @@ test_that("workers = 2 gives results identical to workers = 1, with the function
   expect_identical(two$check, one$check)
   expect_identical(
     names(two$results),
-    grep("[.]qs2$", expected_tree, value = TRUE)
+    grep("(results|sim_[0-9]+)[.]qs2$", expected_tree, value = TRUE)
   )
   for (f in names(one$results)) {
     expect_identical(two$results[[f]]$x, one$results[[f]]$x, info = f)

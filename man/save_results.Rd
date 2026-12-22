@@ -193,9 +193,9 @@ error message at 1000 bytes by default. The error gives the number of
 failed assertions, their scenarios and the path of \code{check.csv}. The
 files stay, so that you can find the fault, and \code{\link[=read_results]{read_results()}} stops
 on them until the assertions pass.
-\item When the project has the file \code{manuscript/blocks.R}, it writes
-\verb{results/<version>/<scenario>/blocks.qs2} of each scenario of
-\code{scenarios} with \code{\link[writeit:make_blocks]{writeit::make_blocks()}}. The results file of simulation
+\item It writes \verb{results/<version>/<scenario>/blocks.qs2} of each scenario of
+\code{scenarios} with \code{\link[writeit:make_blocks]{writeit::make_blocks()}}. It stops when the project has no
+\code{manuscript/blocks.R}. The results files of step 3 then stay. The results file of simulation
 1 serves to make, to check and to draw the blocks. That file is
 \code{results.qs2} for a scenario with 1 simulation, and
 \code{sims_gitexclude/sim_0001.qs2} for more. A block does not get the kinds
@@ -295,8 +295,9 @@ history again.
 
 \section{The files}{
 
-git gets the results of each scenario as one file, \code{results.qs2}, and
-never the results of each simulation. These are the files of
+With the \code{.gitignore} of \code{\link[=create_project]{create_project()}}, git tracks the folder \verb{real/}, and
+no result of a fake scenario. It never tracks the results of each simulation. These
+are the files of
 \verb{results/<version>/<scenario>/}. In a one-file project, the folder of
 \code{"real"} is \verb{results/<version>/fake/}, see the section The folder fake/ of
 \code{\link[=initialize_project]{initialize_project()}}:
@@ -408,6 +409,18 @@ writeLines(
   ),
   file.path(home, "v001_functions", "_cfg.R")
 )
+dir.create(file.path(home, "manuscript"))
+writeLines(
+  c(
+    "blocks <- list(",
+    "  means = writeit::block(",
+    "    function(results) return(results$means[1, c('mean', 'sd')]),",
+    "    format = 'mean_sd'",
+    "  )",
+    ")"
+  ),
+  file.path(home, "manuscript", "blocks.R")
+)
 env <- new.env()
 pbn::initialize_project("v001", home, c(main = file.path(home, "data")), env = env)
 
@@ -417,7 +430,7 @@ pbn::add_data(p, "d", fn = function(scenario, sim) {
   return(data.frame(x = stats::rnorm(5)))
 })
 pbn::add_analyses(p, scenarios, name = "means", fn = function(data, argset) {
-  return(data.frame(mean_x = mean(data$d$x)))
+  return(data.frame(mean = mean(data$d$x), sd = stats::sd(data$d$x)))
 })
 r <- pbn::run_plan(p)
 pbn::save_results(r, p, scenarios)

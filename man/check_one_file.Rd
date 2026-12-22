@@ -12,13 +12,13 @@ takes the version and the paths of the server from the last
 \code{\link[=initialize_project]{initialize_project()}} of this R session.}
 }
 \value{
-Invisibly, \code{TRUE} on PASS and \code{FALSE} on FAIL.
+Invisibly, \code{TRUE}. It stops when the check does not pass.
 }
 \description{
 \code{check_one_file()} runs the file \verb{<version>_one_file.R} of the project in a
 new R session, on copies of the folders of the project. It prints PASS
-when the real results are those of the project, or else the first
-difference.
+when the real results and their blocks are those of the project, and else
+stops with the first difference.
 }
 \details{
 Run the project as normal first, so that \verb{results/<version>/real/} holds
@@ -38,23 +38,27 @@ the project, line by line. This R session is the one source of the
 paths, so a change of \code{one_file_home} in the run script also makes the
 file older. Only the line of the header with the version of pbn and the
 date does not count. When a line differs, the file is older than the
-code of the project. It prints FAIL with the number of the first line
+code of the project. The error gives the number of the first line
 that differs and the line in both files, each cut to 80 characters. It
 says to run \code{\link[=to_one_file]{to_one_file()}} again. A file of an older pbn, with the
-argument \code{one_file}, also gets this FAIL, and the text says so. It
-prints FAIL also when the project has no such file.
+argument \code{one_file}, also stops here, and the text says so. A project
+without such a file stops too.
 \item Without real results, it stops here. So the file of a project MAY be
 checked for ASCII, for a parse and for a left-out function before the
 first full run.
 \item It compares \code{source_md5} and \code{run_script_md5} of the manifest of the real
 results with the md5 of the files of the project now.
 When they differ, the results of the project are older than its code.
-It prints FAIL with the changed files and says to run
+The error names the changed files and says to run
 \verb{<version>_run.R} again. It runs nothing.
 \item It reads \code{manifest$failed_fake_checks} of the real results. When it
-names a fake scenario with a failed assertion, it prints FAIL with the
+names a fake scenario with a failed assertion, the error gives the
 scenario and its \code{check.csv}, as \code{\link[=read_results]{read_results()}} does. It runs
 nothing.
+\item It reads the \code{blocks.qs2} of the real results with
+\code{\link[writeit:read_blocks]{writeit::read_blocks()}}, which stops on values that are older than the
+results or the code. It also stops when no block in
+\code{manuscript/blocks.R} has a value.
 \item It makes a temporary folder with an empty project folder, and a copy of
 each folder of the project with all its files. The empty project folder
 stands for the server, where there is no functions folder and no
@@ -66,10 +70,13 @@ writes another line. It runs the copy with \code{Rscript} in a new R session.
 So the check runs the file that goes into git.
 \item It compares \code{results.qs2} and \code{results_gitexclude.qs2} of the real
 results of the run with those of the project, element by element.
+\item It compares the two \code{blocks.qs2}. The names of the blocks in both MUST be
+those of the blocks with a value in \code{manuscript/blocks.R}. When the two
+results are identical, the raw values of the blocks MUST be identical too.
+When the results differ within the tolerance below, the raw values have the
+same tolerance. The stamps MUST be identical, see
+\code{\link[writeit:blocks_stamp]{writeit::blocks_stamp()}}.
 }
-
-The file of \code{\link[=to_one_file]{to_one_file()}} does not hold \code{manuscript/blocks.R}, so a run of
-the file writes no blocks, and the check does not compare them.
 
 Six fields of the manifest MAY differ, and the comparison leaves them
 out:
@@ -83,6 +90,9 @@ See \code{\link[=initialize_project]{initialize_project()}}.
 \item \code{failed_fake_checks}, because the file runs no fake scenario. Step 4
 checks it on the real results of the project.
 }
+
+The comparison of the stamps leaves out the same fields, and \code{results_md5},
+because the two results files differ in these fields.
 
 Every other element MUST be the same, also \code{source_md5}, \code{data_files} and
 \code{cache_key}. Two doubles are the same when they differ by at most 1e-6 of
@@ -99,11 +109,15 @@ key agree. pbn reads no content of a data file, so a copy with new times
 looks like changed data. The times are whole seconds, so a copy that
 loses a part of a second, as on Windows, still agrees.
 
-When the run of the file stops with an error, \code{check_one_file()} prints
-FAIL with the exit status and the last 20 lines of the output of the run,
-and compares nothing. On PASS, it deletes the temporary folder. On FAIL,
-it keeps it, and the text names the folder with the file and the output
-of its run.
+The line of the PASS says that the results and the raw values are identical, or
+gives the largest relative difference of each. It is the difference of two
+doubles over the larger absolute value, so it can be large for values near zero.
+
+Each difference and each earlier fault is an error, whose message starts with
+\verb{FAIL: }. When the run of the file stops, the message gives the exit status
+and the last 20 lines of the output of the run. On PASS, \code{check_one_file()}
+deletes the temporary folder. After a fault of the run, it keeps it, and the
+message names the folder with the file and the output of its run.
 
 The check copies each folder, so it needs the disk space of the real data
 once more. These are its limits:

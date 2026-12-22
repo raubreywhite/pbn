@@ -277,6 +277,9 @@ local_project <- function(env = parent.frame(), counter = NULL) {
     "testthat::expect_equal(double_it(2), 4)"
   )
   dir.create(file.path(home, "manuscript", "manual"), recursive = TRUE)
+  # save_results() makes the blocks of each scenario. This block works on the
+  # results of each analysis, and gives no output.
+  write_blocks_file(home, Scenario = scenario_block)
   write_lines(home, "background/Received Protocol.PDF", "")
   dir.create(file.path(home, "adhoc"))
   dir.create(file.path(home, "data_describe"))
@@ -305,6 +308,12 @@ plain_formatters <- c(
 table1_block <- paste0(
   "writeit::block(function(results) return(results$table1[, c(\"var\", \"events\")]), ",
   "format = \"as_is\")"
+)
+
+# The code of the one block of local_project().
+scenario_block <- paste0(
+  "writeit::block(function(results) ",
+  "return(data.frame(scenario = results$manifest$scenario)), format = \"as_is\")"
 )
 
 # Writes manuscript/blocks.R of the project in `home`: the lines `defs`, and
@@ -590,13 +599,16 @@ results_files <- function(p) {
 # The files that the run script of local_project() writes for every
 # scenario, the run log run.md and the record scenarios.csv.
 expected_tree <- c(
+  "known/blocks.qs2",
   "known/check.csv",
   "known/results.qs2",
+  "null/blocks.qs2",
   "null/check.csv",
   "null/results.qs2",
   "null/sims_gitexclude/sim_0001.qs2",
   "null/sims_gitexclude/sim_0002.qs2",
   "null/sims_gitexclude/sim_0003.qs2",
+  "real/blocks.qs2",
   "real/output.txt",
   "real/results.qs2",
   "run.md",

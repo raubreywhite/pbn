@@ -49,8 +49,17 @@ the run script of \code{\link[=initialize_project]{initialize_project()}} gives 
 \item A comment that says where the results are.
 }
 
-The file does not hold \code{manuscript/blocks.R} and \code{manuscript/formatters.R},
-so its run writes no \code{blocks.qs2}.
+\code{generated} also holds a copy of each file of the functions folder,
+\code{manuscript/blocks.R} and \code{manuscript/formatters.R}, byte by byte. The run
+on the server writes the copies into a temporary folder and compares their
+md5. A copy that changed on the clipboard stops the run before it reads
+data. Then \code{\link[=save_results]{save_results()}} writes \code{blocks.qs2}, and \code{\link[=make_outputs]{make_outputs()}} draws
+the blocks, with the same code and the same digests as here. A project
+without one of the two files in \verb{manuscript/} stops \code{to_one_file()}.
+
+In a copy, \verb{\%} and each byte that is not printable ASCII is \verb{\%} and 2 hex
+digits. A tab and a line end are escapes such as \verb{\\n}. The copy of a line
+of code stays readable.
 
 The section One file of \code{\link[=initialize_project]{initialize_project()}} gives the rules of
 \code{generated}. On the server, the run needs no \code{pbn.yml} and no functions
@@ -60,9 +69,9 @@ the md5 of the files of this computer. On this computer,
 \code{\link[=check_one_file]{check_one_file()}} checks that the file gives the real results of the
 project.
 
-The functions \verb{expect_<scenario>()} of the fake scenarios of
-\code{CFG$scenarios} are not in the file, because the run has the real data
-only. The comment lines directly above such a function go with it, up to
+The code of the run has no function \verb{expect_<scenario>()} of the fake
+scenarios of \code{CFG$scenarios}, because the run has the real data only. The
+copies of the files still hold them, because the md5 covers the whole file. The comment lines directly above such a function go with it, up to
 a blank line or a line with code. \code{expect_real()} stays. The fake data
 code stays, because it is inside the data functions.
 
@@ -99,7 +108,12 @@ because R reads a name only as it is written.
 \item a file in the file holds a name that is not ASCII, a NUL, or a line
 that is not UTF-8. It also stops on a string that is not valid UTF-8
 after its escapes. The error names the file and the line.
-\item a path of the server or the name of the project folder is not ASCII.
+\item a path of the server, the name of the project folder or the name of a file
+in it is not ASCII.
+\item a file in it holds the path of the project folder or of a folder of
+\code{folders} on this computer, also in a comment. The error names the file and
+the line. The call of \code{pbn::initialize_project()} MAY hold them, because
+the file gives the paths of the server there.
 \item code that stays in the file uses a name of an \verb{expect_<scenario>()} that
 the file leaves out. The file would stop on the server. The error names
 the file and the line.
@@ -123,12 +137,13 @@ that folder.
 
 These are limits of the file:
 \itemize{
-\item The comments of the code go into the file as they are written, with
-\verb{<U+XXXX>} for a character that is not ASCII. So a comment with a path
-of this computer reaches the server.
+\item Another path of this computer in a comment reaches the server, such as the
+home folder of the user.
 \item The rule \code{no_absolute_paths} of \code{\link[=check_all]{check_all()}} does not see a path
 with one name such as \code{"/data"}, or a path that \code{paste0()} or
 \code{sprintf()} builds. Such a path in the code reaches the server too.
+\item Each file of the functions folder reaches the server, also one that is no
+R code.
 }
 
 Put the file in git. It is what ran on the server. \code{check_all()}

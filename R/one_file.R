@@ -34,8 +34,17 @@
 #'    the run script of [initialize_project()] gives the rule.
 #' 4. A comment that says where the results are.
 #'
-#' The file does not hold `manuscript/blocks.R` and `manuscript/formatters.R`,
-#' so its run writes no `blocks.qs2`.
+#' `generated` also holds a copy of each file of the functions folder,
+#' `manuscript/blocks.R` and `manuscript/formatters.R`, byte by byte. The run
+#' on the server writes the copies into a temporary folder and compares their
+#' md5. A copy that changed on the clipboard stops the run before it reads
+#' data. Then [save_results()] writes `blocks.qs2`, and [make_outputs()] draws
+#' the blocks, with the same code and the same digests as here. A project
+#' without one of the two files in `manuscript/` stops `to_one_file()`.
+#'
+#' In a copy, `%` and each byte that is not printable ASCII is `%` and 2 hex
+#' digits. A tab and a line end are escapes such as `\n`. The copy of a line
+#' of code stays readable.
 #'
 #' The section One file of [initialize_project()] gives the rules of
 #' `generated`. On the server, the run needs no `pbn.yml` and no functions
@@ -45,9 +54,9 @@
 #' [check_one_file()] checks that the file gives the real results of the
 #' project.
 #'
-#' The functions `expect_<scenario>()` of the fake scenarios of
-#' `CFG$scenarios` are not in the file, because the run has the real data
-#' only. The comment lines directly above such a function go with it, up to
+#' The code of the run has no function `expect_<scenario>()` of the fake
+#' scenarios of `CFG$scenarios`, because the run has the real data only. The
+#' copies of the files still hold them, because the md5 covers the whole file. The comment lines directly above such a function go with it, up to
 #' a blank line or a line with code. `expect_real()` stays. The fake data
 #' code stays, because it is inside the data functions.
 #'
@@ -81,7 +90,12 @@
 #' - a file in the file holds a name that is not ASCII, a NUL, or a line
 #'   that is not UTF-8. It also stops on a string that is not valid UTF-8
 #'   after its escapes. The error names the file and the line.
-#' - a path of the server or the name of the project folder is not ASCII.
+#' - a path of the server, the name of the project folder or the name of a file
+#'   in it is not ASCII.
+#' - a file in it holds the path of the project folder or of a folder of
+#'   `folders` on this computer, also in a comment. The error names the file and
+#'   the line. The call of `pbn::initialize_project()` MAY hold them, because
+#'   the file gives the paths of the server there.
 #' - code that stays in the file uses a name of an `expect_<scenario>()` that
 #'   the file leaves out. The file would stop on the server. The error names
 #'   the file and the line.
@@ -103,12 +117,13 @@
 #' that folder.
 #'
 #' These are limits of the file:
-#' - The comments of the code go into the file as they are written, with
-#'   `<U+XXXX>` for a character that is not ASCII. So a comment with a path
-#'   of this computer reaches the server.
+#' - Another path of this computer in a comment reaches the server, such as the
+#'   home folder of the user.
 #' - The rule `no_absolute_paths` of [check_all()] does not see a path
 #'   with one name such as `"/data"`, or a path that `paste0()` or
 #'   `sprintf()` builds. Such a path in the code reaches the server too.
+#' - Each file of the functions folder reaches the server, also one that is no
+#'   R code.
 #'
 #' Put the file in git. It is what ran on the server. `check_all()`
 #' knows its name, and its code rules do not read it, because it holds the
@@ -161,6 +176,9 @@ one_file_lines <- function(version, home, folders) {
   })
   names(dropped) <- files
   check_dropped_names(sources, dropped)
+  for (f in files) {
+    check_local_paths(sources[[f]], f)
+  }
   code <- unlist(lapply(files, function(f) {
     lines <- sources[[f]]
     for (ref in rev(dropped[[f]]$refs)) {
@@ -169,9 +187,19 @@ one_file_lines <- function(version, home, folders) {
     }
     return(c(paste0("# ---- ", f, " ----"), lines))
   }))
-  run <- one_file_script(sources[[script_name]], version, home, folders, code)
+  bytes <- embedded_bytes(embedded_files())
+  md5 <- vapply(bytes, bytes_md5, character(1))
+  md5 <- c(state$source_md5[c(script_name, files)], md5)
+  run <- one_file_script(
+    sources[[script_name]],
+    version,
+    home,
+    folders,
+    code,
+    embedded_lines(bytes)
+  )
   lines <- c(
-    one_file_header(version, home, c(script_name, files), run),
+    one_file_header(version, home, md5[!duplicated(names(md5))], run),
     paste0("setwd(", encodeString(home, quote = "\""), ")"),
     "",
     run$lines,

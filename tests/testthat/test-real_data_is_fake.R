@@ -121,7 +121,8 @@ init_generated <- function(env = parent.frame()) {
       source_md5 = c(v001_run.R = strrep("0", 32)),
       code = quote({
         CFG <- list(n_impute = if (pbn::real_data_is_fake()) 2L else 20L)
-      })
+      }),
+      files = embedded_texts()
     )
   ))
   return(sourced)
@@ -213,7 +214,9 @@ test_that("check_one_file() passes on a one-file project whose _cfg.R reads real
   init_server(p)
   expect_identical(real_data_is_fake(), TRUE)
   utils::capture.output(to_one_file())
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_true(ok, label = paste(out, collapse = "\n"))
   expect_match(out, "^PASS: ", all = FALSE)
 })

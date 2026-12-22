@@ -396,7 +396,9 @@ test_that("check_one_file finds the file older than the run script when the path
   lines <- readLines(file)
   local_mocked_bindings(run_rscript = function(...) stop("no run expected"))
   init(p, one_file_home = "N:/y", one_file_folders = c(main = "N:/d"))
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_false(ok)
   i <- grep("N:/x", lines, fixed = TRUE)[1]
   expect_identical(
@@ -420,7 +422,9 @@ test_that("check_one_file finds the file older than the run script when the path
   old <- lines
   old[j] <- "  one_file = list("
   writeLines(old, file)
-  out <- utils::capture.output(ok <- check_one_file())
+  check <- said_check()
+  out <- check$out
+  ok <- check$ok
   expect_false(ok)
   expect_identical(
     out,

@@ -170,9 +170,9 @@
 #'    failed assertions, their scenarios and the path of `check.csv`. The
 #'    files stay, so that you can find the fault, and [read_results()] stops
 #'    on them until the assertions pass.
-#' 7. When the project has the file `manuscript/blocks.R`, it writes
-#'    `results/<version>/<scenario>/blocks.qs2` of each scenario of
-#'    `scenarios` with [writeit::make_blocks()]. The results file of simulation
+#' 7. It writes `results/<version>/<scenario>/blocks.qs2` of each scenario of
+#'    `scenarios` with [writeit::make_blocks()]. It stops when the project has no
+#'    `manuscript/blocks.R`. The results files of step 3 then stay. The results file of simulation
 #'    1 serves to make, to check and to draw the blocks. That file is
 #'    `results.qs2` for a scenario with 1 simulation, and
 #'    `sims_gitexclude/sim_0001.qs2` for more. A block does not get the kinds
@@ -262,8 +262,9 @@
 #' and prints one line. The run goes on. A deleted `run.md` starts the
 #' history again.
 #' @section The files:
-#' git gets the results of each scenario as one file, `results.qs2`, and
-#' never the results of each simulation. These are the files of
+#' With the `.gitignore` of [create_project()], git tracks the folder `real/`, and
+#' no result of a fake scenario. It never tracks the results of each simulation. These
+#' are the files of
 #' `results/<version>/<scenario>/`. In a one-file project, the folder of
 #' `"real"` is `results/<version>/fake/`, see the section The folder fake/ of
 #' [initialize_project()]:
@@ -366,6 +367,18 @@
 #'   ),
 #'   file.path(home, "v001_functions", "_cfg.R")
 #' )
+#' dir.create(file.path(home, "manuscript"))
+#' writeLines(
+#'   c(
+#'     "blocks <- list(",
+#'     "  means = writeit::block(",
+#'     "    function(results) return(results$means[1, c('mean', 'sd')]),",
+#'     "    format = 'mean_sd'",
+#'     "  )",
+#'     ")"
+#'   ),
+#'   file.path(home, "manuscript", "blocks.R")
+#' )
 #' env <- new.env()
 #' pbn::initialize_project("v001", home, c(main = file.path(home, "data")), env = env)
 #'
@@ -375,7 +388,7 @@
 #'   return(data.frame(x = stats::rnorm(5)))
 #' })
 #' pbn::add_analyses(p, scenarios, name = "means", fn = function(data, argset) {
-#'   return(data.frame(mean_x = mean(data$d$x)))
+#'   return(data.frame(mean = mean(data$d$x), sd = stats::sd(data$d$x)))
 #' })
 #' r <- pbn::run_plan(p)
 #' pbn::save_results(r, p, scenarios)

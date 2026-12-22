@@ -13,7 +13,7 @@ Record every change in `NEWS.md`. pbn has one rule set in `inst/rules/`, and a p
 
 ## Every check is proved in both directions
 
-Each rule of `check_project()` and each check of a results file has one test with an input that must fail and one with an input that must pass. Tests that start a new R session need the package installed: run them with the package in a throwaway library.
+Each rule of pbn that `check_all()` runs and each check of a results file has one test with an input that must fail and one with an input that must pass. Tests that start a new R session need the package installed: run them with the package in a throwaway library.
 
 ## Licensing
 

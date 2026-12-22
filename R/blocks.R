@@ -236,7 +236,8 @@ blocks_context <- function(version, home) {
   check_assertions(folder, file)
   manifest <- results_manifest(folder)
   check_run_of_real(folder, file, manifest)
-  code <- file.path(home, blocks_r_file)
+  source <- code_folder(home)
+  code <- file.path(source, blocks_r_file)
   values <- writeit::read_blocks(file.path(folder, blocks_qs2_file), code)
   options(
     width = page_width,
@@ -250,7 +251,7 @@ blocks_context <- function(version, home) {
   return(list(
     values = values,
     formats = block_formats(code)[names(values)],
-    formatters = block_formatters(file.path(home, formatters_r_file)),
+    formatters = block_formatters(file.path(source, formatters_r_file)),
     version = version,
     run_date = if (is_one_string(run_date)) run_date else "an unknown date",
     fake = isTRUE(manifest[["fake"]]),
@@ -327,11 +328,17 @@ shown_value <- function(ctx, k) {
 }
 
 # Step 7 of save_results(): writes the blocks.qs2 of each scenario of
-# `scenarios`. Without manuscript/blocks.R it writes nothing. When a block
-# fails on one scenario, no scenario of the call keeps a blocks.qs2.
+# `scenarios`. It stops without manuscript/blocks.R. When a block fails on one
+# scenario, no scenario of the call keeps a blocks.qs2.
 save_blocks <- function(scenarios) {
-  if (!file.exists(file.path(state$home, blocks_r_file))) {
-    return(invisible(NULL))
+  if (!file.exists(file.path(code_folder(), blocks_r_file))) {
+    stop(
+      "The project has no ",
+      blocks_r_file,
+      ", so save_results() wrote no blocks. The results files are there. ",
+      "Declare the blocks, and run pbn::make_outputs().",
+      call. = FALSE
+    )
   }
   done <- FALSE
   files <- file.path(scenario_dir(state, scenarios), blocks_qs2_file)
@@ -353,9 +360,9 @@ make_scenario_blocks <- function(s) {
   tryCatch(
     writeit::make_blocks(
       blocks_results_file(folder),
-      file.path(state$home, blocks_r_file),
+      file.path(code_folder(), blocks_r_file),
       file.path(folder, blocks_qs2_file),
-      home = state$home,
+      home = code_folder(),
       run_all = TRUE
     ),
     error = function(e) {

@@ -40,6 +40,8 @@ test_that("save_results stops when it cannot empty sims_gitexclude/ of an earlie
   plan <- build_plan(sourced, sc)
   r <- run_plan(plan)
   utils::capture.output(save_results(r, plan, sc))
+  # Each save first deletes the blocks. Without them, it comes to the next file.
+  unlink(Sys.glob(file.path(p$home, "results/v001/*/blocks.qs2")))
   local_stuck_files()
   utils::capture.output(expect_error(
     save_results(r, plan, sc),
@@ -59,6 +61,8 @@ test_that("save_results stops when it cannot delete an old results_gitexclude.qs
   plan <- build_plan(sourced, sc)
   r <- run_plan(plan)
   utils::capture.output(save_results(r, plan, sc, gitexclude = "models"))
+  # Each save first deletes the blocks. Without them, it comes to the next file.
+  unlink(Sys.glob(file.path(p$home, "results/v001/*/blocks.qs2")))
   local_stuck_files()
   utils::capture.output(expect_error(
     save_results(r, plan, sc),

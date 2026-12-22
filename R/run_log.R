@@ -1,4 +1,4 @@
-# The run log, <version>_results/run.md: the facts of the last run, kept in
+# The run log, results/<version>/run.md: the facts of the last run, kept in
 # the state of the project, and the file that pbn writes from them.
 # run_log_md.R turns the facts into Markdown.
 
@@ -125,7 +125,7 @@ run_result <- function(log) {
   if (length(log$contract) > 0) {
     return(paste0(
       length(log$contract),
-      " failures of check_results(), so save_results() saved no results."
+      " failed checks of the results, so save_results() saved no results."
     ))
   }
   if (!is.null(log$error)) {
@@ -241,7 +241,7 @@ files_written <- function(scenarios) {
   out <- list()
   for (s in scenarios) {
     folder <- scenario_dir(state, s)
-    rel_root <- paste0(state$version, "_results/", basename(folder))
+    rel_root <- paste0("results/", state$version, "/", basename(folder))
     for (f in c("check.csv", "results.qs2", gitexclude_file)) {
       path <- file.path(folder, f)
       if (file.exists(path)) {
@@ -292,8 +292,8 @@ log_outputs <- function(done) {
   return(invisible(NULL))
 }
 
-# Writes the log to <version>_results/run.md, and the text of its errors to
-# <version>_results/run_errors_gitexclude.md when git ignores that file.
+# Writes the log to results/<version>/run.md, and the text of its errors to
+# results/<version>/run_errors_gitexclude.md when git ignores that file.
 # Without an error, it deletes an old errors file. The errors file comes
 # first, so run.md never names an error that is not written. Each file goes
 # through a temporary file in the same folder that pbn renames. The state of
@@ -315,7 +315,7 @@ write_run_log <- function(log) {
   state$run_log <- log
   cat(
     "pbn: wrote the run log ",
-    paste0(state$version, "_results/run.md"),
+    paste0("results/", state$version, "/run.md"),
     ".\n",
     sep = ""
   )

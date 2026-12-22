@@ -1,11 +1,5 @@
 # The rules of check_project() on the layout:
-# pbn_yml_committed, draft_manuscript_names, built_layout and
-# real_folder_from_server.
-
-# The folder in manuscript/built/vNN/ that holds the sources of the
-# manuscript: the .qmd and .md files, _setup.R, references.bib,
-# reference.docx and the notes.
-built_resources <- "resources"
+# pbn_yml_committed, draft_manuscript_names and real_folder_from_server.
 
 # The rule pbn_yml_committed: in a git repository, pbn.yml has no change
 # that is not committed. `git status --porcelain -- pbn.yml` prints nothing.
@@ -53,9 +47,7 @@ rule_pbn_yml_committed <- function(path) {
 
 # The rule draft_manuscript_names: each .docx file at any depth under
 # manuscript/draft/ has a name of manual_pattern, as in manuscript/manual/.
-# The rule is about the Word drafts. Any other file passes, because
-# built_reads_source sends a manuscript on fake numbers, with its .qmd, .md
-# and _setup.R, to manuscript/draft/.
+# The rule is about the Word drafts, and any other file passes.
 rule_draft_manuscript_names <- function(path) {
   entries <- project_entries(path)
   docx <- entries[
@@ -70,52 +62,14 @@ rule_draft_manuscript_names <- function(path) {
     bad,
     paste0(
       bad,
-      ": the name of a Word draft must be vNN_<INITIALS>.docx or ",
-      "vNN_<INITIALS>_<suffix>.docx",
+      ": the name of a Word draft must be vNNN_mKK_<INITIALS>.docx or ",
+      "vNNN_mKK_<INITIALS>_<suffix>.docx",
       recycle0 = TRUE
     )
   ))
 }
 
-# The rule built_layout: the top of manuscript/built/vNN/ of the newest run
-# version holds only .docx files, the files with an output name of
-# copy_outputs(), and the folder resources/. reference.docx goes in
-# resources/ too, because render_built() uses it there and never moves it.
-# project_entries() leaves out the Word lock files ~$*, so the rule ignores
-# them: Word writes one while a file is open and deletes it on close.
-# Without a run script or without the folder, there is no finding.
-rule_built_layout <- function(path) {
-  rule <- "built_layout"
-  runs <- run_scripts(path)
-  if (length(runs) == 0) {
-    return(project_row(rule, "FAIL", character(0), character(0)))
-  }
-  built <- built_folder(sprintf("v%02d", max(version_number(runs))))
-  entries <- project_entries(path)
-  top <- entries[dirname(entries) == built]
-  folder <- dir.exists(file.path(path, top))
-  name <- basename(top)
-  ok <- (folder & name == built_resources) |
-    (!folder &
-      ((grepl("\\.docx$", name) & name != "reference.docx") |
-        is_output_name(name)))
-  bad <- sort(top[!ok], method = "radix")
-  return(project_row(
-    rule,
-    "FAIL",
-    bad,
-    paste0(
-      bad,
-      ": the top of ",
-      built,
-      "/ holds only the .docx files, the copies of pbn::copy_outputs() and ",
-      "the folder resources/",
-      recycle0 = TRUE
-    )
-  ))
-}
-
-# The files that vNN_results/real/ of a one-file version holds: the pages
+# The files that results/vNNN/real/ of a one-file version holds: the pages
 # export_blocks.txt of pbn::export_blocks(), which a person saves from the
 # server, and the blocks.qs2 and session_info.txt that pbn::import_blocks()
 # writes from them. No
@@ -124,12 +78,12 @@ rule_built_layout <- function(path) {
 # and check_one_file() writes real/ of a temporary folder.
 real_from_server <- c(export_blocks_file, blocks_qs2_file, session_info_file)
 
-# The folders of real/ that pbn::make_figures() writes in a one-file
-# version.
-real_output_folders <- c("output", "output_fake_data")
+# What pbn::make_outputs() writes into real/ of a one-file version from the
+# imported blocks.
+real_output_items <- c("output", "output.drawn.tsv")
 
 # The rule real_folder_from_server: in a one-file version, see
-# is_one_file_version(), vNN_results/real/ of the newest run version holds
+# is_one_file_version(), results/vNNN/real/ of the newest run version holds
 # only the files of real_from_server. A folder there is a finding too. The
 # rule reads the disk, because git ignores the results folder. The files of
 # an OS or an editor, and the Word lock files, do not count.
@@ -139,17 +93,15 @@ rule_real_folder_from_server <- function(path) {
   if (length(runs) == 0) {
     return(project_row(rule, "FAIL", character(0), character(0)))
   }
-  version <- sprintf("v%02d", max(version_number(runs)))
+  version <- sprintf("v%03d", max(version_number(runs)))
   if (!is_one_file_version(version, path)) {
     return(project_row(rule, "FAIL", character(0), character(0)))
   }
-  real <- paste0(version, "_results/real")
+  real <- paste0("results/", version, "/real")
   found <- list.files(file.path(path, real), all.files = TRUE, no.. = TRUE)
   is_file <- !dir.exists(file.path(path, real, found))
-  # pbn::make_figures() writes the output folders of real/ from the imported
-  # blocks.
   ok <- (is_file & found %in% real_from_server) |
-    (!is_file & found %in% real_output_folders) |
+    found %in% real_output_items |
     found %in% dropping_files |
     startsWith(found, "~$")
   bad <- paste0(real, "/", sort(found[!ok], method = "radix"), recycle0 = TRUE)

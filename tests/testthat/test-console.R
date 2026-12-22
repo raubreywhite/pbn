@@ -63,16 +63,59 @@ test_that("get_argset gives the argset of one analysis from its scenario, simula
 test_that("get_data and get_argset stop on a scenario, a simulation, a kind or a counter that the plan does not hold, and name the values it holds", {
   p <- console_plan()
   stops <- list(
-    "`scenario` must be one of the scenarios of the plan: real, null." = quote(get_data(p, "nul")),
-    "`scenario` must be one of the scenarios of the plan: real, null." = quote(get_data(p, c("real", "null"))),
-    "`sim` must be a whole number from 1 to 3, the simulations of the scenario \"null\"." = quote(get_data(p, "null", 4)),
-    "`sim` must be a whole number from 1 to 3, the simulations of the scenario \"null\"." = quote(get_data(p, "null", 0)),
-    "`sim` must be a whole number from 1 to 1, the simulations of the scenario \"real\"." = quote(get_data(p, "real", 2)),
-    "`sim` must be a whole number from 1 to 3, the simulations of the scenario \"null\"." = quote(get_argset(p, "null", 1.5, "models")),
-    "`name` must be one of the analysis kinds of the plan: models, crude." = quote(get_argset(p, "null", 1, "model")),
-    "`name` must be one analysis kind, for example \"models\"." = quote(get_argset(p, "null", 1)),
-    "The kind \"crude\" has no analysis for the scenario \"real\". A kind with control = TRUE has none for \"real\"." = quote(get_argset(p, "real", 1, "crude")),
-    "`i` must be a whole number from 1 to 2, the counters of the kind \"models\"." = quote(get_argset(p, "null", 1, "models", 3))
+    "`scenario` must be one of the scenarios of the plan: real, null." = quote(get_data(
+      p,
+      "nul"
+    )),
+    "`scenario` must be one of the scenarios of the plan: real, null." = quote(get_data(
+      p,
+      c("real", "null")
+    )),
+    "`sim` must be a whole number from 1 to 3, the simulations of the scenario \"null\"." = quote(get_data(
+      p,
+      "null",
+      4
+    )),
+    "`sim` must be a whole number from 1 to 3, the simulations of the scenario \"null\"." = quote(get_data(
+      p,
+      "null",
+      0
+    )),
+    "`sim` must be a whole number from 1 to 1, the simulations of the scenario \"real\"." = quote(get_data(
+      p,
+      "real",
+      2
+    )),
+    "`sim` must be a whole number from 1 to 3, the simulations of the scenario \"null\"." = quote(get_argset(
+      p,
+      "null",
+      1.5,
+      "models"
+    )),
+    "`name` must be one of the analysis kinds of the plan: models, crude." = quote(get_argset(
+      p,
+      "null",
+      1,
+      "model"
+    )),
+    "`name` must be one analysis kind, for example \"models\"." = quote(get_argset(
+      p,
+      "null",
+      1
+    )),
+    "The kind \"crude\" has no analysis for the scenario \"real\". A kind with control = TRUE has none for \"real\"." = quote(get_argset(
+      p,
+      "real",
+      1,
+      "crude"
+    )),
+    "`i` must be a whole number from 1 to 2, the counters of the kind \"models\"." = quote(get_argset(
+      p,
+      "null",
+      1,
+      "models",
+      3
+    ))
   )
   for (i in seq_along(stops)) {
     expect_error(
@@ -103,11 +146,13 @@ test_that("get_data works right after add_data, with the scenarios of the scenar
   raw <- function(scenario, sim) {
     return(data.frame(scenario = scenario, sim = sim, x = stats::rnorm(3)))
   }
-  cfg <- list(scenarios = data.frame(
-    scenario = c("real", "null"),
-    sims = c(1, 3),
-    n_boot = c(200, 5)
-  ))
+  cfg <- list(
+    scenarios = data.frame(
+      scenario = c("real", "null"),
+      sims = c(1, 3),
+      n_boot = c(200, 5)
+    )
+  )
   # Without a call of scenarios() before add_data().
   q <- plnr::Plan$new()
   add_data(q, "d", raw = raw)
@@ -121,7 +166,9 @@ test_that("get_data works right after add_data, with the scenarios of the scenar
     fixed = TRUE
   )
   p <- plnr::Plan$new()
-  add_data(p, "d", raw = raw, clean = function(d) return(d[, c("x", "scenario", "sim")]))
+  add_data(p, "d", raw = raw, clean = function(d) {
+    return(d[, c("x", "scenario", "sim")])
+  })
   add_data(p, "boot", fn = function(n_boot) return(n_boot))
   early <- get_data(p, "null", 2)
   expect_identical(names(early), c("d", "boot"))
@@ -150,10 +197,19 @@ test_that("get_data works right after add_data, with the scenarios of the scenar
   # init() of the helpers empties the state of pbn itself first.
   pr <- local_project()
   sourced <- new.env(parent = globalenv())
-  suppressMessages(initialize_project("v01", pr$home, pr$data_default, env = sourced))
+  suppressMessages(initialize_project(
+    "v001",
+    pr$home,
+    pr$data_default,
+    env = sourced
+  ))
   r <- plnr::Plan$new()
   add_data(r, "d", fn = function(scenario, sim) return(data.frame(x = sim)))
-  expect_error(get_data(r), "Call pbn::scenarios(CFG) before pbn::add_data().", fixed = TRUE)
+  expect_error(
+    get_data(r),
+    "Call pbn::scenarios(CFG) before pbn::add_data().",
+    fixed = TRUE
+  )
 })
 
 test_that("get_data gives the same random data before add_analyses, after it and through p$get_data(), for two simulations", {
@@ -162,7 +218,9 @@ test_that("get_data gives the same random data before add_analyses, after it and
     scenarios = data.frame(scenario = c("real", "null"), sims = c(1, 3))
   ))
   p <- plnr::Plan$new()
-  add_data(p, "d", fn = function(scenario, sim) return(data.frame(x = stats::rnorm(4))))
+  add_data(p, "d", fn = function(scenario, sim) {
+    return(data.frame(x = stats::rnorm(4)))
+  })
   add_data(
     p,
     "e",

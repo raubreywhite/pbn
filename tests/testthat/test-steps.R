@@ -306,9 +306,9 @@ test_that("the steps form gives results, exclusions, counts and manifests identi
   )) {
     free <- cohort_run(p, cache = FALSE, fn = form$fn, analysis = form$analysis)
     utils::capture.output(save_results(free$r, free$plan, free$scenarios))
-    free_real <- read_results("v01", home = p$home)
+    free_real <- read_results("v001", home = p$home)
     free_null <- lapply(1:2, function(k) {
-      read_results("v01", "null", sim = k, home = p$home)
+      read_results("v001", "null", sim = k, home = p$home)
     })
     hand_free <- free$plan$get_data("null__sim_0002__means__1")
 
@@ -319,9 +319,9 @@ test_that("the steps form gives results, exclusions, counts and manifests identi
       analysis = form$analysis
     )
     utils::capture.output(save_results(steps$r, steps$plan, steps$scenarios))
-    steps_real <- read_results("v01", home = p$home)
+    steps_real <- read_results("v001", home = p$home)
     steps_null <- lapply(1:2, function(k) {
-      read_results("v01", "null", sim = k, home = p$home)
+      read_results("v001", "null", sim = k, home = p$home)
     })
     hand_steps <- steps$plan$get_data("null__sim_0002__means__1")
 
@@ -642,7 +642,7 @@ test_that("the steps on 2 workers give results and cache lines identical to 1 wo
   skip_if_not_installed("cohort")
   skip_if_pbn_not_installed()
   p <- local_cohort_project()
-  cache <- file.path(p$home, "v01_cache_gitexclude")
+  cache <- file.path(p$home, "v001_cache_gitexclude")
   args <- list(steps = plain_steps, analysis = "fit_mean_imp")
   one <- do.call(cohort_run, c(list(p), args))
   unlink(cache, recursive = TRUE)

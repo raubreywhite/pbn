@@ -26,7 +26,7 @@ test_that("initialize_project stops on one path of the server without the other,
   two <- c(main = p$data_default, lookup = file.path(p$root, "lookup_absent"))
   q <- function(...) {
     return(suppressMessages(initialize_project(
-      "v01",
+      "v001",
       p$home,
       two,
       env = new.env(),
@@ -101,7 +101,7 @@ test_that("initialize_project stops on one path of the server without the other,
   )
   # One folder without a name is main on both sides.
   suppressMessages(initialize_project(
-    "v01",
+    "v001",
     p$home,
     p$data_default,
     env = new.env(),
@@ -115,8 +115,8 @@ test_that("initialize_project stops on one path of the server without the other,
   expect_null(state$one_file_folders)
   # The rule run_script_initialises accepts them in the run script.
   writeLines(
-    with_server_lines(readLines(file.path(p$home, "v01_run.R"))),
-    file.path(p$home, "v01_run.R")
+    with_server_lines(readLines(file.path(p$home, "v001_run.R"))),
+    file.path(p$home, "v001_run.R")
   )
   found <- project_findings(p$home)
   expect_identical(
@@ -138,14 +138,14 @@ test_that("to_one_file and check_one_file take no argument, and without the path
       "one_file_folders."
     )
     f <- get(fn)
-    expect_error(f("v01"), said, fixed = TRUE)
+    expect_error(f("v001"), said, fixed = TRUE)
     expect_error(
       f(home = "N:/x", folders = c(main = "N:/d")),
       said,
       fixed = TRUE
     )
   }
-  expect_false(file.exists(file.path(p$home, "v01_one_file.R")))
+  expect_false(file.exists(file.path(p$home, "v001_one_file.R")))
   init(
     p,
     folders = c(main = p$data_default, lookup = file.path(p$root, "absent"))
@@ -158,7 +158,7 @@ test_that("to_one_file and check_one_file take no argument, and without the path
         fn,
         "() needs the paths of the server, and the last ",
         "pbn::initialize_project() of this R session has none. Add these two ",
-        "arguments to the call pbn::initialize_project() of v01_run.R, with ",
+        "arguments to the call pbn::initialize_project() of v001_run.R, with ",
         "the paths on the server, and run the call again:\n",
         "  one_file_home = \"<the project folder on the server>\",\n",
         "  one_file_folders = c(main = \"<the folder main on the server>\", ",
@@ -172,20 +172,20 @@ test_that("to_one_file and check_one_file take no argument, and without the path
   # paths.
   init_server(p)
   writeLines(
-    with_server_lines(readLines(file.path(p$home, "v01_run.R"))),
-    file.path(p$home, "v01_run.R")
+    with_server_lines(readLines(file.path(p$home, "v001_run.R"))),
+    file.path(p$home, "v001_run.R")
   )
   expect_error(
     to_one_file(),
-    "These files changed after pbn::initialize_project() ran: v01_run.R.",
+    "These files changed after pbn::initialize_project() ran: v001_run.R.",
     fixed = TRUE
   )
-  expect_false(file.exists(file.path(p$home, "v01_one_file.R")))
+  expect_false(file.exists(file.path(p$home, "v001_one_file.R")))
 })
 
 test_that("the file of to_one_file leaves out each line that holds only a commented call of to_one_file() or check_one_file(), and keeps every other comment", {
   p <- local_project()
-  run <- readLines(file.path(p$home, "v01_run.R"))
+  run <- readLines(file.path(p$home, "v001_run.R"))
   i <- init_line(run)
   dropped <- c(
     "# pbn::to_one_file()",
@@ -194,7 +194,7 @@ test_that("the file of to_one_file leaves out each line that holds only a commen
     "# pbn :: check_one_file ()"
   )
   kept <- c(
-    "# pbn::to_one_file(\"v01\")",
+    "# pbn::to_one_file(\"v001\")",
     "# Run pbn::to_one_file() on this computer.",
     "x_note <- 1 # pbn::to_one_file()"
   )
@@ -202,11 +202,11 @@ test_that("the file of to_one_file leaves out each line that holds only a commen
   in_string <- c("x_text <- \"a", "#  pbn::to_one_file()", "\"")
   writeLines(
     c(run[seq_len(i)], dropped, kept, in_string, run[-seq_len(i)]),
-    file.path(p$home, "v01_run.R")
+    file.path(p$home, "v001_run.R")
   )
   write_lines(
     p$home,
-    "v01_functions/notes.R",
+    "v001_functions/notes.R",
     c("# pbn::check_one_file()", "notes <- 1")
   )
   init_server(p)
@@ -237,7 +237,7 @@ test_that("the md5 of the run script leaves out the paths of the server and the 
   }
   plain <- c(
     "pbn::initialize_project(",
-    "  version = \"v04\",",
+    "  version = \"v004\",",
     "  home = \".\",",
     "  folders = c(ssb_raw = \"fake/ssb_raw\", msis_raw = \"fake/msis_raw\"),",
     "  fake_real_data = TRUE",
@@ -282,7 +282,7 @@ test_that("the md5 of the run script leaves out the paths of the server and the 
   # An argument without a comma before it stays.
   first <- c(
     "pbn::initialize_project(one_file_home = \"N:/x\",",
-    "  version = \"v04\",",
+    "  version = \"v004\",",
     plain[3:8]
   )
   expect_identical(
@@ -296,17 +296,17 @@ test_that("the paths of the server and the commented calls change no source_md5,
   read_all <- function(real) {
     files <- c(file.path(real, "results.qs2"), "known/results.qs2")
     out <- lapply(files, function(f) {
-      x <- qs2::qs_read(file.path(p$home, "v01_results", f))
+      x <- qs2::qs_read(file.path(p$home, "results/v001", f))
       # The one field that MUST differ between two runs.
       x$manifest$run_date <- NULL
       return(x)
     })
     return(list(
       results = out,
-      check = md5_of(file.path(p$home, "v01_results", "known", "check.csv")),
+      check = md5_of(file.path(p$home, "results/v001", "known", "check.csv")),
       log = run_log_stable(readLines(file.path(
         p$home,
-        "v01_results",
+        "results/v001",
         "run.md"
       )))
     ))
@@ -314,13 +314,13 @@ test_that("the paths of the server and the commented calls change no source_md5,
   first <- save_run(p, only = c("real", "known"))
   expect_false(inherits(first$err, "error"))
   before <- read_all("real")
-  raw_before <- state$source_raw_md5[["v01_run.R"]]
-  md5_before <- state$source_md5[["v01_run.R"]]
-  run <- readLines(file.path(p$home, "v01_run.R"))
-  writeLines(with_server_lines(run), file.path(p$home, "v01_run.R"))
+  raw_before <- state$source_raw_md5[["v001_run.R"]]
+  md5_before <- state$source_md5[["v001_run.R"]]
+  run <- readLines(file.path(p$home, "v001_run.R"))
+  writeLines(with_server_lines(run), file.path(p$home, "v001_run.R"))
   # The results of the run before the edit stay current.
   init_server(p)
-  expect_null(stale_results(file.path(state$results, "real"), "v01"))
+  expect_null(stale_results(file.path(state$results, "real"), "v001"))
   second <- save_run(
     p,
     only = c("real", "known"),
@@ -332,31 +332,31 @@ test_that("the paths of the server and the commented calls change no source_md5,
   # The run script gives one_file_home, so real is in fake/, as fake real
   # data. The run log names the folder and the label, and only those.
   after <- read_all("fake")
-  expect_false(before$results[[1]]$manifest$fake_real_data)
-  expect_true(after$results[[1]]$manifest$fake_real_data)
-  after$results[[1]]$manifest$fake_real_data <- FALSE
+  expect_identical(before$results[[1]]$manifest[["fake"]], FALSE)
+  expect_true(after$results[[1]]$manifest$fake)
+  after$results[[1]]$manifest$fake <- FALSE
   expect_identical(after$results, before$results)
   expect_identical(after$check, before$check)
   expect_true(any(grepl(
-    "| v01_results/fake/results.qs2 ",
+    "| results/v001/fake/results.qs2 ",
     after$log,
     fixed = TRUE
   )))
   expect_true(any(grepl("| real (fake real data) |", after$log, fixed = TRUE)))
-  expect_false(any(grepl("v01_results/real/", after$log, fixed = TRUE)))
+  expect_false(any(grepl("results/v001/real/", after$log, fixed = TRUE)))
   # The size of results.qs2 differs by chance between the two runs, because
-  # the manifest differs in fake_real_data, so its size goes.
+  # the manifest differs in fake, so its size goes.
   relabel <- function(log) {
     log <- grep("ran on fake real data", log, value = TRUE, invert = TRUE)
     qs2 <- grepl("/results.qs2 ", log, fixed = TRUE)
     log[qs2] <- gsub("[0-9]+\\.[0-9] (kB|MB)", "<size>", log[qs2])
-    log <- gsub("v01_results/(fake|real)/", "v01_results/<real>/", log)
+    log <- gsub("results/v001/(fake|real)/", "results/v001/<real>/", log)
     log <- gsub("real (fake real data)", "real", log, fixed = TRUE)
     return(gsub("[ -]+", " ", log))
   }
   expect_identical(relabel(after$log), relabel(before$log))
-  expect_identical(state$source_md5[["v01_run.R"]], md5_before)
-  expect_false(identical(state$source_raw_md5[["v01_run.R"]], raw_before))
+  expect_identical(state$source_md5[["v001_run.R"]], md5_before)
+  expect_false(identical(state$source_raw_md5[["v001_run.R"]], raw_before))
   expect_false(any(grepl("N:/", unlist(after$results), fixed = TRUE)))
   expect_false(any(grepl("N:/", after$log, fixed = TRUE)))
 })
@@ -392,7 +392,7 @@ test_that("check_one_file finds the file older than the run script when the path
   save_run(p, only = c("real", "known"))
   init_server(p)
   utils::capture.output(to_one_file())
-  file <- file.path(p$home, "v01_one_file.R")
+  file <- file.path(p$home, "v001_one_file.R")
   lines <- readLines(file)
   local_mocked_bindings(run_rscript = function(...) stop("no run expected"))
   init(p, one_file_home = "N:/y", one_file_folders = c(main = "N:/d"))
@@ -402,7 +402,7 @@ test_that("check_one_file finds the file older than the run script when the path
   expect_identical(
     out,
     paste0(
-      "FAIL: the file v01_one_file.R in the project is older than the code ",
+      "FAIL: the file v001_one_file.R in the project is older than the code ",
       "of the project: run pbn::to_one_file() again, then check. The first ",
       "line that differs is line ",
       i,
@@ -425,7 +425,7 @@ test_that("check_one_file finds the file older than the run script when the path
   expect_identical(
     out,
     paste0(
-      "FAIL: the file v01_one_file.R in the project is older than the code ",
+      "FAIL: the file v001_one_file.R in the project is older than the code ",
       "of the project: run pbn::to_one_file() again, then check. An older ",
       "pbn wrote it, with the argument one_file that this pbn does not read. ",
       "The first line that differs is line ",
@@ -441,12 +441,12 @@ test_that("a final / or \\ of a path of the server changes no line of the file o
   save_run(p, only = c("real", "known"))
   init_server(p)
   utils::capture.output(to_one_file())
-  file <- file.path(p$home, "v01_one_file.R")
+  file <- file.path(p$home, "v001_one_file.R")
   lines <- readLines(file)
   init(p, one_file_home = "N:/x/", one_file_folders = c(main = "N:/d\\"))
   expect_identical(state$one_file_home, "N:/x")
   expect_identical(state$one_file_folders, c(main = "N:/d"))
-  expect_null(disk_one_file("v01")$found)
+  expect_null(disk_one_file("v001")$found)
   utils::capture.output(to_one_file())
   expect_identical(readLines(file), lines)
   expect_false(any(grepl("N:/x//", lines, fixed = TRUE)))
@@ -460,7 +460,7 @@ test_that("the md5 of the run script leaves out an argument only when its value 
   dir <- withr::local_tempdir()
   head <- c(
     "pbn::initialize_project(",
-    "  version = \"v01\",",
+    "  version = \"v001\",",
     "  home = \".\",",
     "  folders = c(main = \"../d\", lookup = \"../l\")"
   )
@@ -520,14 +520,14 @@ test_that("the md5 of the run script leaves out an argument only when its value 
   }
   # to_one_file() works with a value that is code.
   p <- local_project()
-  run <- readLines(file.path(p$home, "v01_run.R"))
+  run <- readLines(file.path(p$home, "v001_run.R"))
   i <- init_line(run)
   run[i] <- sub(
     "\\)$",
     ", one_file_home = paste0(\"N:/\", \"x\"), one_file_folders = c(main = \"N:/d\"))",
     run[i]
   )
-  writeLines(run, file.path(p$home, "v01_run.R"))
+  writeLines(run, file.path(p$home, "v001_run.R"))
   init_server(p)
   utils::capture.output(file <- to_one_file())
   lines <- readLines(file)

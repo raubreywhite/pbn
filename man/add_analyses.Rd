@@ -139,9 +139,8 @@ data step too. A data function that changes such an object fails each
 analysis that gets its data. The error names the first top-level element
 that changed, for example \code{CFG$table}. It also says how: a new attribute
 such as the index of a data.table, a new or a gone element, or another
-value. The
-output function of \code{\link[=make_outputs]{make_outputs()}} and each \code{expect_} function of
-\code{\link[=save_results]{save_results()}} get the same check in this R session.
+value. Each \code{expect_} function of \code{\link[=save_results]{save_results()}} gets the same check in this
+R session.
 
 While \code{\link[=run_plan]{run_plan()}} runs, two more parts of the state of an R session
 cannot pass from one analysis to the next:

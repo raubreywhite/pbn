@@ -5,7 +5,7 @@
 # appends its own name.
 org_order <- function(p) {
   probe <- file.path(p$root, "probe")
-  files <- list.files(file.path(p$home, "v01_functions"), pattern = "\\.[rR]$")
+  files <- list.files(file.path(p$home, "v001_functions"), pattern = "\\.[rR]$")
   dir.create(file.path(probe, "f"), recursive = TRUE)
   for (f in files) {
     writeLines(
@@ -22,22 +22,22 @@ org_order <- function(p) {
     home = probe,
     folders_to_be_sourced = "f"
   ))
-  return(paste0("v01_functions/", env$.seen))
+  return(paste0("v001_functions/", env$.seen))
 }
 
 # Adds files to the functions folder of `p` whose names test the order of
 # org, an expect_real() and blocks.
 add_one_file_files <- function(p) {
-  write_lines(p$home, "v01_functions/Zeta.R", "zeta <- function() return(1)")
-  write_lines(p$home, "v01_functions/get.R", "get_it <- function() return(2)")
+  write_lines(p$home, "v001_functions/Zeta.R", "zeta <- function() return(1)")
+  write_lines(p$home, "v001_functions/get.R", "get_it <- function() return(2)")
   write_lines(
     p$home,
-    "v01_functions/01_first.R",
+    "v001_functions/01_first.R",
     "first <- function() return(3)"
   )
   write_lines(
     p$home,
-    "v01_functions/expect_real.R",
+    "v001_functions/expect_real.R",
     c(
       "# The check of the real data.",
       "expect_real <- function(results) {",
@@ -45,16 +45,10 @@ add_one_file_files <- function(p) {
       "}"
     )
   )
-  write_lines(
+  write_blocks_file(
     p$home,
-    "v01_functions/blocks.R",
-    c(
-      "blocks <- list(",
-      "  \"Table 1\" = pbn::block(function(results) results$table1[, c(\"var\", \"events\")], format = \"as_is\"),",
-      "  \"Models\" = pbn::block(function(results) results$models, format = \"as_is\")",
-      ")"
-    )
+    "Table 1" = table1_block,
+    Models = "writeit::block(function(results) return(results$models), format = \"as_is\")"
   )
-  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   return(invisible(p))
 }

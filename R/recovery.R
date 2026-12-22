@@ -595,7 +595,12 @@ count_problem <- function(bad, what) {
   if (k == 0) {
     return(NULL)
   }
-  return(paste0(k, if (k == 1) " simulation" else " simulations", " with ", what))
+  return(paste0(
+    k,
+    if (k == 1) " simulation" else " simulations",
+    " with ",
+    what
+  ))
 }
 
 z_text <- function() {
@@ -654,7 +659,15 @@ se_row <- function(v, name) {
   problems <- c(equal_problem(v$estimate), invalid)
   if (!is.null(equal_problem(v$estimate))) {
     value <- paste0("EmpSE 0, ModSE ", fmt(sqrt(mean(v$se^2))))
-    return(gated(name, "estimates that vary", value, v, min_sims, FALSE, problems))
+    return(gated(
+      name,
+      "estimates that vary",
+      value,
+      v,
+      min_sims,
+      FALSE,
+      problems
+    ))
   }
   s <- se_stats(v$estimate, v$se)
   limit <- recovery_z * s$mcse

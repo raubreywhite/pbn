@@ -4,7 +4,7 @@
 # The error of read_results() for the real results of the project `p`, when
 # their manifest records the failed fake scenarios `failed`.
 real_refusal <- function(p, failed) {
-  root <- file.path(p$home, "v01_results")
+  root <- file.path(p$home, "results/v001")
   file <- file.path(root, "real", "results.qs2")
   one <- length(failed) == 1
   return(paste0(
@@ -33,12 +33,12 @@ fail_null <- function(p, fail = TRUE) {
   if (fail) {
     lines <- sub("abs(b) < 1", "abs(b) > 100", lines, fixed = TRUE)
   }
-  write_lines(p$home, "v01_functions/expect_null.R", lines)
+  write_lines(p$home, "v001_functions/expect_null.R", lines)
   return(invisible(NULL))
 }
 
 real_manifest <- function(p) {
-  file <- file.path(p$home, "v01_results", "real", "results.qs2")
+  file <- file.path(p$home, "results/v001", "real", "results.qs2")
   return(qs2::qs_read(file)$manifest)
 }
 
@@ -57,22 +57,22 @@ test_that("read_results refuses the real results of a run whose fake scenario fa
   )
   expect_identical(real_manifest(p)$failed_fake_checks, "null")
   expect_error(
-    read_results("v01", home = p$home),
+    read_results("v001", home = p$home),
     real_refusal(p, "null"),
     fixed = TRUE
   )
   # Also for one simulation of real.
   expect_error(
-    read_results("v01", sim = 1, home = p$home),
+    read_results("v001", sim = 1, home = p$home),
     real_refusal(p, "null"),
     fixed = TRUE
   )
   # Two failed scenarios, in the order of CFG$scenarios.
-  write_lines(p$home, "v01_functions/expect_known.R", expect_known_lines(5))
+  write_lines(p$home, "v001_functions/expect_known.R", expect_known_lines(5))
   run <- save_run(p)
   expect_identical(real_manifest(p)$failed_fake_checks, c("known", "null"))
   expect_error(
-    read_results("v01", home = p$home),
+    read_results("v001", home = p$home),
     real_refusal(p, c("known", "null")),
     fixed = TRUE
   )
@@ -82,24 +82,24 @@ test_that("read_results reads the real results of a run whose fake scenarios all
   p <- local_project()
   expect_true(saved(save_run(p)))
   expect_identical(real_manifest(p)$failed_fake_checks, character(0))
-  expect_identical(names(read_results("v01", home = p$home))[1], "manifest")
+  expect_identical(names(read_results("v001", home = p$home))[1], "manifest")
 
   q <- local_project()
   expect_true(saved(save_run(q, only = "real")))
   expect_identical(real_manifest(q)$failed_fake_checks, character(0))
-  expect_identical(names(read_results("v01", home = q$home))[1], "manifest")
+  expect_identical(names(read_results("v001", home = q$home))[1], "manifest")
 })
 
 test_that("a run of real alone on the same day with the same code reads, after a run whose fake scenario failed", {
   p <- local_project()
   fail_null(p)
   save_run(p)
-  expect_error(read_results("v01", home = p$home), "failed_fake_checks of")
+  expect_error(read_results("v001", home = p$home), "failed_fake_checks of")
   expect_true(saved(save_run(p, only = "real")))
   expect_identical(real_manifest(p)$failed_fake_checks, character(0))
-  expect_identical(names(read_results("v01", home = p$home))[1], "manifest")
+  expect_identical(names(read_results("v001", home = p$home))[1], "manifest")
   # null itself still fails.
-  expect_error(read_results("v01", "null", home = p$home), "did not pass")
+  expect_error(read_results("v001", "null", home = p$home), "did not pass")
 })
 
 test_that("a fixed fake scenario run alone leaves the old real results refused, until real runs again", {
@@ -110,28 +110,28 @@ test_that("a fixed fake scenario run alone leaves the old real results refused, 
   expect_true(saved(save_run(p, only = "null")))
   # null passes now, and its check.csv says so.
   expect_identical(
-    names(read_results("v01", "null", home = p$home))[1],
+    names(read_results("v001", "null", home = p$home))[1],
     "manifest"
   )
   expect_error(
-    read_results("v01", home = p$home),
+    read_results("v001", home = p$home),
     real_refusal(p, "null"),
     fixed = TRUE
   )
   expect_true(saved(save_run(p, only = c("real", "null"))))
-  expect_identical(names(read_results("v01", home = p$home))[1], "manifest")
+  expect_identical(names(read_results("v001", home = p$home))[1], "manifest")
 })
 
 test_that("real results without failed_fake_checks, as pbn 2026.11.24 wrote them, read as before", {
   p <- local_project()
   fail_null(p)
   save_run(p)
-  file <- file.path(p$home, "v01_results", "real", "results.qs2")
+  file <- file.path(p$home, "results/v001", "real", "results.qs2")
   old <- qs2::qs_read(file)
   old$manifest$failed_fake_checks <- NULL
   old$manifest$pbn_version <- "2026.11.24"
   qs2::qs_save(old, file)
-  expect_identical(read_results("v01", home = p$home)$manifest, old$manifest)
+  expect_identical(read_results("v001", home = p$home)$manifest, old$manifest)
 })
 
 test_that("read_results for real does not read the check.csv of another scenario", {
@@ -139,50 +139,11 @@ test_that("read_results for real does not read the check.csv of another scenario
   save_run(p)
   write_lines(
     p$home,
-    "v01_results/known/check.csv",
+    "results/v001/known/check.csv",
     c("assertion,expected,observed,pass", "a,1,2,FALSE")
   )
-  expect_identical(names(read_results("v01", home = p$home))[1], "manifest")
-  expect_error(read_results("v01", "known", home = p$home), "did not pass")
-})
-
-test_that("manifest_data fails a malformed failed_fake_checks, and a new real manifest without it, and passes an old one without it", {
-  x <- valid_results()
-  expect_identical(
-    check_results(x)$status[check_results(x)$rule == "manifest_data"],
-    "PASS"
-  )
-  for (bad in list(NA_character_, "real", c("null", "null"), 1L, "Null")) {
-    x$manifest$failed_fake_checks <- bad
-    found <- check_results(x)
-    expect_identical(
-      found$detail[found$rule == "manifest_data"],
-      paste(
-        "manifest$failed_fake_checks is not a character vector of names of",
-        "fake scenarios. Each name has lower-case letters, digits and",
-        "underscores only, is not \"real\" and comes once"
-      ),
-      info = deparse(bad)
-    )
-  }
-  for (good in list(character(0), "null", c("known", "null"))) {
-    x$manifest$failed_fake_checks <- good
-    found <- check_results(x)
-    expect_identical(found$status[found$rule == "manifest_data"], "PASS")
-  }
-  x$manifest$failed_fake_checks <- NULL
-  x$manifest$pbn_version <- "2026.11.25"
-  found <- check_results(x)
-  expect_identical(
-    found$detail[found$rule == "manifest_data"],
-    paste(
-      "manifest has no failed_fake_checks. pbn 2026.11.25 and newer write",
-      "it for \"real\""
-    )
-  )
-  x$manifest$pbn_version <- "2026.11.24"
-  found <- check_results(x)
-  expect_identical(found$status[found$rule == "manifest_data"], "PASS")
+  expect_identical(names(read_results("v001", home = p$home))[1], "manifest")
+  expect_error(read_results("v001", "known", home = p$home), "did not pass")
 })
 
 test_that("two runs on one day with the same inputs write the same bytes of the real results, with and without a failed fake scenario", {
@@ -190,7 +151,7 @@ test_that("two runs on one day with the same inputs write the same bytes of the 
   real_md5 <- function() {
     return(unname(tools::md5sum(file.path(
       p$home,
-      "v01_results",
+      "results/v001",
       "real",
       "results.qs2"
     ))))
@@ -210,12 +171,12 @@ test_that("two runs on one day with the same inputs write the same bytes of the 
 test_that("an older real result stops reading as soon as save_results starts a run with real, also when the run stops during a fake check", {
   p <- local_project()
   expect_true(saved(save_run(p)))
-  expect_identical(names(read_results("v01", home = p$home))[1], "manifest")
+  expect_identical(names(read_results("v001", home = p$home))[1], "manifest")
   # expect_null() interrupts the run. An interrupt is no error, so
   # save_results() does not catch it, and it stops in the check of null.
   write_lines(
     p$home,
-    "v01_functions/expect_null.R",
+    "v001_functions/expect_null.R",
     c(
       "expect_null <- function(results) {",
       "  stop(structure(class = c(\"interrupt\", \"condition\"),",
@@ -235,9 +196,9 @@ test_that("an older real result stops reading as soon as save_results starts a r
     )
   )
   expect_identical(stopped, "interrupted")
-  csv <- file.path(p$home, "v01_results", "real", "check.csv")
+  csv <- file.path(p$home, "results/v001", "real", "check.csv")
   expect_error(
-    read_results("v01", home = p$home),
+    read_results("v001", home = p$home),
     paste0(csv, " holds an assertion that did not pass"),
     fixed = TRUE
   )

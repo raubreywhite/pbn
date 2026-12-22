@@ -35,19 +35,19 @@ test_that("gitexclude writes its kinds to results_gitexclude.qs2 beside each res
   whole <- lapply(
     c("real", "known", "null"),
     read_results,
-    version = "v01",
+    version = "v001",
     home = p$home
   )
-  whole_sim <- read_results("v01", "null", sim = 2, home = p$home)
+  whole_sim <- read_results("v001", "null", sim = 2, home = p$home)
 
   split_save(run, gitexclude = "models")
   expect_identical(
     results_files(p),
     sort(c(setdiff(expected_tree, script_output), private_tree))
   )
-  folder <- file.path(p$home, "v01_results")
+  folder <- file.path(p$home, "results/v001")
   public <- qs2::qs_read(file.path(folder, "real", "results.qs2"))
-  expect_identical(names(public), c("manifest", "table1"))
+  expect_identical(names(public), c("table1", "manifest"))
   expect_identical(
     public$manifest$analyses,
     data.frame(
@@ -61,7 +61,7 @@ test_that("gitexclude writes its kinds to results_gitexclude.qs2 beside each res
   expect_identical(unique(private$models$sim), 1:3)
   expect_identical(
     names(qs2::qs_read(file.path(folder, "known", "results.qs2"))),
-    c("manifest", "table1", "models_crude")
+    c("table1", "models_crude", "manifest")
   )
 
   # read_results() gives the object of a run without gitexclude, but for the
@@ -69,10 +69,10 @@ test_that("gitexclude writes its kinds to results_gitexclude.qs2 beside each res
   merged <- lapply(
     c("real", "known", "null"),
     read_results,
-    version = "v01",
+    version = "v001",
     home = p$home
   )
-  merged_sim <- read_results("v01", "null", sim = 2, home = p$home)
+  merged_sim <- read_results("v001", "null", sim = 2, home = p$home)
   unsplit <- function(x) {
     x$manifest$analyses$file <- "results.qs2"
     return(x)
@@ -103,11 +103,11 @@ test_that("without results_gitexclude.qs2, read_results gives one warning that n
   p <- local_project()
   run <- split_run(p)
   split_save(run, gitexclude = "models")
-  file <- file.path(p$home, "v01_results", "null", "results_gitexclude.qs2")
+  file <- file.path(p$home, "results/v001", "null", "results_gitexclude.qs2")
   unlink(file)
   warnings <- character(0)
   x <- withCallingHandlers(
-    read_results("v01", "null", home = p$home),
+    read_results("v001", "null", home = p$home),
     warning = function(w) {
       warnings <<- c(warnings, conditionMessage(w))
       invokeRestart("muffleWarning")
@@ -131,14 +131,14 @@ test_that("a kind with one row for each person passes in results_gitexclude.qs2 
   run <- split_run(p, extra = rows)
   out <- utils::capture.output(expect_error(
     save_results(run$r, run$plan, run$scenarios),
-    "failures of check_results()"
+    "failed checks of the results"
   ))
   expect_true(any(grepl("real: no_row_per_person", out, fixed = TRUE)))
   # No results file, and the run log with the failed rules.
   expect_identical(results_files(p), log_files)
 
   split_save(run, gitexclude = "rows")
-  x <- read_results("v01", home = p$home)
+  x <- read_results("v001", home = p$home)
   expect_identical(nrow(x$rows), 10L)
   found <- project_findings(p$home)
   expect_identical(found$status[found$rule == "results_contract"], "PASS")
@@ -148,19 +148,19 @@ test_that("results_contract fails a results_gitexclude.qs2 with other kinds than
   p <- local_project()
   run <- split_run(p)
   split_save(run, gitexclude = "models")
-  file <- file.path(p$home, "v01_results", "known", "results_gitexclude.qs2")
+  file <- file.path(p$home, "results/v001", "known", "results_gitexclude.qs2")
   qs2::qs_save(list(fits = 1), file)
   found <- project_findings(p$home)
   bad <- found[found$rule == "results_contract", ]
   expect_identical(bad$status, "FAIL")
-  expect_identical(bad$path, "v01_results/known/results.qs2")
+  expect_identical(bad$path, "results/v001/known/results.qs2")
   expect_match(
     bad$detail,
     "results_gitexclude.qs2 holds the elements fits, and the manifest of results.qs2 names models",
     fixed = TRUE
   )
   expect_error(
-    read_results("v01", "known", home = p$home),
+    read_results("v001", "known", home = p$home),
     "holds the elements fits",
     fixed = TRUE
   )
@@ -171,7 +171,7 @@ test_that("save_results deletes an old results_gitexclude.qs2 when the new run h
   run <- split_run(p)
   split_save(run, gitexclude = "models")
   out <- split_save(run)
-  folder <- file.path(p$home, "v01_results")
+  folder <- file.path(p$home, "results/v001")
   expect_identical(results_files(p), setdiff(expected_tree, script_output))
   deleted <- grep("^pbn: deleted ", out, value = TRUE)
   expect_identical(
@@ -196,7 +196,7 @@ test_that("save_results deletes an old results_gitexclude.qs2 when the new run h
       "earlier run."
     )
   )
-  x <- read_results("v01", "null", home = p$home)
+  x <- read_results("v001", "null", home = p$home)
   expect_identical(names(x), c("manifest", "table1", "models", "models_crude"))
 
   # A file that the manifest does not name stops read_results().
@@ -205,7 +205,7 @@ test_that("save_results deletes an old results_gitexclude.qs2 when the new run h
     file.path(folder, "null", "results_gitexclude.qs2")
   )
   expect_error(
-    read_results("v01", "null", home = p$home),
+    read_results("v001", "null", home = p$home),
     "the manifest of results.qs2 names no analysis kind in results_gitexclude.qs2",
     fixed = TRUE
   )
@@ -218,7 +218,7 @@ test_that("in a git repository, save_results with gitexclude stops until git ign
   run <- split_run(p)
   expect_error(
     split_save(run, gitexclude = "models"),
-    "git does not ignore v01_results/real/results_gitexclude.qs2",
+    "git does not ignore results/v001/real/results_gitexclude.qs2",
     fixed = TRUE
   )
   expect_identical(no_log(results_files(p)), character(0))
@@ -226,7 +226,7 @@ test_that("in a git repository, save_results with gitexclude stops until git ign
   split_save(run, gitexclude = "models")
   expect_true(file.exists(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "real",
     "results_gitexclude.qs2"
   )))
@@ -260,7 +260,7 @@ test_that("gitexclude_not_tracked fails a tracked path with gitexclude in its na
 
   git_in(p$home, "init", "-q")
   write_lines(p$home, ".gitignore", "*gitexclude*")
-  write_lines(p$home, "v01_cache_gitexclude/d/real/sim_0001.qs2", "x")
+  write_lines(p$home, "v001_cache_gitexclude/d/real/sim_0001.qs2", "x")
   write_lines(p$home, "adhoc/notes_gitexclude.txt", "x")
   git_in(p$home, "add", "README.md")
   expect_identical(rule()$status, "PASS")
@@ -270,14 +270,14 @@ test_that("gitexclude_not_tracked fails a tracked path with gitexclude in its na
     "git tracks no path with gitexclude in its name"
   )
 
-  git_in(p$home, "add", "-f", "v01_cache_gitexclude/d/real/sim_0001.qs2")
+  git_in(p$home, "add", "-f", "v001_cache_gitexclude/d/real/sim_0001.qs2")
   git_in(p$home, "add", "-f", "adhoc/notes_gitexclude.txt")
   found <- rule()
   expect_identical(found$status, c("FAIL", "FAIL"))
   expect_rule_red("gitexclude_not_tracked", project_findings(p$home))
   expect_identical(
     found$path,
-    c("adhoc/notes_gitexclude.txt", "v01_cache_gitexclude/d/real/sim_0001.qs2")
+    c("adhoc/notes_gitexclude.txt", "v001_cache_gitexclude/d/real/sim_0001.qs2")
   )
   expect_match(found$detail[1], "git tracks it", fixed = TRUE)
 })
@@ -286,7 +286,7 @@ test_that("every kind in gitexclude and no cohort: results.qs2 holds the manifes
   p <- local_project()
   run <- split_run(p)
   split_save(run, gitexclude = c("table1", "models", "models_crude"))
-  folder <- file.path(p$home, "v01_results")
+  folder <- file.path(p$home, "results/v001")
   expect_identical(
     names(qs2::qs_read(file.path(folder, "real", "results.qs2"))),
     "manifest"
@@ -296,7 +296,7 @@ test_that("every kind in gitexclude and no cohort: results.qs2 holds the manifes
     "manifest"
   )
   expect_identical(
-    names(read_results("v01", "null", home = p$home)),
+    names(read_results("v001", "null", home = p$home)),
     c("manifest", "table1", "models", "models_crude")
   )
   found <- project_findings(p$home)
@@ -308,7 +308,7 @@ test_that("check_gitignored checks 1000 paths in one call of git, and names the 
   git_in(p$home, "init", "-q")
   write_lines(p$home, ".gitignore", "*gitexclude*")
   rel <- paste0(
-    "v01_results/null/sims_gitexclude/sim_",
+    "results/v001/null/sims_gitexclude/sim_",
     sprintf("%04d", 1:1000),
     ".qs2"
   )
@@ -320,20 +320,20 @@ test_that("check_gitignored checks 1000 paths in one call of git, and names the 
   })
   expect_null(check_gitignored(p$home, rel, "done."))
   expect_identical(calls, 1L)
-  open <- paste0("v01_results/null/open_", 1:5, ".qs2")
+  open <- paste0("results/v001/null/open_", 1:5, ".qs2")
   rel <- c(rel[1:400], open[1], rel[401:900], open[2:5], rel[901:1000])
   expect_error(
     check_gitignored(p$home, rel, "done."),
     paste0(
-      "git does not ignore v01_results/null/open_1.qs2, ",
-      "v01_results/null/open_2.qs2, v01_results/null/open_3.qs2 and 2 more. ",
+      "git does not ignore results/v001/null/open_1.qs2, ",
+      "results/v001/null/open_2.qs2, results/v001/null/open_3.qs2 and 2 more. ",
       "These files hold data for each person."
     ),
     fixed = TRUE
   )
   expect_error(
     check_gitignored(p$home, open[1], "done."),
-    "git does not ignore v01_results/null/open_1.qs2. That file holds",
+    "git does not ignore results/v001/null/open_1.qs2. That file holds",
     fixed = TRUE
   )
 })
@@ -351,8 +351,8 @@ test_that("git_ignored gives git each path on a line that ends in LF, also on Wi
   git_in(p$home, "init", "-q")
   write_lines(p$home, ".gitignore", "*.qs2")
   rel <- c(
-    "v01_results/null/sims_gitexclude/sim_0001.qs2",
-    "v01_results/real/results_gitexclude.qs2"
+    "results/v001/null/sims_gitexclude/sim_0001.qs2",
+    "results/v001/real/results_gitexclude.qs2"
   )
   expect_identical(git_ignored(git_binary(), p$home, rel), rel)
 })

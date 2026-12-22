@@ -1,0 +1,177 @@
+# One project from create_project() to a draft of writeit: the run script, the
+# results, the blocks, the figures and tables, and the render.
+
+# Runs the R code `code` in a new R session with the folder `home` as its
+# working directory.
+run_code <- function(home, code) {
+  file <- withr::local_tempfile(lines = code, fileext = ".R")
+  return(callr::rscript(
+    file,
+    wd = home,
+    show = FALSE,
+    stderr = "2>&1",
+    fail_on_status = FALSE
+  ))
+}
+
+# The findings of writeit::check_results() that are not PASS for the results
+# file `file` of the project in `home`.
+open_results_rows <- function(file, home) {
+  found <- writeit::check_results(qs2::qs_read(file.path(home, file)), home)
+  return(found[found$status != "PASS", ])
+}
+
+test_that("a project of create_project() runs from the run script to writeit::render_built(), and writeit accepts each results and blocks file", {
+  skip_if_pbn_not_installed()
+  skip_if_not_installed("cohort")
+  root <- withr::local_tempdir()
+  home <- file.path(root, "study")
+  dir.create(home)
+  suppressMessages(create_project(home = home))
+  # A fake scenario with 3 simulations beside those of the template.
+  cfg <- file.path(home, "v001_functions/_cfg.R")
+  writeLines(
+    c(
+      readLines(cfg),
+      "CFG$scenarios <- rbind(",
+      "  CFG$scenarios,",
+      "  data.frame(scenario = \"known_3\", sims = 3, output = TRUE)",
+      ")"
+    ),
+    cfg
+  )
+  write_lines(
+    home,
+    "v001_functions/expect_known_3.R",
+    c(
+      "expect_known_3 <- function(results) {",
+      "  x <- results$risk_difference",
+      "  return(data.frame(",
+      "    assertion = \"simulations\",",
+      "    expected = 3,",
+      "    observed = nrow(x),",
+      "    pass = identical(x$sim, 1:3)",
+      "  ))",
+      "}"
+    )
+  )
+
+  res <- callr::rscript(
+    file.path(home, "v001_run.R"),
+    wd = home,
+    show = FALSE,
+    stderr = "2>&1",
+    fail_on_status = FALSE
+  )
+  expect_identical(res$status, 0L, info = res$stdout)
+
+  # Each file is where the layout says.
+  output <- paste0(
+    "output/fake_data_",
+    c("data_behind_figures.xlsx", "fig_1_effect.png", "tables.xlsx")
+  )
+  each <- c(
+    "blocks.qs2",
+    "check.csv",
+    "output.drawn.tsv",
+    output,
+    "results.qs2"
+  )
+  sims <- sprintf("sims_gitexclude/sim_%04d.qs2", 1:3)
+  expect_setequal(
+    list.files(file.path(home, "results"), recursive = TRUE),
+    c(
+      "v001/run.md",
+      "v001/scenarios.csv",
+      file.path("v001/known", each),
+      file.path("v001/known_3", c(each, sims))
+    )
+  )
+
+  # writeit accepts each results file on the disk, with the files that its
+  # manifest names.
+  results <- file.path(
+    "results/v001",
+    c("known/results.qs2", "known_3/results.qs2", file.path("known_3", sims))
+  )
+  for (file in results) {
+    open <- open_results_rows(file, home)
+    expect_identical(open$rule, character(0), info = file)
+    expect_identical(open$detail, character(0), info = file)
+  }
+
+  # The stamp of each blocks file names the file of simulation 1, and the
+  # reader of writeit accepts it.
+  code <- file.path(home, "manuscript/blocks.R")
+  wants <- c(known = "results.qs2", known_3 = "sims_gitexclude/sim_0001.qs2")
+  for (s in names(wants)) {
+    file <- file.path(home, "results/v001", s, "blocks.qs2")
+    values <- writeit::read_blocks(file, code)
+    expect_identical(names(values), c("effect_plot", "effect_estimate"))
+    expect_identical(nrow(values$effect_estimate), 1L)
+    expect_equal(values$effect_estimate$est, 0.35)
+    stamp <- attr(values, "writeit_blocks")
+    expect_identical(stamp$results_file, wants[[s]], info = s)
+    expect_identical(stamp$scenario, s)
+    expect_identical(stamp$sim, 1L)
+    expect_identical(stamp$version, "v001")
+    expect_true(stamp$fake)
+    expect_true("run_script_md5" %in% names(stamp$manifest_extra))
+  }
+  expect_identical(
+    unique(project_findings(home)$status),
+    "PASS"
+  )
+
+  # A draft of writeit from these files.
+  skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on the PATH")
+  draft <- "manuscript/built/v001_m01"
+  write_lines(
+    home,
+    file.path(draft, "resources/paper.qmd"),
+    c(
+      "---",
+      "title: A paper",
+      "engine: knitr",
+      "format: {docx: default, gfm: default}",
+      "---",
+      "",
+      paste0(
+        "The table has the difference `r writeit::txt(\"effect_estimate\", ",
+        "col = \"Difference\", ",
+        "path = \"../../../../results/v001/known_3/blocks.qs2\", ",
+        "blocks_file = \"../../../blocks.R\")`."
+      ),
+      "",
+      "![Figure 1. The difference.](../fake_data_fig_1_effect.png)"
+    )
+  )
+  built <- run_code(
+    home,
+    c(
+      "writeit::render_built(",
+      paste0("  \"", draft, "\","),
+      "  blocks_file = \"manuscript/blocks.R\",",
+      "  blocks_values = \"results/v001/known_3/blocks.qs2\",",
+      "  output = \"results/v001/known_3/output\"",
+      ")"
+    )
+  )
+  expect_identical(built$status, 0L, info = built$stdout)
+  expect_setequal(
+    list.files(file.path(home, draft)),
+    c("paper.docx", "resources", basename(output))
+  )
+  file <- file.path(home, draft, "resources/paper.md")
+  md <- if (file.exists(file)) readLines(file) else "no paper.md"
+  expect_true(any(grepl(
+    "The table has the difference 0.35 (",
+    md,
+    fixed = TRUE
+  )))
+  expect_true("**FAKE DATA**" %in% md)
+  expect_identical(
+    unique(project_findings(home)$status),
+    "PASS"
+  )
+})

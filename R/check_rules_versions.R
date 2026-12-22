@@ -3,15 +3,15 @@
 # no_escape_hatches, with freeze_version(). Each rule parses the files and runs no code of them.
 
 # The file of freeze_version() at the top level of a project.
-frozen_pattern <- "^v[0-9]{2}_frozen\\.md5$"
+frozen_pattern <- "^v[0-9]{3}_frozen\\.md5$"
 
 # The start of the detail of a version older than the newest without its
-# vNN_frozen.md5. add_fix() gives such a finding the fix frozen_missing_fix().
-frozen_missing_pattern <- "^v[0-9]{2}_frozen\\.md5: missing, and v[0-9]{2} is older"
+# vNNN_frozen.md5. add_fix() gives such a finding the fix frozen_missing_fix().
+frozen_missing_pattern <- "^v[0-9]{3}_frozen\\.md5: missing, and v[0-9]{3} is older"
 
 # The fix of a finding of frozen_missing_pattern with the detail `detail`.
 frozen_missing_fix <- function(detail) {
-  version <- substr(detail, 1, 3)
+  version <- substr(detail, 1, 4)
   return(paste0(
     "run pbn::freeze_version(\"",
     version,
@@ -35,7 +35,7 @@ frozen_fix <- paste(
 #' The rule `frozen_versions_unchanged` of [check_project()] then fails when
 #' one of these files changes, or when a file comes or goes.
 #'
-#' @param version The version, `"v"` and two digits, for example `"v01"`.
+#' @param version The version, `"v"` and three digits, for example `"v001"`.
 #' @param home The project folder.
 #' @details
 #' The file has one line for each file, `<md5>  <path>`, in the format of
@@ -48,7 +48,7 @@ frozen_fix <- paste(
 #' same either way. So a checkout with CR LF line ends, for example on
 #' Windows with the git setting `core.autocrlf = true`, gives the same md5
 #' for such a file. The md5 of every other file is that of its bytes. When
-#' each `.R` file has LF line ends, `md5sum -c v01_frozen.md5`, run in
+#' each `.R` file has LF line ends, `md5sum -c v001_frozen.md5`, run in
 #' `home`, also checks the files.
 #'
 #' Freeze a version when its results go into a manuscript or to a reader.
@@ -58,11 +58,11 @@ frozen_fix <- paste(
 #' @return Invisibly, the path of the file, relative to `home`.
 #' @examples
 #' home <- file.path(tempdir(), "pbn_freeze_example")
-#' dir.create(file.path(home, "v01_functions"), recursive = TRUE)
-#' writeLines("x <- 1", file.path(home, "v01_run.R"))
-#' writeLines("f <- function() return(1)", file.path(home, "v01_functions", "f.R"))
-#' pbn::freeze_version("v01", home = home)
-#' readLines(file.path(home, "v01_frozen.md5"))
+#' dir.create(file.path(home, "v001_functions"), recursive = TRUE)
+#' writeLines("x <- 1", file.path(home, "v001_run.R"))
+#' writeLines("f <- function() return(1)", file.path(home, "v001_functions", "f.R"))
+#' pbn::freeze_version("v001", home = home)
+#' readLines(file.path(home, "v001_frozen.md5"))
 #'
 #' unlink(home, recursive = TRUE)
 #' @family checks
@@ -185,12 +185,12 @@ frozen_changes <- function(old, new) {
 }
 
 # The rule frozen_versions_unchanged:
-# - each version but the newest has its vNN_frozen.md5 at the top level. A
-#   version is a vNN_run.R or a vNN_functions/ folder. So a deleted
-#   vNN_frozen.md5 of an older version fails, and the newest version needs
+# - each version but the newest has its vNNN_frozen.md5 at the top level. A
+#   version is a vNNN_run.R or a vNNN_functions/ folder. So a deleted
+#   vNNN_frozen.md5 of an older version fails, and the newest version needs
 #   none.
-# - for each vNN_frozen.md5, the run script and the files of the functions
-#   folder of vNN have the md5 of the file, and no file came or went. The
+# - for each vNNN_frozen.md5, the run script and the files of the functions
+#   folder of vNNN have the md5 of the file, and no file came or went. The
 #   detail names the file, with changed, removed or added.
 rule_frozen_versions_unchanged <- function(path) {
   rule <- "frozen_versions_unchanged"
@@ -214,7 +214,7 @@ rule_frozen_versions_unchanged <- function(path) {
         )
       )
     }
-    changes <- frozen_changes(old$md5, frozen_md5(path, substr(f, 1, 3)))
+    changes <- frozen_changes(old$md5, frozen_md5(path, substr(f, 1, 4)))
     out[[f]] <- project_row(
       rule,
       "FAIL",
@@ -233,16 +233,16 @@ rule_frozen_versions_unchanged <- function(path) {
 }
 
 # The findings of frozen_versions_unchanged for each version of `path` but
-# the newest without its file in `frozen`, the vNN_frozen.md5 files.
+# the newest without its file in `frozen`, the vNNN_frozen.md5 files.
 unfrozen_versions <- function(path, frozen) {
   versions <- unique(substr(
     c(run_scripts(path), functions_folders(path)),
     1,
-    3
+    4
   ))
   versions <- sort(versions, method = "radix")
   newest <- versions[length(versions)]
-  missing <- setdiff(versions[-length(versions)], substr(frozen, 1, 3))
+  missing <- setdiff(versions[-length(versions)], substr(frozen, 1, 4))
   file <- paste0(missing, "_frozen.md5", recycle0 = TRUE)
   return(project_row(
     "frozen_versions_unchanged",
@@ -265,11 +265,11 @@ unfrozen_versions <- function(path, frozen) {
 version_files <- function(path) {
   files <- newest_only(path, c(run_scripts(path), functions_files(path)))
   files <- sort(files, method = "radix")
-  return(stats::setNames(files, substr(files, 1, 3)))
+  return(stats::setNames(files, substr(files, 1, 4)))
 }
 
 # The paths of `files` but those of an older version: a path that starts
-# with vNN_ stays only when vNN is newest_version(). A frozen version cannot
+# with vNNN_ or results/vNNN/ stays only when vNNN is newest_version(). A frozen version cannot
 # change, so the rules of its code and results read the newest version only.
 # Without a version, each path stays.
 newest_only <- function(path, files) {
@@ -277,7 +277,8 @@ newest_only <- function(path, files) {
   if (length(newest) == 0) {
     return(files)
   }
-  older <- grepl("^v[0-9]{2}_", files) & substr(files, 1, 3) != newest
+  pattern <- "^(results/)?(v[0-9]{3})(_|/|$).*$"
+  older <- grepl(pattern, files) & sub(pattern, "\\2", files) != newest
   return(files[!older])
 }
 
@@ -348,15 +349,15 @@ file_tokens <- function(file) {
   return(tokens)
 }
 
-# A part of a path that names an item of the version vNN of the house
+# A part of a path that names an item of the version vNNN of the house
 # layout, with the version in the first group.
 version_item_pattern <- paste0(
-  "^v([0-9]{2})(_(run\\.R|functions|results|cache_gitexclude|test|",
+  "^v([0-9]{3})(_(run\\.R|functions|cache_gitexclude|test|",
   "check_functions\\.R|one_file\\.R|frozen\\.md5))?$"
 )
 
-# What the string `x` names outside the version `version`: "vMM" for the
-# first part of a path that names the version vMM or one of its items,
+# What the string `x` names outside the version `version`: "vMMM" for the
+# first part of a path that names the version vMMM or one of its items,
 # "adhoc/" for a part adhoc, and NA for neither. The parts are split at "/"
 # and "\".
 cross_version_target <- function(x, version) {
@@ -373,7 +374,7 @@ cross_version_target <- function(x, version) {
 }
 
 # The rule no_cross_version_reads: no string constant of a run script or of
-# a file of a functions folder of vNN names another version or the folder
+# a file of a functions folder of vNNN names another version or the folder
 # adhoc/, see cross_version_target(). A file that R cannot parse fails
 # loc_per_file, so this rule skips it.
 rule_no_cross_version_reads <- function(path) {

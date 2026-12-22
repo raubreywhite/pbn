@@ -237,7 +237,7 @@ md_failed_assertions <- function(bad) {
   ))
 }
 
-# The failed rules of check_results(): the object and the rule, which pbn
+# The failed rules of contract_rows(): the object and the rule, which pbn
 # names, and the number of the error with the detail, which can quote a
 # name of the project.
 md_contract <- function(contract, errors) {
@@ -253,11 +253,11 @@ md_contract <- function(contract, errors) {
     character(1)
   )
   return(c(
-    "### Failed rules of check_results()",
+    "### Failed checks of the results",
     "",
     paste0(
-      "save_results() wrote no results file, because these rules of ",
-      "check_results() failed:"
+      "save_results() wrote no results file, because these checks of ",
+      "the results failed:"
     ),
     "",
     paste0(
@@ -600,7 +600,7 @@ md_scenario_checks <- function(x, s, version) {
   lines <- c(paste("###", s), "")
   bad <- !x$pass %in% TRUE
   if (nrow(x) > log_max_assertions) {
-    csv <- paste0(version, "_results/", s, "/check.csv")
+    csv <- paste0("results/", version, "/", s, "/check.csv")
     lines <- c(
       lines,
       paste0(
@@ -686,7 +686,7 @@ output_items <- function(o, s) {
       ": ",
       warned,
       if (warned == 1) " warning" else " warnings",
-      " of the output function."
+      "."
     )
   }
   if (stopped) {
@@ -807,7 +807,7 @@ main_timings <- function(log) {
     steps <- c(
       steps,
       "save_results(): build, write and stack the results" = t$save[["write"]],
-      "save_results(): the checks of check_results()" = t$save[["contract"]],
+      "save_results(): the checks of the results" = t$save[["contract"]],
       "save_results(): the expect_ functions" = t$save[["expect"]],
       "save_results() in total" = t$save[["total"]]
     )

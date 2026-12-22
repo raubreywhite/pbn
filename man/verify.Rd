@@ -7,10 +7,10 @@
 verify(version, home = ".")
 }
 \arguments{
-\item{version}{The version, \code{"v"} and two digits, for example \code{"v01"}.}
+\item{version}{The version, \code{"v"} and three digits, for example \code{"v001"}.}
 
 \item{home}{The project folder. The run script runs with it as the
-working directory, as \verb{Rscript v01_run.R} does when you start it there.}
+working directory, as \verb{Rscript v001_run.R} does when you start it there.}
 }
 \value{
 Invisibly, a list with four elements. \code{status} is the exit
@@ -32,7 +32,7 @@ The new R session is that of \code{callr::rscript()}, with the library paths
 of this session. The output of the run shows as it comes.
 
 \code{verify()} reads only the \code{check.csv} files of this run. These are the
-files \verb{<version>_results/<scenario>/check.csv} that changed at or after
+files \verb{results/<version>/<scenario>/check.csv} that changed at or after
 the start of the run. Before the run starts, \code{verify()} waits for the
 next whole second, up to 1 second, and that second is the start. So a
 \code{check.csv} of an earlier run is older than the start, also on a file
@@ -41,7 +41,7 @@ assertions are the rows of these files with a value of \code{pass} that is not
 \code{TRUE}.
 
 \code{\link[=scenarios]{scenarios()}} records the scenarios of \code{CFG$scenarios} in
-\verb{<version>_results/scenarios.csv} during the run, and \code{verify()} reads the
+\verb{results/<version>/scenarios.csv} during the run, and \code{verify()} reads the
 record of this run. These scenarios MUST have a check in this run:
 \itemize{
 \item each scenario of \code{CFG$scenarios} other than \code{real} that has a function
@@ -72,21 +72,21 @@ Each reason other than the last holds at each level of the rule
 \code{scenario_checks} in \code{pbn.yml}, also \code{off}.
 
 Else the verdict is PASS. The last line names each reason of a FAIL. A
-PASS of a run that did not write \verb{<version>_results/real/results.qs2},
-or \verb{<version>_results/fake/results.qs2} in a one-file project, has the
+PASS of a run that did not write \verb{results/<version>/real/results.qs2},
+or \verb{results/<version>/fake/results.qs2} in a one-file project, has the
 last line
 \verb{Verdict: PASS on the fake scenarios only. The scenario `real` did not run.}
-When the manifest of these results has \code{fake_real_data = TRUE}, as in each
+When the manifest of these results has \code{fake = TRUE}, as in each
 one-file project on its own computer, the last line is
 \verb{Verdict: PASS on fake data only. The scenario `real` ran on fake real data.}
-When R cannot read \code{fake_real_data} there, the last line says so. Each of these three is still
+When R cannot read \code{fake} there, the last line says so. Each of these three is still
 a PASS, and none of them counts as a run on real data. In a
 non-interactive R session, \code{verify()} quits R with status 1 after a
 verdict FAIL, as \code{check_project()} does.
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
-pbn::verify("v01")
+pbn::verify("v001")
 \dontshow{\}) # examplesIf}
 }
 \seealso{

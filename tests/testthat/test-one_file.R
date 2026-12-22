@@ -11,7 +11,7 @@ test_that("to_one_file writes the header, the server paths as given, the code in
   out <- utils::capture.output(file <- to_one_file())
   expect_identical(
     file,
-    file.path(normalizePath(p$home, winslash = "/"), "v01_one_file.R")
+    file.path(normalizePath(p$home, winslash = "/"), "v001_one_file.R")
   )
   bytes <- readBin(file, "raw", file.size(file))
   expect_false(any(bytes == as.raw(13)))
@@ -20,7 +20,7 @@ test_that("to_one_file writes the header, the server paths as given, the code in
   expect_identical(
     out,
     paste0(
-      "pbn: wrote v01_one_file.R in the project folder ",
+      "pbn: wrote v001_one_file.R in the project folder ",
       normalizePath(p$home, winslash = "/"),
       ": ",
       length(lines),
@@ -34,7 +34,7 @@ test_that("to_one_file writes the header, the server paths as given, the code in
   expect_identical(
     lines[1:5],
     c(
-      "# v01_one_file.R: the run of the real data of the project project, version v01,",
+      "# v001_one_file.R: the run of the real data of the project project, version v001,",
       "# as one file for a computer without the project folder.",
       "#",
       paste0(
@@ -50,8 +50,8 @@ test_that("to_one_file writes the header, the server paths as given, the code in
   expect_true(any(
     lines ==
       paste0(
-        "#   v01_run.R                     ",
-        state$source_md5[["v01_run.R"]]
+        "#   v001_run.R                     ",
+        state$source_md5[["v001_run.R"]]
       )
   ))
   expect_true(any(
@@ -65,15 +65,15 @@ test_that("to_one_file writes the header, the server paths as given, the code in
   marks <- sub(
     "^# ---- (.*) ----$",
     "\\1",
-    grep("^# ---- v01_functions/", lines, value = TRUE)
+    grep("^# ---- v001_functions/", lines, value = TRUE)
   )
   expect_identical(marks, org_order(p))
   expect_identical(
     marks[1:3],
     c(
-      "v01_functions/_cfg.R",
-      "v01_functions/01_first.R",
-      "v01_functions/analyses.R"
+      "v001_functions/_cfg.R",
+      "v001_functions/01_first.R",
+      "v001_functions/analyses.R"
     )
   )
   # The run script, with the real data only.
@@ -87,16 +87,11 @@ test_that("to_one_file writes the header, the server paths as given, the code in
   expect_false(any(grepl("expect_known <-", lines, fixed = TRUE)))
   expect_false(any(grepl("expect_null <-", lines, fixed = TRUE)))
   expect_true(any(lines == "expect_real <- function(results) {"))
-  # The end says what to type next.
   expect_identical(
-    utils::tail(lines, 6),
+    utils::tail(lines, 2),
     c(
       "# ---- The end of the run ----",
-      "# The real results are in N:/durable/project/v01_results/real/.",
-      "# To show the numbers on the screen, type:",
-      "#   pbn::show_blocks()",
-      "#   pbn::show_block(1)",
-      "#   pbn::show_block(1, page = 2)"
+      "# The real results are in N:/durable/project/results/v001/real/."
     )
   )
   # The file parses, and the call holds the md5 of the project.
@@ -116,10 +111,11 @@ test_that("to_one_file writes the header, the server paths as given, the code in
   )
   one <- eval(init_call$generated)
   expect_identical(one$project, "project")
-  # The md5 of the manifest of the project: blocks.R of this project cannot
-  # change the results, so it is not there.
-  expect_identical(one$source_md5, state$manifest_md5)
-  expect_false("v01_functions/blocks.R" %in% names(one$source_md5))
+  # The md5 of the run script and of the functions folder. No file of
+  # manuscript/ is there.
+  expect_identical(one$source_md5, state$source_md5)
+  expect_false(any(startsWith(names(one$source_md5), "manuscript/")))
+  expect_false(any(grepl("writeit::block", lines, fixed = TRUE)))
 })
 
 test_that("to_one_file stops before initialize_project(), on a path that is not ASCII, and on a changed file", {
@@ -146,22 +142,22 @@ test_that("to_one_file stops before initialize_project(), on a path that is not 
   )
   # one_file_folders comes in the order of folders.
   expect_identical(state$one_file_folders, c(main = "N:/d", lookup = "N:/l"))
-  write_lines(p$home, "v01_functions/new.R", "new_one <- function() return(1)")
+  write_lines(p$home, "v001_functions/new.R", "new_one <- function() return(1)")
   expect_error(
     to_one_file(),
     paste0(
       "These files changed after pbn::initialize_project() ran: ",
-      "v01_functions/new.R. Run pbn::initialize_project() again, then ",
+      "v001_functions/new.R. Run pbn::initialize_project() again, then ",
       "pbn::to_one_file()."
     ),
     fixed = TRUE
   )
-  expect_false(file.exists(file.path(p$home, "v01_one_file.R")))
+  expect_false(file.exists(file.path(p$home, "v001_one_file.R")))
 })
 
 test_that("to_one_file stops on a file that is not UTF-8 with its file and line, and on a run script without exactly one pbn::scenarios(CFG) and one pbn::initialize_project()", {
   p <- local_project()
-  rel <- "v01_functions/analyses.R"
+  rel <- "v001_functions/analyses.R"
   lines <- readLines(file.path(p$home, rel))
   # The byte of e with an acute accent in Latin-1, which is not UTF-8.
   con <- file(file.path(p$home, rel), "wb")
@@ -180,7 +176,7 @@ test_that("to_one_file stops on a file that is not UTF-8 with its file and line,
     fixed = TRUE
   )
   writeLines(lines, file.path(p$home, rel))
-  run <- readLines(file.path(p$home, "v01_run.R"))
+  run <- readLines(file.path(p$home, "v001_run.R"))
   cases <- list(
     only = list(
       sub(
@@ -189,19 +185,19 @@ test_that("to_one_file stops on a file that is not UTF-8 with its file and line,
         run,
         fixed = TRUE
       ),
-      "v01_run.R has 1 calls of pbn::scenarios(): pbn::scenarios(CFG, only = \"null\"). pbn::to_one_file() needs exactly one call"
+      "v001_run.R has 1 calls of pbn::scenarios(): pbn::scenarios(CFG, only = \"null\"). pbn::to_one_file() needs exactly one call"
     ),
     none = list(
       sub("pbn::scenarios(CFG)", "scenarios(CFG)", run, fixed = TRUE),
-      "v01_run.R has 0 calls of pbn::scenarios(). pbn::to_one_file() needs exactly one call"
+      "v001_run.R has 0 calls of pbn::scenarios(). pbn::to_one_file() needs exactly one call"
     ),
     two_init = list(
       c(run[1], run),
-      "v01_run.R has 2 top-level calls pbn::initialize_project(). pbn::to_one_file() needs exactly one."
+      "v001_run.R has 2 top-level calls pbn::initialize_project(). pbn::to_one_file() needs exactly one."
     )
   )
   for (case in names(cases)) {
-    writeLines(cases[[case]][[1]], file.path(p$home, "v01_run.R"))
+    writeLines(cases[[case]][[1]], file.path(p$home, "v001_run.R"))
     init_server(p)
     expect_error(
       to_one_file(),
@@ -210,7 +206,7 @@ test_that("to_one_file stops on a file that is not UTF-8 with its file and line,
       info = case
     )
   }
-  expect_false(file.exists(file.path(p$home, "v01_one_file.R")))
+  expect_false(file.exists(file.path(p$home, "v001_one_file.R")))
   # A TAB before the call and a second statement on its line keep their
   # place.
   writeLines(
@@ -220,7 +216,7 @@ test_that("to_one_file stops on a file that is not UTF-8 with its file and line,
       run,
       fixed = TRUE
     ),
-    file.path(p$home, "v01_run.R")
+    file.path(p$home, "v001_run.R")
   )
   init_server(p)
   utils::capture.output(file <- to_one_file())
@@ -233,8 +229,8 @@ test_that("to_one_file stops on a file that is not UTF-8 with its file and line,
 test_that("to_one_file keeps the workers of the run script, and the header says how to change them", {
   p <- local_project()
   writeLines(
-    run_script_lines("v01", p$data_default, workers = 2),
-    file.path(p$home, "v01_run.R")
+    run_script_lines("v001", p$data_default, workers = 2),
+    file.path(p$home, "v001_run.R")
   )
   init_server(p)
   utils::capture.output(file <- to_one_file())
@@ -265,9 +261,10 @@ test_that("check_one_file prints PASS for the file of the project, and the first
     paste0(
       "PASS: the file of pbn::to_one_file() gives the real results of the ",
       "project, apart from manifest$run_date, manifest$packages, ",
-      "manifest$data_cache$from_cache, manifest$fake_real_data and ",
-      "manifest$failed_fake_checks. Each page of the 2 blocks prints the ",
-      "same for both."
+      "manifest$data_cache$from_cache, manifest$fake, ",
+      "and ",
+      "manifest$failed_fake_checks. It does not compare the blocks of ",
+      "manuscript/blocks.R, because the file does not hold them."
     )
   )
   expect_true(ok)
@@ -292,8 +289,8 @@ test_that("initialize_project with generated evaluates its code, needs no functi
   one <- list(
     project = "project",
     source_md5 = c(
-      "v01_functions/data_x.R" = "00112233445566778899aabbccddeeff",
-      v01_run.R = "ffeeddccbbaa99887766554433221100"
+      "v001_functions/data_x.R" = "00112233445566778899aabbccddeeff",
+      v001_run.R = "ffeeddccbbaa99887766554433221100"
     ),
     code = quote({
       CFG <- list(scenarios = data.frame(scenario = "real", sims = 1))
@@ -302,7 +299,7 @@ test_that("initialize_project with generated evaluates its code, needs no functi
   )
   env <- new.env(parent = globalenv())
   suppressMessages(initialize_project(
-    "v01",
+    "v001",
     server,
     c(main = p$data_default),
     env = env,
@@ -332,7 +329,7 @@ test_that("initialize_project with generated evaluates its code, needs no functi
   bad$code <- quote(CFG <- 1)
   expect_error(
     suppressMessages(initialize_project(
-      "v01",
+      "v001",
       server,
       c(main = p$data_default),
       generated = bad
@@ -358,16 +355,16 @@ test_that("to_one_file has no argument, and writes into the project of the last 
     ),
     fixed = TRUE
   )
-  expect_true(file.exists(file.path(b$home, "v01_one_file.R")))
-  expect_false(file.exists(file.path(a$home, "v01_one_file.R")))
+  expect_true(file.exists(file.path(b$home, "v001_one_file.R")))
+  expect_false(file.exists(file.path(a$home, "v001_one_file.R")))
 })
 
 test_that("to_one_file stops when kept code uses a dropped expect_ function, or when a dropped assignment shares its line, and writes no file", {
   p <- local_project()
-  file <- file.path(p$home, "v01_one_file.R")
+  file <- file.path(p$home, "v001_one_file.R")
   write_lines(
     p$home,
-    "v01_functions/uses.R",
+    "v001_functions/uses.R",
     c(
       "# A helper that the real data also needs.",
       "check_null <- function(results) {",
@@ -379,32 +376,32 @@ test_that("to_one_file stops when kept code uses a dropped expect_ function, or 
   expect_error(
     to_one_file(),
     paste0(
-      "v01_functions/uses.R:3 uses expect_null, and pbn::to_one_file() ",
+      "v001_functions/uses.R:3 uses expect_null, and pbn::to_one_file() ",
       "leaves that function of a fake scenario out."
     ),
     fixed = TRUE
   )
   expect_false(file.exists(file))
-  unlink(file.path(p$home, "v01_functions", "uses.R"))
+  unlink(file.path(p$home, "v001_functions", "uses.R"))
   # The run script uses it too.
-  run <- readLines(file.path(p$home, "v01_run.R"))
-  writeLines(c(run, "x <- expect_known"), file.path(p$home, "v01_run.R"))
+  run <- readLines(file.path(p$home, "v001_run.R"))
+  writeLines(c(run, "x <- expect_known"), file.path(p$home, "v001_run.R"))
   init_server(p)
   expect_error(
     to_one_file(),
-    paste0("v01_run.R:", length(run) + 1, " uses expect_known"),
+    paste0("v001_run.R:", length(run) + 1, " uses expect_known"),
     fixed = TRUE
   )
-  writeLines(run, file.path(p$home, "v01_run.R"))
+  writeLines(run, file.path(p$home, "v001_run.R"))
   # A dropped assignment that shares its line with other code.
-  rel <- file.path(p$home, "v01_functions", "expect_null.R")
+  rel <- file.path(p$home, "v001_functions", "expect_null.R")
   lines <- readLines(rel)
   writeLines(c(lines[-length(lines)], "}; helper <- 1"), rel)
   init_server(p)
   expect_error(
     to_one_file(),
     paste0(
-      "v01_functions/expect_null.R:",
+      "v001_functions/expect_null.R:",
       length(lines),
       ": the assignment of ",
       "expect_null shares its line with other code."
@@ -415,7 +412,7 @@ test_that("to_one_file stops when kept code uses a dropped expect_ function, or 
   init_server(p)
   expect_error(
     to_one_file(),
-    "v01_functions/expect_null.R:1: the assignment of expect_null shares its line",
+    "v001_functions/expect_null.R:1: the assignment of expect_null shares its line",
     fixed = TRUE
   )
   # A comment after it is no code, and the file is written.
@@ -436,7 +433,7 @@ test_that("to_one_file parses the whole file as its last step, and writes no fil
     "The file of pbn::to_one_file() does not parse, so pbn wrote no file.",
     fixed = TRUE
   )
-  expect_false(file.exists(file.path(p$home, "v01_one_file.R")))
+  expect_false(file.exists(file.path(p$home, "v001_one_file.R")))
 })
 
 test_that("check_one_file prints the exit status and the last lines of the output when the run of the file stops", {
@@ -486,62 +483,12 @@ test_that("a Windows path with \\ and a short name goes into the file as text th
   expect_identical(exprs[[1]], call("setwd", home))
 })
 
-test_that("the manifest leaves blocks.R out of source_md5, so a change of the blocks after the run keeps check_one_file at PASS", {
-  skip_if_pbn_not_installed()
-  p <- local_project()
-  add_one_file_files(p)
-  res <- run_script(p$home)
-  expect_identical(res$status, 0L, info = res$stdout)
-  real <- qs2::qs_read(file.path(p$home, "v01_results", "real", "results.qs2"))
-  expect_false("v01_functions/blocks.R" %in% names(real$manifest$source_md5))
-  expect_true(
-    "v01_functions/expect_real.R" %in% names(real$manifest$source_md5)
-  )
-  init_server(p)
-  utils::capture.output(to_one_file())
-  write_lines(
-    p$home,
-    "v01_functions/blocks.R",
-    c(
-      "blocks <- list(",
-      "  \"Table 1\" = pbn::block(function(results) results$table1[, c(\"var\", \"events\")], format = \"as_is\"),",
-      "  \"Models, new\" = pbn::block(function(results) results$models[, 1:2], format = \"as_is\")",
-      ")"
-    )
-  )
-  init_server(p)
-  # The file in the project still holds the old blocks, so it fails.
-  local({
-    local_mocked_bindings(run_rscript = function(...) stop("no run expected"))
-    out <- utils::capture.output(ok <- check_one_file())
-    expect_false(ok)
-    expect_match(
-      out,
-      paste0(
-        "^FAIL: the file v01_one_file\\.R in the project is older than the ",
-        "code of the project: run pbn::to_one_file\\(\\) again, then check\\. ",
-        "The first line that differs is line [0-9]+\\. The file has ",
-        "\"#   v01_functions/blocks\\.R "
-      )
-    )
-  })
-  utils::capture.output(to_one_file())
-  # The md5 of the header still names the file of the blocks.
-  expect_true("v01_functions/blocks.R" %in% names(state$source_md5))
-  out <- utils::capture.output(ok <- check_one_file())
-  expect_match(
-    out,
-    "^PASS: .*Each page of the 2 blocks prints the same for both\\.$"
-  )
-  expect_true(ok)
-})
-
 test_that("check_one_file says that the results are older than the code, and runs nothing, when a file other than blocks.R changed after the run", {
   p <- local_project()
   save_run(p, only = c("real", "known"))
   write_lines(
     p$home,
-    "v01_functions/double_it.R",
+    "v001_functions/double_it.R",
     "double_it <- function(x) return(x + x)"
   )
   init_server(p)
@@ -554,7 +501,7 @@ test_that("check_one_file says that the results are older than the code, and run
     paste0(
       "FAIL: the results of the project are older than its code. These ",
       "files changed after the run that made them: ",
-      "v01_functions/double_it.R. Run v01_run.R again, then ",
+      "v001_functions/double_it.R. Run v001_run.R again, then ",
       "pbn::check_one_file()."
     )
   )
@@ -568,7 +515,7 @@ test_that("check_one_file without real results compares the file of the project 
   expect_identical(
     out,
     paste0(
-      "FAIL: there is no file v01_one_file.R in the project. Run ",
+      "FAIL: there is no file v001_one_file.R in the project. Run ",
       "pbn::to_one_file() first, then pbn::check_one_file()."
     )
   )
@@ -576,23 +523,23 @@ test_that("check_one_file without real results compares the file of the project 
   expect_error(
     check_one_file(),
     paste0(
-      "There are no real results in v01_results/real/. The file of ",
+      "There are no real results in results/v001/real/. The file of ",
       "pbn::to_one_file() passes the checks that need no results: it is the ",
       "file that pbn::to_one_file() writes now"
     ),
     fixed = TRUE
   )
-  file <- file.path(p$home, "v01_one_file.R")
+  file <- file.path(p$home, "v001_one_file.R")
   md5 <- tools::md5sum(file)
   writeLines(
     c("x <- 1", "`caf\u00e9` <- 2"),
-    file.path(p$home, "v01_functions", "odd.R"),
+    file.path(p$home, "v001_functions", "odd.R"),
     useBytes = TRUE
   )
   init_server(p)
   expect_error(
     check_one_file(),
-    "v01_functions/odd.R:2 has the name `caf\u00e9`, which is not ASCII.",
+    "v001_functions/odd.R:2 has the name `caf\u00e9`, which is not ASCII.",
     fixed = TRUE
   )
   expect_identical(tools::md5sum(file), md5)
@@ -606,23 +553,23 @@ test_that("check_one_file fails when the file of the project is older than the c
   local_mocked_bindings(run_rscript = function(...) stop("no run expected"))
   write_lines(
     p$home,
-    "v01_functions/double_it.R",
+    "v001_functions/double_it.R",
     "double_it <- function(x) return(x + x)"
   )
   init_server(p)
-  lines <- readLines(file.path(p$home, "v01_one_file.R"))
+  lines <- readLines(file.path(p$home, "v001_one_file.R"))
   # The first line that differs is the md5 of the file in the header.
-  i <- grep("^#   v01_functions/double_it.R ", lines)
+  i <- grep("^#   v001_functions/double_it.R ", lines)
   expect_length(i, 1)
   md5 <- c(
-    unname(tools::md5sum(file.path(p$home, "v01_functions/double_it.R")))
+    unname(tools::md5sum(file.path(p$home, "v001_functions/double_it.R")))
   )
   out <- utils::capture.output(ok <- check_one_file())
   expect_false(ok)
   expect_identical(
     out,
     paste0(
-      "FAIL: the file v01_one_file.R in the project is older than the code ",
+      "FAIL: the file v001_one_file.R in the project is older than the code ",
       "of the project: run pbn::to_one_file() again, then check. The first ",
       "line that differs is line ",
       i,
@@ -634,7 +581,7 @@ test_that("check_one_file fails when the file of the project is older than the c
     )
   )
   # Without the lines of the md5, the first line that differs is the code.
-  now <- one_file_lines("v01", "N:/x", c(main = "N:/d"))
+  now <- one_file_lines("v001", "N:/x", c(main = "N:/d"))
   keep <- !grepl("[0-9a-f]{32}", lines)
   expect_match(
     first_line_difference(lines[keep], now[keep]),
@@ -643,7 +590,7 @@ test_that("check_one_file fails when the file of the project is older than the c
   )
   # A file that is longer than the file of to_one_file() now.
   utils::capture.output(to_one_file())
-  file <- file.path(p$home, "v01_one_file.R")
+  file <- file.path(p$home, "v001_one_file.R")
   writeLines(c(readLines(file), "# a line by hand"), file)
   out <- utils::capture.output(ok <- check_one_file())
   expect_false(ok)
@@ -697,7 +644,7 @@ test_that("check_one_file runs the file of the project with the temporary paths,
   save_run(p, only = c("real", "known"))
   init_server(p)
   utils::capture.output(to_one_file())
-  file <- file.path(p$home, "v01_one_file.R")
+  file <- file.path(p$home, "v001_one_file.R")
   lines <- readLines(file)
   at <- grep("^# pbn .* generated it on ", lines)
   expect_length(at, 1)
@@ -724,192 +671,15 @@ test_that("check_one_file runs the file of the project with the temporary paths,
   expect_true(all(grepl("N:/", lines[swapped], fixed = TRUE)))
   expect_false(any(grepl("N:/", ran, fixed = TRUE)))
   expect_true(all(grepl("pbn_one_file_", ran[swapped], fixed = TRUE)))
-  expect_true(any(ran == "  version = \"v01\","))
+  expect_true(any(ran == "  version = \"v001\","))
   # setwd(), home and main of the call, and two comments with home.
   expect_length(swapped, 5)
-})
-
-test_that("check_one_file fails a block that prints differently for the two results, and a block that calls a function of a package that the run script attaches, and names the block", {
-  skip_if_pbn_not_installed()
-  p <- local_project()
-  add_one_file_files(p)
-  run <- readLines(file.path(p$home, "v01_run.R"))
-  i <- init_line(run)
-  flagged <- run
-  flagged[i] <- sub("))$", "), fake_real_data = TRUE)", run[i])
-  writeLines(without_copy(flagged), file.path(p$home, "v01_run.R"))
-  # The comparison of the results leaves fake_real_data out, and a block
-  # that prints it differs.
-  write_lines(
-    p$home,
-    "v01_functions/blocks.R",
-    c(
-      "blocks <- list(",
-      "  \"Table 1\" = pbn::block(function(results) results$table1[, c(\"var\", \"events\")], format = \"as_is\"),",
-      "  \"Flag\" = pbn::block(function(results) data.frame(line = as.character(results$manifest$fake_real_data)), format = \"lines_of\")",
-      ")"
-    )
-  )
-  res <- run_script(p$home)
-  expect_identical(res$status, 0L, info = res$stdout)
-  # A call with one_file_home takes no fake_real_data = TRUE.
-  init_server(p)
-  utils::capture.output(to_one_file())
-  out <- utils::capture.output(ok <- check_one_file())
-  expect_false(ok)
-  expect_match(
-    out,
-    paste0(
-      "^FAIL: the block 2, \"Flag\", prints differently\\. Line 4 of its ",
-      "pages is \"TRUE\" for the project and \"FALSE\" for the file of ",
-      "pbn::to_one_file\\(\\)\\. The file and its run are in "
-    )
-  )
-  # mle() is in stats4, which the run script attaches. The blocks run in a
-  # new R session that does not attach it.
-  writeLines(c("library(stats4)", run), file.path(p$home, "v01_run.R"))
-  write_lines(
-    p$home,
-    "v01_functions/blocks.R",
-    c(
-      "blocks <- list(",
-      "  \"Table 1\" = pbn::block(function(results) results$table1[, c(\"var\", \"events\")], format = \"as_is\"),",
-      "  \"A call without its package\" = pbn::block(function(results) data.frame(class = class(mle(function(m = 1) (m - 1)^2))[1]), format = \"as_is\")",
-      ")"
-    )
-  )
-  res <- run_script(p$home)
-  expect_identical(res$status, 0L, info = res$stdout)
-  init_server(p)
-  utils::capture.output(to_one_file())
-  out <- utils::capture.output(ok <- check_one_file())
-  expect_false(ok)
-  expect_match(
-    out,
-    paste0(
-      "^FAIL: the block 2, \"A call without its package\", failed on the ",
-      "real results of the project with: could not find function \"mle\"\\. ",
-      "A block function MUST name the package of each function that it calls"
-    )
-  )
-})
-
-test_that("the comparison of check_one_file leaves blocks.R out of source_md5, also for results of an older pbn that hold it, and leaves fake_real_data out", {
-  md5 <- c(
-    v01_run.R = "00112233445566778899aabbccddeeff",
-    "v01_functions/blocks.R" = "ffeeddccbbaa99887766554433221100",
-    "v01_functions/_cfg.R" = "0123456789abcdef0123456789abcdef"
-  )
-  old <- list(
-    manifest = list(version = "v01", source_md5 = md5, fake_real_data = TRUE)
-  )
-  new <- list(
-    manifest = list(
-      version = "v01",
-      source_md5 = md5[-2],
-      fake_real_data = FALSE
-    )
-  )
-  expect_identical(comparable_results(old), comparable_results(new))
-  expect_identical(
-    names(comparable_results(old)$manifest$source_md5),
-    c("v01_run.R", "v01_functions/_cfg.R")
-  )
-  expect_identical(manifest_source_md5(md5, "v02"), md5)
-})
-
-# Writes a blocks.R with two blocks of pbn::block() to the project `p`.
-write_pbn_blocks <- function(p) {
-  write_lines(
-    p$home,
-    "v01_functions/blocks.R",
-    c(
-      "blocks <- list(",
-      "  \"Models\" = pbn::block(",
-      "    function(results) data.frame(term = results$models$term, est = results$models$estimate, lo = -1, hi = 1),",
-      "    format = \"ci\",",
-      "    items = c(\"strobe:17\")",
-      "  ),",
-      "  \"Rows\" = pbn::block(",
-      "    function(results) data.frame(n = nrow(results$models), total = 12),",
-      "    format = \"n_pct\"",
-      "  )",
-      ")"
-    )
-  )
-  return(invisible(p))
-}
-
-test_that("after initialize_project() on saved real results, adding or editing formatters.R leaves the manifest md5 current and stale_results() empty", {
-  p <- local_project()
-  write_pbn_blocks(p)
-  expect_false(inherits(save_run(p, only = c("real", "known"))$err, "error"))
-  local <- file.path(p$home, "v01_results", "real")
-  recorded <- qs2::qs_read(file.path(local, "results.qs2"))$manifest$source_md5
-  for (body in c("x$n", "x$n + 1")) {
-    write_lines(
-      p$home,
-      "v01_functions/formatters.R",
-      paste0("n_pct <- function(x) return(as.character(", body, "))")
-    )
-    init(p)
-    expect_true("v01_functions/formatters.R" %in% names(state$source_md5))
-    expect_identical(state$manifest_md5, recorded, info = body)
-    expect_identical(
-      manifest_md5_of(p$home, "v01", source_md5(p$home, "v01")),
-      recorded,
-      info = body
-    )
-    expect_null(stale_results(local, "v01"), info = body)
-  }
-})
-
-test_that("the comparison of check_one_file leaves formatters.R out of source_md5", {
-  md5 <- c(
-    v01_run.R = "00112233445566778899aabbccddeeff",
-    "v01_functions/formatters.R" = "ffeeddccbbaa99887766554433221100"
-  )
-  x <- list(manifest = list(version = "v01", source_md5 = md5))
-  expect_identical(
-    names(comparable_results(x)$manifest$source_md5),
-    "v01_run.R"
-  )
-  # Two manifests that differ only in the md5 of formatters.R compare equal.
-  y <- x
-  y$manifest$source_md5[["v01_functions/formatters.R"]] <-
-    "00000000000000000000000000000000"
-  expect_identical(comparable_results(x), comparable_results(y))
-})
-
-test_that("check_one_file gives PASS for blocks of pbn::block() with a project formatter, and compares the formatted pages", {
-  skip_if_pbn_not_installed()
-  p <- local_project()
-  add_one_file_files(p)
-  write_pbn_blocks(p)
-  write_lines(
-    p$home,
-    "v01_functions/formatters.R",
-    "n_pct <- function(x) return(paste(\"rows:\", x$n))"
-  )
-  res <- run_script(p$home)
-  expect_identical(res$status, 0L, info = res$stdout)
-  init_server(p)
-  utils::capture.output(to_one_file())
-  withr::local_envvar(R_LIBS = NA)
-  out <- utils::capture.output(ok <- check_one_file())
-  expect_match(
-    out,
-    "^PASS: .*Each page of the 2 blocks prints the same for both\\.$"
-  )
-  expect_true(ok)
-  prints <- block_prints(p$home)
-  expect_identical(prints$blocks$Rows$text[4], "rows: 6")
 })
 
 # The FAIL line of check_one_file() for the real results of the project `p`,
 # whose run had the fake scenario null with a failed assertion.
 failed_null_refusal <- function(p) {
-  root <- file.path(p$home, "v01_results")
+  root <- file.path(p$home, "results/v001")
   file <- file.path(root, "real", "results.qs2")
   return(paste0(
     "FAIL: manifest$failed_fake_checks of ",
@@ -931,7 +701,7 @@ failed_null_refusal <- function(p) {
 check_failed_null <- function(p, env = parent.frame()) {
   write_lines(
     p$home,
-    "v01_functions/expect_null.R",
+    "v001_functions/expect_null.R",
     sub("abs(b) < 1", "abs(b) > 100", expect_null_lines(), fixed = TRUE)
   )
   res <- run_script(p$home)
@@ -946,7 +716,7 @@ test_that("check_one_file refuses real results whose fake scenario failed, in a 
   skip_if_pbn_not_installed()
   p <- local_project()
   add_one_file_files(p)
-  unlink(file.path(p$home, "v01_functions", "blocks.R"))
+  unlink(file.path(p$home, "manuscript", "blocks.R"))
   got <- check_failed_null(p)
   expect_identical(got$out, failed_null_refusal(p))
   expect_false(got$ok)
@@ -963,8 +733,8 @@ test_that("check_one_file refuses real results whose fake scenario failed, in a 
 
 test_that("the comparison of check_one_file leaves failed_fake_checks out, so character(0) and no element compare as equal", {
   with <- list(
-    manifest = list(version = "v01", failed_fake_checks = character(0))
+    manifest = list(version = "v001", failed_fake_checks = character(0))
   )
-  without <- list(manifest = list(version = "v01"))
+  without <- list(manifest = list(version = "v001"))
   expect_identical(comparable_results(with), comparable_results(without))
 })

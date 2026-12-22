@@ -21,9 +21,9 @@ when the real results are those of the project, or else the first
 difference.
 }
 \details{
-Run the project as normal first, so that \verb{<version>_results/real/} holds
+Run the project as normal first, so that \verb{results/<version>/real/} holds
 its real results. In a one-file project, that folder is
-\verb{<version>_results/fake/}, see the section The folder fake/ of
+\verb{results/<version>/fake/}, see the section The folder fake/ of
 \code{\link[=initialize_project]{initialize_project()}}. The run of the file writes \verb{real/} of its
 temporary project folder, as on the server. Write the file with \code{\link[=to_one_file]{to_one_file()}}, and call
 \code{\link[=initialize_project]{initialize_project()}} again in this R session, with \code{one_file_home} and
@@ -46,9 +46,8 @@ prints FAIL also when the project has no such file.
 \item Without real results, it stops here. So the file of a project MAY be
 checked for ASCII, for a parse and for a left-out function before the
 first full run.
-\item It compares \code{manifest$source_md5} of the real results with the md5 of
-the files of the project now, without the files that the manifest
-leaves out, see \code{source_md5} of \code{\link[=save_results]{save_results()}}.
+\item It compares \code{source_md5} and \code{run_script_md5} of the manifest of the real
+results with the md5 of the files of the project now.
 When they differ, the results of the project are older than its code.
 It prints FAIL with the changed files and says to run
 \verb{<version>_run.R} again. It runs nothing.
@@ -67,31 +66,25 @@ writes another line. It runs the copy with \code{Rscript} in a new R session.
 So the check runs the file that goes into git.
 \item It compares \code{results.qs2} and \code{results_gitexclude.qs2} of the real
 results of the run with those of the project, element by element.
-\item It calls each block of \code{\link[=show_block]{show_block()}} on the real results of the
-project and on those of the run, in one more new R session. That
-session attaches no package of the run script. It compares what
-\code{\link[=show_block]{show_block()}} prints for each page of each block, as text, without
-the line \verb{FAKE REAL DATA}. A block that stops on either results, or
-that prints other text, is a FAIL that names the block.
 }
 
-Five fields of the manifest MAY differ, and the comparison leaves them
+The file of \code{\link[=to_one_file]{to_one_file()}} does not hold \code{manuscript/blocks.R}, so a run of
+the file writes no blocks, and the check does not compare them.
+
+Six fields of the manifest MAY differ, and the comparison leaves them
 out:
 \itemize{
 \item \code{run_date}, the date of the run.
 \item \code{packages}, the loaded packages, because the new R session loads other
 packages than the R session of the normal run.
 \item the column \code{from_cache} of \code{data_cache}, because the copy has no cache.
-\item \code{fake_real_data}, because the file never runs on fake real data. See
-\code{\link[=initialize_project]{initialize_project()}}.
+\item \code{fake}, because the file never runs on fake real data.
+See \code{\link[=initialize_project]{initialize_project()}}.
 \item \code{failed_fake_checks}, because the file runs no fake scenario. Step 4
 checks it on the real results of the project.
 }
 
-The comparison also leaves \verb{<version>_functions/blocks.R} and
-\verb{<version>_functions/formatters.R} out of \code{source_md5}, also for results
-of an older pbn that hold them. Every other
-element MUST be the same, also \code{source_md5}, \code{data_files} and
+Every other element MUST be the same, also \code{source_md5}, \code{data_files} and
 \code{cache_key}. Two doubles are the same when they differ by at most 1e-6 of
 the larger absolute value, or by at most \code{sqrt(.Machine$double.eps)},
 about 1.5e-8, the tolerance of \code{\link[=all.equal]{all.equal()}}, which counts near zero. The same model in two R sessions MAY differ in the last digits,
@@ -120,8 +113,6 @@ R and of the packages there.
 \item It runs the file with \code{Rscript}, and on the server a person pastes it
 into an interactive R session. So it does not cover code that depends
 on \code{interactive()}.
-\item It compares the blocks on the real data of this computer. A block that
-stops only on other data, for example on an empty table, passes here.
 \item pbn reads no content of a data file. A data file that changed in place
 and kept its size and its modification time is not seen.
 }

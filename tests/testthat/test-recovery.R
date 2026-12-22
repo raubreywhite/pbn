@@ -113,7 +113,11 @@ test_that("SEs too small by the detectable ratio fail the SE assertion in about 
   expect_lte(sum(!out$pass[kind_of(K) != "se"]), 8)
   # The rows report the same detectable ratio, from each study.
   rows <- out$expected[kind_of(K) == "se"]
-  shown <- as.numeric(sub(".*can detect ModSE/EmpSE of ([0-9.]+) or .*", "\\1", rows))
+  shown <- as.numeric(sub(
+    ".*can detect ModSE/EmpSE of ([0-9.]+) or .*",
+    "\\1",
+    rows
+  ))
   expect_equal(mean(shown), ratio, tolerance = 0.01)
 })
 
@@ -277,7 +281,10 @@ test_that("each assertion counts the simulations that miss what it needs, and mo
   x$estimate[1:16] <- NA
   b <- expect_biased(transform(x, estimate = estimate + 1), truth = 0)
   expect_true(b$pass)
-  expect_identical(after_value(b$observed), "304 of 320 simulations, 16 missing")
+  expect_identical(
+    after_value(b$observed),
+    "304 of 320 simulations, 16 missing"
+  )
 })
 
 test_that("an se of 0 or less, a lower above its upper, and equal estimates fail their assertion with a count", {
@@ -286,13 +293,19 @@ test_that("an se of 0 or less, a lower above its upper, and equal estimates fail
   x$se[2] <- 0
   out <- expect_recovers(x, truth = 0)
   expect_identical(out$pass, c(TRUE, FALSE, TRUE))
-  expect_match(out$observed[2], "; 300 of 300 simulations; 2 simulations with se <= 0$")
+  expect_match(
+    out$observed[2],
+    "; 300 of 300 simulations; 2 simulations with se <= 0$"
+  )
 
   x <- one_study()
   x[3, c("lower", "upper")] <- x[3, c("upper", "lower")]
   out <- expect_recovers(x, truth = 0)
   expect_identical(out$pass, c(TRUE, TRUE, FALSE))
-  expect_match(out$observed[3], "; 300 of 300 simulations; 1 simulation with lower > upper$")
+  expect_match(
+    out$observed[3],
+    "; 300 of 300 simulations; 1 simulation with lower > upper$"
+  )
 
   x <- one_study()
   x$estimate <- 0
@@ -401,7 +414,7 @@ test_that("an expect_ function built from expect_recovers fails a scenario with 
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/expect_null.R",
+    "v001_functions/expect_null.R",
     c(
       "expect_null <- function(results) {",
       "  m <- results$models[results$models$term == \"gb\", ]",
@@ -421,7 +434,7 @@ test_that("an expect_ function built from expect_recovers fails a scenario with 
   )
   check <- utils::read.csv(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "null",
     "check.csv"
   ))
@@ -484,7 +497,11 @@ test_that("coverage = FALSE gives the bias and SE rows only, needs no lower and 
   # 150 simulations: too few for the coverage at 0.95, enough without it.
   few <- one_study(n = 150)
   with_cov <- expect_recovers(few, truth = 0)
-  expect_match(with_cov$observed[3], "too few simulations to check", fixed = TRUE)
+  expect_match(
+    with_cov$observed[3],
+    "too few simulations to check",
+    fixed = TRUE
+  )
   without <- expect_recovers(few, truth = 0, coverage = FALSE)
   expect_identical(nrow(without), 2L)
   expect_true(all(without$pass))

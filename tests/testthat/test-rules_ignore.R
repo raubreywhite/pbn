@@ -95,17 +95,17 @@ test_that("a tracked gitexclude file in an ignored folder still fails", {
 test_that("ignore stops on a name of the house layout, a nested path, a dot, a duplicate and a file", {
   p <- local_project()
   for (entry in c(
-    "v01_functions/",
-    "v01_run.R",
-    "v01_results",
+    "v001_functions/",
+    "v001_run.R",
+    "results",
     "manuscript",
     "background/",
     "adhoc",
     "pbn.yml",
     "README.md",
-    "v03_frozen.md5",
-    "v01_one_file.R",
-    "v01_check_functions.R",
+    "v003_frozen.md5",
+    "v001_one_file.R",
+    "v001_check_functions.R",
     "check_project.R",
     ".git"
   )) {

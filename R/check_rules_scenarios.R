@@ -1,14 +1,13 @@
 # The project rules about scenarios: the assertions that save_results()
 # writes, the manuscript that MUST read the real results only, and the names
 # of the output of fake data. The rules of the one version counter of the
-# manuscripts are here too: built_reads_own_version, built_has_run and
-# manual_not_ahead.
+# manuscripts are here too: built_has_run and manual_not_ahead.
 
 rule_scenario_checks <- function(path) {
   rule <- "scenario_checks"
   entries <- newest_only(path, project_entries(path))
   files <- entries[
-    grepl("^v[0-9]{2}_results/[^/]+/check\\.csv$", entries) &
+    grepl("^results/v[0-9]{3}/[^/]+/check\\.csv$", entries) &
       !dir.exists(file.path(path, entries))
   ]
   out <- list()
@@ -54,275 +53,170 @@ check_csv_fault <- function(found) {
   return(NULL)
 }
 
-# The .R, .qmd and .Rmd files in manuscript/built/, relative to `path`,
-# but the copies of the output, see is_built_output_copy().
-manuscript_files <- function(path) {
-  entries <- project_entries(path)
-  return(entries[
-    startsWith(entries, "manuscript/built/") &
-      grepl("\\.(R|r|qmd|Rmd)$", entries) &
-      !is_built_output_copy(entries) &
-      !dir.exists(file.path(path, entries))
-  ])
-}
+# A file or a folder of a draft manuscript/built/vNNN_mKK/, or that folder
+# itself.
+built_version_pattern <- "^manuscript/built/(v[0-9]{3})_m[0-9]{2}(/.*)?$"
 
-# The rule manuscript_reads_real: each read_results() call of a file in
-# manuscript/built/ reads the scenario "real". A pbn::txt() call counts too. txt() reads the
-# real blocks only, so a txt() call fails when its arguments do not match
-# txt(), for example with an argument scenario.
-rule_manuscript_reads_real <- function(path) {
-  rule <- "manuscript_reads_real"
-  out <- list()
-  for (f in manuscript_files(path)) {
-    exprs <- manuscript_code(file.path(path, f))
-    if (is.null(exprs)) {
-      out[[f]] <- project_row(rule, "FAIL", f, paste0(f, ": R cannot parse it"))
-      next
-    }
-    calls <- find_calls(exprs, is_read_results_call)
-    scenarios <- vapply(calls, read_scenario, character(1))
-    bad <- scenarios[scenarios != "\"real\""]
-    found <- character(0)
-    if (length(bad) > 0) {
-      found <- paste0(
-        "read_results() with scenario = ",
-        paste(unique(bad), collapse = ", ")
-      )
-    }
-    texts <- find_calls(exprs, is_txt_call)
-    odd <- vapply(texts, txt_scenario, character(1))
-    odd <- odd[odd != "\"real\""]
-    if (length(odd) > 0) {
-      found <- c(
-        found,
-        paste0(
-          "pbn::txt() with an argument that it does not take: ",
-          paste(unique(odd), collapse = ", ")
-        )
-      )
-    }
-    if (length(found) > 0) {
-      out[[f]] <- project_row(
-        rule,
-        "FAIL",
-        f,
-        paste0(
-          f,
-          ": ",
-          paste(found, collapse = "; "),
-          ". A manuscript reads only scenario \"real\""
-        )
-      )
-    }
-  }
-  return(bind_rows(out))
-}
-
-# A file or a folder under manuscript/built/vNN/, or that folder itself.
-built_version_pattern <- "^manuscript/built/(v[0-9]{2})(/.*)?$"
-
-# The number NN of each version vNN at the start of `x`, such as 17 for
-# "v17_run.R" or "v17_AB.docx".
+# The number NNN of each version vNNN at the start of `x`, such as 17 for
+# "v017_run.R" or "v017_m01_AB.docx".
 version_number <- function(x) {
-  return(as.integer(substr(x, 2, 3)))
+  return(as.integer(substr(x, 2, 4)))
 }
 
-# The rule built_reads_own_version: each read_results() call of a file in
-# manuscript/built/vNN/ has the version argument "vNN", the string. A
-# variable, another string and a call without the version fail. Each
-# pbn::txt() and each pbn::read_blocks() call has the version argument "vNN"
-# too.
-rule_built_reads_own_version <- function(path) {
-  rule <- "built_reads_own_version"
-  files <- manuscript_files(path)
-  files <- files[grepl(built_version_pattern, files)]
-  out <- list()
-  for (f in files) {
-    exprs <- manuscript_code(file.path(path, f))
-    if (is.null(exprs)) {
-      out[[f]] <- project_row(rule, "FAIL", f, paste0(f, ": R cannot parse it"))
-      next
-    }
-    own <- sub(built_version_pattern, "\\1", f)
-    calls <- find_calls(exprs, is_read_results_call)
-    texts <- find_calls(exprs, is_txt_call)
-    reads <- find_calls(exprs, is_read_blocks_call)
-    versions <- c(
-      lapply(calls, read_version),
-      lapply(texts, txt_version),
-      lapply(reads, read_blocks_version)
-    )
-    calls <- c(calls, texts, reads)
-    reads_own <- vapply(
-      versions,
-      function(v) return(identical(v, own)),
-      logical(1)
-    )
-    bad <- vapply(
-      calls[!reads_own],
-      function(cl) return(paste(deparse(cl), collapse = " ")),
-      character(1)
-    )
-    if (length(bad) > 0) {
-      out[[f]] <- project_row(
-        rule,
-        "FAIL",
-        f,
-        paste0(
-          f,
-          ": a manuscript in manuscript/built/",
-          own,
-          "/ reads only the version \"",
-          own,
-          "\", and these calls do not: ",
-          paste(unique(bad), collapse = "; ")
-        )
-      )
-    }
-  }
-  return(bind_rows(out))
-}
-
-# The rule built_reads_source: each file in
-# manuscript/built/vNN/ reads the numbers of the source of vNN. In a
-# one-file version, see is_one_file_version(), that is read_blocks() or
-# txt() of the real blocks.qs2 that import_blocks() wrote from real pages.
-# So a file there fails without a read_blocks() or txt() call, on a
-# read_results() call, on a missing vNN_results/real/blocks.qs2, and on one
-# with the attribute pbn_fake. In another version, a file fails on a
-# read_blocks() call.
+# The rule built_reads_source: in a one-file version, see
+# is_one_file_version(), with the results/vNNN/real/blocks.qs2 of
+# import_blocks(), the newest draft reads that file. The rule applies to the
+# newest version only, and to no other project. It reads text and no code, so it
+# does not matter which function reads a file. In the .qmd and .R files of
+# resources/, at least one piece of text MUST be the path of that file from
+# resources/, character for character, where Quarto runs the code. Each other
+# piece that holds .qs2 fails, and so does the text read_results, because the
+# results of this computer are fake. A comment counts too. Blocks from pages of
+# fake data fail the draft.
 rule_built_reads_source <- function(path) {
   rule <- "built_reads_source"
-  files <- manuscript_files(path)
-  files <- files[grepl(built_version_pattern, files)]
-  out <- list()
-  for (f in files) {
-    exprs <- manuscript_code(file.path(path, f))
-    if (is.null(exprs)) {
-      out[[f]] <- project_row(rule, "FAIL", f, paste0(f, ": R cannot parse it"))
-      next
-    }
-    found <- source_faults(exprs, sub(built_version_pattern, "\\1", f), path)
-    if (length(found) > 0) {
-      out[[f]] <- project_row(
+  version <- newest_version(path)
+  none <- project_row(rule, "FAIL", character(0), character(0))
+  if (length(version) == 0 || !is_one_file_version(version, path)) {
+    return(none)
+  }
+  real <- paste0("results/", version, "/real/", blocks_qs2_file)
+  draft <- newest_draft(path, version)
+  if (!file.exists(file.path(path, real)) || length(draft) == 0) {
+    return(none)
+  }
+  right <- paste0("../../../../", real)
+  texts <- draft_texts(path, draft)
+  bad <- texts[texts$text != right, , drop = FALSE]
+  return(rbind(
+    project_row(
+      rule,
+      "FAIL",
+      bad$file,
+      paste0(
+        bad$file,
+        ":",
+        bad$line,
+        ": ",
+        encodeString(bad$text, quote = "\""),
+        " is not ",
+        encodeString(right, quote = "\""),
+        ", the real blocks of the server",
+        recycle0 = TRUE
+      )
+    ),
+    if (!right %in% texts$text) {
+      project_row(
         rule,
         "FAIL",
-        f,
-        paste0(f, ": ", paste(found, collapse = "; "))
+        draft,
+        paste0(
+          draft,
+          ": no file of resources/ names ",
+          encodeString(right, quote = "\""),
+          ", the real blocks of the server"
+        )
+      )
+    },
+    if (isTRUE(stamp_in_file(file.path(path, real))[["fake"]])) {
+      project_row(
+        rule,
+        "FAIL",
+        draft,
+        paste0(
+          draft,
+          ": ",
+          real,
+          " comes from the pages of fake data of pbn::export_blocks(), so the ",
+          "numbers of the draft are fake"
+        )
       )
     }
-  }
-  return(bind_rows(out))
+  ))
 }
 
-# The faults of built_reads_source in the code `exprs` of a manuscript of
-# the version `version` of the project in `path`.
-source_faults <- function(exprs, version, path) {
-  if (!is_one_file_version(version, path)) {
-    reads <- find_calls(exprs, is_read_blocks_call)
-    if (length(reads) == 0) {
-      return(character(0))
-    }
-    return(paste0(
-      version,
-      " is not a one-file version, so a manuscript reads read_results(), ",
-      "and these calls do not: ",
-      deparse_calls(reads)
-    ))
-  }
-  found <- character(0)
-  reads <- find_calls(exprs, is_read_results_call)
-  if (length(reads) > 0) {
-    found <- paste0(
-      version,
-      " is a one-file version, so a manuscript reads read_blocks() or ",
-      "txt(), and these calls do not: ",
-      deparse_calls(reads)
+# The newest draft manuscript/built/vNNN_mKK of the version `version` of the
+# project in `path`, relative to `path`, or character(0) without one.
+newest_draft <- function(path, version) {
+  found <- list.files(
+    file.path(path, "manuscript/built"),
+    pattern = paste0("^", version, "_m[0-9]{2}$")
+  )
+  newest <- utils::tail(sort(found, method = "radix"), 1)
+  return(paste0("manuscript/built/", newest, recycle0 = TRUE))
+}
+
+# The .qmd and .R files in resources/ of the draft `draft` of the project in
+# `path`, at any depth and hidden files too, relative to `path`. The case of the
+# extension does not matter. writeit::render_built() renders no .Rmd file, so
+# such a file does not count.
+draft_sources <- function(path, draft) {
+  files <- list.files(
+    file.path(path, draft, "resources"),
+    pattern = "\\.(qmd|R)$",
+    recursive = TRUE,
+    all.files = TRUE,
+    ignore.case = TRUE
+  )
+  return(paste0(draft, "/resources/", files, recycle0 = TRUE))
+}
+
+# Each piece of text of the files of draft_sources() of the draft `draft` that holds .qs2 or read_results, as a data.frame with `file`, relative
+# to `path`, `line` and `text`. A piece with .qs2 is a whole run of characters
+# without a space or a quote, such as blocks.qs2.bak. The files are those on the
+# disk, because git can ignore one that the draft reads.
+draft_texts <- function(path, draft) {
+  rows <- lapply(draft_sources(path, draft), function(f) {
+    lines <- readLines(file.path(path, f), warn = FALSE, encoding = "UTF-8")
+    found <- regmatches(
+      lines,
+      gregexpr(
+        "[^\\s\"'`]*\\.qs2[^\\s\"'`]*|read_results",
+        lines,
+        perl = TRUE,
+        ignore.case = TRUE
+      )
     )
-  }
-  uses <- c(
-    find_calls(exprs, is_read_blocks_call),
-    find_calls(exprs, is_txt_call)
-  )
-  if (length(uses) == 0) {
-    found <- c(found, "it calls neither read_blocks() nor txt()")
-  }
-  return(c(found, real_blocks_fault(version, path)))
-}
-
-# The fault of built_reads_source for vNN_results/real/blocks.qs2 of the
-# version `version` in `path`: it is missing, or it has the attribute
-# pbn_fake of import_blocks(). NULL for a file of real pages.
-real_blocks_fault <- function(version, path) {
-  real <- file.path(paste0(version, "_results"), "real", blocks_qs2_file)
-  if (!file.exists(file.path(path, real))) {
-    return(paste0(
-      "there is no ",
-      real,
-      ", so the numbers of ",
-      version,
-      " are fake and the manuscript is a draft"
+    line <- rep(seq_along(lines), lengths(found))
+    return(data.frame(
+      file = rep(f, length(line)),
+      line = line,
+      text = as.character(unlist(found))
     ))
-  }
-  saved <- tryCatch(
-    qs2::qs_read(file.path(path, real)),
-    error = function(e) return(NULL)
+  })
+  none <- data.frame(
+    file = character(0),
+    line = integer(0),
+    text = character(0)
   )
-  if (isTRUE(attr(saved, "pbn_fake"))) {
-    return(paste0(
-      real,
-      " comes from the pages of fake data of pbn::export_blocks(), so the ",
-      "numbers of ",
-      version,
-      " are fake and the manuscript is a draft"
-    ))
-  }
-  return(NULL)
+  return(do.call(rbind, c(list(none), rows)))
 }
 
-# The calls `calls`, each deparsed on one line, and joined by "; ".
-deparse_calls <- function(calls) {
-  text <- vapply(
-    calls,
-    function(cl) return(paste(deparse(cl), collapse = " ")),
-    character(1)
-  )
-  return(paste(unique(text), collapse = "; "))
-}
-
-# The version argument of one read_results() call, or NULL when the call has
-# none or R cannot match it to read_results().
-read_version <- function(cl) {
-  matched <- tryCatch(
-    match.call(read_results, cl),
-    error = function(e) return(NULL)
-  )
-  return(matched[["version"]])
-}
-
-# The rule built_has_run: each folder manuscript/built/vNN/ has the run
-# script vNN_run.R at the top level.
+# The rule built_has_run: each draft manuscript/built/vNNN_mKK/ has the run
+# script vNNN_run.R at the top level.
 rule_built_has_run <- function(path) {
   rule <- "built_has_run"
   entries <- project_entries(path)
-  folders <- unique(sub(
-    built_version_pattern,
-    "manuscript/built/\\1",
+  drafts <- unique(sub(
+    "^(manuscript/built/v[0-9]{3}_m[0-9]{2})/.*$",
+    "\\1",
     entries[grepl(built_version_pattern, entries)]
   ))
-  folders <- folders[dir.exists(file.path(path, folders))]
-  run <- paste0(basename(folders), "_run.R", recycle0 = TRUE)
-  missing <- folders[!run %in% run_scripts(path)]
-  run <- run[!run %in% run_scripts(path)]
+  run <- paste0(
+    sub(built_version_pattern, "\\1", drafts),
+    "_run.R",
+    recycle0 = TRUE
+  )
+  missing <- !run %in% run_scripts(path)
   return(project_row(
     rule,
     "FAIL",
-    missing,
-    paste0(missing, ": there is no ", run, recycle0 = TRUE)
+    drafts[missing],
+    paste0(drafts[missing], ": there is no ", run[missing], recycle0 = TRUE)
   ))
 }
 
-# The files manuscript/manual/vNN_<INITIALS>.docx of the project in `path`
+# The files manuscript/manual/vNNN_mKK_<INITIALS>.docx of the project in `path`
 # whose names match manual_pattern. manual_manuscript_names fails the other
 # names.
 manual_files <- function(path) {
@@ -334,16 +228,15 @@ manual_files <- function(path) {
   ])
 }
 
-# The versions vNN of the files of manual_files(), sorted.
+# The versions vNNN of the files of manual_files(), sorted.
 manual_versions <- function(path) {
-  versions <- unique(substr(basename(manual_files(path)), 1, 3))
+  versions <- unique(substr(basename(manual_files(path)), 1, 4))
   return(sort(versions, method = "radix"))
 }
 
-# The rule manual_not_ahead: each manual version NN is below the newest run
-# version MM, the largest MM of a vMM_run.R. The versions of manual and built
-# manuscripts use one counter, so a hand edit of vMM is v(MM+1). Without a
-# run script there is nothing to compare.
+# The rule manual_not_ahead: each file vNNN_mKK_<INITIALS>.docx is an edit of a
+# draft of the run version NNN, so NNN is at most the newest run version.
+# Without a run script there is nothing to compare.
 rule_manual_not_ahead <- function(path) {
   rule <- "manual_not_ahead"
   runs <- run_scripts(path)
@@ -352,35 +245,29 @@ rule_manual_not_ahead <- function(path) {
       rule,
       "PASS",
       "",
-      "there is no vNN_run.R, so nothing to compare"
+      "there is no vNNN_run.R, so nothing to compare"
     ))
   }
   newest <- max(version_number(runs))
   files <- manual_files(path)
   n <- version_number(basename(files))
-  ahead <- n >= newest
+  ahead <- n > newest
   return(project_row(
     rule,
     "FAIL",
     files[ahead],
     sprintf(
-      paste0(
-        "manual v%02d is ahead of the newest run v%02d: freeze v%02d and ",
-        "start v%02d with pbn::new_version(\"v%02d\", to = \"v%02d\")"
-      ),
+      "manual v%03d is ahead of the newest run v%03d: there is no v%03d_run.R",
       n[ahead],
       newest,
-      newest,
-      n[ahead] + 1L,
-      newest,
-      n[ahead] + 1L
+      n[ahead]
     )
   ))
 }
 
 # The main files and the supplements of manual_files() in the project in
-# `path`. A main file is vNN_<INITIALS>.docx, and a supplement is
-# vNN_<INITIALS>_si.docx. A file with another suffix is neither.
+# `path`. A main file is vNNN_mKK_<INITIALS>.docx, and a supplement is
+# vNNN_mKK_<INITIALS>_si.docx. A file with another suffix is neither.
 manual_main_files <- function(path) {
   files <- manual_files(path)
   return(files[!grepl("_[a-z0-9]+\\.docx$", basename(files))])
@@ -391,9 +278,9 @@ manual_si_files <- function(path) {
   return(files[grepl("_si\\.docx$", basename(files))])
 }
 
-# The rule manual_has_supplement: each main file vNN_X.docx of the newest
-# manual version NN in manuscript/manual/ has a supplement vMM_Y_si.docx with
-# MM at or below NN, whatever the initials Y. An older manual cannot change,
+# The rule manual_has_supplement: each main file vNNN_mKK_X.docx of the newest
+# manual version NNN in manuscript/manual/ has a supplement vMMM_mKK_Y_si.docx with
+# MMM at or below NNN, whatever the initials Y. An older manual cannot change,
 # so the rule does not read it.
 rule_manual_has_supplement <- function(path) {
   rule <- "manual_has_supplement"
@@ -409,18 +296,18 @@ rule_manual_has_supplement <- function(path) {
     bad,
     sprintf(
       paste0(
-        "%s: there is no supplement manuscript/manual/vMM_<INITIALS>_si.docx ",
-        "of any initials with MM at or below %s"
+        "%s: there is no supplement manuscript/manual/vMMM_mKK_<INITIALS>_si.docx ",
+        "of any initials with MMM at or below %s"
       ),
       bad,
-      substr(basename(bad), 2, 3)
+      substr(basename(bad), 2, 4)
     )
   ))
 }
 
 # The rule manual_si_has_main: each
-# supplement vNN_X_si.docx of manuscript/manual/ has the main file
-# vNN_X.docx, with the same version and the same initials.
+# supplement vNNN_mKK_X_si.docx of manuscript/manual/ has the main file
+# vNNN_mKK_X.docx, with the same version and the same initials.
 rule_manual_si_has_main <- function(path) {
   rule <- "manual_si_has_main"
   si <- manual_si_files(path)
@@ -434,163 +321,28 @@ rule_manual_si_has_main <- function(path) {
   ))
 }
 
-# The R code of one manuscript file as an expression, or NULL when R cannot
-# parse it. For .qmd and .Rmd, it is the code of the R chunks that knitr::purl()
-# extracts, and the inline R code.
-manuscript_code <- function(file) {
-  if (grepl("\\.[rR]$", file)) {
-    return(parse_or_null(file))
-  }
-  out <- tempfile(fileext = ".R")
-  on.exit(unlink(out), add = TRUE)
-  ok <- tryCatch(
-    {
-      knitr::purl(
-        file,
-        output = out,
-        quiet = TRUE,
-        documentation = 0,
-        envir = new.env()
-      )
-      TRUE
-    },
-    error = function(e) return(FALSE)
-  )
-  if (!ok) {
-    return(NULL)
-  }
-  chunks <- parse_or_null(out)
-  inline <- tryCatch(
-    parse(text = inline_code(file), keep.source = FALSE),
-    error = function(e) return(NULL)
-  )
-  if (is.null(chunks) || is.null(inline)) {
-    return(NULL)
-  }
-  return(c(chunks, inline))
-}
-
-# The inline R code of a markdown file: `r code` and `{r} code`. The first
-# pattern is the one that knitr uses.
-inline_code <- function(file) {
-  text <- paste(readLines(file, warn = FALSE), collapse = "\n")
-  # Each pattern with the number of the group that holds the code. The
-  # second pattern MUST NOT match the fence of a chunk, ```{r}.
-  patterns <- list(
-    list(knitr::all_patterns$md$inline.code, "\\3"),
-    list("(?<!`)`\\{r\\}[ \\t]+([^`]+)`", "\\1")
-  )
-  code <- character(0)
-  for (p in patterns) {
-    hits <- regmatches(text, gregexpr(p[[1]], text, perl = TRUE))[[1]]
-    code <- c(code, sub(p[[1]], p[[2]], hits, perl = TRUE))
-  }
-  return(code)
-}
-
-# read_results(), pbn::read_results() or the same with three colons.
-is_read_results_call <- function(cl) {
-  f <- cl[[1]]
-  if (identical(f, quote(read_results))) {
-    return(TRUE)
-  }
-  return(
-    is.call(f) &&
-      length(f) == 3 &&
-      as.character(f[[1]]) %in% c("::", ":::") &&
-      identical(f[[2]], quote(pbn)) &&
-      identical(f[[3]], quote(read_results))
-  )
-}
-
-# TRUE when `cl` is a call of txt() or pbn::txt().
-is_txt_call <- function(cl) {
-  f <- cl[[1]]
-  if (identical(f, quote(txt))) {
-    return(TRUE)
-  }
-  return(
-    is.call(f) &&
-      length(f) == 3 &&
-      as.character(f[[1]]) %in% c("::", ":::") &&
-      identical(f[[2]], quote(pbn)) &&
-      identical(f[[3]], quote(txt))
-  )
-}
-
-# TRUE when `cl` is a call of read_blocks() or pbn::read_blocks().
-is_read_blocks_call <- function(cl) {
-  f <- cl[[1]]
-  if (identical(f, quote(read_blocks))) {
-    return(TRUE)
-  }
-  return(
-    is.call(f) &&
-      length(f) == 3 &&
-      as.character(f[[1]]) %in% c("::", ":::") &&
-      identical(f[[2]], quote(pbn)) &&
-      identical(f[[3]], quote(read_blocks))
-  )
-}
-
-# The version argument of one read_blocks() call, or NULL when the call has
-# none or R cannot match it to read_blocks().
-read_blocks_version <- function(cl) {
-  matched <- tryCatch(
-    match.call(read_blocks, cl),
-    error = function(e) return(NULL)
-  )
-  return(matched[["version"]])
-}
-
-# The version argument of one txt() call, or NULL when the call has none or
-# R cannot match it to txt().
-txt_version <- function(cl) {
-  matched <- tryCatch(match.call(txt, cl), error = function(e) return(NULL))
-  return(matched[["version"]])
-}
-
-# "\"real\"" for a txt() call that R matches to txt(), which reads the real
-# blocks only, and else the call, deparsed.
-txt_scenario <- function(cl) {
-  matched <- tryCatch(match.call(txt, cl), error = function(e) return(NULL))
-  if (is.null(matched)) {
-    return(paste(deparse(cl), collapse = " "))
-  }
-  return("\"real\"")
-}
-
-# The scenario argument of one read_results() call, deparsed. A call without
-# it reads the real results, so it gives "\"real\"".
-read_scenario <- function(cl) {
-  matched <- tryCatch(
-    match.call(read_results, cl),
-    error = function(e) return(NULL)
-  )
-  if (is.null(matched)) {
-    return(paste(deparse(cl), collapse = " "))
-  }
-  s <- matched[["scenario"]]
-  if (is.null(s)) {
-    return("\"real\"")
-  }
-  return(paste(deparse(s), collapse = " "))
-}
-
-# A file in a folder output_fake_data/ MUST have a name that starts with
-# fake_data_, and a file with such a name MUST be in such a folder.
+# The rule fake_data_names: in results/vNNN/<scenario>/output/, the name of each
+# file starts with fake_data_ when the values of the scenario are fake, and no
+# name does otherwise. An external item holds no value, so it has no prefix. A
+# file with the prefix anywhere else fails too, but not the copies in a draft
+# folder of manuscript/built/.
 rule_fake_data_names <- function(path) {
   rule <- "fake_data_names"
   entries <- project_entries(path, ignore = character(0))
   files <- entries[!dir.exists(file.path(path, entries))]
-  inside <- vapply(
-    strsplit(files, "/", fixed = TRUE),
-    function(p) return("output_fake_data" %in% p[-length(p)]),
+  files <- files[!grepl(built_version_pattern, files)]
+  folder <- sub(scenario_output_pattern, "\\1", files)
+  inside <- grepl(scenario_output_pattern, files)
+  folders <- unique(folder[inside])
+  fake <- folders[vapply(
+    file.path(path, folders),
+    holds_fake_values,
     logical(1)
-  )
+  )]
   prefixed <- startsWith(basename(files), "fake_data_")
-  no_prefix <- files[inside & !prefixed]
-  outside <- files[!inside & prefixed]
+  no_prefix <- files[inside & folder %in% fake & !prefixed]
+  no_prefix <- no_prefix[!is_external_item(no_prefix, files)]
+  outside <- files[prefixed & !(inside & folder %in% fake)]
   return(rbind(
     project_row(
       rule,
@@ -598,8 +350,7 @@ rule_fake_data_names <- function(path) {
       no_prefix,
       paste0(
         no_prefix,
-        ": a file in output_fake_data/ holds output of fake data, so its ",
-        "name MUST start with fake_data_",
+        ": it is output of fake data, so its name MUST start with fake_data_",
         recycle0 = TRUE
       )
     ),
@@ -609,30 +360,66 @@ rule_fake_data_names <- function(path) {
       outside,
       paste0(
         outside,
-        ": a name that starts with fake_data_ is for a file in a folder ",
-        "output_fake_data/ only",
+        ": a name that starts with fake_data_ is for the output of a ",
+        "scenario with fake data only",
         recycle0 = TRUE
       )
     )
   ))
 }
 
+# A file in the output folder of a scenario, with the folder of the scenario.
+scenario_output_pattern <- "^(results/v[0-9]{3}/[^/]+)/output/.*$"
+
+# TRUE when the values of the scenario folder `folder` are fake: `fake` of the
+# stamp of its blocks.qs2, or of the manifest of its results.qs2. Without both,
+# each scenario but "real" is fake.
+holds_fake_values <- function(folder) {
+  stamp <- stamp_in_file(file.path(folder, blocks_qs2_file))
+  fake <- c(stamp[["fake"]], results_manifest(folder)[["fake"]])
+  if (length(fake) == 0) {
+    return(basename(folder) != "real")
+  }
+  return(isTRUE(fake[1]))
+}
+
+# The stamp of the blocks.qs2 `file`, or NULL without a file that R can read.
+stamp_in_file <- function(file) {
+  if (!file.exists(file)) {
+    return(NULL)
+  }
+  values <- tryCatch(qs2::qs_read(file), error = function(e) return(NULL))
+  return(blocks_stamp_of(values))
+}
+
+# The stamp that writeit gives the values `values` of a blocks.qs2, or NULL.
+blocks_stamp_of <- function(values) {
+  return(attr(values, "writeit_blocks", exact = TRUE))
+}
+
+# TRUE for each file of `x` that belongs to a writeit::external(): the note
+# <name>_external.txt, or the image <name>.<extension> beside it.
+is_external_item <- function(x, files) {
+  note <- paste0(sub("\\.[^./]+$", "", x), "_external.txt")
+  return(endsWith(x, "_external.txt") | note %in% files)
+}
+
 # The rule real_results_are_fake: a finding for the
-# vNN_results/real/results.qs2 of the newest version, see newest_only(),
-# whose manifest has fake_real_data TRUE. The
+# results/vNNN/real/results.qs2 of the newest version, see newest_only(),
+# whose manifest has fake TRUE. The
 # run of such results had initialize_project(fake_real_data = TRUE), so its
 # numbers are not the numbers of the real data.
 rule_real_results_are_fake <- function(path) {
   rule <- "real_results_are_fake"
   entries <- newest_only(path, project_entries(path))
-  files <- entries[grepl("^v[0-9]{2}_results/real/results\\.qs2$", entries)]
+  files <- entries[grepl("^results/v[0-9]{3}/real/results\\.qs2$", entries)]
   out <- list()
   for (f in files) {
     m <- tryCatch(
       qs2::qs_read(file.path(path, f))$manifest,
       error = function(e) return(NULL)
     )
-    if (isTRUE(m$fake_real_data)) {
+    if (isTRUE(m[["fake"]])) {
       out[[f]] <- project_row(
         rule,
         "FAIL",
@@ -649,32 +436,25 @@ rule_real_results_are_fake <- function(path) {
 }
 
 # The rule results_current: a finding for each
-# vNN_results/<scenario>/results.qs2 of the newest version on the disk, see
-# newest_results_on_disk(), whose manifest$source_md5 differs from the md5
-# of the run script and the functions folder on the disk now. Both sides go
-# through manifest_md5_of(), so the files that cannot
-# change the results do not count, also in the manifest of an older pbn.
-# The two vectors, sorted by name, MUST be identical, so a name twice in
-# the manifest fails too. first_changed_file() only names the file. The rule keeps
-# only the manifest of results.qs2, and never reads a file
-# results_gitexclude.qs2, which MAY hold data for each person. A file that
-# qs2 cannot read, or a manifest without md5 values, gives no finding here,
-# because results_contract checks the shape.
+# results/vNNN/<scenario>/results.qs2 of the newest version on the disk, see
+# newest_results_on_disk(), whose manifest names other code than the files on
+# the disk now: source_md5 for the functions folder, and run_script_md5 for the
+# run script. first_changed_file() only names the file. The rule keeps only the
+# manifest of results.qs2, and never reads a file results_gitexclude.qs2, which
+# MAY hold data for each person. A file that qs2 cannot read, or a manifest
+# without md5 values, gives no finding here, because results_contract checks
+# the shape.
 rule_results_current <- function(path) {
   rule <- "results_current"
   files <- newest_results_on_disk(path)
   out <- list()
   for (f in files) {
-    recorded <- tryCatch(
-      qs2::qs_read(file.path(path, f))[["manifest"]][["source_md5"]],
-      error = function(e) return(NULL)
-    )
+    version <- sub("^results/(v[0-9]{3})/.*$", "\\1", f)
+    recorded <- recorded_md5(results_manifest(dirname(file.path(path, f))))
     if (!is_data_md5(recorded)) {
       next
     }
-    version <- substr(f, 1, 3)
-    now <- manifest_md5_of(path, version, source_md5(path, version))
-    recorded <- manifest_md5_of(path, version, recorded)
+    now <- source_md5(path, version)
     if (!identical(by_name(recorded), by_name(now))) {
       first <- first_changed_file(recorded, now)
       out[[f]] <- project_row(
@@ -695,7 +475,7 @@ rule_results_current <- function(path) {
   return(bind_rows(out))
 }
 
-# The vNN_results/<scenario>/results.qs2 files of the newest version of
+# The results/vNNN/<scenario>/results.qs2 files of the newest version of
 # the project in `path`, relative to `path`, as list.files() finds them on
 # the disk. git does not decide: a file that git ignores is there too. A
 # project without a version has none.
@@ -704,12 +484,25 @@ newest_results_on_disk <- function(path) {
   if (length(newest) == 0) {
     return(character(0))
   }
-  folder <- paste0(newest, "_results")
+  folder <- paste0("results/", newest)
   scenarios <- list.files(file.path(path, folder))
   files <- file.path(folder, scenarios, "results.qs2", fsep = "/")
   keep <- file.exists(file.path(path, files)) &
     !dir.exists(file.path(path, files))
   return(sort(files[keep], method = "radix"))
+}
+
+# The md5 of the functions folder and of the run script in the manifest
+# `manifest`, as source_md5() gives them, or NULL without a manifest.
+recorded_md5 <- function(manifest) {
+  if (!is.list(manifest)) {
+    return(NULL)
+  }
+  script <- manifest[["run_script_md5"]]
+  if (length(script) == 1) {
+    names(script) <- paste0(manifest[["version"]], "_run.R")
+  }
+  return(c(manifest[["source_md5"]], script))
 }
 
 # The named md5 values `x` sorted by name in the C locale. Two values of

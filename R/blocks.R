@@ -1,14 +1,14 @@
 #' Show the numbers of the manuscript, one block at a time
 #'
-#' `show_blocks()` prints the index of the blocks of the project, and
+#' `show_blocks()` prints the index of the blocks of the real results, and
 #' `show_block()` prints one page of one block. They are for a screen whose
 #' numbers leave a server only as a screenshot.
 #'
-#' @param k The block, by its number in `blocks` or by its name.
+#' @param k The block, by its number in the index or by its name.
 #' @param page The page of the block, a whole number from 1.
 #' @param rows The rows of one page, a whole number from 1. The default 35
 #'   fits one screenshot.
-#' @param version The version, for example `"v01"`. The default `NULL` is the
+#' @param version The version, for example `"v001"`. The default `NULL` is the
 #'   version of the last [initialize_project()] in this R session.
 #' @param home The project folder. The default `NULL` is the folder of the
 #'   last [initialize_project()] in this R session.
@@ -16,97 +16,53 @@
 #'   a warning, a whole number from 1. A number is a cell of a numeric
 #'   column.
 #' @details
-#' The project declares the blocks in its functions folder, as one object
-#' `blocks`. It is a named list of blocks, in the order of the manuscript.
-#' Each block is a [block()] with a function of `results` and a formatter.
-#' The name of a block is its place in the manuscript, for
-#' example `"Table 1"` or `"Results para 1: exclusions"`. In
-#' `show_block()`, each function gets the real results as [read_results()]
-#' returns them. [save_results()] also calls each function on simulation 1
-#' of every scenario of the run, and writes the values to
-#' `<version>_results/<scenario>/blocks.qs2`. So a block MUST work on the
-#' results of each fake scenario too.
+#' The file `manuscript/blocks.R` of the project declares the blocks with
+#' [writeit::block()], and [save_results()] writes their raw values to
+#' `results/<version>/<scenario>/blocks.qs2`. Both functions read that file
+#' for the scenario `"real"` with [writeit::read_blocks()]. So they stop when
+#' the results or the code of the values changed after it. Then run
+#' [make_outputs()]. They also stop where [read_results()] stops, so on
+#' results whose assertions did not pass.
 #'
-#' The function returns numbers, and `blocks.qs2` holds that raw value.
-#' `show_block()` and `show_blocks()` call the formatter of the block on
-#' the raw value at each call, and print the formatted value. A formatter
-#' that returns a data.table prints as a data.table. A raw value with a
-#' formatted number in a label cell, see [block()], stops both functions,
-#' and the error names the block, the column and the cell.
+#' They call the formatter of the block on the raw value, and print the
+#' formatted value. A formatter is a function of `manuscript/formatters.R` or
+#' one of [writeit::house_formatters()], and the first wins. They print the
+#' raw value of a block without `format`, such as a block with only a figure.
+#' A block with only a [writeit::external()] has no value, so it is not in the
+#' index.
 #'
-#' ```r
-#' blocks <- list(
-#'   "Results para 1: exclusions" = pbn::block(
-#'     function(results) results$exclusions,
-#'     format = "exclusions_text"
-#'   ),
-#'   "Results para 2: effect" = pbn::block(
-#'     function(results) results$effect,
-#'     format = "effect"
-#'   )
-#' )
-#' ```
-#'
-#' Put `blocks` in the file `<version>_functions/blocks.R`, and nowhere
-#' else. pbn leaves that file out of `manifest$source_md5`, so a change of
-#' a block does not make the results stale. The rule `blocks_list` of
-#' [check_project()] fails a use of a name of that file in the other code,
-#' because the run then depends on it.
-#'
-#' A block MAY run where the packages of the run script are missing.
-#' Examples are the console after [initialize_project()] and the new R
-#' session of [check_one_file()]. `show_block()` attaches no package. So a block function MUST name the package of each function that
-#' it calls, for example `data.table::data.table()`. When R does not find a
-#' function, the error says so.
-#'
-#' The results include the kinds of `gitexclude`, so a block MAY show rows
-#' for each person, for example to find a fault. What a person copies or
-#' screenshots from the screen is the responsibility of that person.
-#'
-#' Both functions need [initialize_project()] in this R session, because the
-#' blocks come from the functions folder that it sourced. Without it they
-#' stop. They read the real results from the disk at each call, with
-#' [read_results()]. So they work in the project folder, and on a server
-#' after the file of [to_one_file()]. They stop where [read_results()]
-#' stops. So they also stop on real results whose
-#' `manifest$failed_fake_checks` names a fake scenario with a failed
-#' assertion.
-#'
-#' `show_blocks()` calls each block function once. For each block, it prints
-#' the number, the name, the rows and the pages. For a function that stops,
-#' it prints the error in the place of the rows, and goes on. After the
-#' list, it prints a line that starts with `Warning:` for each block whose
-#' raw value holds more than `max_numbers` numbers. Many numbers give many
-#' pages of [export_blocks()]. Make such a block smaller with
-#' `pbn::block(digits = )` or a coarser grid.
+#' `show_blocks()` prints the number, the name, the rows and the pages of each
+#' block. For a formatter that stops, it prints the error in the place of the
+#' rows, and goes on. After the list, it prints a line that starts with
+#' `Warning:` for each block whose raw value holds more than `max_numbers`
+#' numbers. Many numbers give many pages of [export_blocks()]. Make such a
+#' block smaller with the argument `digits` of [writeit::block()] or a coarser
+#' grid.
 #'
 #' `show_block()` prints these lines:
 #' 1. the number and the name of the block,
 #' 2. the page, for example `page 2 of 4, rows 36 to 70 of 140`,
 #' 3. the version and the date of the real run, for example
-#'    `v01, run 2026-11-26`, or `v01, run an unknown date` when the manifest
-#'    has no `run_date`,
+#'    `v001, run 2026-11-26`,
 #' 4. the rows of the page,
 #' 5. a warning that names the block and the width of its widest line, only
 #'    when a printed line of the page is more than 270 characters wide.
 #'
-#' So a screenshot shows its version and its run date. The version line
-#' comes after the page line, so the first two lines keep their place.
+#' So a screenshot shows its version and its run date.
 #'
 #' Real results MAY come from fake real data, see `fake_real_data` of
 #' [initialize_project()]. Then `show_block()` prints the line
 #' `FAKE REAL DATA` between the first two lines. `show_blocks()` prints it
 #' under its first line.
 #'
-#' It stops on a block function that stops, and the error names the block.
-#' During the call, the option `width` is 270 and the row names are off. No
-#' option of R or of data.table cuts a row or a column, and a wide table
-#' wraps its columns. Both functions record the options before a block
-#' function runs, and set them back at the end of the call. So an option
-#' that a block function sets or adds does not stay.
+#' `show_block()` stops on a formatter that stops, and the error names the
+#' block. During the call, the option `width` is 270 and the row names are
+#' off. No option of R or of data.table cuts a row or a column, and a wide
+#' table wraps its columns. Both functions set the options back at the end of
+#' the call.
 #' @return `show_blocks()`: invisibly, a data.frame with the columns
 #'   `block`, `name`, `rows`, `pages` and `error`. `show_block()`: invisibly,
-#'   the whole value of the formatter of the block.
+#'   the whole value that it shows.
 #' @family one file
 #' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
 #' @export
@@ -115,67 +71,50 @@ show_blocks <- function(version = NULL, home = NULL, max_numbers = 1000) {
   restore <- keep_options()
   on.exit(restore(), add = TRUE)
   ctx <- blocks_context(version, home)
-  rows <- integer(length(ctx$blocks))
-  errors <- character(length(ctx$blocks))
-  raws <- stats::setNames(vector("list", length(ctx$blocks)), names(ctx$blocks))
-  for (k in seq_along(ctx$blocks)) {
-    got <- block_call(ctx, k)
-    stop_on_raw_fault(got, ctx, k)
-    if (is.null(got$error)) {
-      raws[k] <- list(got$raw)
-      rows[k] <- block_rows(got$value)
-    } else {
-      rows[k] <- NA_integer_
-      errors[k] <- got$error
-    }
-  }
+  n <- length(ctx$values)
+  shown <- lapply(seq_len(n), function(k) {
+    return(tryCatch(shown_value(ctx, k), error = function(e) return(e)))
+  })
+  failed <- vapply(shown, inherits, logical(1), what = "error")
+  rows <- rep(NA_integer_, n)
+  rows[!failed] <- vapply(shown[!failed], block_rows, integer(1))
+  errors <- rep(NA_character_, n)
+  errors[failed] <- vapply(shown[failed], conditionMessage, character(1))
   out <- data.frame(
-    block = seq_along(ctx$blocks),
-    name = names(ctx$blocks),
+    block = seq_len(n),
+    name = as.character(names(ctx$values)),
     rows = rows,
-    pages = ifelse(
-      is.na(rows),
-      NA_integer_,
-      pmax(1L, as.integer(ceiling(rows / 35)))
-    ),
-    error = ifelse(nzchar(errors), errors, NA_character_)
+    pages = pmax(1L, as.integer(ceiling(rows / 35))),
+    error = errors
   )
   cat(
     "pbn: ",
-    length(ctx$blocks),
-    if (length(ctx$blocks) == 1) " block" else " blocks",
+    n,
+    if (n == 1) " block" else " blocks",
     " of ",
     ctx$version,
     ", from the real results of ",
     ctx$run_date,
     ":\n",
-    if (ctx$fake_real_data) paste0(fake_real_label, "\n"),
+    if (ctx$fake) paste0(fake_real_label, "\n"),
     sep = ""
   )
-  width <- max(nchar(out$name))
-  shown <- ifelse(
-    is.na(out$rows),
+  text <- ifelse(
+    failed,
     paste0("error: ", gsub("\\s+", " ", out$error)),
     paste0(
       out$rows,
-      ifelse(out$rows == 1, " row, ", " rows, "),
+      ifelse(out$rows %in% 1, " row, ", " rows, "),
       out$pages,
-      ifelse(out$pages == 1, " page", " pages")
+      ifelse(out$pages %in% 1, " page", " pages")
     )
   )
-  cat(
-    sprintf(
-      "%3d  %s  %s",
-      out$block,
-      formatC(out$name, width = -width),
-      shown
-    ),
-    sep = "\n"
+  width <- max(0L, nchar(out$name))
+  lines <- c(
+    sprintf("%3d  %s  %s", out$block, formatC(out$name, width = -width), text),
+    big_block_lines(ctx$values, max_numbers)
   )
-  warn <- big_block_lines(raws, max_numbers)
-  if (length(warn) > 0) {
-    cat(warn, sep = "\n")
-  }
+  cat(paste0(lines, "\n"), sep = "")
   cat(
     "Type pbn::show_block(k) for block k, and pbn::show_block(k, page = 2)",
     "for its page 2.\n"
@@ -192,8 +131,8 @@ show_block <- function(k, page = 1, rows = 35, version = NULL, home = NULL) {
   restore <- keep_options()
   on.exit(restore(), add = TRUE)
   ctx <- blocks_context(version, home)
-  k <- block_number(ctx$blocks, k)
-  value <- block_value(ctx, k)
+  k <- block_number(names(ctx$values), k)
+  value <- shown_value(ctx, k)
   n <- block_rows(value)
   pages <- max(1L, as.integer(ceiling(n / rows)))
   if (page > pages) {
@@ -209,36 +148,15 @@ show_block <- function(k, page = 1, rows = 35, version = NULL, home = NULL) {
       call. = FALSE
     )
   }
-  show_page(ctx, k, value, page, rows, run_line = TRUE)
-  return(invisible(value))
-}
-
-# Prints the page `page` of `rows` rows of the value `value` of the block
-# `k` of `ctx`, as show_block() does. It sets the options of show_block(),
-# and the caller sets them back. `run_line = TRUE` prints the line
-# "<version>, run <run date>" under the page line. check_one_file() compares
-# the pages of two runs with `run_line = FALSE`, because the run date of the
-# file of to_one_file() MAY differ from the run date of the project.
-show_page <- function(ctx, k, value, page, rows, run_line = FALSE) {
-  n <- block_rows(value)
-  pages <- max(1L, as.integer(ceiling(n / rows)))
   i <- seq_len(n)
   i <- i[ceiling(i / rows) == page]
-  options(
-    width = page_width,
-    max.print = .Machine$integer.max,
-    datatable.print.nrows = Inf,
-    datatable.print.colnames = "top",
-    datatable.print.class = FALSE,
-    datatable.print.trunc.cols = FALSE
-  )
   cat(
     "[",
     k,
     "] ",
-    names(ctx$blocks)[k],
+    names(ctx$values)[k],
     "\n",
-    if (ctx$fake_real_data) paste0(fake_real_label, "\n"),
+    if (ctx$fake) paste0(fake_real_label, "\n"),
     "page ",
     page,
     " of ",
@@ -249,12 +167,21 @@ show_page <- function(ctx, k, value, page, rows, run_line = FALSE) {
       paste0(", rows ", min(i), " to ", max(i), " of ", n)
     },
     "\n",
-    if (run_line) paste0(ctx$version, ", run ", ctx$run_date, "\n"),
-    "\n",
+    ctx$version,
+    ", run ",
+    ctx$run_date,
+    "\n\n",
     sep = ""
   )
+  show_rows(value, i, k, names(ctx$values)[k])
+  return(invisible(value))
+}
+
+# Prints the rows `i` of the value `value` of the block `k` with the name
+# `name`, and a warning when a line is wider than the page.
+show_rows <- function(value, i, k, name) {
   out <- utils::capture.output(print_page(value, i))
-  # Each line ends with a newline, also the last line of a character block.
+  # Each line ends with a newline, also the last line of a character value.
   cat(paste0(out, "\n"), sep = "")
   widest <- max(0L, nchar(out, type = "width"))
   if (widest > page_width) {
@@ -262,7 +189,7 @@ show_page <- function(ctx, k, value, page, rows, run_line = FALSE) {
       "Warning: the block ",
       k,
       ", \"",
-      names(ctx$blocks)[k],
+      name,
       "\", has a line ",
       widest,
       " characters wide, wider than ",
@@ -282,280 +209,203 @@ page_width <- 270
 # initialize_project(fake_real_data = TRUE).
 fake_real_label <- "FAKE REAL DATA"
 
-# The blocks of the project, the real results and the version, for
-# show_blocks() and show_block(). `version` and `home` default to the last
-# initialize_project() of this R session.
+# The files of the blocks and of their formatters, relative to the project
+# folder, and the file of their raw values in the folder of each scenario.
+blocks_r_file <- "manuscript/blocks.R"
+formatters_r_file <- "manuscript/formatters.R"
+blocks_qs2_file <- "blocks.qs2"
+
+# The raw values of the blocks of the scenario "real", for show_blocks(),
+# show_block() and export_blocks(): a list with `values`, from
+# writeit::read_blocks(), `formats`, the name of the formatter of each block or
+# NA, `formatters`, their functions, `version`, `run_date`, `fake`, and the
+# manifest `manifest` of the results. `version` and `home` default to the last
+# initialize_project() of this R session. It sets the options of a page, and
+# the caller sets them back.
 blocks_context <- function(version, home) {
-  if (is.null(state$results)) {
-    stop(
-      "Call pbn::initialize_project() before pbn::show_blocks() or ",
-      "pbn::show_block(). The blocks come from the functions folder that it ",
-      "sources.",
-      call. = FALSE
-    )
+  if (is.null(version) || is.null(home)) {
+    check_state("show_blocks")
   }
-  if (is.null(version)) {
-    version <- state$version
+  version <- check_version(if (is.null(version)) state$version else version)
+  home <- if (is.null(home)) state$home else home
+  folder <- scenario_dir(version, "real", home)
+  file <- file.path(folder, "results.qs2")
+  if (!file.exists(file)) {
+    stop("There is no results file at ", file, call. = FALSE)
   }
-  if (is.null(home)) {
-    home <- state$home
-  }
-  if (!identical(version, state$version)) {
-    stop(
-      "The blocks in this R session are those of ",
-      state$version,
-      ", not of ",
-      version,
-      ". Call pbn::initialize_project() for ",
-      version,
-      " first.",
-      call. = FALSE
-    )
-  }
-  blocks <- get0("blocks", envir = state$env, inherits = FALSE)
-  check_blocks(blocks, state$version)
-  results <- read_results(version, "real", home = home)
-  run_date <- results$manifest$run_date
+  check_assertions(folder, file)
+  manifest <- results_manifest(folder)
+  check_run_of_real(folder, file, manifest)
+  code <- file.path(home, blocks_r_file)
+  values <- writeit::read_blocks(file.path(folder, blocks_qs2_file), code)
+  options(
+    width = page_width,
+    max.print = .Machine$integer.max,
+    datatable.print.nrows = Inf,
+    datatable.print.colnames = "top",
+    datatable.print.class = FALSE,
+    datatable.print.trunc.cols = FALSE
+  )
+  run_date <- manifest[["run_date"]]
   return(list(
-    blocks = blocks,
-    results = results,
-    formatters = formatters_of(
-      home,
-      version,
-      state$env,
-      isTRUE(state$generated)
-    ),
+    values = values,
+    formats = block_formats(code)[names(values)],
+    formatters = block_formatters(file.path(home, formatters_r_file)),
     version = version,
     run_date = if (is_one_string(run_date)) run_date else "an unknown date",
-    fake_real_data = isTRUE(results$manifest$fake_real_data)
+    fake = isTRUE(manifest[["fake"]]),
+    manifest = manifest
   ))
 }
 
-# The file of the values of the blocks in the folder of each scenario.
-blocks_qs2_file <- "blocks.qs2"
+# The name of the formatter of each block of the file `file`, by the name of
+# the block, NA for a block without one. writeit::read_blocks() checked the
+# shape of the file, so its top level only assigns functions and constants.
+block_formats <- function(file) {
+  env <- new.env(parent = parent.env(globalenv()))
+  sys.source(file, envir = env)
+  return(vapply(
+    env[["blocks"]],
+    function(b) {
+      return(if (is.null(b[["format"]])) NA_character_ else b[["format"]])
+    },
+    character(1)
+  ))
+}
 
-# Step 7 of save_results(): evaluates each block of the functions folder on
-# simulation 1 of each scenario of `scenarios`, and writes the values of a
-# scenario to blocks.qs2 in its folder, see scenario_dir(), a named list in
-# the order of `blocks`. It writes no file when the functions folder has no
-# blocks. It stops at the first block that fails, before it writes a file.
-save_blocks <- function(scenarios) {
-  blocks <- get0("blocks", envir = state$env, inherits = FALSE)
-  if (is.null(blocks)) {
-    return(invisible(NULL))
+# The formatters of the project from the file `file`, when it is there, over
+# the house formatters of writeit, as a named list of functions.
+block_formatters <- function(file) {
+  env <- new.env(parent = parent.env(globalenv()))
+  if (file.exists(file)) {
+    sys.source(file, envir = env)
   }
-  check_blocks(blocks, state$version)
-  restore <- keep_options()
-  on.exit(restore(), add = TRUE)
-  values <- list()
-  for (s in scenarios) {
-    ctx <- list(
-      blocks = blocks,
-      results = read_results(state$version, s, sim = 1, home = state$home)
-    )
-    values[[s]] <- stats::setNames(
-      vector("list", length(blocks)),
-      names(blocks)
-    )
-    for (k in seq_along(blocks)) {
-      # blocks.qs2 holds the raw value. show_block() and txt() format it at
-      # each call, so a formatter that stops does not stop a run.
-      got <- block_call(ctx, k, format = FALSE)
-      if (!is.null(got$error)) {
+  own <- Filter(is.function, as.list(env))
+  return(utils::modifyList(writeit::house_formatters(), own))
+}
+
+# What show_block() prints for the block `k` of `ctx`: the formatted value, or
+# the raw value of a block without a formatter. A named list of data.frames
+# becomes the lines that it prints. An error names the block.
+shown_value <- function(ctx, k) {
+  value <- ctx$values[[k]]
+  name <- ctx$formats[[k]]
+  if (!is.na(name)) {
+    fn <- ctx$formatters[[name]]
+    value <- tryCatch(
+      if (is.null(fn)) {
         stop(
-          "block ",
+          "there is no formatter ",
+          name,
+          " in ",
+          formatters_r_file,
+          call. = FALSE
+        )
+      } else {
+        fn(value)
+      },
+      error = function(e) {
+        stop(
+          "The block ",
           k,
-          " \"",
-          names(blocks)[k],
-          "\" failed on scenario ",
-          s,
-          ": ",
-          got$error,
+          ", \"",
+          names(ctx$values)[k],
+          "\", failed: ",
+          conditionMessage(e),
           call. = FALSE
         )
       }
-      values[[s]][k] <- list(got$raw)
-    }
+    )
   }
+  if (is.data.frame(value) || !is.list(value)) {
+    return(value)
+  }
+  return(unlist(lapply(names(value), function(n) {
+    x <- as.data.frame(value[[n]])
+    return(c(n, utils::capture.output(print(x, row.names = FALSE)), ""))
+  })))
+}
+
+# Step 7 of save_results(): writes the blocks.qs2 of each scenario of
+# `scenarios`. Without manuscript/blocks.R it writes nothing. When a block
+# fails on one scenario, no scenario of the call keeps a blocks.qs2.
+save_blocks <- function(scenarios) {
+  if (!file.exists(file.path(state$home, blocks_r_file))) {
+    return(invisible(NULL))
+  }
+  done <- FALSE
+  files <- file.path(scenario_dir(state, scenarios), blocks_qs2_file)
+  on.exit(if (!done) delete_paths(files), add = TRUE)
   for (s in scenarios) {
-    dir <- scenario_dir(state, s)
-    # In a project that is not one-file, fake real data writes real/, and
-    # the mark tells read_blocks() and txt() that the values are fake. In a
-    # one-file project the folder is fake/, which they read as fake anyway.
-    if (identical(basename(dir), "real") && fake_real_data_of(state, s)) {
-      attr(values[[s]], "pbn_fake") <- TRUE
+    make_scenario_blocks(s)
+  }
+  done <- TRUE
+  return(invisible(NULL))
+}
+
+# Writes the blocks.qs2 of the scenario `s` from the results of simulation 1,
+# with writeit::make_blocks(). The stamp names that results file, so each
+# reader checks the values against it and not against the stacked results.
+# `run_all` is TRUE, because the functions folder holds definitions only, and
+# _cfg.R MAY call a function such as pbn::real_data_is_fake().
+make_scenario_blocks <- function(s) {
+  folder <- scenario_dir(state, s)
+  tryCatch(
+    writeit::make_blocks(
+      blocks_results_file(folder),
+      file.path(state$home, blocks_r_file),
+      file.path(folder, blocks_qs2_file),
+      home = state$home,
+      run_all = TRUE
+    ),
+    error = function(e) {
+      stop(
+        "The blocks of the scenario \"",
+        s,
+        "\": ",
+        conditionMessage(e),
+        call. = FALSE
+      )
     }
-    qs2::qs_save(values[[s]], file.path(dir, blocks_qs2_file))
-  }
-  return(invisible(NULL))
-}
-
-# TRUE when the manifest of the results of the scenario `s` of the project
-# `state` has fake_real_data TRUE.
-fake_real_data_of <- function(state, s) {
-  m <- results_manifest(scenario_dir(state, s))
-  return(isTRUE(m[["fake_real_data"]]))
-}
-
-# TRUE when the block `b` is a pbn::block().
-is_pbn_block <- function(b) {
-  return(inherits(b, "pbn_block"))
-}
-
-# Stops when `blocks` is not a list of pbn::block() calls with names that come
-# once.
-check_blocks <- function(blocks, version) {
-  if (is.null(blocks)) {
-    stop(
-      version,
-      "_functions/ defines no object blocks. ?pbn::show_block says how to ",
-      "declare it.",
-      call. = FALSE
-    )
-  }
-  if (!is_blocks_list(blocks)) {
-    stop(
-      "blocks MUST be a list of pbn::block() calls, each with a name of ",
-      "its own. pbn::check_project() names the fault in its rule blocks_list.",
-      call. = FALSE
-    )
-  }
-  plain <- !vapply(blocks, inherits, logical(1), what = "pbn_block")
-  if (any(plain)) {
-    stop(
-      "The block \"",
-      names(blocks)[plain][1],
-      "\" is a function. Each block MUST be a call ",
-      "pbn::block(fn, format, items), see ?pbn::block.",
-      call. = FALSE
-    )
-  }
-  return(invisible(NULL))
-}
-
-# TRUE when `blocks` is a list of one or more functions, each with a name of
-# its own.
-is_blocks_list <- function(blocks) {
-  if (!is.list(blocks) || length(blocks) == 0) {
-    return(FALSE)
-  }
-  nm <- names(blocks)
-  return(
-    !is.null(nm) &&
-      all(nzchar(nm)) &&
-      anyDuplicated(nm) == 0 &&
-      all(vapply(
-        blocks,
-        function(b) return(is.function(b) || inherits(b, "pbn_block")),
-        logical(1)
-      ))
   )
+  return(invisible(NULL))
 }
 
-# The number of the block `k` of `blocks`, given by number or by name.
-block_number <- function(blocks, k) {
-  if (is_one_string(k) && k %in% names(blocks)) {
-    return(match(k, names(blocks)))
+# The results file that the blocks of the scenario folder `folder` read: the
+# file of simulation 1. A scenario with 1 simulation has it as results.qs2.
+blocks_results_file <- function(folder) {
+  if (is_one_sim(folder)) {
+    return(file.path(folder, "results.qs2"))
   }
-  if (is_count(k) && k <= length(blocks)) {
+  return(file.path(folder, sim_file(1)))
+}
+
+# The number of the block `k`, given by number or by name, in the names
+# `names`.
+block_number <- function(names, k) {
+  if (is_one_string(k) && k %in% names) {
+    return(match(k, names))
+  }
+  if (is_count(k) && k <= length(names)) {
     return(as.integer(k))
   }
   stop(
     "There is no block ",
     if (is_one_string(k)) encodeString(k, quote = "\"") else format(k),
     ". The project has ",
-    length(blocks),
+    length(names),
     " blocks: give a number from 1 to ",
-    length(blocks),
+    length(names),
     ", or a name. pbn::show_blocks() lists them.",
     call. = FALSE
   )
 }
 
-# The value of the block `k` for the results of `ctx`. Stops when the block
-# function stops, or when its value is not a data.frame or a character
-# vector, and the error names the block.
-block_value <- function(ctx, k) {
-  got <- block_call(ctx, k)
-  if (!is.null(got$error)) {
-    stop(
-      "The block ",
-      k,
-      ", \"",
-      names(ctx$blocks)[k],
-      "\", failed: ",
-      got$error,
-      call. = FALSE
-    )
-  }
-  return(got$value)
-}
-
-# The value of the block `k` for the results of `ctx`, `raw`, and `error`:
-# NULL, the error of the block function, or the fault of its value. `raw` is
-# the value of the block function, and `value` is the formatted value, with
-# the formatters `ctx$formatters`, or `raw` with `format = FALSE`. A raw value
-# that breaks the rule of pbn::block() gives `raw_fault` TRUE.
-block_call <- function(ctx, k, format = TRUE) {
-  b <- ctx$blocks[[k]]
-  value <- tryCatch(b$fn(ctx$results), error = function(e) {
-    return(e)
-  })
-  if (inherits(value, "error")) {
-    return(list(value = NULL, error = block_error(value)))
-  }
-  return(pbn_block_call(b, names(ctx$blocks)[k], value, ctx, format))
-}
-
-# block_call() for the block `b` of pbn::block() with the name `name` and
-# the raw value `value`.
-pbn_block_call <- function(b, name, value, ctx, format) {
-  problem <- raw_value_problem(value)
-  if (is.null(problem) && !is.null(b[["digits"]])) {
-    value <- round_doubles(value, b[["digits"]])
-  }
-  if (!is.null(problem)) {
-    return(list(
-      value = NULL,
-      error = paste0("it ", problem),
-      raw_fault = TRUE
-    ))
-  }
-  if (!format) {
-    return(list(value = value, raw = value, error = NULL))
-  }
-  out <- tryCatch(
-    format_block(name, b, value, ctx$formatters),
-    error = function(e) return(e)
-  )
-  if (inherits(out, "error")) {
-    return(list(value = NULL, error = conditionMessage(out)))
-  }
-  return(list(value = out, raw = value, error = NULL))
-}
-
-# The data.frame `value` with each double column rounded to `digits`
-# significant digits, for block(digits). A data.table stays a data.table.
-round_doubles <- function(value, digits) {
-  if (data.table::is.data.table(value)) {
-    value <- data.table::copy(value)
-  }
-  for (col in names(value)[vapply(value, is.double, logical(1))]) {
-    rounded <- signif(value[[col]], digits)
-    if (data.table::is.data.table(value)) {
-      data.table::set(value, j = col, value = rounded)
-    } else {
-      value[[col]] <- rounded
-    }
-  }
-  return(value)
-}
-
 # The count of numbers in the raw value `value` of a block: the cells of
-# its numeric columns, or 0 for a character vector.
+# its numeric columns, over each data.frame of a list.
 block_numbers <- function(value) {
   if (!is.data.frame(value)) {
-    return(0L)
+    return(sum(vapply(value, block_numbers, integer(1))))
   }
   numeric <- vapply(value, is.numeric, logical(1))
   return(as.integer(sum(numeric) * nrow(value)))
@@ -570,7 +420,7 @@ big_block_lines <- function(values, max_numbers) {
   return(sprintf(
     paste0(
       "Warning: the block %d, \"%s\", holds %d numbers, more than %d. Its ",
-      "pages are many. Use pbn::block(digits = ) or a coarser grid, and ",
+      "pages are many. Use writeit::block(digits = ) or a coarser grid, and ",
       "pbn::export_blocks(hex = TRUE)."
     ),
     big,
@@ -586,42 +436,6 @@ check_max_numbers <- function(max_numbers) {
     stop("`max_numbers` must be a whole number of 1 or more.", call. = FALSE)
   }
   return(invisible(NULL))
-}
-
-# Stops when the value `got` of block_call() for the block `k` of `ctx`
-# breaks the rule of the raw value of pbn::block(). show_blocks() prints
-# the other errors of a block and goes on.
-stop_on_raw_fault <- function(got, ctx, k) {
-  if (isTRUE(got$raw_fault)) {
-    stop(
-      "The block ",
-      k,
-      ", \"",
-      names(ctx$blocks)[k],
-      "\", failed: ",
-      got$error,
-      call. = FALSE
-    )
-  }
-  return(invisible(NULL))
-}
-
-# The message of the error `e` of a block function. When R found no
-# function, it adds that a block MUST name the package of each call,
-# because show_block() does not attach the packages of the run script.
-block_error <- function(e) {
-  msg <- conditionMessage(e)
-  english <- "could not find function \"%s\""
-  starts <- sub("%s.*$", "", c(english, gettext(english, domain = "R")))
-  if (any(startsWith(msg, starts[nzchar(starts)]))) {
-    msg <- paste0(
-      msg,
-      ". A block function MUST name the package of each function that it ",
-      "calls, for example data.table::data.table(), because ",
-      "pbn::show_block() does not attach the packages of the run script"
-    )
-  }
-  return(msg)
 }
 
 # Records the options of R now, and returns a function that sets them back
@@ -647,11 +461,11 @@ block_rows <- function(value) {
 
 # Prints the rows `i` of the value `value` of a block: a character vector as
 # lines, a data.table and a data.frame without row names, with the options
-# that show_block() sets. A tibble prints as
-# a data.frame, because its print method cuts columns.
+# of blocks_context(). A tibble prints as a data.frame, because its print
+# method cuts columns.
 print_page <- function(value, i) {
-  if (is.character(value)) {
-    cat(value[i], sep = "\n")
+  if (!is.data.frame(value)) {
+    cat(as.character(value[i]), sep = "\n")
     return(invisible(NULL))
   }
   if (inherits(value, "tbl_df")) {
@@ -661,7 +475,6 @@ print_page <- function(value, i) {
   if (data.table::is.data.table(page)) {
     page <- data.table::setalloccol(page)
   }
-  # The options of show_block() keep data.table from cutting the rows.
   print(page, row.names = FALSE)
   return(invisible(NULL))
 }

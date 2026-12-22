@@ -934,9 +934,8 @@ add_data <- function(
 #' analysis that gets its data. The error names the first top-level element
 #' that changed, for example `CFG$table`. It also says how: a new attribute
 #' such as the index of a data.table, a new or a gone element, or another
-#' value. The
-#' output function of [make_outputs()] and each `expect_` function of
-#' [save_results()] get the same check in this R session.
+#' value. Each `expect_` function of [save_results()] gets the same check in this
+#' R session.
 #'
 #' While [run_plan()] runs, two more parts of the state of an R session
 #' cannot pass from one analysis to the next:

@@ -15,7 +15,7 @@
 #' stops when the run script or a file of the functions folder changed after
 #' that call. It needs no results. So you MAY generate and read the file
 #' before the first full run. The results on the server go to
-#' `<one_file_home>/<version>_results/`.
+#' `<one_file_home>/results/<version>/`.
 #'
 #' The file holds these parts, in this order:
 #' 1. A header with the version of pbn, the date, the project folder and the
@@ -32,8 +32,10 @@
 #'    `pbn::scenarios(CFG, only = "real")`. A line with only a comment such
 #'    as `# pbn::to_one_file()` is not in the file. The section The md5 of
 #'    the run script of [initialize_project()] gives the rule.
-#' 4. A comment that says what to type next, for example
-#'    `pbn::show_blocks()`.
+#' 4. A comment that says where the results are.
+#'
+#' The file does not hold `manuscript/blocks.R` and `manuscript/formatters.R`,
+#' so its run writes no `blocks.qs2`.
 #'
 #' The section One file of [initialize_project()] gives the rules of
 #' `generated`. On the server, the run needs no `pbn.yml` and no functions

@@ -1,8 +1,8 @@
-# The run log <version>_results/run.md, which save_results() writes, and
+# The run log results/<version>/run.md, which save_results() writes, and
 # run_plan() when it stops on failed analyses.
 
 run_md <- function(p) {
-  return(readLines(file.path(p$home, "v01_results", "run.md"), warn = FALSE))
+  return(readLines(file.path(p$home, "results/v001", "run.md"), warn = FALSE))
 }
 
 # The lines of the section `head` of the run log, without its heading: up to
@@ -32,7 +32,7 @@ test_that("save_results writes run.md with the sections in their order, and the 
   p <- local_project()
   run <- save_run(p)
   lines <- run_md(p)
-  expect_identical(lines[1], "# Run log of `project`, version v01")
+  expect_identical(lines[1], "# Run log of `project`, version v001")
   expect_identical(
     grep("^## ", lines, value = TRUE),
     c(
@@ -68,7 +68,7 @@ test_that("save_results writes run.md with the sections in their order, and the 
   # The assertion table of null is that of its check.csv.
   check <- utils::read.csv(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "null",
     "check.csv"
   ))
@@ -79,13 +79,13 @@ test_that("save_results writes run.md with the sections in their order, and the 
     logical(1)
   )))
   expect_true(any(grepl(
-    "| v01_results/null/sims_gitexclude/ | 3 files,",
+    "| results/v001/null/sims_gitexclude/ | 3 files,",
     lines,
     fixed = TRUE
   )))
   expect_identical(
     run$out[length(run$out)],
-    "pbn: wrote the run log v01_results/run.md."
+    "pbn: wrote the run log results/v001/run.md."
   )
   # Plain ASCII, and no HTML.
   expect_true(all(!grepl("[^ -~]", lines)))
@@ -165,7 +165,7 @@ test_that("a run with only = null says so, and names the other scenarios on the 
       return(
         qs2::qs_read(file.path(
           p$home,
-          "v01_results",
+          "results/v001",
           s,
           "results.qs2"
         ))$manifest$run_date
@@ -191,7 +191,7 @@ test_that("a run with only = null says so, and names the other scenarios on the 
 
 test_that("a failed assertion: run.md says so in its result, and lists the failure first", {
   p <- local_project()
-  write_lines(p$home, "v01_functions/expect_known.R", expect_known_lines(5))
+  write_lines(p$home, "v001_functions/expect_known.R", expect_known_lines(5))
   run <- save_run(p)
   expect_match(
     conditionMessage(run$err),
@@ -215,7 +215,7 @@ test_that("a failed assertion: run.md says so in its result, and lists the failu
   )
 })
 
-test_that("a failure of check_results() writes run.md with the failed rules, and their details go to the errors file only", {
+test_that("a failed check of the results writes run.md with the failed rules, and their details go to the errors file only", {
   p <- local_project()
   sourced <- init(p)
   sc <- scenarios(sourced$CFG)
@@ -226,26 +226,26 @@ test_that("a failure of check_results() writes run.md with the failed rules, and
   r <- run_plan(plan)
   utils::capture.output(expect_error(
     save_results(r, plan, sc),
-    "failures of check_results()"
+    "failed checks of the results"
   ))
   expect_identical(results_files(p), log_files)
   lines <- run_md(p)
   result <- md_section(lines, "## Run")[2]
   expect_match(
     result,
-    "^- Result: [0-9]+ failures of check_results\\(\\), so save_results\\(\\) saved no results\\.$"
+    "^- Result: [0-9]+ failed checks of the results, so save_results\\(\\) saved no results\\.$"
   )
-  rules <- md_section(lines, "### Failed rules of check_results()")
+  rules <- md_section(lines, "### Failed checks of the results")
   expect_true(any(grepl(
     "^- `real: no_row_per_person`, error [0-9]+\\.$",
     rules
   )))
-  # The detail names the element rows, which the project named. It is in
+  # The detail names the element x$rows, which the project named. It is in
   # the errors file, and not in run.md.
-  expect_false(any(grepl("rows", rules, fixed = TRUE)))
+  expect_false(any(grepl("x$rows", rules, fixed = TRUE)))
   errors <- readLines(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "run_errors_gitexclude.md"
   ))
   expect_true(any(grepl("real: no_row_per_person: ", errors, fixed = TRUE)))
@@ -287,7 +287,7 @@ test_that("run_plan that stops on failed analyses writes run.md with the numbers
     out[1],
     "^pbn: \\[[0-9]+s\\] an analysis of the scenario `null` failed, so the run stops early: no new analysis starts\\.$"
   )
-  expect_identical(out[2], "pbn: wrote the run log v01_results/run.md.")
+  expect_identical(out[2], "pbn: wrote the run log results/v001/run.md.")
   expect_identical(results_files(p), log_files)
   lines <- run_md(p)
   expect_false(any(grepl("471", lines, fixed = TRUE)))
@@ -300,7 +300,7 @@ test_that("run_plan that stops on failed analyses writes run.md with the numbers
   )
   expect_match(
     md_section(lines, "## Failures")[2],
-    "^The run had 1 error, error 1\\. The text of the errors is in v01_results/run_errors_gitexclude\\.md\\."
+    "^The run had 1 error, error 1\\. The text of the errors is in results/v001/run_errors_gitexclude\\.md\\."
   )
   failed <- md_section(lines, "### Failed analyses")
   expect_identical(
@@ -317,7 +317,7 @@ test_that("run_plan that stops on failed analyses writes run.md with the numbers
   )
   errors <- readLines(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "run_errors_gitexclude.md"
   ))
   expect_identical(grep("^## Error", errors, value = TRUE), "## Error 1")
@@ -346,14 +346,14 @@ test_that("run_plan that stops on failed analyses writes run.md with the numbers
   r2 <- run_plan(plan2)
   expect_false(file.exists(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "run_errors_gitexclude.md"
   )))
-  write_lines(p$home, "v01_results/run_errors_gitexclude.md", "old")
+  write_lines(p$home, "results/v001/run_errors_gitexclude.md", "old")
   utils::capture.output(save_results(r2, plan2, sc))
   expect_false(file.exists(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "run_errors_gitexclude.md"
   )))
 })
@@ -380,7 +380,7 @@ test_that("in a git repository that does not ignore the errors file, pbn does no
     md_section(lines, "## Failures")[2],
     paste0(
       "The run had 1 error, error 1. pbn did not write the text of the errors ",
-      "to v01_results/run_errors_gitexclude.md, because git does not ignore ",
+      "to results/v001/run_errors_gitexclude.md, because git does not ignore ",
       "that file. Add the line *gitexclude* to .gitignore. The console showed ",
       "each error."
     )
@@ -395,7 +395,7 @@ test_that("an expect_ function that stops: run.md names the error by its number,
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/expect_known.R",
+    "v001_functions/expect_known.R",
     c(
       "expect_known <- function(results) {",
       "  stop(\"bad id 4711\")",
@@ -422,7 +422,7 @@ test_that("an expect_ function that stops: run.md names the error by its number,
   )
   errors <- readLines(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "run_errors_gitexclude.md"
   ))
   expect_true(any(errors == "expect_known() stopped with this error."))
@@ -435,7 +435,7 @@ test_that("run_plan replaces run.md at its start with a log that says the run ha
   sc <- scenarios(sourced$CFG)
   plan <- build_plan(sourced, sc)
   utils::capture.output(save_results(run_plan(plan), plan, sc))
-  write_lines(p$home, "v01_results/run_errors_gitexclude.md", "old")
+  write_lines(p$home, "results/v001/run_errors_gitexclude.md", "old")
   run_plan(plan)
   lines <- run_md(p)
   expect_identical(
@@ -451,7 +451,7 @@ test_that("run_plan replaces run.md at its start with a log that says the run ha
   )
   expect_false(file.exists(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "run_errors_gitexclude.md"
   )))
   # The result of the earlier run is in its line of the history only, and
@@ -492,7 +492,7 @@ test_that("save_results that stops in the checks of its arguments writes run.md 
   )
   errors <- readLines(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "run_errors_gitexclude.md"
   ))
   expect_true(any(grepl("no_such_kind", errors, fixed = TRUE)))
@@ -500,25 +500,18 @@ test_that("save_results that stops in the checks of its arguments writes run.md 
 
 test_that("make_outputs adds its section to run.md after save_results in the same R session, and leaves run.md alone otherwise", {
   p <- local_project()
-  cfg <- cfg_lines()
-  cfg[
-    cfg == "    sims = c(1, 1, 3),"
-  ] <- "    sims = c(1, 1, 3), output = c(FALSE, TRUE, FALSE),"
-  write_lines(p$home, "v01_functions/_cfg.R", cfg)
+  known_has_output(p$home)
+  write_blocks_file(p$home, "Table 1" = sheet_block)
   run <- save_run(p)
-  fn <- function(results, dir) {
-    writeLines("x", file.path(dir, "figure.png"))
-    return(invisible(NULL))
-  }
-  utils::capture.output(make_outputs(fn, run$scenarios))
+  utils::capture.output(make_outputs(run$scenarios))
   lines <- run_md(p)
   expect_identical(
     md_section(lines, "## Output")[2:5],
     c(
       "make_outputs() wrote these files:",
       "",
-      "- real: `v01_results/real/output/figure.png`",
-      "- known: `v01_results/known/output_fake_data/fake_data_figure.png`"
+      "- real: `results/v001/real/output/tables.xlsx`",
+      "- known: `results/v001/known/output/fake_data_tables.xlsx`"
     )
   )
   main <- md_section(lines, "### Main session")
@@ -527,16 +520,16 @@ test_that("make_outputs adds its section to run.md after save_results in the sam
 
   # initialize_project() starts the project again and forgets the log of the
   # run, as in a new R session, so make_outputs() does not touch run.md.
-  before <- md5_of(file.path(p$home, "v01_results", "run.md"))
+  before <- md5_of(file.path(p$home, "results/v001", "run.md"))
   suppressMessages(initialize_project(
-    "v01",
+    "v001",
     p$home,
     p$data_default,
     env = new.env(parent = globalenv())
   ))
-  printed <- utils::capture.output(make_outputs(fn, run$scenarios))
+  printed <- utils::capture.output(make_outputs(run$scenarios))
   expect_false(any(startsWith(printed, "pbn: wrote the run log")))
-  expect_identical(md5_of(file.path(p$home, "v01_results", "run.md")), before)
+  expect_identical(md5_of(file.path(p$home, "results/v001", "run.md")), before)
 })
 
 test_that("the timings section holds a wall time for each step of the main session, as numbers of 0 or more", {
@@ -550,7 +543,7 @@ test_that("the timings section holds a wall time for each step of the main sessi
     c(
       "run_plan()",
       "save_results(): build, write and stack the results",
-      "save_results(): the checks of check_results()",
+      "save_results(): the checks of the results",
       "save_results(): the expect_ functions",
       "save_results() in total"
     )
@@ -563,7 +556,7 @@ test_that("the run log holds no value of a person: a value planted in the data i
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/get_data.R",
+    "v001_functions/get_data.R",
     sub(
       "z = 1:10",
       "z = 1:10, id = \"person_7731_secret\"",
@@ -574,27 +567,34 @@ test_that("the run log holds no value of a person: a value planted in the data i
   save_run(p)
   expect_true(any(grepl(
     "person_7731_secret",
-    readLines(file.path(p$home, "v01_functions", "get_data.R")),
+    readLines(file.path(p$home, "v001_functions", "get_data.R")),
     fixed = TRUE
   )))
   expect_false(any(grepl("7731", run_md(p), fixed = TRUE)))
 })
 
-test_that("unknown_path knows run.md, run.pdf and scenarios.csv in vNN_results/, and warns on another file there", {
+test_that("unknown_path knows run.md and scenarios.csv in results/vNNN/, and warns on another file there", {
   p <- local_project()
-  write_lines(p$home, "v01_results/run.md", "# Run log")
-  write_lines(p$home, "v01_results/run.pdf", "%PDF")
-  write_lines(p$home, "v01_results/run_errors_gitexclude.md", "# Errors")
-  write_lines(p$home, "v01_results/scenarios.csv", "scenario,selected,expect")
+  write_lines(p$home, "results/v001/run.md", "# Run log")
+  write_lines(p$home, "results/v001/run_errors_gitexclude.md", "# Errors")
+  write_lines(p$home, "results/v001/scenarios.csv", "scenario,selected,expect")
   found <- project_findings(p$home)
   expect_identical(found$status[found$rule == "unknown_path"], "PASS")
-  write_lines(p$home, "v01_results/notes.txt", "x")
+  write_lines(p$home, "results/v001/notes.txt", "x")
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(found$status[found$rule == "unknown_path"], "WARN")
   expect_identical(
     found$path[found$rule == "unknown_path"],
-    "v01_results/notes.txt"
+    "results/v001/notes.txt"
+  )
+  # results/ holds the folders of the versions only.
+  unlink(file.path(p$home, "results/v001/notes.txt"))
+  write_lines(p$home, "results/2026-01-01/table.csv", "x")
+  found <- project_findings(p$home)
+  expect_identical(
+    found$path[found$rule == "unknown_path"],
+    "results/2026-01-01"
   )
 })
 
@@ -630,7 +630,7 @@ test_that("a newline in a project string cannot start a heading or a list item i
   p <- local_cohort_project()
   write_lines(
     p$home,
-    "v01_functions/data_cohort.R",
+    "v001_functions/data_cohort.R",
     c(
       "data_cohort <- function(d) {",
       "  cp <- cohort::CohortPipeline$new(d)",
@@ -641,7 +641,7 @@ test_that("a newline in a project string cannot start a heading or a list item i
   )
   write_lines(
     p$home,
-    "v01_functions/expect_null.R",
+    "v001_functions/expect_null.R",
     c(
       "expect_null <- function(results) {",
       "  data.frame(assertion = \"one\\n## Timings\", expected = \"x\\n- item\",",
@@ -649,13 +649,16 @@ test_that("a newline in a project string cannot start a heading or a list item i
       "}"
     )
   )
+  write_blocks_file(
+    p$home,
+    Rows = paste0(
+      "writeit::block(function(results) return(results$exclusions), ",
+      "format = \"as_is\", table = writeit::table_sheet(\"tab_1\"))"
+    )
+  )
   run <- cohort_run(p, steps = cohort_steps)
   utils::capture.output(save_results(run$r, run$plan, run$scenarios))
-  fn <- function(results, dir) {
-    writeLines("x", file.path(dir, "fig.png"))
-    return(invisible(NULL))
-  }
-  utils::capture.output(make_outputs(fn, run$scenarios))
+  utils::capture.output(make_outputs(run$scenarios))
   lines <- run_md(p)
   expect_identical(sum(lines == "## Timings"), 1L)
   expect_false(any(startsWith(lines, "- item")))
@@ -667,7 +670,7 @@ test_that("a newline in a project string cannot start a heading or a list item i
   expect_identical(md_cells(checks[4])[1:2], c("one ## Timings", "x - item"))
   expect_identical(
     md_section(lines, "## Output")[4],
-    "- real: `v01_results/real/output/fig.png`"
+    "- real: `results/v001/real/output/tables.xlsx`"
   )
   # md_inline() keeps a project string on one line, as a code span.
   expect_identical(md_inline("a\n## b"), "`a ## b`")
@@ -676,14 +679,14 @@ test_that("a newline in a project string cannot start a heading or a list item i
 
 test_that("make_outputs that stops: the result line says so, run.md names the error by its number, and the errors file holds its text", {
   p <- local_project()
+  write_blocks_file(p$home, "Figure 1" = figure_block("stop(\"bad id 4711\")"))
   sourced <- init(p)
   sc <- scenarios(sourced$CFG)
   plan <- build_plan(sourced, sc)
   utils::capture.output(save_results(run_plan(plan), plan, sc))
-  fn <- function(results, dir) stop("bad id 4711")
   utils::capture.output(expect_error(
-    make_outputs(fn, sc),
-    "The output function failed for the scenario \"real\": bad id 4711",
+    make_outputs(sc),
+    "The output of the scenario \"real\" failed: The figure fig_1_a of the block",
     fixed = TRUE
   ))
   lines <- run_md(p)
@@ -698,7 +701,7 @@ test_that("make_outputs that stops: the result line says so, run.md names the er
   )
   errors <- readLines(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "run_errors_gitexclude.md"
   ))
   expect_true(any(grepl("bad id 4711", errors, fixed = TRUE)))
@@ -790,7 +793,7 @@ test_that("the section Run names pbn, plnr and cohort, and the number of the oth
   p <- local_project()
   save_run(p)
   line <- grep("^- Packages: ", run_md(p), value = TRUE)
-  manifest <- read_results("v01", home = p$home)$manifest
+  manifest <- read_results("v001", home = p$home)$manifest
   others <- length(setdiff(
     names(manifest$packages),
     c("pbn", "plnr", "cohort")
@@ -871,30 +874,31 @@ test_that("each row of a Markdown table is as wide as its header row: the row of
   expect_identical(nchar(tab), rep(nchar(tab[1]), 4))
 })
 
-test_that("make_outputs counts the warnings of the output function of each scenario in the section Output, without their text", {
+test_that("make_outputs counts the warnings of each scenario in the section Output, without their text", {
   p <- local_project()
+  write_blocks_file(
+    p$home,
+    "Figure 1" = figure_block(c(
+      "warning(\"NaNs produced 4711\")",
+      "warning(\"NaNs produced 4712\")"
+    ))
+  )
   run <- save_run(p)
-  fn <- function(results, dir) {
-    warning("NaNs produced 4711")
-    warning("NaNs produced 4712")
-    writeLines("x", file.path(dir, "figure.png"))
-    return(invisible(NULL))
-  }
-  utils::capture.output(suppressWarnings(make_outputs(fn, run$scenarios)))
+  # The warnings still reach the console.
+  warned <- testthat::capture_warnings(
+    utils::capture.output(make_outputs(run$scenarios))
+  )
+  expect_identical(warned, c("NaNs produced 4711", "NaNs produced 4712"))
   lines <- run_md(p)
   expect_identical(
-    md_section(lines, "## Output")[4:5],
+    md_section(lines, "## Output")[4:6],
     c(
-      "- real: `v01_results/real/output/figure.png`",
-      "- real: 2 warnings of the output function."
+      "- real: `results/v001/real/output/data_behind_figures.xlsx`",
+      "- real: `results/v001/real/output/fig_1_a.png`",
+      "- real: 2 warnings."
     )
   )
   expect_false(any(grepl("471", lines, fixed = TRUE)))
-  # The warnings still reach the console.
-  warned <- testthat::capture_warnings(
-    utils::capture.output(make_outputs(fn, run$scenarios))
-  )
-  expect_identical(warned, c("NaNs produced 4711", "NaNs produced 4712"))
 })
 
 # The rows of the table of the section History of `lines`, as cells.
@@ -919,10 +923,10 @@ test_that("the section History holds one line for each run, oldest first: a full
   # A run in a new R session that R stops while it runs.
   write_lines(
     p$home,
-    "v01_slow.R",
+    "v001_slow.R",
     c(
       paste0(
-        "pbn::initialize_project(version = \"v01\", home = \".\", folders = c(main = \"",
+        "pbn::initialize_project(version = \"v001\", home = \".\", folders = c(main = \"",
         p$data_default,
         "\"))"
       ),
@@ -933,7 +937,7 @@ test_that("the section History holds one line for each run, oldest first: a full
     )
   )
   slow <- callr::rscript_process$new(callr::rscript_process_options(
-    script = file.path(p$home, "v01_slow.R"),
+    script = file.path(p$home, "v001_slow.R"),
     wd = p$home
   ))
   # kill_tree() also ends the R process that Rscript starts on Windows.
@@ -945,11 +949,7 @@ test_that("the section History holds one line for each run, oldest first: a full
   slow$kill_tree()
   # The last run, in this R session, with make_outputs().
   run <- save_run(p)
-  out_fn <- function(results, dir) {
-    writeLines("x", file.path(dir, "figure.png"))
-    return(invisible(NULL))
-  }
-  utils::capture.output(make_outputs(out_fn, run$scenarios))
+  utils::capture.output(make_outputs(run$scenarios))
   rows <- history_table(run_md(p))
   expect_length(rows, 5)
   expect_identical(
@@ -991,7 +991,7 @@ test_that("the section History holds one line for each run, oldest first: a full
 test_that("a damaged section History keeps the lines that pbn can read, says so in one line, and never stops the run", {
   p <- local_project()
   save_run(p)
-  file <- file.path(p$home, "v01_results", "run.md")
+  file <- file.path(p$home, "results/v001", "run.md")
   lines <- readLines(file)
   rows <- which(grepl("^\\| [0-9]{4}-", lines))
   # A hand edit that breaks the cells of a second line of the table.
@@ -1005,7 +1005,7 @@ test_that("a damaged section History keeps the lines that pbn can read, says so 
   out <- printed[startsWith(printed, "pbn: pbn could not read")]
   expect_identical(
     out,
-    "pbn: pbn could not read 1 line of the section History of v01_results/run.md, and the history leaves it out."
+    "pbn: pbn could not read 1 line of the section History of results/v001/run.md, and the history leaves it out."
   )
   expect_length(history_table(run_md(p)), 2)
 
@@ -1016,7 +1016,7 @@ test_that("a damaged section History keeps the lines that pbn can read, says so 
   printed <- utils::capture.output(save_run(p))
   expect_identical(
     printed[startsWith(printed, "pbn: pbn could not read")],
-    "pbn: pbn could not read the section History of v01_results/run.md, so the history starts again."
+    "pbn: pbn could not read the section History of results/v001/run.md, so the history starts again."
   )
   expect_length(history_table(run_md(p)), 1)
 

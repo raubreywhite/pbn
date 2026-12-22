@@ -7,7 +7,7 @@
 read_results(version, scenario = "real", sim = NULL, home = ".")
 }
 \arguments{
-\item{version}{The version, for example \code{"v01"}.}
+\item{version}{The version, for example \code{"v001"}.}
 
 \item{scenario}{The scenario. The default is \code{"real"}.}
 
@@ -25,10 +25,10 @@ writes. The default reads the real results.
 }
 \details{
 With \code{sim = NULL}, \code{read_results()} reads
-\verb{<home>/<version>_results/<scenario>/results.qs2}. That is the results of
+\verb{<home>/results/<version>/<scenario>/results.qs2}. That is the results of
 a scenario with 1 simulation, or the simulations that \code{\link[=save_results]{save_results()}}
 stacked. With a number \code{k}, it reads
-\verb{<home>/<version>_results/<scenario>/sims_gitexclude/sim_<kkkk>.qs2},
+\verb{<home>/results/<version>/<scenario>/sims_gitexclude/sim_<kkkk>.qs2},
 where \verb{<kkkk>} is \code{k} with four digits. git ignores that folder, so a clone
 of the repository has no such file. Then \code{read_results()} stops, and the
 error says to run the scenario with \code{\link[=run_plan]{run_plan()}} and \code{\link[=save_results]{save_results()}}.
@@ -37,10 +37,10 @@ results of that simulation.
 The section The files of \code{\link[=save_results]{save_results()}} shows each file.
 
 In a one-file project, \verb{<scenario>} is \code{fake} for the scenario \code{"real"}.
-So \code{read_results(version)} there reads \verb{<version>_results/fake/}. The
+So \code{read_results(version)} there reads \verb{results/<version>/fake/}. The
 section The folder fake/ of \code{\link[=initialize_project]{initialize_project()}} gives the rule.
 
-\code{read_results()} stops when \verb{<home>/<version>_results/<scenario>/check.csv}
+\code{read_results()} stops when \verb{<home>/results/<version>/<scenario>/check.csv}
 exists and holds a value of \code{pass} that is not \code{TRUE}, also when it reads
 one simulation. It also stops when that file holds no assertion, or has
 no column \code{pass} that R can read. \code{\link[=save_results]{save_results()}} still writes such results, so that you
@@ -81,8 +81,6 @@ call in \verb{manuscript/built/} that gives a \code{scenario} other than \code{"
 }
 \seealso{
 Other results:
-\code{\link[=check_results]{check_results()}},
-\code{\link[=render_run]{render_run()}},
 \code{\link[=save_results]{save_results()}}
 }
 \concept{results}

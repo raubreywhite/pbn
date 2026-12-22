@@ -4,16 +4,14 @@
 \alias{new_version}
 \title{Start a new version of a project}
 \usage{
-new_version(from = "v01", to = NULL, home = ".")
+new_version(from = "v001", to = NULL, home = ".")
 }
 \arguments{
-\item{from}{The version to copy, \code{"v"} and two digits, for example
-\code{"v01"}.}
+\item{from}{The version to copy, \code{"v"} and three digits, for example
+\code{"v001"}.}
 
 \item{to}{The new version, or \code{NULL}, the default, for the version after
-\code{from}. For \code{"v01"} that is \code{"v02"}. After a manual manuscript
-\verb{manuscript/manual/vNN_<INITIALS>.docx}, \code{to} is \code{v(NN+1)}, as the rule
-\code{manual_not_ahead} of \code{\link[=check_project]{check_project()}} says.}
+\code{from}. For \code{"v001"} that is \code{"v002"}.}
 
 \item{home}{The project folder.}
 }
@@ -34,8 +32,7 @@ does not exist. When it exists and no file of \code{from} changed after it,
 \item It copies \verb{<from>_run.R} to \verb{<to>_run.R}, and each file under
 \verb{<from>_functions/} to \verb{<to>_functions/}.
 \item It changes the argument \code{version} of the call
-\code{pbn::initialize_project()} in \verb{<to>_run.R} from \code{from} to \code{to}, and
-the argument \code{version} \code{from} of each call \code{pbn::copy_outputs()}. It
+\code{pbn::initialize_project()} in \verb{<to>_run.R} from \code{from} to \code{to}. It
 changes no other text of the file.
 \item It adds an entry \verb{<to>_functions/<path>} to each list under \verb{allow:}
 of \code{pbn.yml} that has the entry \verb{<from>_functions/<path>}, so the
@@ -86,7 +83,7 @@ writes \code{CHANGELOG.md} and \code{pbn.yml} back as they were. So a second cal
 home <- file.path(tempdir(), "pbn_new_version_example")
 dir.create(home)
 pbn::create_project(home = home)
-pbn::new_version("v01", home = home)
+pbn::new_version("v001", home = home)
 pbn::check_project(home)
 
 unlink(home, recursive = TRUE)
@@ -94,7 +91,6 @@ unlink(home, recursive = TRUE)
 \seealso{
 Other project setup:
 \code{\link[=create_project]{create_project()}},
-\code{\link[=end_unless_real]{end_unless_real()}},
 \code{\link[=folder]{folder()}},
 \code{\link[=initialize_project]{initialize_project()}},
 \code{\link[=real_data_is_fake]{real_data_is_fake()}},

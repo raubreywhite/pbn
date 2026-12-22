@@ -1058,8 +1058,14 @@ test_that("a row of type weight in vars counts each fake person that many times,
   expect_identical(style_proof(f), character(0))
   # With a weight of 1000 a count of 10,000 or more gets the thousands mark,
   # so the printed cell "10 (50.0%)" of epidural no longer has its shape.
-  big <- proof_cells(read_proof_inputs(sub("\\.yml$", "", weight_copy("1000")), 1), f)
-  expect_identical(big$style[big$row == 3 & big$column == "All (n = 20)"], "10,000 (50.0%)")
+  big <- proof_cells(
+    read_proof_inputs(sub("\\.yml$", "", weight_copy("1000")), 1),
+    f
+  )
+  expect_identical(
+    big$style[big$row == 3 & big$column == "All (n = 20)"],
+    "10,000 (50.0%)"
+  )
 })
 
 test_that("a weight must be a whole number of 1 or more, and vars has at most one row of type weight", {
@@ -1087,10 +1093,14 @@ test_that("a weight must be a whole number of 1 or more, and vars has at most on
 })
 
 test_that("a guideline source can cite a line as L<n> in place of a page", {
-  expect_true(cites_guideline_page("Lancet observational guidelines, L54-55: two significant figures."))
+  expect_true(cites_guideline_page(
+    "Lancet observational guidelines, L54-55: two significant figures."
+  ))
   expect_true(cites_guideline_page("Guide L54: a P value."))
   expect_true(cites_guideline_page("Guide p. 4: a P value."))
-  expect_false(cites_guideline_page("The Lancet, L54: no source document named."))
+  expect_false(cites_guideline_page(
+    "The Lancet, L54: no source document named."
+  ))
   expect_false(cites_guideline_page("Guide line 54 with no number form."))
   expect_false(cites_guideline_page("Guide FL54: not a line."))
 })

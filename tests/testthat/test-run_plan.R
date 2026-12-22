@@ -452,7 +452,7 @@ run_outside <- function(plan, p, workers) {
   out <- utils::capture.output(
     err <- tryCatch(run_plan(plan, workers = workers), error = function(e) e)
   )
-  results <- file.path(p$home, "v01_results")
+  results <- file.path(p$home, "results/v001")
   return(list(
     err = err,
     out = out,
@@ -480,7 +480,7 @@ expect_run_error <- function(got, text) {
   expect_identical(
     got$out[1:2],
     c(
-      "pbn: wrote the run log v01_results/run.md.",
+      "pbn: wrote the run log results/v001/run.md.",
       "pbn: run_plan() stopped outside an analysis:"
     )
   )

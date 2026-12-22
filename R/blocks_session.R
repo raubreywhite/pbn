@@ -1,8 +1,8 @@
 # The session information of export_blocks(): the fields of the manifest
 # of the real results, and the platform of the server, as pages after the
-# blocks. import_blocks() writes them to <version>_results/real/.
+# blocks. import_blocks() writes them to results/<version>/real/.
 
-# The file of the session information in <version>_results/real/.
+# The file of the session information in results/<version>/real/.
 session_info_file <- "session_info.txt"
 
 # The fields of the manifest that the session information keeps.
@@ -13,22 +13,25 @@ session_fields <- c(
   "version",
   "scenario",
   "source_md5",
+  "run_script_md5",
   "packages"
 )
 
 # The header line of a page of the session information, with the groups
 # version, run date, page, pages, md5 and the token " fake".
 session_header_pattern <- paste0(
-  "^pbn-session (v[0-9]{2}) run (.+?) page ([0-9]+)/([0-9]+) ",
+  "^pbn-session (v[0-9]{3}) run (.+?) page ([0-9]+)/([0-9]+) ",
   "md5 ([0-9a-f]{8})( fake)?$"
 )
 
 # The session information of `ctx`: the fields session_fields of the
-# manifest of the real results, and the platform of this R session.
+# manifest of the real results, the stamp of the values, and the platform of
+# this R session.
 session_value <- function(ctx) {
   return(c(
-    ctx$results$manifest[session_fields],
+    ctx$manifest[session_fields],
     list(
+      stamp = blocks_stamp_of(ctx$values),
       platform = R.version$platform,
       sysname = Sys.info()[["sysname"]],
       running = utils::sessionInfo()$running
@@ -51,7 +54,7 @@ export_session <- function(ctx) {
       length(pages),
       page_md5(pages[[p]])
     )
-    if (isTRUE(ctx$fake_real_data)) {
+    if (isTRUE(ctx$fake)) {
       header <- paste(header, fake_token)
     }
     out <- c(out, header, pages[[p]], "")
@@ -61,8 +64,8 @@ export_session <- function(ctx) {
 
 # The lines `lines` of export_blocks.txt split in two: `blocks`, the lines
 # without the pages of the session information, and `session`, the text of
-# those pages in page order, or NULL when there are none. Also `run` and
-# `fake`, the run date and the token fake of their header lines. Stops on a
+# those pages in page order. Also `stamp`, the stamp of writeit in it, and
+# `run` and `fake`, the run date and the token fake of their header lines. Stops on a
 # fault of a page, see check_session_page() and check_session_set(), and
 # on text that R cannot read as a list.
 split_session <- function(lines, version) {
@@ -70,7 +73,12 @@ split_session <- function(lines, version) {
   lines <- lines[nzchar(lines)]
   is_session <- grepl(session_header_pattern, lines)
   if (!any(is_session)) {
-    return(list(blocks = lines, session = NULL))
+    stop(
+      "The file has no session information, so nothing tells which results and ",
+      "which code the values come from. Export the blocks again with ",
+      "pbn::export_blocks(), and save every page.",
+      call. = FALSE
+    )
   }
   group <- cumsum(is_session | grepl(page_header_pattern, lines))
   inside <- group %in% group[is_session]
@@ -98,6 +106,7 @@ split_session <- function(lines, version) {
   return(list(
     blocks = lines[!inside],
     session = session,
+    stamp = value[["stamp"]],
     run = f[1, 3],
     fake = f[1, 7] == paste0(" ", fake_token)
   ))
@@ -174,9 +183,6 @@ check_session_set <- function(f, text) {
 # Stops when the session information `parts` of split_session() has
 # another run date or token fake than the pages `pages` of the blocks.
 check_session_blocks <- function(parts, pages) {
-  if (is.null(parts$session)) {
-    return(invisible(NULL))
-  }
   if (parts$run != pages$run[1] || parts$fake != pages$fake[1]) {
     stop(
       "The session information and the blocks come from different exports: ",
@@ -189,14 +195,9 @@ check_session_blocks <- function(parts, pages) {
 }
 
 # Writes the text `session` of the session information to
-# session_info_file in the folder `real`. Without session information, it
-# deletes the session_info_file of an earlier import.
+# session_info_file in the folder `real`.
 write_session <- function(session, real) {
   out <- file.path(real, session_info_file)
-  if (is.null(session)) {
-    unlink(out)
-    return(invisible(NULL))
-  }
   writeLines(enc2utf8(session), out, useBytes = TRUE)
   return(invisible(out))
 }

@@ -13,7 +13,7 @@ local_project_level <- function(level = "off", env = parent.frame()) {
     p$home,
     "rules:",
     paste0("  scenario_checks: ", level),
-    "  built_outputs_current: off"
+    "  real_results_are_fake: off"
   )
   return(p)
 }
@@ -24,10 +24,10 @@ local_project_level <- function(level = "off", env = parent.frame()) {
 write_short_run <- function(home, lines, scenarios = "CFG") {
   return(write_lines(
     home,
-    "v01_run.R",
+    "v001_run.R",
     c(
       paste0(
-        "pbn::initialize_project(version = \"v01\", home = \".\", ",
+        "pbn::initialize_project(version = \"v001\", home = \".\", ",
         "folders = c(main = \"x\"))"
       ),
       if (!is.null(scenarios)) paste0("pbn::scenarios(", scenarios, ")"),
@@ -42,7 +42,7 @@ write_check_lines <- function(
   scenario,
   lines = c("assertion,expected,observed,pass", "a,1,1,TRUE")
 ) {
-  folder <- paste0("v01_results/", scenario)
+  folder <- paste0("results/v001/", scenario)
   return(c(
     paste0(
       "dir.create(\"",
@@ -59,9 +59,9 @@ write_check_lines <- function(
   ))
 }
 
-# verify_result() of v01 without its output.
+# verify_result() of v001 without its output.
 quiet_verify <- function(home) {
-  utils::capture.output(res <- verify_result("v01", home))
+  utils::capture.output(res <- verify_result("v001", home))
   return(res)
 }
 
@@ -74,8 +74,8 @@ test_that("verify() fails when the run leaves out a fake scenario that has an ex
   p <- local_project_level()
   write_lines(
     p$home,
-    "v01_run.R",
-    run_script_lines("v01", p$data_default, only = "c(\"real\", \"known\")")
+    "v001_run.R",
+    run_script_lines("v001", p$data_default, only = "c(\"real\", \"known\")")
   )
   res <- quiet_verify(p$home)
   expect_identical(res$status, 0L)
@@ -89,7 +89,7 @@ test_that("verify() fails when the run leaves out a fake scenario that has an ex
     c(
       "Scenarios checked: known.",
       "Scenarios missing: null.",
-      "  null: v01_results/null/check.csv: the run did not write it"
+      "  null: results/v001/null/check.csv: the run did not write it"
     ) %in%
       attr(res, "lines")
   ))
@@ -100,7 +100,7 @@ test_that("verify() fails a check.csv of an earlier run as missing", {
   p <- local_project_level()
   old <- write_lines(
     p$home,
-    "v01_results/null/check.csv",
+    "results/v001/null/check.csv",
     c("assertion,expected,observed,pass", "a,1,1,TRUE")
   )
   Sys.setFileTime(old, Sys.time() - 3600)
@@ -132,7 +132,7 @@ test_that("verify() fails a check.csv without a column pass at each level of sce
     )
     expect_true(
       paste(
-        "  known: v01_results/known/check.csv: R cannot read a column pass",
+        "  known: results/v001/known/check.csv: R cannot read a column pass",
         "in it"
       ) %in%
         attr(res, "lines"),
@@ -162,7 +162,7 @@ test_that("verify() fails a check.csv with no row at each level of scenario_chec
       info = level
     )
     expect_true(
-      "  known: v01_results/known/check.csv: it holds no assertion" %in%
+      "  known: results/v001/known/check.csv: it holds no assertion" %in%
         attr(res, "lines"),
       info = level
     )
@@ -214,7 +214,7 @@ test_that("verify() passes a run with a valid check of each fake scenario, and n
 test_that("verify() names a fake scenario without an expect function, and does not fail for it", {
   skip_if_pbn_not_installed()
   p <- local_project_level()
-  unlink(file.path(p$home, "v01_functions", "expect_null.R"))
+  unlink(file.path(p$home, "v001_functions", "expect_null.R"))
   write_short_run(p$home, write_check_lines("known"))
   res <- quiet_verify(p$home)
   expect_identical(attr(res, "verdict"), "PASS")
@@ -265,7 +265,7 @@ test_that("verify() does not read the scenarios.csv of an earlier run", {
   p <- local_project_level()
   old <- write_lines(
     p$home,
-    "v01_results/scenarios.csv",
+    "results/v001/scenarios.csv",
     c("scenario,selected,expect", "real,TRUE,FALSE", "known,TRUE,TRUE")
   )
   Sys.setFileTime(old, Sys.time() - 3600)
@@ -286,15 +286,15 @@ test_that("verify() fails when it cannot read the scenarios.csv of the run", {
     c("scenario,selected,expect", "known,TRUE,")
   )) {
     p <- local_project()
-    write_lines(p$home, "v01_results/scenarios.csv", bad)
+    write_lines(p$home, "results/v001/scenarios.csv", bad)
     found <- configured_checks(
       p$home,
-      "v01",
+      "v001",
       as.POSIXct(0, origin = "1970-01-01")
     )
     expect_identical(
       found$fault,
-      "pbn cannot read v01_results/scenarios.csv",
+      "pbn cannot read results/v001/scenarios.csv",
       info = paste(bad, collapse = "|")
     )
   }
@@ -303,17 +303,17 @@ test_that("verify() fails when it cannot read the scenarios.csv of the run", {
 test_that("verify() uses the scenarios that the run saw when the run changes the configuration", {
   skip_if_pbn_not_installed()
   p <- local_project_level()
-  # CFG has the scenario null only while v01_results/marker.txt is absent,
+  # CFG has the scenario null only while results/v001/marker.txt is absent,
   # and the run writes that file.
   write_lines(
     p$home,
-    "v01_functions/_cfg.R",
+    "v001_functions/_cfg.R",
     c(
       "CFG <- list(scenarios = data.frame(",
       "  scenario = c(",
       "    \"real\",",
       "    \"known\",",
-      "    if (!file.exists(\"v01_results/marker.txt\")) \"null\"",
+      "    if (!file.exists(\"results/v001/marker.txt\")) \"null\"",
       "  ),",
       "  sims = 1",
       "))"
@@ -323,13 +323,13 @@ test_that("verify() uses the scenarios that the run saw when the run changes the
     p$home,
     c(
       write_check_lines("known"),
-      "writeLines(\"x\", \"v01_results/marker.txt\")"
+      "writeLines(\"x\", \"results/v001/marker.txt\")"
     ),
     scenarios = "CFG, only = \"known\""
   )
   res <- quiet_verify(p$home)
   expect_identical(res$status, 0L)
-  expect_true(file.exists(file.path(p$home, "v01_results", "marker.txt")))
+  expect_true(file.exists(file.path(p$home, "results/v001", "marker.txt")))
   expect_identical(attr(res, "verdict"), "FAIL")
   expect_identical(
     last_line(res),
@@ -342,7 +342,7 @@ test_that("verify() fails when the scenario real ran without the check of its ex
   p <- local_project_level()
   write_lines(
     p$home,
-    "v01_functions/expect_real.R",
+    "v001_functions/expect_real.R",
     c(
       "expect_real <- function(results) {",
       "  data.frame(assertion = \"a\", expected = 1, observed = 1, pass = TRUE)",
@@ -350,10 +350,10 @@ test_that("verify() fails when the scenario real ran without the check of its ex
     )
   )
   run <- c(
-    run_script_lines("v01", p$data_default),
-    "unlink(\"v01_results/real/check.csv\")"
+    run_script_lines("v001", p$data_default),
+    "unlink(\"results/v001/real/check.csv\")"
   )
-  write_lines(p$home, "v01_run.R", run)
+  write_lines(p$home, "v001_run.R", run)
   res <- quiet_verify(p$home)
   expect_identical(res$status, 0L)
   expect_identical(
@@ -365,11 +365,11 @@ test_that("verify() fails when the scenario real ran without the check of its ex
 test_that("verify() does not count a run on fake real data as a run on real data", {
   skip_if_pbn_not_installed()
   p <- local_project()
-  run <- run_script_lines("v01", p$data_default)
+  run <- run_script_lines("v001", p$data_default)
   i <- init_line(run)
   run[i] <- sub("\\)$", ", fake_real_data = TRUE)", run[i])
-  write_lines(p$home, "v01_run.R", without_copy(run))
-  write_pbn_yml(p$home, "rules:", "  built_outputs_current: off")
+  write_lines(p$home, "v001_run.R", run)
+  write_pbn_yml(p$home, "rules:", "  real_results_are_fake: off")
   res <- quiet_verify(p$home)
   expect_identical(res$status, 0L)
   expect_identical(attr(res, "verdict"), "PASS")
@@ -382,17 +382,17 @@ test_that("verify() does not count a run on fake real data as a run on real data
   )
 })
 
-test_that("verify() does not count real results without a readable fake_real_data as real", {
+test_that("verify() does not count real results without a readable fake as real", {
   p <- local_project()
   since <- as.POSIXct(0, origin = "1970-01-01")
-  state_of <- function() return(real_run_state(p$home, "v01", since))
+  state_of <- function() return(real_run_state(p$home, "v001", since))
   expect_identical(state_of(), "none")
-  file <- write_lines(p$home, "v01_results/real/results.qs2", "not a qs2 file")
+  file <- write_lines(p$home, "results/v001/real/results.qs2", "not a qs2 file")
   expect_identical(state_of(), "unclear")
   qs2::qs_save(list(manifest = list()), file)
   expect_identical(state_of(), "unclear")
-  qs2::qs_save(list(manifest = list(fake_real_data = TRUE)), file)
+  qs2::qs_save(list(manifest = list(fake = TRUE)), file)
   expect_identical(state_of(), "fake")
-  qs2::qs_save(list(manifest = list(fake_real_data = FALSE)), file)
+  qs2::qs_save(list(manifest = list(fake = FALSE)), file)
   expect_identical(state_of(), "real")
 })

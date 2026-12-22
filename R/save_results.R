@@ -3,7 +3,7 @@
 #' `save_results()` writes one results object for each scenario and
 #' simulation of a run, and stacks the simulations. It checks the fake
 #' scenarios with their `expect_` functions, and writes no results file when
-#' an object fails [check_results()].
+#' an object fails [writeit::check_results()].
 #'
 #' @param r The value of [run_plan()] for the plan `p`.
 #' @param p The plan, with data from [add_data()] and analyses from
@@ -14,8 +14,8 @@
 #'   results hold data for each person. See the section Two files.
 #' @details
 #' Call [initialize_project()] first. For each scenario and simulation,
-#' `save_results()` builds one results object, a named list. Its first
-#' element is `manifest`. When a data function returned a
+#' `save_results()` builds one results object, a named list. [read_results()]
+#' gives its element `manifest` first. When a data function returned a
 #' `cohort::CohortPipeline`, the next element is `exclusions`, the exclusion
 #' tables of the cohorts row-bound in the order of [add_data()]. The column
 #' `data` names the data of each row. The section A cohort as the data of
@@ -41,58 +41,41 @@
 #'   scenario and the simulation. So the names are the same in each
 #'   simulation. [add_analyses()] gives the order of `<i>`.
 #'
-#' The `manifest` is a list with these elements:
-#' - `pbn_version` and `r_version`.
-#' - `packages`, a named character vector. The names are the attached and
-#'   loaded packages of this R session that are not base packages, and the
-#'   values are their versions. `qs2` is always in the list, because it writes
-#'   the file. With 2 or more workers of [run_plan()], the list also holds
-#'   the packages loaded on a worker at the end of the run. An example is the
-#'   package of a model. With 2 or more workers, this R session also loads
-#'   doFuture and the packages that it imports, such as future, so the list
-#'   then holds these too.
-#' - `run_date`, the date of the call as `YYYY-MM-DD`. It has no time, so two
-#'   runs on one day with the same inputs and packages write the same bytes.
-#' - `version`, `scenario`, `sim` and `sims`.
-#' - `settings`, the named list of the setting columns of the scenario. It is
-#'   an empty list when there are none.
-#' - `source_md5`, the md5 of `<version>_run.R` and of each file in
-#'   `<version>_functions/` at any depth, also a file that is not an `.R`
-#'   file, named by the path relative to `home`. The one file that it MAY
-#'   leave out is `<version>_functions/blocks.R`, the blocks of
-#'   [show_block()]. [initialize_project()] leaves it out only when it
-#'   cannot change the results, which is when each of these holds:
-#'   - it parses.
-#'   - each top-level expression assigns with `<-` or `=` a name to
-#'     `function(...)`, or `blocks` to `list(...)`.
-#'   - no other file of the folder assigns one of its names.
-#'   - no other file and no run script uses one of its names.
-#'
-#'   Otherwise
-#'   `source_md5` holds it, also when the rule `blocks_list` of
-#'   [check_project()] is `warn` or `off`. [initialize_project()] also leaves out
-#'   `<version>_functions/formatters.R`, the formatters of [block()], under
-#'   the same conditions. Its only shape is a name assigned to
-#'   `function(...)`, and only `blocks.R` MAY use its names. A change of a blocks file of that
-#'   shape thus keeps the results current. [initialize_project()] computes the md5 before it
-#'   sources the files. The cache key of [add_data()] holds the md5 of the
-#'   files `data_*.R` only, so it never held `blocks.R`. The rule
-#'   `manifest_source` needs the run script in `source_md5`, so
-#'   `save_results()` stops when `<version>_run.R` did not exist.
-#' - For the scenario `"real"` only, `data_files`, the fingerprint of the
-#'   files under the folders of `folders` of [initialize_project()] when
-#'   [run_plan()] started. It is a data.frame with the columns `file`, `size`
-#'   and `mtime`. Each `file` is `<folder name>/<path in the folder>`, for
-#'   example `main/sub/d.csv`, and never the path of the folder. pbn reads no
-#'   content of a data file. The section The fingerprint of the data of
-#'   [initialize_project()] gives the rules. So the manifest names the data
-#'   that the run read, also after a change of a file since
-#'   [initialize_project()]. The same files in another place, with the same
-#'   modification times, give the same manifest.
+#' [writeit::write_results()] writes each results file with its `manifest`. Its
+#' help page gives the elements `writer`, `r_version`, `packages`, `run_date`,
+#' `version`, `source_md5` and `data_files`. `save_results()` adds these rules:
+#' - `packages` also holds the packages loaded on a worker of [run_plan()] at
+#'   the end of the run. An example is the package of a model. With 2 or more
+#'   workers, this R session also loads doFuture and the packages that it
+#'   imports, such as future, so the list then holds these too.
+#' - `source_md5` has the md5 of each file in `<version>_functions/` at any
+#'   depth, also a file that is not an `.R` file. The names are the paths
+#'   relative to `home`. [initialize_project()] computes the md5 before it sources the
+#'   files. No file of `manuscript/` is in it, so a change of a block or a
+#'   figure keeps the results current.
+#' - `data_files` is there for the scenario `"real"` only. It is the
+#'   fingerprint of the files under the folders of `folders` of
+#'   [initialize_project()] when [run_plan()] started. It is a data.frame with
+#'   the columns `file`, `size` and `mtime`. Each `file` is
+#'   `<folder name>/<path in the folder>`, for example `main/sub/d.csv`, and
+#'   never the path of the folder. pbn reads no content of a data file. The
+#'   section The fingerprint of the data of [initialize_project()] gives the
+#'   rules. So the manifest names the data that the run read, also after a
+#'   change of a file since [initialize_project()]. The same files in another
+#'   place, with the same modification times, give the same manifest.
 #'   `save_results()` stops for `"real"` when a folder did not exist when
 #'   [initialize_project()] ran.
-#' - For the scenario `"real"` only, `fake_real_data`, `TRUE` or `FALSE`:
-#'   the argument `fake_real_data` of [initialize_project()].
+#'
+#' `save_results()` gives these elements as `manifest_extra`:
+#' - `pbn_version`, `scenario`, `sim` and `sims`.
+#' - `fake`, `TRUE` for each fake scenario and for real results from fake real
+#'   data, see `fake_real_data` of [initialize_project()], and `FALSE` otherwise. The stamp of the blocks takes it.
+#' - `run_script_md5`, the md5 of `<version>_run.R` without the paths of the
+#'   server, see [initialize_project()]. It is not a part of `source_md5`,
+#'   because writeit compares the md5 of the bytes. `save_results()` stops when
+#'   `<version>_run.R` did not exist.
+#' - `settings`, the named list of the setting columns of the scenario. It is
+#'   an empty list when there are none.
 #' - For the scenario `"real"` only, `failed_fake_checks`, a character
 #'   vector. It holds each fake scenario of the same call of
 #'   `save_results()` with a failed assertion, in the order of `scenarios`.
@@ -145,7 +128,8 @@
 #'    the files that git does not ignore. It writes no results file then,
 #'    and it writes the run log with its error.
 #' 2. It builds every results object, and the stacked object of each scenario
-#'    with more than 1 simulation, and checks each with [check_results()]. On
+#'    with more than 1 simulation. It checks each with [writeit::check_results()].
+#'    It also checks the manifest and the exclusion table with rules of pbn. On
 #'    a failure, it prints each failed rule with `cat()`, writes no results
 #'    file and stops.
 #' 3. When `scenarios` holds `"real"`, it first replaces the `check.csv`
@@ -157,9 +141,8 @@
 #'    failed assertion. The element `failed_fake_checks` holds them. For
 #'    each scenario, it replaces `check.csv` with one failed assertion,
 #'    `not checked yet`, so that [read_results()] refuses the new results
-#'    until step 4 checks them. It deletes the folders `output/` and
-#'    `output_fake_data/` of each scenario that it writes, with one printed
-#'    line. That output belongs to the results of an earlier run.
+#'    until step 4 checks them. It deletes the folder `output/` of
+#'    each scenario that it writes, with one printed line. That output belongs to the results of an earlier run.
 #'    The section Output of the run log then says that this run made no
 #'    output, until [make_outputs()] runs. Then it writes the files of the
 #'    section The files. The files of the scenarios that are not in
@@ -168,7 +151,7 @@
 #'    function on the results of the scenario. `expect_real()` is optional.
 #'    The function MUST return a data.frame with at least one row and the
 #'    columns `assertion`, `expected`, `observed` and `pass`.
-#'    `save_results()` writes it to `<version>_results/<scenario>/check.csv`
+#'    `save_results()` writes it to `results/<version>/<scenario>/check.csv`
 #'    and prints it. For `"real"` without `expect_real()`, it deletes
 #'    `check.csv`. An error, zero rows or another shape is one failed
 #'    assertion. A change of an object of the functions folder in place, for
@@ -177,7 +160,7 @@
 #'    the rules. This rule is the same for `expect_real()` and for the fake
 #'    scenarios. `save_results()` writes `check.csv` to a temporary file in
 #'    the same folder and renames it, so a reader never sees a part of it.
-#' 5. It writes the run log `<version>_results/run.md`, also after a stop in
+#' 5. It writes the run log `results/<version>/run.md`, also after a stop in
 #'    step 2, 3 or 4. The section The run log gives its content.
 #' 6. After every scenario, it stops when a value of `pass` is not `TRUE`.
 #'    It prints each failed assertion in full with `cat()`, because R cuts an
@@ -185,22 +168,16 @@
 #'    failed assertions, their scenarios and the path of `check.csv`. The
 #'    files stay, so that you can find the fault, and [read_results()] stops
 #'    on them until the assertions pass.
-#' 7. When the functions folder defines `blocks`, see [show_block()], it
-#'    calls each block function on the results of each scenario of
-#'    `scenarios`. It reads them with [read_results()] and `sim = 1`. So for
-#'    a scenario with 2 or more simulations, a block gets simulation 1, and
-#'    not the stacked results. It writes the values of a scenario to
-#'    `<version>_results/<scenario>/blocks.qs2`, a named list with one value
-#'    for each block, in the order of `blocks`. It calls every block on
-#'    every scenario before it writes a file. A block fails on an error of
-#'    its function, or on a value that is not a data.frame or a character
-#'    vector. A [block()] fails on a raw value that breaks the rule of
-#'    [block()], and `blocks.qs2` holds its raw value. This step does not
-#'    call the formatter. At the first failure, it stops and writes no `blocks.qs2`. The
-#'    error is `block <k> "<name>" failed on scenario <s>: <error>`. So a
-#'    block MUST work on the results of each fake scenario too. Without
-#'    `blocks`, this step writes nothing. The run log of step 5 does not
-#'    record this step.
+#' 7. When the project has the file `manuscript/blocks.R`, it writes
+#'    `results/<version>/<scenario>/blocks.qs2` of each scenario of
+#'    `scenarios` with [writeit::make_blocks()]. The results file of simulation
+#'    1 serves to make, to check and to draw the blocks. That file is
+#'    `results.qs2` for a scenario with 1 simulation, and
+#'    `sims_gitexclude/sim_0001.qs2` for more. A block does not get the kinds
+#'    of `gitexclude`. When a block fails on one scenario, it stops with the
+#'    name of the block and of the scenario. No scenario of the call then keeps a
+#'    `blocks.qs2`. So a block MUST work on the results of each fake scenario
+#'    too. The run log of step 5 does not record this step.
 #' @section The run log:
 #' [run_plan()] replaces the run log at its start with a short log that says
 #' that the run has not finished. A run that ends before the next log, for
@@ -217,7 +194,7 @@
 #'   other packages.
 #' - `Failures`, only after a failure: the failed analyses with their errors,
 #'   the number of analyses that did not run after the stop of the run, the
-#'   failed assertions, and the failed rules of [check_results()].
+#'   failed assertions, and the failed rules of [writeit::check_results()].
 #' - `Scenarios`: the simulations and the analyses of each scenario.
 #' - `Data`: the cache and the rows of each data element.
 #' - `Exclusions`: the exclusion table of simulation 1 of each scenario. A
@@ -225,7 +202,7 @@
 #' - `Assertions`: the count for each scenario, and its assertions. For more
 #'   than 30 assertions, the failed ones only.
 #' - `Output` and `Files`: the files of [make_outputs()] and the number of
-#'   warnings of the output function for each scenario, without their text.
+#'   warnings for each scenario, without their text.
 #'   Then the results files, with their sizes.
 #' - `Timings`: seconds on the clock. The wall seconds of each step of the
 #'   main session, and of each scenario. Then the calls of each data step and
@@ -243,13 +220,13 @@
 #' - the error of each failed analysis or data step, one number for each
 #'   message,
 #' - the error of an `expect_` function that stopped,
-#' - the detail of each failed rule of [check_results()], which can quote a
+#' - the detail of each failed rule of [writeit::check_results()], which can quote a
 #'   name of the project,
 #' - the error of `save_results()` itself, also in the checks of its
 #'   arguments,
-#' - the error of the output function of [make_outputs()].
+#' - the error of [make_outputs()].
 #'
-#' The file `<version>_results/run_errors_gitexclude.md` holds the full text
+#' The file `results/<version>/run_errors_gitexclude.md` holds the full text
 #' of each error under its number. In a git repository, pbn writes it only
 #' when git ignores it, as the line `*gitexclude*` of `.gitignore` does.
 #' Otherwise the log says that the file is missing. Each run deletes the old
@@ -263,7 +240,7 @@
 #' Only the sections `When`, `Timings` and `History` change in every run. Two
 #' runs of the same code on one day, with the same data and cache, give the
 #' same other lines. So put `run.md` in git, and `git diff` shows the real
-#' changes of a run. [render_run()] renders the log to a PDF.
+#' changes of a run.
 #'
 #' pbn measures each time with `proc.time()` in the R session that does the
 #' work, also on a worker. A data step gets the time of its function. Data
@@ -285,8 +262,8 @@
 #' @section The files:
 #' git gets the results of each scenario as one file, `results.qs2`, and
 #' never the results of each simulation. These are the files of
-#' `<version>_results/<scenario>/`. In a one-file project, the folder of
-#' `"real"` is `<version>_results/fake/`, see the section The folder fake/ of
+#' `results/<version>/<scenario>/`. In a one-file project, the folder of
+#' `"real"` is `results/<version>/fake/`, see the section The folder fake/ of
 #' [initialize_project()]:
 #'
 #' ```
@@ -314,19 +291,11 @@
 #'
 #' Before it writes a scenario, `save_results()` also deletes its
 #' `blocks.qs2`. So a call that stops before step 7 leaves no values of the
-#' blocks of an earlier run beside the new results. A block gets the results
-#' with the kinds of `gitexclude`. So a block that shows rows for each person
-#' writes them into `blocks.qs2`. The line `*gitexclude*` of `.gitignore`
-#' does not keep that file out of git.
+#' blocks of an earlier run beside the new results.
 #'
 #' `save_results()` stops when a file or a folder that it deletes is still
 #' there afterwards, for example because another program holds it open on
 #' Windows. The error names the file.
-#'
-#' pbn 2026.11.22 and older wrote the results of each simulation to
-#' `sim_<kkkk>/results.qs2`, and git tracked them. When `save_results()`
-#' writes a scenario with more than 1 simulation, it deletes each folder
-#' `sim_<kkkk>/` of that scenario, and prints one line.
 #' @section Stacking:
 #' The stacked results hold every element of the results of simulation 1,
 #' in the same order. These rules apply at each depth:
@@ -353,7 +322,7 @@
 #' `n_rows_data`, `n_rows_before_exclusions` and `n_rows_after_exclusions`.
 #' Each data.frame of an entry of `n_rows_lists` adds a row with the `data`
 #' `<element>[[i]]` and its rows in `n_rows_data`. The rule
-#' `no_row_per_person` of [check_results()] reads it.
+#' `no_row_per_person` reads it.
 #' @section Two files:
 #' `save_results()` writes the results of the kinds in `gitexclude` to
 #' `results_gitexclude.qs2`, beside `results.qs2`, and to
@@ -369,7 +338,7 @@
 #'   `gitexclude` is not an analysis kind of `p`.
 #' - In a git repository, it also stops when git does not ignore
 #'   `results_gitexclude.qs2`.
-#' - [check_results()] checks `results.qs2` and `sim_<kkkk>.qs2`, and not
+#' - The checks of the contract read `results.qs2` and `sim_<kkkk>.qs2`, and not
 #'   the files of `gitexclude`.
 #' - The simulations of the two files are stacked apart, with the rules of
 #'   the section Stacking.
@@ -381,10 +350,10 @@
 #'   `scenario`, `assertion`, `expected`, `observed` and `pass`.
 #' @examples
 #' home <- file.path(tempdir(), "pbn_save_example")
-#' dir.create(file.path(home, "v01_functions"), recursive = TRUE)
+#' dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 #' dir.create(file.path(home, "data"))
 #' writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
-#' writeLines("# The run script.", file.path(home, "v01_run.R"))
+#' writeLines("# The run script.", file.path(home, "v001_run.R"))
 #' writeLines(
 #'   c(
 #'     "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = 1))",
@@ -393,10 +362,10 @@
 #'     "    observed = nrow(results$means), pass = nrow(results$means) == 1)",
 #'     "}"
 #'   ),
-#'   file.path(home, "v01_functions", "_cfg.R")
+#'   file.path(home, "v001_functions", "_cfg.R")
 #' )
 #' env <- new.env()
-#' pbn::initialize_project("v01", home, c(main = file.path(home, "data")), env = env)
+#' pbn::initialize_project("v001", home, c(main = file.path(home, "data")), env = env)
 #'
 #' scenarios <- pbn::scenarios(env$CFG)
 #' p <- plnr::Plan$new()
@@ -408,7 +377,7 @@
 #' })
 #' r <- pbn::run_plan(p)
 #' pbn::save_results(r, p, scenarios)
-#' names(pbn::read_results("v01", home = home))
+#' names(pbn::read_results("v001", home = home))
 #'
 #' unlink(home, recursive = TRUE)
 #' @family results
@@ -463,7 +432,7 @@ save_results <- function(r, p, scenarios, gitexclude = NULL) {
 
 # Steps 2 to 4 of save_results(): builds, checks and writes the results, and
 # returns the assertions of the expect_ functions. The environment `done`
-# gets the seconds of each part, the failed rules of check_results() and the
+# gets the seconds of each part, the failed rules of contract_rows() and the
 # assertions.
 save_steps <- function(r, index, table, info, gitexclude, done) {
   # The fingerprint of the raw data that run_plan() read, from its stamp.
@@ -793,21 +762,20 @@ build_object <- function(r, index, table, info, s, sim, fake_md5, data_files) {
   cohort_n <- cohort_counts(counted)
   manifest <- c(
     list(
-      pbn_version = as.character(getNamespaceVersion("pbn")),
-      r_version = R.version.string,
       packages = loaded_packages(info$worker_packages),
-      run_date = format(Sys.Date(), "%Y-%m-%d"),
       version = state$version,
+      source_md5 = state$manifest_md5,
+      pbn_version = as.character(getNamespaceVersion("pbn")),
       scenario = s,
       sim = sim,
       sims = table$sims[table$scenario == s],
-      settings = settings_of(table, s),
-      source_md5 = state$manifest_md5
+      fake = s != "real" || isTRUE(state$fake_real_data),
+      run_script_md5 = state$run_script_md5,
+      settings = settings_of(table, s)
     ),
     if (s == "real") {
       list(
         data_files = data_files,
-        fake_real_data = isTRUE(state$fake_real_data),
         # save_steps() writes each fake scenario with a failed assertion
         # here before it writes the real results.
         failed_fake_checks = character(0)
@@ -980,14 +948,7 @@ bind_frames <- function(values, argsets, kind, dims) {
   return(out)
 }
 
-# Prints each failed rule of each object with cat(), and stops when there is
-# one.
-check_objects <- function(objects) {
-  stop_on_contract(contract_failures(objects))
-  return(invisible(NULL))
-}
-
-# Each failed rule of check_results() of each object, as
+# Each failed rule of contract_rows() of each object, as
 # "<object>: <rule>: <detail>".
 contract_failures <- function(objects) {
   failures <- character(0)
@@ -1003,7 +964,7 @@ contract_failures <- function(objects) {
       all[[paste(s, "stacked")]] <- o$stacked
     }
     for (nm in names(all)) {
-      found <- check_results(all[[nm]])
+      found <- contract_rows(all[[nm]])
       failed <- found[found$status == "FAIL", , drop = FALSE]
       failures <- c(
         failures,
@@ -1019,31 +980,26 @@ stop_on_contract <- function(failures) {
   if (length(failures) == 0) {
     return(invisible(NULL))
   }
-  cat("pbn: these results fail check_results():\n")
+  cat("pbn: these results fail their checks:\n")
   cat(paste0("  ", failures, "\n"), sep = "")
   stop(
     length(failures),
-    " failures of check_results(), printed above. pbn saved nothing.",
+    " failed checks of the results, printed above. pbn saved nothing.",
     call. = FALSE
   )
 }
 
-# Deletes the folders output/ and output_fake_data/ of each scenario of
-# `scenarios`, the output of an earlier run, because the new results
+# Deletes the output of each scenario of `scenarios`, because the new results
 # replace the results of that output. Prints one line when it deleted a
 # folder, and returns the deleted folders relative to the project.
 drop_outputs <- function(scenarios) {
-  root <- state$results
-  dirs <- file.path(
-    rep(basename(scenario_dir(state, scenarios)), each = 2),
-    rep(c("output", "output_fake_data"), length(scenarios))
-  )
-  dirs <- dirs[dir.exists(file.path(root, dirs))]
+  dirs <- file.path(scenario_dir(state, scenarios), output_folder)
+  dirs <- dirs[dir.exists(dirs)]
   if (length(dirs) == 0) {
     return(character(0))
   }
-  delete_paths(file.path(root, dirs), recursive = TRUE)
-  rel <- paste0(file.path(basename(root), dirs), "/")
+  delete_output(dirs)
+  rel <- paste0(project_path(dirs), "/")
   cat(
     "pbn: deleted the output of an earlier run beside the new results: ",
     paste(rel, collapse = ", "),
@@ -1078,19 +1034,36 @@ write_scenario <- function(o, s) {
   delete_paths(file.path(folder, blocks_qs2_file))
   empty_sims_folder(folder, s, o$sims)
   if (o$sims == 1) {
-    qs2::qs_save(o$runs[[1]], file.path(folder, "results.qs2"))
+    write_results_file(o$runs[[1]], file.path(folder, "results.qs2"))
     write_private(o$private[[1]], file.path(folder, gitexclude_file))
     return(invisible(NULL))
   }
   delete_paths(file.path(folder, "results.qs2"))
   create_folder(file.path(folder, sims_folder))
   for (sim in seq_len(o$sims)) {
-    qs2::qs_save(o$runs[[sim]], file.path(folder, sim_file(sim)))
+    write_results_file(o$runs[[sim]], file.path(folder, sim_file(sim)))
     write_private(o$private[[sim]], file.path(folder, sim_private_file(sim)))
   }
-  stack_scenario(s, o$sims)
-  delete_old_layout(folder)
+  write_results_file(o$stacked, file.path(folder, "results.qs2"))
+  private <- if (!is.null(o$private[[1]])) stack_element(o$private, "x", s)
+  write_private(private, file.path(folder, gitexclude_file))
   return(invisible(NULL))
+}
+
+# Writes the results object `x` of build_object() or stack_results() to `path`
+# with writeit::write_results(). The one writer of a results file.
+write_results_file <- function(x, path) {
+  m <- x[["manifest"]]
+  own <- c("packages", "version", "source_md5", "data_files")
+  return(writeit::write_results(
+    x[names(x) != "manifest"],
+    path,
+    version = m[["version"]],
+    source_md5 = m[["source_md5"]],
+    data_files = m[["data_files"]],
+    packages = m[["packages"]],
+    manifest_extra = m[!names(m) %in% own]
+  ))
 }
 
 # Empties the folder sims_gitexclude/ of the scenario `s` in `folder`, so
@@ -1119,29 +1092,6 @@ empty_sims_folder <- function(folder, s, sims) {
     length(old),
     if (length(old) == 1) " file" else " files",
     " of an earlier run.\n",
-    sep = ""
-  )
-  return(invisible(old))
-}
-
-# Deletes the folders sim_<kkkk>/ of the layout of pbn 2026.11.22 and older
-# in the folder of a scenario, and prints one line. git tracked the results
-# of each simulation there.
-delete_old_layout <- function(folder) {
-  old <- list.files(folder, pattern = "^sim_[0-9]{4}$")
-  old <- old[dir.exists(file.path(folder, old))]
-  if (length(old) == 0) {
-    return(invisible(NULL))
-  }
-  delete_paths(file.path(folder, old), recursive = TRUE)
-  cat(
-    "pbn: deleted the ",
-    length(old),
-    " folders sim_<kkkk>/ of the old layout in ",
-    folder,
-    ". The results of each simulation are now in ",
-    sims_folder,
-    "/.\n",
     sep = ""
   )
   return(invisible(old))

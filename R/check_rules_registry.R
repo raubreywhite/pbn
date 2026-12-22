@@ -13,21 +13,21 @@ project_rules <- function() {
     ),
     run_script_initialises = list(
       rule_run_script_initialises,
-      "the newest vNN_run.R calls pbn::initialize_project() with its own version",
-      "call pbn::initialize_project(version = \"vNN\") in it"
+      "the newest vNNN_run.R calls pbn::initialize_project() with its own version",
+      "call pbn::initialize_project(version = \"vNNN\") in it"
     ),
     version_items_complete = list(
       rule_version_items_complete,
-      "every vNN_run.R has a vNN_functions/, and the reverse",
+      "every vNNN_run.R has a vNNN_functions/, and the reverse",
       paste(
-        "create the missing vNN_run.R or vNN_functions/, or delete the one",
+        "create the missing vNNN_run.R or vNNN_functions/, or delete the one",
         "that is there"
       )
     ),
     frozen_versions_unchanged = list(
       rule_frozen_versions_unchanged,
       paste(
-        "every version but the newest has a vNN_frozen.md5, and no file of a",
+        "every version but the newest has a vNNN_frozen.md5, and no file of a",
         "frozen version changed after pbn::freeze_version()"
       ),
       frozen_fix
@@ -35,11 +35,11 @@ project_rules <- function() {
     readme_and_changelog = list(
       rule_readme_and_changelog,
       paste(
-        "README.md and CHANGELOG.md exist, CHANGELOG.md has a section ## vNN",
-        "for every version, and the section ## vNN names every",
-        "manuscript/manual/vNN_<INITIALS>.docx"
+        "README.md and CHANGELOG.md exist, CHANGELOG.md has a section ## vNNN",
+        "for every version, and the section ## vNNN names every",
+        "manuscript/manual/vNNN_mKK_<INITIALS>.docx"
       ),
-      "create the missing file, or add the missing section ## vNN to CHANGELOG.md"
+      "create the missing file, or add the missing section ## vNNN to CHANGELOG.md"
     ),
     agents_points_to_rules = list(
       rule_agents_points_to_rules,
@@ -57,8 +57,8 @@ project_rules <- function() {
     changelog_with_code = list(
       rule_changelog_with_code,
       paste(
-        "every uncommitted change to a vNN_run.R or a file under",
-        "vNN_functions/ comes with a change to CHANGELOG.md"
+        "every uncommitted change to a vNNN_run.R or a file under",
+        "vNNN_functions/ comes with a change to CHANGELOG.md"
       ),
       paste(
         "add what changed and why to CHANGELOG.md, under the section of the",
@@ -76,9 +76,9 @@ project_rules <- function() {
     results_contract = list(
       rule_results_contract,
       paste(
-        "in the newest version, every vNN_results/<scenario>/results.qs2 and each",
-        "vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk",
-        "passes check_results()"
+        "in the newest version, every results/vNNN/<scenario>/results.qs2 and each",
+        "results/vNNN/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk",
+        "passes writeit::check_results() and the checks of pbn"
       ),
       paste(
         "delete the file, and write it again with pbn::run_plan() and",
@@ -88,10 +88,10 @@ project_rules <- function() {
     results_current = list(
       rule_results_current,
       paste(
-        "in the newest version, every vNN_results/<scenario>/results.qs2",
+        "in the newest version, every results/vNNN/<scenario>/results.qs2",
         "comes from the run script and the functions folder on the disk now"
       ),
-      "run vNN_run.R again"
+      "run vNNN_run.R again"
     ),
     gitexclude_not_tracked = list(
       rule_gitexclude_not_tracked,
@@ -103,7 +103,7 @@ project_rules <- function() {
     ),
     scenario_checks = list(
       rule_scenario_checks,
-      "every vNN_results/<scenario>/check.csv of the newest version passes",
+      "every results/vNNN/<scenario>/check.csv of the newest version passes",
       paste(
         "correct the analysis, and run the scenario again with pbn::run_plan()",
         "and pbn::save_results()"
@@ -111,96 +111,52 @@ project_rules <- function() {
     ),
     manual_manuscript_names = list(
       rule_manual_manuscript_names,
-      "every file in manuscript/manual/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx",
-      "rename it to vNN_<INITIALS>.docx, for example v01_AB.docx, or vNN_<INITIALS>_<suffix>.docx, for example v01_AB_si.docx"
+      "every file in manuscript/manual/ is named vNNN_mKK_<INITIALS>.docx or vNNN_mKK_<INITIALS>_<suffix>.docx",
+      "rename it to vNNN_mKK_<INITIALS>.docx, for example v001_m01_AB.docx, or vNNN_mKK_<INITIALS>_<suffix>.docx, for example v001_m01_AB_si.docx"
     ),
     draft_manuscript_names = list(
       rule_draft_manuscript_names,
-      "every .docx file under manuscript/draft/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx",
-      "rename the Word draft to vNN_<INITIALS>.docx, for example v01_AB.docx, or vNN_<INITIALS>_<suffix>.docx, for example v01_AB_si.docx"
-    ),
-    manuscript_reads_real = list(
-      rule_manuscript_reads_real,
-      "manuscript/built/ reads only the real results",
-      "remove the argument scenario from the call"
-    ),
-    built_reads_own_version = list(
-      rule_built_reads_own_version,
-      "every read_results() call in manuscript/built/vNN/ reads the version vNN",
-      paste(
-        "read the version of the folder, as in read_results(\"vNN\"), or move",
-        "the file to the folder of the version that it reads"
-      )
+      "every .docx file under manuscript/draft/ is named vNNN_mKK_<INITIALS>.docx or vNNN_mKK_<INITIALS>_<suffix>.docx",
+      "rename the Word draft to vNNN_mKK_<INITIALS>.docx, for example v001_m01_AB.docx, or vNNN_mKK_<INITIALS>_<suffix>.docx, for example v001_m01_AB_si.docx"
     ),
     built_reads_source = list(
       rule_built_reads_source,
       paste(
-        "every manuscript in manuscript/built/vNN/ reads the numbers of its",
-        "source: an imported vNN_results/real/blocks.qs2 of real pages with",
-        "read_blocks() or txt() in a one-file version, and no read_blocks()",
-        "in another version"
+        "in a one-file version with an imported results/vNNN/real/blocks.qs2,",
+        "the newest draft reads that file and no other .qs2 file"
       ),
       paste(
-        "in a one-file version, read the numbers with pbn::read_blocks() or",
-        "pbn::txt() after pbn::import_blocks() of the pages of the server,",
-        "and keep a manuscript on fake numbers in manuscript/draft/; in",
-        "another version, read them with pbn::read_results() or pbn::txt()"
+        "read ../../../../results/vNNN/real/blocks.qs2 with",
+        "writeit::read_blocks() or writeit::txt() in the files of resources/,",
+        "and name no other .qs2 file and no read_results there"
       )
     ),
     built_has_run = list(
       rule_built_has_run,
-      "every folder manuscript/built/vNN/ has a vNN_run.R",
+      "every draft folder manuscript/built/vNNN_mKK/ has a vNNN_run.R",
       paste(
         "move the folder to the version of the run that it reads, or create",
         "the run script of the version"
       )
     ),
-    built_outputs_current = list(
-      rule_built_outputs_current,
-      paste(
-        "the newest vNN_run.R calls pbn::copy_outputs(\"vNN\") after",
-        "pbn::make_outputs(), every file of vNN_results/real/output/ has a",
-        "copy of the same md5 in manuscript/built/vNN/, and no other file",
-        "there has an output name"
-      ),
-      paste(
-        "call pbn::copy_outputs(\"vNN\") in vNN_run.R after",
-        "pbn::make_outputs(), and run vNN_run.R again"
-      )
-    ),
-    built_layout = list(
-      rule_built_layout,
-      paste(
-        "the top of manuscript/built/vNN/ of the newest run version holds",
-        "only .docx files, the copies of pbn::copy_outputs() and the folder",
-        "resources/"
-      ),
-      paste(
-        "move it to resources/ in the same folder, where pbn::render_built()",
-        "renders the .qmd files"
-      )
-    ),
     manual_not_ahead = list(
       rule_manual_not_ahead,
       paste(
-        "every manuscript/manual/vNN_<INITIALS>.docx is older than the newest",
-        "run version"
+        "no manuscript/manual/vNNN_mKK_<INITIALS>.docx is of a version after",
+        "the newest run version"
       ),
-      paste(
-        "start the next run version with the call of pbn::new_version() in",
-        "the detail"
-      )
+      "rename the file to the version of the draft that it edits"
     ),
     manual_has_supplement = list(
       rule_manual_has_supplement,
       paste(
-        "every manuscript/manual/vNN_<INITIALS>.docx of the newest manual",
-        "version NN has a supplement",
-        "manuscript/manual/vMM_<INITIALS>_si.docx of any initials with MM at",
-        "or below NN"
+        "every manuscript/manual/vNNN_mKK_<INITIALS>.docx of the newest manual",
+        "version NNN has a supplement",
+        "manuscript/manual/vMMM_mKK_<INITIALS>_si.docx of any initials with MMM at",
+        "or below NNN"
       ),
       paste(
-        "add the supplement manuscript/manual/vNN_<INITIALS>_si.docx, or",
+        "add the supplement manuscript/manual/vNNN_mKK_<INITIALS>_si.docx, or",
         "turn the rule off with the line manual_has_supplement: off under",
         "rules: in pbn.yml"
       )
@@ -208,28 +164,28 @@ project_rules <- function() {
     manual_si_has_main = list(
       rule_manual_si_has_main,
       paste(
-        "every manuscript/manual/vNN_<INITIALS>_si.docx has the main file",
-        "manuscript/manual/vNN_<INITIALS>.docx"
+        "every manuscript/manual/vNNN_mKK_<INITIALS>_si.docx has the main file",
+        "manuscript/manual/vNNN_mKK_<INITIALS>.docx"
       ),
       paste(
-        "add the main file manuscript/manual/vNN_<INITIALS>.docx with the",
+        "add the main file manuscript/manual/vNNN_mKK_<INITIALS>.docx with the",
         "version and the initials of the _si file, or rename the _si file"
       )
     ),
     fake_data_names = list(
       rule_fake_data_names,
       paste(
-        "every file in an output_fake_data/ folder, and no file elsewhere,",
-        "has a name that starts with fake_data_"
+        "every output file of a scenario with fake data, and no file",
+        "elsewhere, has a name that starts with fake_data_"
       ),
       paste(
-        "write the output of fake data with pbn::make_outputs(), and rename",
-        "any other file whose name starts with fake_data_"
+        "write the output with pbn::make_outputs(), and rename any other file",
+        "whose name starts with fake_data_"
       )
     ),
     no_local_copy_of_pbn_function = list(
       rule_no_local_copy_of_pbn_function,
-      "no file of the newest vNN_functions/ defines a pbn export",
+      "no file of the newest vNNN_functions/ defines a pbn export",
       paste(
         "rename the function, or use the pbn export and correct any fault in",
         "pbn"
@@ -300,8 +256,8 @@ project_rules <- function() {
         "outside the arguments of pbn::initialize_project()"
       ),
       paste(
-        "start a path to data from pbn::folder(), and a path for output from",
-        "the argument dir of the output function of pbn::make_outputs()"
+        "start a path to data from pbn::folder(), and draw each output with a",
+        "block of manuscript/blocks.R"
       )
     ),
     no_plot_title = list(
@@ -328,19 +284,6 @@ project_rules <- function() {
         "manuscript, or allow the path in pbn.yml"
       )
     ),
-    blocks_list = list(
-      rule_blocks_list,
-      paste(
-        "blocks, when the newest functions folder has it, is a list of named",
-        "functions in vNN_functions/blocks.R, and no other code uses a name",
-        "of that file"
-      ),
-      paste(
-        "keep the list blocks and the functions of the blocks in",
-        "vNN_functions/blocks.R only, and use none of its names in another",
-        "file"
-      )
-    ),
     real_results_are_fake = list(
       rule_real_results_are_fake,
       "no real results of the newest version come from fake real data",
@@ -352,35 +295,13 @@ project_rules <- function() {
     real_folder_from_server = list(
       rule_real_folder_from_server,
       paste(
-        "in a one-file version, vNN_results/real/ of the newest version",
+        "in a one-file version, results/vNNN/real/ of the newest version",
         "holds only export_blocks.txt and the blocks.qs2 and",
         "session_info.txt of pbn::import_blocks()"
       ),
       paste(
-        "move it out of vNN_results/real/: the run on this computer writes",
-        "the scenario \"real\" to vNN_results/fake/"
-      )
-    ),
-    guidelines_valid = list(
-      rule_guidelines_valid,
-      "every guidelines/*.yml follows the checklist schema",
-      "correct the file to the checklist schema of ?check_project"
-    ),
-    guidelines_covered = list(
-      rule_guidelines_covered,
-      "every result item of guidelines/*.yml has a block, and every item of a block is in guidelines/*.yml",
-      "name the item in items of a pbn::block() in vNN_functions/blocks.R, or correct the item of the block to one of guidelines/*.yml"
-    ),
-    display_numbering = list(
-      rule_display_numbering,
-      paste(
-        "every output name and sheet name has a number or nonum_, and the",
-        "manuscript cites each series in the order 1, 2, 3"
-      ),
-      paste(
-        "rename the output file or the sheet by the scheme of ?check_project,",
-        "or renumber the figures and the tables of the output function and",
-        "of the manuscript in the order of their first citation"
+        "move it out of results/vNNN/real/: the run on this computer writes",
+        "the scenario \"real\" to results/vNNN/fake/"
       )
     ),
     no_nonum_outputs = list(
@@ -390,23 +311,6 @@ project_rules <- function() {
         ".xlsx output, starts with nonum_"
       ),
       "give the output the number of its display in the manuscript, or remove it"
-    ),
-    figures_from_blocks = list(
-      rule_figures_from_blocks,
-      "each figure file of the output is a figure of a pbn::block()",
-      paste(
-        "draw the figure with pbn::figure() in a pbn::block() of",
-        "vNN_functions/blocks.R, or list its path under allow: in pbn.yml",
-        "with the reason, for a figure that a block value cannot draw"
-      )
-    ),
-    figures_drawn = list(
-      rule_figures_drawn,
-      "each block figure is drawn from the blocks of real/blocks.qs2",
-      paste(
-        "run the first call of vNN_run.R, pbn::initialize_project(), then",
-        "pbn::make_figures()"
-      )
     ),
     unknown_path = list(
       rule_unknown_path,

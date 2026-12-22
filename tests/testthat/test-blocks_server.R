@@ -1,6 +1,4 @@
-# export_blocks() on the server, import_blocks() and read_blocks() on this
-# computer, the FAKE DATA line of a knitr document, and the rule
-# built_reads_source.
+# export_blocks() and import_blocks(), and the rule built_reads_source.
 
 # The blocks of the round trip: each kind of column, numbers with 17
 # significant digits, all-NA columns, a zero-row data.frame, a column order
@@ -8,21 +6,21 @@
 # more than one page and a block of the real results.
 server_blocks_lines <- c(
   "blocks <- list(",
-  "  \"Numbers\" = pbn::block(function(results) data.frame(",
+  "  \"Numbers\" = writeit::block(function(results) data.frame(",
   "    z = c(0.1234567890123, 1e-17, 1 / 3, -2.5),",
   "    a = c(1L, NA, 3L, 4L),",
   "    chr = c(\"a\", NA, \"\\u2265 18\", \"d\"),",
   "    lgl = c(TRUE, FALSE, NA, TRUE)",
   "  ), format = \"as_is\"),",
-  "  \"All NA\" = pbn::block(function(results) data.frame(",
+  "  \"All NA\" = writeit::block(function(results) data.frame(",
   "    num = c(NA_real_, NA_real_), chr = c(NA_character_, NA_character_),",
   "    lgl = c(NA, NA)",
   "  ), format = \"as_is\"),",
-  "  \"No rows\" = pbn::block(function(results) data.frame(y = numeric(0), x = character(0)), format = \"as_is\"),",
-  "  \"Text\" = pbn::block(function(results) data.frame(line = c(\"Line one\", NA, \"One third\")), format = \"lines_of\"),",
-  "  \"Table\" = pbn::block(function(results) data.table::data.table(g = c(\"b\", \"a\"), n = c(2L, 1L)), format = \"as_is\"),",
-  "  \"Long\" = pbn::block(function(results) data.frame(i = 1:150, x = (1:150) / 7), format = \"as_is\"),",
-  "  \"Models\" = pbn::block(function(results) results$models, format = \"as_is\")",
+  "  \"No rows\" = writeit::block(function(results) data.frame(y = numeric(0), x = character(0)), format = \"as_is\"),",
+  "  \"Text\" = writeit::block(function(results) data.frame(line = c(\"Line one\", NA, \"One third\")), format = \"lines_of\"),",
+  "  \"Table\" = writeit::block(function(results) data.table::data.table(g = c(\"b\", \"a\"), n = c(2L, 1L)), format = \"as_is\"),",
+  "  \"Long\" = writeit::block(function(results) data.frame(i = 1:150, x = (1:150) / 7), format = \"as_is\"),",
+  "  \"Models\" = writeit::block(function(results) results$models, format = \"as_is\")",
   ")"
 )
 
@@ -32,8 +30,8 @@ server_blocks_lines <- c(
 # fake/ with fake_real_data TRUE.
 server_project <- function(one_file = FALSE, env = parent.frame()) {
   p <- local_project(env = env)
-  write_lines(p$home, "v01_functions/blocks.R", server_blocks_lines)
-  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
+  write_lines(p$home, "manuscript/blocks.R", server_blocks_lines)
+  write_lines(p$home, "manuscript/formatters.R", plain_formatters)
   if (one_file) {
     make_one_file_script(p)
     res <- save_run(
@@ -51,9 +49,9 @@ server_project <- function(one_file = FALSE, env = parent.frame()) {
   return(p)
 }
 
-# The path `...` under v01_results/ of the project `p`.
+# The path `...` under results/v001/ of the project `p`.
 results_path <- function(p, ...) {
-  return(file.path(p$home, "v01_results", ...))
+  return(file.path(p$home, "results/v001", ...))
 }
 
 # The values `x` of a blocks.qs2, each data.table as a data.frame.
@@ -66,19 +64,19 @@ as_frames <- function(x) {
   }))
 }
 
-# Writes the lines `lines` as v01_results/real/export_blocks.txt of `p`.
+# Writes the lines `lines` as results/v001/real/export_blocks.txt of `p`.
 write_export <- function(p, lines) {
   dir.create(results_path(p, "real"), recursive = TRUE, showWarnings = FALSE)
   writeLines(lines, results_path(p, "real", "export_blocks.txt"))
   return(invisible(lines))
 }
 
-# The error message of import_blocks("v01") for the project `p`, or
+# The error message of import_blocks("v001") for the project `p`, or
 # "no error".
 import_error <- function(p) {
   err <- tryCatch(
     {
-      utils::capture.output(import_blocks("v01", home = p$home))
+      utils::capture.output(import_blocks("v001", home = p$home))
       NULL
     },
     error = function(e) return(e)
@@ -89,26 +87,31 @@ import_error <- function(p) {
   return(conditionMessage(err))
 }
 
-# v01_results/real/blocks.qs2 of `p`, or NULL when it is not there.
+# The values of results/v001/real/blocks.qs2 of `p`, without their stamp, or
+# NULL when it is not there.
 real_blocks <- function(p) {
   file <- results_path(p, "real", "blocks.qs2")
   if (!file.exists(file)) {
     return(NULL)
   }
-  return(qs2::qs_read(file))
+  values <- qs2::qs_read(file)
+  attr(values, "writeit_blocks") <- NULL
+  return(values)
+}
+
+# The stamp of results/v001/real/blocks.qs2 of `p`.
+real_stamp <- function(p) {
+  return(blocks_stamp_of(qs2::qs_read(results_path(p, "real", "blocks.qs2"))))
 }
 
 # Saves `lines` as the export of `p`, deletes real/blocks.qs2, runs
-# import_blocks(), and returns read_blocks() of the new real/blocks.qs2, or
+# import_blocks(), and returns the values of the new real/blocks.qs2, or
 # NULL when the import wrote none.
 round_trip <- function(p, lines) {
   write_export(p, lines)
   unlink(results_path(p, "real", "blocks.qs2"))
   import_error(p)
-  if (!file.exists(results_path(p, "real", "blocks.qs2"))) {
-    return(NULL)
-  }
-  return(read_blocks("v01", home = p$home))
+  return(real_blocks(p))
 }
 
 # The positions of the header lines of `lines`.
@@ -136,7 +139,7 @@ page_text_at <- function(lines, h) {
 # Makes the project `p` of local_project() a one-file project: the call
 # pbn::initialize_project() of its run script gives the paths of the server.
 make_one_file_script <- function(p) {
-  file <- file.path(p$home, "v01_run.R")
+  file <- file.path(p$home, "v001_run.R")
   lines <- readLines(file)
   i <- init_line(lines)
   lines[i] <- sub(
@@ -151,25 +154,61 @@ make_one_file_script <- function(p) {
 # The pages of export_blocks() for the one value `value` with the name
 # "a", as the server prints them, with the token fake when `fake` is TRUE.
 pages_of <- function(value, fake = FALSE) {
-  ctx <- list(version = "v01", run_date = "2026-11-27", fake_real_data = fake)
-  return(export_pages(export_text(list(a = value)), ctx, 1L, 1L))
+  stamp <- list(
+    schema = 2L,
+    results_md5 = strrep("a", 32),
+    results_file = "results.qs2",
+    code_md5 = strrep("b", 32),
+    source_md5 = c("v001_functions/_cfg.R" = strrep("c", 32)),
+    run_all = TRUE,
+    version = "v001",
+    scenario = "real",
+    sim = 1L,
+    fake = fake,
+    manifest_extra = list()
+  )
+  ctx <- list(
+    version = "v001",
+    run_date = "2026-11-27",
+    fake = fake,
+    manifest = list(version = "v001", run_date = "2026-11-27"),
+    values = structure(list(a = value), writeit_blocks = stamp)
+  )
+  return(c(
+    export_pages(export_text(list(a = value)), ctx, 1L, 1L),
+    export_session(ctx)
+  ))
 }
 
-test_that("read_blocks() after import_blocks() of the pages of export_blocks() is identical to blocks.qs2 of the run", {
+test_that("import_blocks() of the pages of export_blocks() gives the values and the stamp of the run", {
   p <- server_project()
   run <- real_blocks(p)
+  stamp <- real_stamp(p)
   expect_true(data.table::is.data.table(run$Table))
   expect_identical(class(run$Text$line), "character")
   got <- round_trip(p, utils::capture.output(export_blocks()))
   expect_same_values(as_frames(got), as_frames(run))
   expect_same_values(got$Numbers$z[1:3], c(0.1234567890123, 1e-17, 1 / 3))
-  expect_null(attr(got, "pbn_fake"))
+  expect_identical(real_stamp(p), stamp)
+  expect_false(stamp$fake)
+  # The readers of writeit take the imported file.
+  file <- results_path(p, "real", "blocks.qs2")
+  code <- file.path(p$home, "manuscript/blocks.R")
+  expect_identical(
+    names(writeit::read_blocks(file, code, blocks_only = TRUE)),
+    names(run)
+  )
 })
 
 # `x` with each plain double times 1 + `by`: the last digits of another
 # platform.
 shifted <- function(x, by) {
-  return(rapply(x, function(v) return(v * (1 + by)), "numeric", how = "replace"))
+  return(rapply(
+    x,
+    function(v) return(v * (1 + by)),
+    "numeric",
+    how = "replace"
+  ))
 }
 
 test_that("expect_same_values() accepts imported numbers that differ by 1e-15 relative, and fails for 1e-9 and for any other change", {
@@ -230,11 +269,15 @@ test_that("each page of export_blocks() has a header line and at most 34 text li
   expect_identical(out, lines)
   expect_match(
     lines[1],
-    "^pbn-blocks v01 run [0-9]{4}-[0-9]{2}-[0-9]{2} block 1/7 page 1/1 md5 [0-9a-f]{8}$"
+    "^pbn-blocks v001 run [0-9]{4}-[0-9]{2}-[0-9]{2} block 1/7 page 1/1 md5 [0-9a-f]{8}$"
   )
   heads <- header_at(lines)
   fields <- header_fields(lines)
-  run_date <- qs2::qs_read(results_path(p, "real", "results.qs2"))$manifest$run_date
+  run_date <- qs2::qs_read(results_path(
+    p,
+    "real",
+    "results.qs2"
+  ))$manifest$run_date
   for (j in seq_along(heads)) {
     text <- lines[page_text_at(lines, heads[j])]
     expect_true(length(text) >= 1 && length(text) <= 34, info = lines[heads[j]])
@@ -246,10 +289,12 @@ test_that("each page of export_blocks() has a header line and at most 34 text li
       info = lines[heads[j]]
     )
     unlink(tmp)
-    expect_identical(fields[[j]][2:3], c("v01", run_date))
+    expect_identical(fields[[j]][2:3], c("v001", run_date))
   }
   blocks <- vapply(fields, function(f) return(f[4]), character(1))
-  expect_true(all(vapply(fields, function(f) return(f[5]), character(1)) == "7"))
+  expect_true(all(
+    vapply(fields, function(f) return(f[5]), character(1)) == "7"
+  ))
   # The block Long, block 6, has more than one page.
   long <- fields[blocks == "6"]
   expect_gt(length(long), 1)
@@ -273,20 +318,34 @@ test_that("each header line of the pages of fake data ends with the token fake",
   heads <- lines[header_at(lines)]
   expect_gt(length(heads), 7)
   expect_true(all(grepl(
-    "^pbn-blocks v01 run [0-9-]+ block [0-9]+/7 page [0-9]+/[0-9]+ md5 [0-9a-f]{8} fake$",
+    "^pbn-blocks v001 run [0-9-]+ block [0-9]+/7 page [0-9]+/[0-9]+ md5 [0-9a-f]{8} fake$",
     heads
   )))
 })
 
-test_that("import_blocks() of fake pages keeps the values and gives the list the attribute pbn_fake TRUE", {
+test_that("import_blocks() of fake pages keeps the values, and the stamp says that they are fake", {
   p <- server_project(one_file = TRUE)
   run <- qs2::qs_read(results_path(p, "fake", "blocks.qs2"))
   write_export(p, utils::capture.output(export_blocks()))
-  import_error(p)
-  got <- real_blocks(p)
-  expect_identical(attr(got, "pbn_fake"), TRUE)
-  attr(got, "pbn_fake") <- NULL
-  expect_same_values(as_frames(got), as_frames(run))
+  expect_identical(import_error(p), "no error")
+  expect_true(real_stamp(p)$fake)
+  expect_identical(real_stamp(p), blocks_stamp_of(run))
+  attr(run, "writeit_blocks") <- NULL
+  expect_same_values(as_frames(real_blocks(p)), as_frames(run))
+})
+
+test_that("import_blocks() accepts an export with the session information, and stops on one without it, because it holds the stamp", {
+  p <- server_project()
+  lines <- utils::capture.output(export_blocks())
+  unlink(results_path(p, "real", "blocks.qs2"))
+  write_export(p, lines)
+  expect_identical(import_error(p), "no error")
+  expect_identical(length(real_blocks(p)), 7L)
+  unlink(results_path(p, "real", "blocks.qs2"))
+  first <- grep("^pbn-session ", lines)[1]
+  write_export(p, lines[seq_len(first - 1)])
+  expect_match(import_error(p), "^The file has no session information")
+  expect_null(real_blocks(p))
 })
 
 test_that("a file whose header lines disagree on the token fake stops import_blocks()", {
@@ -345,7 +404,10 @@ test_that("a missing page or a missing block stops import_blocks(), and the erro
   heads <- header_at(lines)
   first <- heads[grepl(" block 6/7 page 1/", lines[heads])]
   write_export(p, lines[-c(first, page_text_at(lines, first))])
-  expect_match(import_error(p), "^The block 6, page 1 of [0-9]+ is missing from the file\\.$")
+  expect_match(
+    import_error(p),
+    "^The block 6, page 1 of [0-9]+ is missing from the file\\.$"
+  )
   text <- heads[grepl(" block 4/7 ", lines[heads])]
   write_export(p, lines[-c(text, page_text_at(lines, text))])
   expect_identical(
@@ -384,7 +446,10 @@ test_that("a page twice with the same text counts once, and a page twice with ot
 test_that("import_blocks() ignores trailing white space, empty lines and the lines before the first header line", {
   p <- local_project()
   pages <- pages_of(c(0.1, 1 / 3))
-  write_export(p, c("> pbn::export_blocks()", "", paste0(pages, "  \t"), "", ""))
+  write_export(
+    p,
+    c("> pbn::export_blocks()", "", paste0(pages, "  \t"), "", "")
+  )
   import_error(p)
   expect_same_values(real_blocks(p), list(a = c(0.1, 1 / 3)))
 })
@@ -395,7 +460,11 @@ test_that("import_blocks() evaluates the text in baseenv(), so it does not see a
   withr::defer(rm("pbn_test_object", envir = globalenv()))
   pages <- pages_of(1)
   pages[2] <- "list(a = pbn_test_object)"
-  pages[1] <- sub("md5 [0-9a-f]{8}$", paste0("md5 ", page_md5(pages[2])), pages[1])
+  pages[1] <- sub(
+    "md5 [0-9a-f]{8}$",
+    paste0("md5 ", page_md5(pages[2])),
+    pages[1]
+  )
   write_export(p, pages)
   expect_match(
     import_error(p),
@@ -406,7 +475,7 @@ test_that("import_blocks() evaluates the text in baseenv(), so it does not see a
 test_that("import_blocks() of a one-file project writes real/blocks.qs2 and not fake/, and overwrites it", {
   p <- local_project()
   make_one_file_script(p)
-  expect_identical(basename(scenario_dir("v01", "real", p$home)), "fake")
+  expect_identical(basename(scenario_dir("v001", "real", p$home)), "fake")
   write_export(p, pages_of(c(1.5, 2)))
   import_error(p)
   expect_same_values(real_blocks(p), list(a = c(1.5, 2)))
@@ -416,280 +485,190 @@ test_that("import_blocks() of a one-file project writes real/blocks.qs2 and not 
   expect_identical(real_blocks(p), list(a = "b"))
 })
 
-test_that("read_blocks() without real/blocks.qs2 returns fake/blocks.qs2 of a one-file project with a warning", {
-  p <- local_project()
-  make_one_file_script(p)
-  dir.create(results_path(p, "fake"), recursive = TRUE)
-  qs2::qs_save(list(a = "fake"), results_path(p, "fake", "blocks.qs2"))
-  expect_warning(
-    got <- read_blocks("v01", home = p$home),
-    paste0(
-      "^The numbers of v01 are fake: there is no .*v01_results/real/",
-      "blocks\\.qs2, because pbn::import_blocks\\(\\) has not run\\. ",
-      "pbn returns .*v01_results/fake/blocks\\.qs2\\.$"
-    )
-  )
-  expect_identical(got, list(a = "fake"))
-  expect_identical(names(formals(read_blocks)), c("version", "home"))
-})
-
-test_that("read_blocks() with real/blocks.qs2 and fake/blocks.qs2 returns real/ and gives no warning", {
-  p <- local_project()
-  make_one_file_script(p)
-  dir.create(results_path(p, "fake"), recursive = TRUE)
-  dir.create(results_path(p, "real"), recursive = TRUE)
-  qs2::qs_save(list(a = "fake"), results_path(p, "fake", "blocks.qs2"))
-  qs2::qs_save(list(a = "real"), results_path(p, "real", "blocks.qs2"))
-  expect_no_warning(got <- read_blocks("v01", home = p$home))
-  expect_identical(got, list(a = "real"))
-})
-
-# Renders the .Rmd of the lines `chunk` in the folder of `p` with
-# rmarkdown::render() to Markdown, and returns the lines of the output.
-render_md <- function(p, chunk) {
-  rmd <- file.path(p$root, "doc.Rmd")
-  writeLines(
-    c("---", "title: \"Doc\"", "---", "", "```{r, warning = FALSE}", chunk, "```", "", "Text."),
-    rmd
-  )
-  out <- rmarkdown::render(
-    rmd,
-    output_format = rmarkdown::md_document(),
-    quiet = TRUE,
-    envir = new.env()
-  )
-  return(readLines(out))
-}
-
-# One line of R that reads the blocks of `p` with read_blocks().
-read_line <- function(p) {
-  return(paste0("x <- pbn::read_blocks(\"v01\", home = \"", p$home, "\")"))
-}
-
-test_that("a rendered .Rmd that reads fake values shows FAKE DATA once at the top", {
-  skip_if_not(rmarkdown::pandoc_available())
-  p <- local_project()
-  make_one_file_script(p)
-  dir.create(results_path(p, "fake"), recursive = TRUE)
-  qs2::qs_save(list(a = 1), results_path(p, "fake", "blocks.qs2"))
-  out <- render_md(p, c(read_line(p), read_line(p)))
-  expect_identical(out[nzchar(out)][1], "**FAKE DATA**")
-  expect_identical(sum(grepl("FAKE DATA", out, fixed = TRUE)), 1L)
-  # An import of fake pages is fake too.
-  dir.create(results_path(p, "real"))
-  qs2::qs_save(
-    structure(list(a = 1), pbn_fake = TRUE),
-    results_path(p, "real", "blocks.qs2")
-  )
-  out <- render_md(p, read_line(p))
-  expect_identical(out[nzchar(out)][1], "**FAKE DATA**")
-})
-
-test_that("a rendered .Rmd that reads only real values shows no FAKE DATA", {
-  skip_if_not(rmarkdown::pandoc_available())
-  p <- local_project()
-  make_one_file_script(p)
-  dir.create(results_path(p, "real"), recursive = TRUE)
-  qs2::qs_save(list(a = 1), results_path(p, "real", "blocks.qs2"))
-  out <- render_md(p, read_line(p))
-  expect_identical(sum(grepl("FAKE DATA", out, fixed = TRUE)), 0L)
-  expect_true("Text." %in% out)
-})
-
-test_that("a run with fake_real_data = TRUE in a project that is not one-file marks real/blocks.qs2 fake, and a rendered .Rmd shows FAKE DATA", {
-  skip_if_not(rmarkdown::pandoc_available())
-  p <- local_project()
-  write_lines(
-    p$home,
-    "v01_functions/blocks.R",
-    c(
-      "blocks <- list(",
-      "  \"Rows\" = pbn::block(function(results) data.frame(n = nrow(results$models)), format = \"as_is\")",
-      ")"
-    )
-  )
-  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
-  run <- save_run(p, only = c("real", "known"), fake_real_data = TRUE)
-  expect_false(inherits(run$err, "error"))
-  real <- results_path(p, "real", "blocks.qs2")
-  expect_true(isTRUE(attr(qs2::qs_read(real), "pbn_fake")))
-  # A fake scenario has no fake_real_data in its manifest, and no mark.
-  known <- qs2::qs_read(results_path(p, "known", "blocks.qs2"))
-  expect_null(attr(known, "pbn_fake"))
-  expect_true(isTRUE(attr(read_blocks("v01", home = p$home), "pbn_fake")))
-  out <- render_md(p, read_line(p))
-  expect_identical(out[nzchar(out)][1], "**FAKE DATA**")
-  # update_blocks() writes the mark too.
-  unlink(real)
-  utils::capture.output(update_blocks())
-  expect_true(isTRUE(attr(qs2::qs_read(real), "pbn_fake")))
-})
-
-# The project of local_project(), with the
-# manuscript manuscript/built/v01/paper.qmd of the lines `qmd`.
-rule_project <- function(qmd, one_file = TRUE, env = parent.frame()) {
-  p <- local_project(env = env)
-  if (one_file) {
-    make_one_file_script(p)
-  }
-  write_lines(p$home, "manuscript/built/v01/paper.qmd", qmd)
-  return(p)
-}
-
-# The rows of the rule `rule` of check_project() for the project `p`.
-rule_rows <- function(p, rule = "built_reads_source") {
-  found <- project_findings(p$home)
-  return(found[found$rule == rule, c("status", "path", "detail")])
-}
-
-# A qmd file with the R chunk `code`.
-qmd_with <- function(code) {
-  return(c("# Results", "", "```{r}", code, "```"))
-}
-
-# Writes the raw values `x` as v01_results/real/blocks.qs2 of `p`.
-save_real <- function(p, x = list(a = 1)) {
-  dir.create(results_path(p, "real"), recursive = TRUE, showWarnings = FALSE)
-  qs2::qs_save(x, results_path(p, "real", "blocks.qs2"))
-  return(invisible(p))
-}
-
-# The FAIL row of built_reads_source for paper.qmd with the detail `x`.
-source_fail <- function(x) {
-  return(data.frame(
-    status = "FAIL",
-    path = "manuscript/built/v01/paper.qmd",
-    detail = with_fix(
-      "built_reads_source",
-      paste0("manuscript/built/v01/paper.qmd: ", x)
-    )
+# The path that a draft names, and a chunk that reads it.
+right_path <- "../../../../results/v001/real/blocks.qs2"
+read_code <- function(path = right_path) {
+  return(paste0(
+    "x <- writeit::read_blocks(\"",
+    path,
+    "\", \"../../../blocks.R\")"
   ))
 }
 
-# The detail of built_reads_source for a read_results("v01") call.
-results_detail <- paste0(
-  "v01 is a one-file version, so a manuscript reads read_blocks() or ",
-  "txt(), and these calls do not: pbn::read_results(\"v01\")"
+# Writes the lines `lines` as the file `file` of resources/ of the draft
+# `draft` of `p`.
+write_source <- function(p, lines, file = "paper.qmd", draft = "v001_m01") {
+  rel <- file.path("manuscript/built", draft, "resources", file)
+  return(write_lines(p$home, rel, lines))
+}
+
+# A one-file project with imported real blocks, or those of fake pages, and a
+# draft with the lines `lines`.
+rule_project <- function(lines, fake = FALSE, env = parent.frame()) {
+  p <- local_project(env = env)
+  make_one_file_script(p)
+  write_export(p, pages_of(1, fake = fake))
+  import_error(p)
+  write_source(p, lines)
+  return(p)
+}
+
+# The findings of built_reads_source for the project `p`.
+source_rows <- function(p) {
+  found <- project_findings(p$home)
+  return(found[found$rule == "built_reads_source", ])
+}
+
+# The FAIL row of a wrong text `text` in the line `line` of paper.qmd, without
+# the fix.
+wrong_text <- function(line, text, file = "paper.qmd") {
+  return(paste0(
+    "manuscript/built/v001_m01/resources/",
+    file,
+    ":",
+    line,
+    ": \"",
+    text,
+    "\" is not \"",
+    right_path,
+    "\", the real blocks of the server"
+  ))
+}
+
+no_text <- paste0(
+  "manuscript/built/v001_m01: no file of resources/ names \"",
+  right_path,
+  "\", the real blocks of the server"
 )
 
-test_that("built_reads_source fails a one-file built .qmd that calls read_results()", {
-  p <- rule_project(qmd_with(c(
-    "b <- pbn::read_blocks(\"v01\")",
-    "r <- pbn::read_results(\"v01\")"
-  )))
-  save_real(p)
-  expect_identical(rule_rows(p), source_fail(results_detail), ignore_attr = TRUE)
-  expect_rule_red("built_reads_source", project_findings(p$home))
-})
-
-test_that("built_reads_source fails a one-file built .qmd that calls neither read_blocks() nor txt()", {
-  p <- rule_project(c("# Results", "", "No numbers."))
-  save_real(p)
-  expect_identical(
-    rule_rows(p),
-    source_fail("it calls neither read_blocks() nor txt()"),
-    ignore_attr = TRUE
-  )
-})
-
-test_that("built_reads_source fails a one-file built .qmd that calls read_blocks(\"v01\") when real/blocks.qs2 is absent", {
-  p <- rule_project(qmd_with("b <- pbn::read_blocks(\"v01\")"))
-  dir.create(results_path(p, "fake"), recursive = TRUE)
-  qs2::qs_save(list(a = 1), results_path(p, "fake", "blocks.qs2"))
-  expect_identical(
-    rule_rows(p),
-    source_fail(paste0(
-      "there is no v01_results/real/blocks.qs2, so the numbers of v01 are ",
-      "fake and the manuscript is a draft"
-    )),
-    ignore_attr = TRUE
-  )
-})
-
-test_that("built_reads_source fails a one-file built .qmd when real/blocks.qs2 has pbn_fake TRUE", {
-  p <- rule_project(qmd_with("b <- pbn::read_blocks(\"v01\")"))
-  save_real(p, structure(list(a = 1), pbn_fake = TRUE))
-  expect_identical(
-    rule_rows(p),
-    source_fail(paste0(
-      "v01_results/real/blocks.qs2 comes from the pages of fake data of ",
-      "pbn::export_blocks(), so the numbers of v01 are fake and the ",
-      "manuscript is a draft"
-    )),
-    ignore_attr = TRUE
-  )
-})
-
-test_that("built_reads_source passes a one-file built .qmd that calls read_blocks(\"v01\") or txt() when real/blocks.qs2 exists", {
-  p <- rule_project(qmd_with("b <- pbn::read_blocks(\"v01\")"))
-  save_real(p)
-  expect_identical(rule_rows(p)$status, "PASS")
+test_that("built_reads_source passes a draft that names the imported real blocks, in a chunk or in inline code", {
+  p <- rule_project(c("```{r}", read_code(), "```"))
   expect_rule_green("built_reads_source", project_findings(p$home))
-  expect_identical(rule_rows(p, "built_reads_own_version")$status, "PASS")
-  write_lines(
-    p$home,
-    "manuscript/built/v01/paper.qmd",
-    c("The effect is `r pbn::txt(\"Effect\", version = \"v01\")`.")
+  write_source(
+    p,
+    paste0("It is `r writeit::txt(\"a\", path = '", right_path, "')`.")
   )
-  expect_identical(rule_rows(p)$status, "PASS")
+  expect_identical(source_rows(p)$status, "PASS")
+  # The .R file of resources/ can name it for the .qmd file.
+  write_source(p, "source(\"setup.R\")")
+  write_source(p, read_code(), "setup.R")
+  expect_identical(source_rows(p)$status, "PASS")
 })
 
-test_that("built_reads_source parses the run script and runs nothing: a run script that stops when it runs is still one-file", {
-  p <- rule_project(qmd_with(c(
-    "b <- pbn::read_blocks(\"v01\")",
-    "r <- pbn::read_results(\"v01\")"
-  )), one_file = FALSE)
-  make_one_file_script(p)
-  script <- file.path(p$home, "v01_run.R")
-  writeLines(c("stop(\"this run script MUST NOT run\")", readLines(script)), script)
-  expect_error(
-    source(file.path(p$home, "v01_run.R"), local = new.env()),
-    "this run script MUST NOT run",
-    fixed = TRUE
-  )
-  save_real(p)
-  expect_identical(rule_rows(p), source_fail(results_detail), ignore_attr = TRUE)
-})
-
-test_that("built_reads_source fails the built .qmd of a project that is not one-file when it calls read_blocks()", {
-  p <- rule_project(qmd_with("b <- read_blocks(\"v01\")"), one_file = FALSE)
-  save_real(p)
+test_that("built_reads_source fails a draft that reads no value", {
+  p <- rule_project("No number.")
+  expect_rule_red("built_reads_source", project_findings(p$home))
   expect_identical(
-    rule_rows(p),
-    source_fail(paste0(
-      "v01 is not a one-file version, so a manuscript reads read_results(), ",
-      "and these calls do not: read_blocks(\"v01\")"
-    )),
-    ignore_attr = TRUE
+    source_rows(p)$detail,
+    with_fix("built_reads_source", no_text)
   )
-  write_lines(p$home, "manuscript/built/v01/paper.qmd", qmd_with("r <- pbn::read_results(\"v01\")"))
-  expect_identical(rule_rows(p)$status, "PASS")
 })
 
-test_that("built_reads_own_version fails a read_blocks() call with another version or no version", {
-  p <- rule_project(qmd_with(c(
-    "a <- pbn::read_blocks(\"v01\")",
-    "b <- pbn::read_blocks(\"v02\")",
-    "c <- read_blocks()"
-  )))
+test_that("built_reads_source fails each other text with .qs2, also in a comment and beside the right one", {
+  others <- c(
+    "../../../../results/v001/fake/blocks.qs2",
+    "../../../../../other/results/v001/real/blocks.qs2",
+    "results/v001/real/blocks.qs2",
+    "../../../../results/v001/real/blocks.qs2.bak"
+  )
+  for (other in others) {
+    p <- rule_project(c(read_code(), paste("#", other)))
+    expect_identical(
+      source_rows(p)$detail,
+      with_fix("built_reads_source", wrong_text(2, other)),
+      info = other
+    )
+  }
+})
+
+test_that("built_reads_source fails the text read_results, because the results of this computer are fake", {
+  p <- rule_project(c(read_code(), "r <- pbn::read_results(\"v001\")"))
   expect_identical(
-    rule_rows(p, "built_reads_own_version"),
-    data.frame(
-      status = "FAIL",
-      path = "manuscript/built/v01/paper.qmd",
-      detail = with_fix(
-        "built_reads_own_version",
-        paste0(
-          "manuscript/built/v01/paper.qmd: a manuscript in ",
-          "manuscript/built/v01/ reads only the version \"v01\", and these ",
-          "calls do not: pbn::read_blocks(\"v02\"); read_blocks()"
-        )
-      )
-    ),
-    ignore_attr = TRUE
+    source_rows(p)$detail,
+    with_fix("built_reads_source", wrong_text(2, "read_results"))
   )
 })
 
+test_that("built_reads_source fails a draft whose only right path is in an .Rmd file, which render_built() does not render", {
+  p <- rule_project("No number.")
+  write_source(p, read_code(), "paper.Rmd")
+  expect_identical(
+    source_rows(p)$detail,
+    with_fix("built_reads_source", no_text)
+  )
+})
+
+test_that("built_reads_source reads a hidden file: read_results() in resources/.setup.R fails", {
+  p <- rule_project(read_code())
+  write_source(p, "r <- pbn::read_results(\"v001\")", ".setup.R")
+  expect_identical(
+    source_rows(p)$detail,
+    with_fix(
+      "built_reads_source",
+      wrong_text(1, "read_results", file = ".setup.R")
+    )
+  )
+})
+
+test_that("built_reads_source reads the files that built_reads_own_version of writeit reads, but no .Rmd file", {
+  p <- rule_project("x")
+  files <- c(
+    "paper.qmd",
+    "UPPER.QMD",
+    "setup.R",
+    "lower.r",
+    ".setup.R",
+    "parts/a.qmd",
+    "parts/.deep/b.R",
+    "notes.md",
+    "data.csv",
+    "a.R.bak",
+    "old.Rmd"
+  )
+  draft <- "manuscript/built/v001_m01"
+  for (f in files) {
+    write_source(p, "x/other.qs2", f)
+  }
+  # The record of render_built() that the rule of writeit needs.
+  write_source(
+    p,
+    c("name\tmd5", "values\tresults/v001/real/blocks.qs2", "fake\tFALSE"),
+    "rendered.tsv"
+  )
+  rule <- utils::getFromNamespace("rule_built_reads_own_version", "writeit")
+  theirs <- unique(rule(p$home, project_entries(p$home))$path)
+  ours <- draft_sources(p$home, draft)
+  expect_setequal(ours, file.path(draft, "resources", files[1:7]))
+  expect_setequal(theirs, c(ours, file.path(draft, "resources/old.Rmd")))
+  # And the rule of pbn names each of them.
+  expect_setequal(setdiff(source_rows(p)$path, draft), ours)
+})
+
+test_that("built_reads_source fails a draft on imported fake values", {
+  p <- rule_project(read_code(), fake = TRUE)
+  expect_identical(source_rows(p)$status, "FAIL")
+  expect_match(source_rows(p)$detail, "comes from the pages of fake data")
+})
+
+test_that("built_reads_source reads the newest draft of the newest version only", {
+  p <- rule_project("No number.")
+  write_source(p, read_code(), draft = "v001_m02")
+  expect_identical(source_rows(p)$status, "PASS")
+  write_source(p, "No number.", draft = "v001_m10")
+  expect_identical(source_rows(p)$path, "manuscript/built/v001_m10")
+})
+
+test_that("built_reads_source has nothing to check without the imported blocks, and in a project that is not one-file", {
+  p <- rule_project("No number.")
+  expect_identical(source_rows(p)$status, "FAIL")
+  unlink(results_path(p, "real", "blocks.qs2"))
+  expect_identical(source_rows(p)$status, "PASS")
+
+  p <- rule_project("No number.")
+  file <- file.path(p$home, "v001_run.R")
+  writeLines(run_script_lines("v001", p$data_default), file)
+  expect_identical(source_rows(p)$status, "PASS")
+})
 
 # The hex mode of export_blocks(): xz-compressed hex lines with a checksum
 # each, for a server read from the screen.
@@ -712,7 +691,7 @@ test_that("import_blocks() of export_blocks(hex = TRUE) writes the same blocks.q
   expect_match(
     lines[1],
     paste0(
-      "^pbn-hex v01 run [0-9]{4}-[0-9]{2}-[0-9]{2} bytes [0-9]+ lines ",
+      "^pbn-hex v001 run [0-9]{4}-[0-9]{2}-[0-9]{2} bytes [0-9]+ lines ",
       "[0-9]+ md5 [0-9a-f]{32}$"
     )
   )
@@ -780,9 +759,9 @@ test_that("import_blocks() maps O to 0 in a hex line and drops the marker of an 
 })
 
 # The session information of export_blocks(): the pages after the blocks,
-# and v01_results/real/session_info.txt of import_blocks().
+# and results/v001/real/session_info.txt of import_blocks().
 
-# The value of v01_results/real/session_info.txt of `p`, or NULL.
+# The value of results/v001/real/session_info.txt of `p`, or NULL.
 real_session <- function(p) {
   file <- results_path(p, "real", "session_info.txt")
   if (!file.exists(file)) {
@@ -791,17 +770,17 @@ real_session <- function(p) {
   return(eval(parse(file, encoding = "UTF-8"), envir = baseenv()))
 }
 
-# The lines `lines` without the pages of the session information.
-without_session <- function(lines) {
-  return(lines[seq_len(grep("^pbn-session ", lines)[1] - 1L)])
-}
-
 test_that("import_blocks() writes session_info.txt with the fields of the manifest of the run, from the plain pages and from the hex", {
   p <- server_project()
   manifest <- qs2::qs_read(results_path(p, "real", "results.qs2"))$manifest
   fields <- c(
-    "pbn_version", "r_version", "run_date", "version", "scenario",
-    "source_md5", "packages"
+    "pbn_version",
+    "r_version",
+    "run_date",
+    "version",
+    "scenario",
+    "source_md5",
+    "packages"
   )
   for (hex in c(FALSE, TRUE)) {
     unlink(results_path(p, "real", "session_info.txt"))
@@ -823,7 +802,7 @@ test_that("the pages of the session information have a header line with an md5, 
   expect_gt(length(h), 0)
   expect_match(
     lines[h[1]],
-    "^pbn-session v01 run [0-9-]+ page 1/[0-9]+ md5 [0-9a-f]{8}$"
+    "^pbn-session v001 run [0-9-]+ page 1/[0-9]+ md5 [0-9a-f]{8}$"
   )
   changed <- lines
   changed[h[1] + 1] <- paste0(changed[h[1] + 1], "#")
@@ -839,32 +818,38 @@ test_that("session pages of another export, or a session page twice with other t
   lines <- utils::capture.output(export_blocks())
   h <- grep("^pbn-session ", lines)[1]
   other <- lines
-  other[h] <- sub(" run [0-9-]+ ", " run 1999-01-01 ", other[h])
+  h_all <- grep("^pbn-session ", lines)
+  other[h_all] <- sub(" run [0-9-]+ ", " run 1999-01-01 ", other[h_all])
   write_export(p, other)
-  expect_match(import_error(p), "^The session information and the blocks come from different exports")
+  expect_match(
+    import_error(p),
+    "^The session information and the blocks come from different exports"
+  )
   page <- lines[h:(h + 1)]
   page[2] <- "list(pbn_version = \"0\")"
   page[1] <- sub("md5 [0-9a-f]{8}$", paste0("md5 ", page_md5(page[2])), page[1])
   write_export(p, c(lines, page))
-  expect_match(import_error(p), "^The session information, page 1 comes twice in the file, with other lines")
+  expect_match(
+    import_error(p),
+    "^The session information, page 1 comes twice in the file, with other lines"
+  )
   expect_false(file.exists(results_path(p, "real", "session_info.txt")))
-})
-
-test_that("an export without the session information still imports, and writes no session_info.txt", {
-  p <- server_project()
-  run <- real_blocks(p)
-  dir.create(results_path(p, "real"), recursive = TRUE, showWarnings = FALSE)
-  writeLines("list(old = 1)", results_path(p, "real", "session_info.txt"))
-  got <- round_trip(p, without_session(utils::capture.output(export_blocks())))
-  expect_same_values(as_frames(got), as_frames(run))
-  expect_null(real_session(p))
 })
 
 test_that("import_blocks() given a file in place of a version says where to save the pages", {
   expect_error(
-    import_blocks("/tmp/export_v03.txt"),
-    "`version` must be a version such as \"v03\", not \"/tmp/export_v03.txt\". Save the pages of pbn::export_blocks() as <version>_results/real/export_blocks.txt, then call pbn::import_blocks(\"<version>\").",
+    import_blocks("/tmp/export_v003.txt"),
+    "`version` must be a version such as \"v003\", not \"/tmp/export_v003.txt\". Save the pages of pbn::export_blocks() as results/<version>/real/export_blocks.txt, then call pbn::import_blocks(\"<version>\").",
     fixed = TRUE
   )
-  expect_error(import_blocks("v03_results"), "not \"v03_results\"", fixed = TRUE)
+  expect_error(
+    import_blocks("v03"),
+    "Versions have three digits: write \"v003\" and not \"v03\".",
+    fixed = TRUE
+  )
+  expect_error(
+    import_blocks("results/v003"),
+    "not \"results/v003\"",
+    fixed = TRUE
+  )
 })

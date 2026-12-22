@@ -61,7 +61,7 @@ check_gitexclude <- function(gitexclude, info, table) {
     )
   }
   if (length(gitexclude) > 0) {
-    folders <- paste0(state$version, "_results/", table$scenario)
+    folders <- paste0("results/", state$version, "/", table$scenario)
     check_gitignored(
       state$home,
       paste0(folders, "/", gitexclude_file),
@@ -84,7 +84,10 @@ check_sims_ignored <- function(table, gitexclude) {
     if (length(gitexclude) > 0) {
       files <- c(files, sim_private_file(sims))
     }
-    rel <- c(rel, paste0(state$version, "_results/", multi$scenario[i], "/", files))
+    rel <- c(
+      rel,
+      paste0("results/", state$version, "/", multi$scenario[i], "/", files)
+    )
   }
   check_gitignored(state$home, rel, "pbn saved nothing.")
   return(invisible(NULL))
@@ -189,6 +192,9 @@ merge_gitexclude <- function(x, main) {
   if (length(got$problem) > 0) {
     stop(file, ": ", got$problem, ".", call. = FALSE)
   }
+  # writeit::write_results() puts the manifest last. A results object has it
+  # first.
+  x <- x[order(names(x) != "manifest")]
   kinds <- gitexclude_kinds(x)
   if (length(kinds) == 0) {
     return(x)

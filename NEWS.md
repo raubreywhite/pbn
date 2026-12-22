@@ -1,9 +1,20 @@
 # pbn 2027.1.3
 
 - Breaking change: pbn has one rule set, `house_2026_12_12`. The 12 older sets are gone, and a `pbn.yml` that names one stops with a message that names the one set. A project on an older set needs a conversion, or the pbn that it was written with.
-- Breaking change: each block is a `pbn::block()`. A plain function in `blocks` stops `save_results()`, `show_block()` and the file of `to_one_file()`.
-- Breaking change: `make_checklists()` stops on a `pbn.yml` that is not valid, also without the folder `resources/`.
-- `create_project()` writes `extends: house_2026_12_12`, and its output function writes `tables.xlsx` with the sheet `tab_1` in place of `nonum_risk_difference.csv`.
+- Breaking change: [writeit](https://www.rwhite.no/writeit/) writes the results and the blocks. `save_results()` writes each `results.qs2` with `writeit::write_results()`, and each `blocks.qs2` with `writeit::make_blocks()`. pbn imports writeit and checkit.
+- Breaking change: a version is `v` and three digits, such as `v001`. A version with two digits stops with one line that gives the new name.
+- Breaking change: the results are in `results/v001/<scenario>/`, in place of `v01_results/<scenario>/`. The output of fake data is in `output/` with the prefix `fake_data_`, and the folder `output_fake_data/` is gone.
+- Breaking change: the blocks and their formatters are in `manuscript/blocks.R` and `manuscript/formatters.R`. A block is a `writeit::block()`. It reads `results.qs2` only, and no kind of `gitexclude`.
+- Breaking change: `make_outputs(scenarios)` takes no output function. It draws the blocks with `writeit::draw_blocks()`. `make_outputs()` alone draws again after a change in `manuscript/`, without a run.
+- Breaking change: these functions are gone, because writeit has them: `block()`, `figure()`, `table_sheet()`, `bin_counts()`, `txt()`, `read_blocks()`, `check_results()`, `copy_outputs()` (now a part of `writeit::render_built()`), `render_built()`, `make_checklists()`, `plot_dag()`, `plot_path_model()` and `panel_numbers()`.
+- Breaking change: `stamp_fake()`, `make_figures()`, `update_blocks()`, `end_unless_real()` and `render_run()` are gone. `make_outputs()` does the work of the first three.
+- The manifest has the new elements `fake`, on each results file, and `run_script_md5`. `fake` replaces `fake_real_data`. `source_md5` holds the files of `vNNN_functions/` only.
+- The rules `blocks_list`, `built_layout`, `built_outputs_current`, `built_reads_own_version`, `display_numbering`, `figures_drawn`, `figures_from_blocks`, `guidelines_covered`, `guidelines_valid` and `manuscript_reads_real` are gone, because writeit has them.
+- The rules on `manuscript/built/` and `manuscript/manual/` read the names `vNNN_mKK/` and `vNNN_mKK_<INITIALS>.docx`. `manual_not_ahead` passes an edit of the newest run version.
+- `export_blocks()` also prints the stamp of the values, and `import_blocks()` writes it. An export of an older pbn stops `import_blocks()`.
+- The file of `to_one_file()` holds no blocks in this version. So a run on a server writes no `blocks.qs2`, and `check_one_file()` does not compare the blocks.
+- `create_project()` writes the new layout, with one figure and one table in `manuscript/blocks.R`.
+- `create_project()` writes `extends: house_2026_12_12`.
 - `run_plan(workers = )` tries up to 20 other ports when its port is taken. Before, two runs that started at the same moment could collide, and one stopped.
 - `rules()` says that `readme_and_changelog` also needs the name of each manual file, as the PASS line of `check_project()` does.
 

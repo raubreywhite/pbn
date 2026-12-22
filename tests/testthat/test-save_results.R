@@ -30,7 +30,7 @@ test_that("save_results writes one object for each scenario and simulation, with
   )
   expect_true(all(checks$pass))
 
-  real <- read_results("v01", home = p$home)
+  real <- read_results("v001", home = p$home)
   expect_identical(names(real), c("manifest", "table1", "models"))
   expect_identical(real$table1, run$r[["real__sim_0001__table1__1"]])
   expect_s3_class(real$table1, "data.table")
@@ -44,7 +44,7 @@ test_that("save_results writes one object for each scenario and simulation, with
     )
   )
 
-  known <- read_results("v01", "known", home = p$home)
+  known <- read_results("v001", "known", home = p$home)
   expect_identical(
     names(known),
     c("manifest", "table1", "models", "models_crude")
@@ -52,8 +52,8 @@ test_that("save_results writes one object for each scenario and simulation, with
   expect_identical(names(known$models_crude)[1:2], c("outcome", "adjust"))
   expect_identical(unique(known$models_crude$adjust), "none")
 
-  null2 <- read_results("v01", "null", sim = 2, home = p$home)
-  stacked <- read_results("v01", "null", home = p$home)
+  null2 <- read_results("v001", "null", sim = 2, home = p$home)
+  stacked <- read_results("v001", "null", home = p$home)
   expect_identical(stacked$models$sim, rep(1:3, each = 6))
   sim2 <- stacked$models[stacked$models$sim == 2, -1, drop = FALSE]
   rownames(sim2) <- NULL
@@ -64,22 +64,24 @@ test_that("the manifest names the run, the data, the rows of the data and the an
   p <- local_project()
   run <- run_project(p)
   quiet_save(run)
-  m <- read_results("v01", home = p$home)$manifest
+  m <- read_results("v001", home = p$home)$manifest
   expect_identical(
     names(m),
     c(
-      "pbn_version",
+      "writer",
       "r_version",
       "packages",
       "run_date",
       "version",
+      "source_md5",
+      "data_files",
+      "pbn_version",
       "scenario",
       "sim",
       "sims",
+      "fake",
+      "run_script_md5",
       "settings",
-      "source_md5",
-      "data_files",
-      "fake_real_data",
       "failed_fake_checks",
       "n_rows_data",
       "n_rows_lists",
@@ -89,7 +91,13 @@ test_that("the manifest names the run, the data, the rows of the data and the an
       "data_cache"
     )
   )
-  expect_false(m$fake_real_data)
+  expect_identical(m$writer$package, "writeit")
+  expect_identical(m[["fake"]], FALSE)
+  # source_md5 holds the functions folder only. writeit compares it with the
+  # bytes of the files, and the md5 of the run script leaves out some text.
+  md5 <- source_md5(p$home, "v001")
+  expect_identical(m$source_md5, md5[names(md5) != "v001_run.R"])
+  expect_identical(m$run_script_md5, md5[["v001_run.R"]])
   # No data element is a list of data.frames with 2 or more numbers of rows.
   expect_identical(m$n_rows_lists, stats::setNames(list(), character(0)))
   # The data of this project is no cohort.
@@ -101,7 +109,7 @@ test_that("the manifest names the run, the data, the rows of the data and the an
   expect_identical(
     m[c("version", "scenario", "sim", "sims")],
     list(
-      version = "v01",
+      version = "v001",
       scenario = "real",
       sim = 1L,
       sims = 1L
@@ -136,7 +144,7 @@ test_that("the manifest names the run, the data, the rows of the data and the an
     )
   )
 
-  f <- read_results("v01", "null", sim = 3, home = p$home)$manifest
+  f <- read_results("v001", "null", sim = 3, home = p$home)$manifest
   expect_false("data_files" %in% names(f))
   # The data function calls get_data() of the functions folder.
   code <- data_code(plan_info(run$plan))
@@ -190,7 +198,7 @@ test_that("a kind with values other than data.frames is a list keyed by <name>__
     return(data.frame(assertion = "a", expected = 1, observed = 1, pass = TRUE))
   }
   utils::capture.output(save_results(r, plan, sc))
-  known <- read_results("v01", "known", home = p$home)
+  known <- read_results("v001", "known", home = p$home)
   expect_identical(known$means, list(means__1 = 2, means__2 = 5.5))
   expect_identical(known$counts, list(rows = 9L, groups = 2L))
   expect_identical(known$own, data.frame(outcome = c("Y", "Z")))
@@ -235,7 +243,7 @@ test_that("a kind whose analyses return a named list of data.frames is a named l
   )
   r <- run_plan(plan)
   utils::capture.output(save_results(r, plan, sc))
-  real <- read_results("v01", home = p$home)
+  real <- read_results("v001", home = p$home)
   expect_identical(
     real$counts,
     list(counts__1 = list(n = 1L, m = 2L), counts__2 = list(n = 1L, m = 2L))
@@ -261,7 +269,7 @@ test_that("a kind whose analyses return a named list of data.frames is a named l
     )
   )
   # The stacker adds the column sim to each data.frame of the list.
-  null <- read_results("v01", "null", home = p$home)
+  null <- read_results("v001", "null", home = p$home)
   expect_identical(
     null$sem$fit,
     data.frame(
@@ -271,7 +279,7 @@ test_that("a kind whose analyses return a named list of data.frames is a named l
     )
   )
   expect_identical(nrow(null$sem$estimates), 12L)
-  expect_identical(unique(check_results(null)$status), "PASS")
+  expect_identical(unique(contract_rows(null)$status), "PASS")
   found <- project_findings(p$home)
   expect_identical(found$status[found$rule == "results_contract"], "PASS")
 })
@@ -284,7 +292,7 @@ test_that("a missing expect_ function for a fake scenario stops before anything 
     quiet_save(run),
     paste0(
       "Each fake scenario needs a function expect_<scenario>(results) in ",
-      "v01_functions/. These are missing: expect_null(). pbn saved nothing."
+      "v001_functions/. These are missing: expect_null(). pbn saved nothing."
     ),
     fixed = TRUE
   )
@@ -295,7 +303,7 @@ test_that("a missing expect_ function for a fake scenario stops before anything 
 
 test_that("a failed assertion stops after every scenario, and check_project then fails scenario_checks", {
   p <- local_project()
-  write_lines(p$home, "v01_functions/expect_known.R", expect_known_lines(5))
+  write_lines(p$home, "v001_functions/expect_known.R", expect_known_lines(5))
   run <- run_project(p)
   out <- utils::capture.output(
     err <- tryCatch(
@@ -308,7 +316,7 @@ test_that("a failed assertion stops after every scenario, and check_project then
     paste0(
       "1 of 4 assertions failed, in the scenario `known`. pbn printed each ",
       "failed assertion above. Each scenario has its assertions in ",
-      file.path(p$home, "v01_results", "<scenario>", "check.csv"),
+      file.path(p$home, "results/v001", "<scenario>", "check.csv"),
       "."
     )
   )
@@ -325,7 +333,7 @@ test_that("a failed assertion stops after every scenario, and check_project then
   )))
   known <- utils::read.csv(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "known",
     "check.csv"
   ))
@@ -345,7 +353,7 @@ test_that("save_results prints every failed assertion in full, and its error sta
   )
   out <- utils::capture.output(
     err <- tryCatch(
-      stop_on_failed_checks(checks, "/x/v01_results"),
+      stop_on_failed_checks(checks, "/x/results/v001"),
       error = function(e) return(e)
     )
   )
@@ -367,11 +375,11 @@ test_that("save_results prints every failed assertion in full, and its error sta
     paste0(
       "52 of 52 assertions failed, in the scenarios `null`, `confounded`. pbn ",
       "printed each failed assertion above. Each scenario has its assertions ",
-      "in /x/v01_results/<scenario>/check.csv."
+      "in /x/results/v001/<scenario>/check.csv."
     )
   )
   expect_lt(nchar(conditionMessage(err), "bytes"), 1000)
-  expect_null(stop_on_failed_checks(checks[0, ], "/x/v01_results"))
+  expect_null(stop_on_failed_checks(checks[0, ], "/x/results/v001"))
 })
 
 test_that("an expect_ function that errors, returns zero rows or a wrong shape is a failed assertion", {
@@ -389,7 +397,7 @@ test_that("an expect_ function that errors, returns zero rows or a wrong shape i
     p <- local_project()
     write_lines(
       p$home,
-      "v01_functions/expect_known.R",
+      "v001_functions/expect_known.R",
       paste0("expect_known <- function(results) ", bodies[[nm]])
     )
     run <- run_project(p, only = c("known", "null"))
@@ -400,7 +408,7 @@ test_that("an expect_ function that errors, returns zero rows or a wrong shape i
       info = nm
     )
     found <- utils::read.csv(
-      file.path(p$home, "v01_results", "known", "check.csv")
+      file.path(p$home, "results/v001", "known", "check.csv")
     )
     expect_identical(found$pass, FALSE, info = nm)
     expect_identical(found$observed, observed[[nm]], info = nm)
@@ -427,7 +435,7 @@ test_that("a result with one row for each row of the data fails no_row_per_perso
     # real, known, the 3 simulations of null and the stacked null.
     expect_match(
       conditionMessage(err),
-      "6 failures of check_results(), printed above. pbn saved nothing.",
+      "6 failed checks of the results, printed above. pbn saved nothing.",
       fixed = TRUE,
       info = paste("workers", workers)
     )
@@ -442,7 +450,7 @@ test_that("a result with one row for each row of the data fails no_row_per_perso
     expect_true(
       any(grepl(
         paste0(
-          "null stacked: no_row_per_person: x$copy in simulation 1 (a ",
+          "null stacked: person_rows_by_sim: x$copy in simulation 1 (a ",
           "data.frame with 40 rows), x$copy in simulation 2 (a data.frame ",
           "with 40 rows), x$copy in simulation 3 (a data.frame with 40 rows)"
         ),
@@ -538,13 +546,13 @@ test_that("save_results stops for real when a folder did not exist, names it, an
     ),
     fixed = TRUE
   )
-  expect_false(file.exists(file.path(p$home, "v01_results", "real")))
+  expect_false(file.exists(file.path(p$home, "results/v001", "real")))
 })
 
 # Sets the simulations of null in the functions folder of local_project(),
 # with an expect_null() that passes for any number of simulations.
 set_null_sims <- function(p, sims) {
-  cfg <- file.path(p$home, "v01_functions", "_cfg.R")
+  cfg <- file.path(p$home, "v001_functions", "_cfg.R")
   lines <- sub(
     "sims = c(1, 1, 3)",
     paste0("sims = c(1, 1, ", sims, ")"),
@@ -554,7 +562,7 @@ set_null_sims <- function(p, sims) {
   writeLines(lines, cfg)
   write_lines(
     p$home,
-    "v01_functions/expect_null.R",
+    "v001_functions/expect_null.R",
     "expect_null <- function(results) data.frame(assertion = 'a', expected = 1, observed = 1, pass = TRUE)"
   )
   return(invisible(NULL))
@@ -564,7 +572,7 @@ test_that("save_results empties sims_gitexclude/ of an earlier run with more sim
   p <- local_project()
   first <- run_project(p)
   quiet_save(first)
-  folder <- file.path(p$home, "v01_results", "null", "sims_gitexclude")
+  folder <- file.path(p$home, "results/v001", "null", "sims_gitexclude")
   set_null_sims(p, 2)
   run <- run_project(p)
   out <- utils::capture.output(save_results(run$r, run$plan, run$scenarios))
@@ -581,13 +589,16 @@ test_that("save_results empties sims_gitexclude/ of an earlier run with more sim
     sort(list.files(folder)),
     c("sim_0001.qs2", "sim_0002.qs2")
   )
-  expect_identical(read_results("v01", "null", home = p$home)$manifest$sims, 2L)
   expect_identical(
-    read_results("v01", "null", sim = 2, home = p$home)$manifest$sims,
+    read_results("v001", "null", home = p$home)$manifest$sims,
+    2L
+  )
+  expect_identical(
+    read_results("v001", "null", sim = 2, home = p$home)$manifest$sims,
     2L
   )
   expect_error(
-    read_results("v01", "null", sim = 3, home = p$home),
+    read_results("v001", "null", sim = 3, home = p$home),
     "There is no results file of the simulation 3",
     fixed = TRUE
   )
@@ -597,7 +608,7 @@ test_that("save_results removes sims_gitexclude/ when the scenario now has 1 sim
   p <- local_project()
   first <- run_project(p)
   quiet_save(first)
-  folder <- file.path(p$home, "v01_results", "null", "sims_gitexclude")
+  folder <- file.path(p$home, "results/v001", "null", "sims_gitexclude")
   set_null_sims(p, 1)
   run <- run_project(p)
   out <- utils::capture.output(save_results(run$r, run$plan, run$scenarios))
@@ -612,44 +623,18 @@ test_that("save_results removes sims_gitexclude/ when the scenario now has 1 sim
   )
   expect_false(dir.exists(folder))
   expect_identical(
-    read_results("v01", "null", sim = 1, home = p$home),
-    read_results("v01", "null", home = p$home)
+    read_results("v001", "null", sim = 1, home = p$home),
+    read_results("v001", "null", home = p$home)
   )
-  expect_identical(read_results("v01", "null", home = p$home)$manifest$sims, 1L)
+  expect_identical(
+    read_results("v001", "null", home = p$home)$manifest$sims,
+    1L
+  )
   expect_error(
-    read_results("v01", "null", sim = 2, home = p$home),
+    read_results("v001", "null", sim = 2, home = p$home),
     "There is no results file of the simulation 2",
     fixed = TRUE
   )
-})
-
-test_that("save_results deletes the folders sim_NNNN/ of the old layout and prints one line", {
-  p <- local_project()
-  run <- run_project(p)
-  folder <- file.path(p$home, "v01_results", "null")
-  for (k in c("sim_0001", "sim_0002", "sim_0005")) {
-    dir.create(file.path(folder, k), recursive = TRUE)
-    qs2::qs_save(list(a = 1), file.path(folder, k, "results.qs2"))
-    writeLines("x", file.path(folder, k, "run.log"))
-  }
-  # A file with such a name is not a folder of the old layout.
-  writeLines("x", file.path(folder, "sim_0009"))
-  out <- utils::capture.output(save_results(run$r, run$plan, run$scenarios))
-  expect_identical(
-    grep("old layout", out, value = TRUE),
-    paste0(
-      "pbn: deleted the 3 folders sim_<kkkk>/ of the old layout in ",
-      folder,
-      ". The results of each simulation are now in sims_gitexclude/."
-    )
-  )
-  expect_identical(
-    results_files(p),
-    sort(c(setdiff(expected_tree, script_output), "null/sim_0009"))
-  )
-  # Without an old folder, no line.
-  out <- utils::capture.output(save_results(run$r, run$plan, run$scenarios))
-  expect_identical(grep("old layout", out, value = TRUE), character(0))
 })
 
 test_that("in a git repository, save_results stops until git ignores sims_gitexclude/", {
@@ -659,7 +644,7 @@ test_that("in a git repository, save_results stops until git ignores sims_gitexc
   run <- run_project(p)
   expect_error(
     quiet_save(run),
-    "git does not ignore v01_results/null/sims_gitexclude/sim_0001.qs2",
+    "git does not ignore results/v001/null/sims_gitexclude/sim_0001.qs2",
     fixed = TRUE
   )
   expect_identical(no_log(results_files(p)), character(0))
@@ -667,13 +652,13 @@ test_that("in a git repository, save_results stops until git ignores sims_gitexc
   write_lines(
     p$home,
     ".gitignore",
-    "v01_results/null/sims_gitexclude/sim_0001.qs2"
+    "results/v001/null/sims_gitexclude/sim_0001.qs2"
   )
   expect_error(
     quiet_save(run),
     paste0(
-      "git does not ignore v01_results/null/sims_gitexclude/sim_0002.qs2 ",
-      "and v01_results/null/sims_gitexclude/sim_0003.qs2."
+      "git does not ignore results/v001/null/sims_gitexclude/sim_0002.qs2 ",
+      "and results/v001/null/sims_gitexclude/sim_0003.qs2."
     ),
     fixed = TRUE
   )
@@ -689,9 +674,9 @@ test_that("in a git repository, save_results stops until git ignores sims_gitexc
       save_results(run$r, run$plan, run$scenarios, gitexclude = "models")
     ),
     paste0(
-      "git does not ignore v01_results/null/sims_gitexclude/sim_0001_gitexclude.qs2, ",
-      "v01_results/null/sims_gitexclude/sim_0002_gitexclude.qs2 and ",
-      "v01_results/null/sims_gitexclude/sim_0003_gitexclude.qs2."
+      "git does not ignore results/v001/null/sims_gitexclude/sim_0001_gitexclude.qs2, ",
+      "results/v001/null/sims_gitexclude/sim_0002_gitexclude.qs2 and ",
+      "results/v001/null/sims_gitexclude/sim_0003_gitexclude.qs2."
     ),
     fixed = TRUE
   )
@@ -703,8 +688,8 @@ test_that("in a git repository, save_results stops until git ignores sims_gitexc
   # simulation.
   seen <- git_in(p$home, "ls-files", "--others", "--exclude-standard")
   expect_identical(
-    sort(grep("^v01_results/null/", seen, value = TRUE)),
-    c("v01_results/null/check.csv", "v01_results/null/results.qs2")
+    sort(grep("^results/v001/null/", seen, value = TRUE)),
+    c("results/v001/null/check.csv", "results/v001/null/results.qs2")
   )
 })
 
@@ -712,18 +697,18 @@ test_that("a run of one scenario writes only under its folder and leaves the oth
   p <- local_project()
   run <- run_project(p)
   quiet_save(run)
-  real <- file_states(file.path(p$home, "v01_results", "real"))
-  known <- file_states(file.path(p$home, "v01_results", "known"))
-  null_before <- file_states(file.path(p$home, "v01_results", "null"))
+  real <- file_states(file.path(p$home, "results/v001", "real"))
+  known <- file_states(file.path(p$home, "results/v001", "known"))
+  null_before <- file_states(file.path(p$home, "results/v001", "null"))
   Sys.sleep(1.1)
   run <- run_project(p, only = "null")
   quiet_save(run)
-  expect_identical(file_states(file.path(p$home, "v01_results", "real")), real)
+  expect_identical(file_states(file.path(p$home, "results/v001", "real")), real)
   expect_identical(
-    file_states(file.path(p$home, "v01_results", "known")),
+    file_states(file.path(p$home, "results/v001", "known")),
     known
   )
-  null_after <- file_states(file.path(p$home, "v01_results", "null"))
+  null_after <- file_states(file.path(p$home, "results/v001", "null"))
   expect_identical(null_after$md5, null_before$md5)
   expect_true(all(null_after$mtime > null_before$mtime))
 })
@@ -752,7 +737,7 @@ test_that("save_results stops on a value of run_plan from another plan, or witho
   quiet_save(run)
   expect_true(file.exists(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "real",
     "results.qs2"
   )))
@@ -782,7 +767,7 @@ test_that("read_results stops on results whose check.csv holds a failed assertio
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/expect_null.R",
+    "v001_functions/expect_null.R",
     sub(
       "abs(b) < 1",
       "abs(b) > 100",
@@ -796,12 +781,12 @@ test_that("read_results stops on results whose check.csv holds a failed assertio
     "1 of 4 assertions failed, in the scenario `null`.",
     fixed = TRUE
   )
-  file <- file.path(p$home, "v01_results", "null", "results.qs2")
+  file <- file.path(p$home, "results/v001", "null", "results.qs2")
   expect_true(file.exists(file))
   expect_error(
-    read_results("v01", "null", home = p$home),
+    read_results("v001", "null", home = p$home),
     paste0(
-      file.path(p$home, "v01_results", "null", "check.csv"),
+      file.path(p$home, "results/v001", "null", "check.csv"),
       " holds an assertion that did not pass, so read_results() does not read ",
       file,
       ". Fix the analysis and run it again. To look at the results for ",
@@ -812,29 +797,29 @@ test_that("read_results stops on results whose check.csv holds a failed assertio
     fixed = TRUE
   )
   expect_error(
-    read_results("v01", "null", sim = 2, home = p$home),
+    read_results("v001", "null", sim = 2, home = p$home),
     "sims_gitexclude/sim_0002.qs2. Fix the analysis",
     fixed = TRUE
   )
-  expect_identical(names(qs2::qs_read(file))[1], "manifest")
+  expect_true("manifest" %in% names(qs2::qs_read(file)))
   # known has a check.csv that passes, and reads as before. real has none,
   # but its manifest records that null of its run failed, so real stops.
   # test-read_results.R gives the rules of the record.
   expect_identical(
-    names(read_results("v01", "known", home = p$home))[1],
+    names(read_results("v001", "known", home = p$home))[1],
     "manifest"
   )
   expect_error(
-    read_results("v01", home = p$home),
+    read_results("v001", home = p$home),
     "names a fake scenario with a failed assertion: \"null\".",
     fixed = TRUE
   )
   # A check.csv without a column pass stops too, and so does one with a
   # header and no assertion, as an interrupted write can leave it.
-  csv <- file.path(p$home, "v01_results", "known", "check.csv")
+  csv <- file.path(p$home, "results/v001", "known", "check.csv")
   writeLines("a,b", csv)
   expect_error(
-    read_results("v01", "known", home = p$home),
+    read_results("v001", "known", home = p$home),
     paste0(
       csv,
       " has no column pass that R can read, so read_results() does not read"
@@ -843,7 +828,7 @@ test_that("read_results stops on results whose check.csv holds a failed assertio
   )
   writeLines("\"assertion\",\"expected\",\"observed\",\"pass\"", csv)
   expect_error(
-    read_results("v01", "known", home = p$home),
+    read_results("v001", "known", home = p$home),
     paste0(csv, " holds no assertion, so read_results() does not read"),
     fixed = TRUE
   )
@@ -858,14 +843,17 @@ test_that("save_results saves a plan whose CFG$scenarios has no setting column",
   plan <- build_plan(sourced, sc)
   r <- run_plan(plan)
   utils::capture.output(save_results(r, plan, sc))
-  expect_identical(read_results("v01", home = p$home)$manifest$settings, list())
+  expect_identical(
+    read_results("v001", home = p$home)$manifest$settings,
+    list()
+  )
 })
 
 test_that("an expect_real() that returns zero assertions is a failed assertion, as for a fake scenario", {
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/expect_real.R",
+    "v001_functions/expect_real.R",
     "expect_real <- function(results) data.frame(assertion = character(0), expected = 1[0], observed = 1[0], pass = logical(0))"
   )
   run <- run_project(p, only = c("real", "known"))
@@ -880,14 +868,14 @@ test_that("an expect_real() that returns zero assertions is a failed assertion, 
   )
   found <- utils::read.csv(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "real",
     "check.csv"
   ))
   expect_identical(found$pass, FALSE)
   expect_identical(found$observed, "0 rows")
   expect_error(
-    read_results("v01", home = p$home),
+    read_results("v001", home = p$home),
     "holds an assertion that did not pass"
   )
 })
@@ -896,7 +884,7 @@ test_that("check.csv is written to a temporary file in its folder and renamed in
   p <- local_project()
   run <- run_project(p, only = "known")
   quiet_save(run)
-  csv <- file.path(p$home, "v01_results", "known", "check.csv")
+  csv <- file.path(p$home, "results/v001", "known", "check.csv")
   old <- readLines(csv)
   seen <- new.env()
   seen$from <- character(0)
@@ -908,7 +896,7 @@ test_that("check.csv is written to a temporary file in its folder and renamed in
     seen$from_then <- readLines(from)
     return(file.rename(from, to))
   })
-  write_lines(p$home, "v01_functions/expect_known.R", expect_known_lines(5))
+  write_lines(p$home, "v001_functions/expect_known.R", expect_known_lines(5))
   run <- run_project(p, only = "known")
   expect_error(
     quiet_save(run),
@@ -935,78 +923,83 @@ test_that("read_results with sim = 1 reads the results.qs2 of a scenario with 1 
   quiet_save(run)
   for (s in c("real", "known")) {
     expect_identical(
-      read_results("v01", s, sim = 1, home = p$home),
-      read_results("v01", s, home = p$home),
+      read_results("v001", s, sim = 1, home = p$home),
+      read_results("v001", s, home = p$home),
       info = s
     )
   }
   expect_error(
-    read_results("v01", "known", sim = 2, home = p$home),
+    read_results("v001", "known", sim = 2, home = p$home),
     "There is no results file of the simulation 2",
     fixed = TRUE
   )
   # A stacked scenario reads the file of simulation 1, and stops without it.
   expect_identical(
-    read_results("v01", "null", sim = 1, home = p$home)$manifest$sim,
+    read_results("v001", "null", sim = 1, home = p$home)$manifest$sim,
     1L
   )
   unlink(
-    file.path(p$home, "v01_results", "null", "sims_gitexclude"),
+    file.path(p$home, "results/v001", "null", "sims_gitexclude"),
     recursive = TRUE
   )
   expect_error(
-    read_results("v01", "null", sim = 1, home = p$home),
+    read_results("v001", "null", sim = 1, home = p$home),
     "There is no results file of the simulation 1",
     fixed = TRUE
   )
 })
 
-test_that("save_results deletes output/ and output_fake_data/ of each scenario that it writes, prints one line, and the run log says that the run made no output", {
+test_that("save_results deletes output/ of each scenario that it writes, prints one line, and the run log says that the run made no output", {
   p <- local_project()
   save_run(p, only = c("real", "known"))
-  write_lines(p$home, "v01_results/real/output/figure.png", "x")
+  write_lines(p$home, "results/v001/real/output/figure.png", "x")
   write_lines(
     p$home,
-    "v01_results/known/output_fake_data/fake_data_figure.png",
+    "results/v001/known/output/fake_data_figure.png",
     "x"
   )
   write_lines(
     p$home,
-    "v01_results/null/output_fake_data/fake_data_figure.png",
+    "results/v001/null/output/fake_data_figure.png",
     "x"
   )
+  write_lines(p$home, "results/v001/real/output.drawn.tsv", "x")
   run <- save_run(p, only = c("real", "known"))
+  expect_false(file.exists(file.path(
+    p$home,
+    "results/v001/real/output.drawn.tsv"
+  )))
   expect_true(any(
     run$out ==
       paste0(
         "pbn: deleted the output of an earlier run beside the new results: ",
-        "v01_results/real/output/, v01_results/known/output_fake_data/. Run ",
+        "results/v001/real/output/, results/v001/known/output/. Run ",
         "pbn::make_outputs() for the output of these results."
       )
   ))
-  expect_false(dir.exists(file.path(p$home, "v01_results", "real", "output")))
+  expect_false(dir.exists(file.path(p$home, "results/v001", "real", "output")))
   expect_false(dir.exists(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "known",
-    "output_fake_data"
+    "output"
   )))
   # A scenario that the run did not write keeps its output.
   expect_true(file.exists(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "null",
-    "output_fake_data",
+    "output",
     "fake_data_figure.png"
   )))
-  md <- readLines(file.path(p$home, "v01_results", "run.md"))
+  md <- readLines(file.path(p$home, "results/v001", "run.md"))
   at <- match("## Output", md)
   expect_identical(
     md[at + 2:4],
     c(
       "make_outputs() did not run after save_results() in this R session, so this run made no output.",
       "",
-      "save_results() deleted the output of an earlier run beside the new results: `v01_results/real/output/` and `v01_results/known/output_fake_data/`."
+      "save_results() deleted the output of an earlier run beside the new results: `results/v001/real/output/` and `results/v001/known/output/`."
     )
   )
   # Nothing to delete: no line.

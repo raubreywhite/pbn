@@ -2,137 +2,73 @@
 % Please edit documentation in R/make_outputs.R
 \name{make_outputs}
 \alias{make_outputs}
-\title{Write the output of the real data and of chosen fake scenarios}
+\title{Draw the figures and the tables of the blocks}
 \usage{
-make_outputs(fn, scenarios)
+make_outputs(scenarios = NULL)
 }
 \arguments{
-\item{fn}{The output function of the project, \verb{function(results, dir)}. It
-gets the results of one scenario from \code{\link[=read_results]{read_results()}}, and writes its
-files into the folder \code{dir}, for example with \code{ggplot2::ggsave()}.}
-
-\item{scenarios}{The scenarios of the run, from \code{\link[=scenarios]{scenarios()}}.}
+\item{scenarios}{The scenarios of the run, from \code{\link[=scenarios]{scenarios()}}, or \code{NULL},
+the default.}
 }
 \value{
 Invisibly, a data.frame with the columns \code{scenario} and \code{file}, one
-row for each file written. \code{file} is relative to the project folder.
+row for each file of the output. \code{file} is relative to the project folder.
 }
 \description{
-\code{make_outputs()} calls the output function of the project on the results
-of \code{"real"}, and of each fake scenario with \code{output = TRUE} in
-\code{CFG$scenarios}. The files of a fake scenario go to their own folder, and
-their names start with \code{fake_data_}.
+\code{make_outputs()} draws the blocks of \code{"real"}, and of each fake scenario
+with \code{output = TRUE} in \code{CFG$scenarios}, with \code{\link[writeit:draw_blocks]{writeit::draw_blocks()}}.
+Without an argument, it draws again after a change in \verb{manuscript/},
+without a run of the analysis.
 }
 \details{
-Call \code{\link[=initialize_project]{initialize_project()}} first. For each scenario of \code{scenarios},
-\code{make_outputs()} does this:
-\itemize{
-\item \code{"real"}: it calls \code{fn(results, dir)} with
-\verb{dir = <version>_results/real/output/}. In a one-file project, the
-folder is \verb{fake/} in the place of \verb{real/}, see the section The folder
-fake/ of \code{\link[=initialize_project]{initialize_project()}}. The output is fake output when
-the manifest of the real results on the disk has \code{fake_real_data}
-\code{TRUE}. It then goes to \verb{output_fake_data/} of that folder, as for a
-fake scenario below. The
-manifest decides, and never the argument \code{fake_real_data} of
-\code{\link[=initialize_project]{initialize_project()}} in this R session. \code{make_outputs()} deletes the
-other of the two folders of \code{"real"} with one printed line, so no
-output of an earlier run on other data stays.
-\item A fake scenario with \code{output = TRUE}: it calls \code{fn} with
-\verb{dir = <version>_results/<scenario>/output_fake_data/}. Then it renames
-each file in \code{dir} that \code{fn} wrote, so that the name starts with
-\code{fake_data_}. It stops when a new name equals the name of another file
-in \code{dir}. It ignores the case of the letters, as Windows and macOS do.
-The results of a scenario with more than 1 simulation are the stacked
-results, with a column \code{sim} in each data.frame.
-\item A fake scenario without \code{output = TRUE}: nothing.
+For each of these scenarios, \code{make_outputs()} does these steps:
+\enumerate{
+\item It makes \verb{results/<version>/<scenario>/blocks.qs2} again when the file is
+older than the code of the values in \code{manuscript/blocks.R}, with the
+results on the disk. See step 7 of \code{\link[=save_results]{save_results()}}.
+\item It calls \code{\link[writeit:draw_blocks]{writeit::draw_blocks()}}, which writes the figures, \code{tables.xlsx}
+and \code{data_behind_figures.xlsx} into
+\verb{results/<version>/<scenario>/output/}. The name of each file of fake
+values starts with \code{fake_data_}, and each figure has the label
+"FAKE DATA". The element \code{fake} of the manifest decides, and never this
+R session.
+\item It prints one line with the folder and the number of files.
 }
 
-\code{\link[=save_results]{save_results()}} deletes \verb{output/} and \verb{output_fake_data/} of each
-scenario that it writes, so no output of an earlier run stays beside new
-results. Before it calls \code{fn}, \code{make_outputs()} deletes the folder \code{dir}
-and creates it again. So no file of an earlier run stays. Keep no other file
-in that folder. It stops when the folder is still there afterwards, for
-example because another program holds a file open on Windows. It tries
-to create the folder 8 times, with pauses that double from 0.5 seconds to
-8, about 30 seconds in all, because a network drive of Windows keeps a
-folder that was just deleted "pending delete" while another program holds
-it. The folder counts as created only when pbn can write a file into it.
-It stops after the eighth try, and the error names the folder and what R
-said. After each scenario, it prints one line with the folder
-and the number of files.
+For a scenario with more than 1 simulation, the blocks and so the output
+show simulation 1. A project without \code{manuscript/blocks.R} has no output.
 
-After \code{\link[=save_results]{save_results()}} in the same R session, \code{make_outputs()} adds its
-files, its seconds and the number of warnings of \code{fn} for each scenario to
-the run log \verb{<version>_results/run.md}. A warning still reaches the
-console, and the log holds no text of it. When \code{make_outputs()} stops, the
-result of the log says so, and the errors file of the log holds the error.
-In another R session it does not change the run log.
+With \code{scenarios}, call \code{\link[=initialize_project]{initialize_project()}} first. After \code{\link[=save_results]{save_results()}}
+in the same R session, \code{make_outputs()} adds a section to the run log
+\verb{results/<version>/run.md}. It holds the files, the seconds and the number of
+warnings of each scenario. A warning still reaches the console, and the log
+holds no text of it. When \code{make_outputs()} stops, the result of the log says
+so, and the errors file of the log holds the error. In another R session it
+does not change the run log.
 
-\code{fn} MUST NOT change an object of the functions folder in place, for
-example with the index that a data.table subset \code{CFG$table[x == 1]} adds.
-The next call of \code{fn} or of an \code{expect_} function in this R session would
-see the change. \code{make_outputs()} compares these objects before and after
-each call of \code{fn}, with the rules of the check of \code{\link[=add_analyses]{add_analyses()}}. A
-change fails the scenario, with the first element that changed, for
-example \code{CFG$table}.
+\strong{Without an argument}, \code{make_outputs()} needs no other call before it. It
+takes the project folder and the version of the last \code{\link[=initialize_project]{initialize_project()}}
+of this R session, and else the working directory and its newest version. It
+sources the functions folder again with the call \code{pbn::initialize_project()}
+of the run script, into a new environment, and takes the scenarios of its
+\code{CFG}. It runs nothing else of the run script, and it does not change the
+run log. It stops when a file of the functions folder changed after the run,
+because the results are then old. In a one-file version, it also draws
+\verb{results/<version>/real/}, when \code{\link[=import_blocks]{import_blocks()}} wrote its \code{blocks.qs2}.
 
 \code{make_outputs()} skips a scenario with one printed line when its
 \code{results.qs2} does not exist, or when its \code{check.csv} holds an assertion
 that did not pass. Then it deletes the output folder of the scenario, so
-no output of an earlier run stays beside absent or failed results. The
-line says so. It does not touch a scenario that is not in \code{scenarios}. A
+no output of an earlier run stays beside absent or failed results. A
 \code{"real"} without \code{check.csv} is not skipped, because \code{expect_real()} is
-optional. \code{make_outputs()} also skips \code{"real"} when its
-\code{manifest$failed_fake_checks} names a fake scenario with a failed
-assertion. \code{\link[=read_results]{read_results()}} has the same rule.
+optional. It also skips \code{"real"} when its \code{manifest$failed_fake_checks}
+names a fake scenario with a failed assertion. \code{\link[=read_results]{read_results()}} has the
+same rule.
 
-When \code{fn} stops for one scenario, \code{make_outputs()} stops with an error
-that names the scenario. The output of the scenarios before it stays.
-
-\code{fn} MUST write into \code{dir} only. Around each call for a fake scenario,
-\code{make_outputs()} lists the path, the size and the modification time of
-each file in \verb{<version>_results/} outside \code{dir}. It also lists the md5 of
-each file modified in the last 2 seconds. When \code{fn} added, changed
-or removed one of them, \code{make_outputs()} deletes the added files and stops
-with the paths. It does not restore a changed or a removed file. It does
-not check the call for \code{"real"}, or files outside \verb{<version>_results/}.
-
-After \code{fn}, \code{make_outputs()} draws each block figure, see \code{\link[=figure]{figure()}},
-into \code{dir}, from the \code{blocks.qs2} of the scenario. It adds the raw value
-of each such block as a sheet of \code{data_behind_figures.xlsx} in \code{dir}.
-When \code{fn} wrote that workbook, it adds the sheets to it, and it stops
-when the workbook already has a sheet of that name. The figure of a fake
-scenario carries the label "FAKE DATA", and its files get the prefix
-\code{fake_data_} as the other files do. A project without a block figure
-gets no such file. The figures are part of the scenario, so an error of
-a figure stops \code{make_outputs()} as an error of \code{fn} does.
-
-A figure of fake data carries the label "FAKE DATA" when the output
-function calls \code{\link[=stamp_fake]{stamp_fake()}}. A table or a text file has the name prefix
-\code{fake_data_} and the folder \verb{output_fake_data/} only. The
-\code{\link[=check_project]{check_project()}} rule \code{fake_data_names} fails a file in
-\verb{output_fake_data/} without the prefix, and a file with the prefix in
-another folder.
+When one scenario fails, \code{make_outputs()} stops with an error that names the
+scenario. The output of the scenarios before it stays.
 }
 \examples{
-# See vignette("pbn"), which writes a figure for "real" and for a fake
-# scenario.
-}
-\seealso{
-\code{\link[=end_unless_real]{end_unless_real()}} for output code after the run that is not in
-a function.
-
-Other output:
-\code{\link[=bin_counts]{bin_counts()}},
-\code{\link[=copy_outputs]{copy_outputs()}},
-\code{\link[=figure]{figure()}},
-\code{\link[=make_figures]{make_figures()}},
-\code{\link[=panel_numbers]{panel_numbers()}},
-\code{\link[=plot_dag]{plot_dag()}},
-\code{\link[=plot_path_model]{plot_path_model()}},
-\code{\link[=render_built]{render_built()}},
-\code{\link[=stamp_fake]{stamp_fake()}},
-\code{\link[=table_sheet]{table_sheet()}}
+# See vignette("pbn"), which draws a figure and a table.
 }
 \concept{output}

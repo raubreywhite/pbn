@@ -37,7 +37,6 @@ unlink(home, recursive = TRUE)
 
 Other project setup:
 \code{\link[=create_project]{create_project()}},
-\code{\link[=end_unless_real]{end_unless_real()}},
 \code{\link[=folder]{folder()}},
 \code{\link[=initialize_project]{initialize_project()}},
 \code{\link[=new_version]{new_version()}},

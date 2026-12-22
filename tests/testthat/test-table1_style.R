@@ -397,14 +397,17 @@ test_that("every field of the schema is checked: an ill-typed value, a missing f
   expect_identical(sort(fields), sort(names(ill)))
   # The full style with the optional fields of pbn 2026.12.30 too. They are
   # not in fixture_full.yml, because p.significant would change its outputs.
-  full_style <- style_with(function(s) {
-    s$cont$other_template <- list(
-      value = "{median} [{q1}-{q3}]",
-      source = "editorial choice"
-    )
-    s$p$significant <- list(value = 2, source = "editorial choice")
-    return(s)
-  }, base = test_path("fixtures", "fixture_full.yml"))
+  full_style <- style_with(
+    function(s) {
+      s$cont$other_template <- list(
+        value = "{median} [{q1}-{q3}]",
+        source = "editorial choice"
+      )
+      s$p$significant <- list(value = 2, source = "editorial choice")
+      return(s)
+    },
+    base = test_path("fixtures", "fixture_full.yml")
+  )
   for (section in names(style_schema)) {
     for (name in names(style_schema[[section]])) {
       field <- paste0(section, ".", name)
@@ -935,8 +938,16 @@ test_that("a cont variable with template \"other\" in vars gets cont.other_templ
     template = c(NA, "other")
   )
   t1 <- table1(d, by = "g", vars = vars, style = other_style())
-  plain <- table1(d, by = "g", vars = vars[, c("var", "type")], style = other_style())
-  expect_identical(t1$value_pretty[t1$var == "z"], plain$value_pretty[plain$var == "z"])
+  plain <- table1(
+    d,
+    by = "g",
+    vars = vars[, c("var", "type")],
+    style = other_style()
+  )
+  expect_identical(
+    t1$value_pretty[t1$var == "z"],
+    plain$value_pretty[plain$var == "z"]
+  )
   w <- t1[t1$var == "w", ]
   expect_identical(
     w$value_pretty,

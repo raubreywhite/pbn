@@ -57,7 +57,7 @@ and \code{\link[=initialize_project]{initialize_project()}} removes it. \code{\l
 and \code{\link[=get_data]{get_data()}} reads it there before \code{\link[=add_analyses]{add_analyses()}}.
 
 After \code{\link[=initialize_project]{initialize_project()}}, \code{scenarios()} also writes
-\verb{<version>_results/scenarios.csv}. It has one row for each scenario of
+\verb{results/<version>/scenarios.csv}. It has one row for each scenario of
 \code{cfg$scenarios}, also for one that \code{only} leaves out, with these columns:
 \itemize{
 \item \code{scenario}: the name.
@@ -84,7 +84,6 @@ pbn::scenarios(CFG, only = "null")
 
 Other project setup:
 \code{\link[=create_project]{create_project()}},
-\code{\link[=end_unless_real]{end_unless_real()}},
 \code{\link[=folder]{folder()}},
 \code{\link[=initialize_project]{initialize_project()}},
 \code{\link[=new_version]{new_version()}},

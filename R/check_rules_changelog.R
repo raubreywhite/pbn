@@ -2,13 +2,13 @@
 # README.md and CHANGELOG.md: readme_and_changelog, changelog_with_code and
 # comment_share.
 
-# The versions of the project in `path`: each vNN of a vNN_run.R or a
-# vNN_functions/ at the top level, sorted.
+# The versions of the project in `path`: each vNNN of a vNNN_run.R or a
+# vNNN_functions/ at the top level, sorted.
 project_versions <- function(path) {
   versions <- unique(substr(
     c(run_scripts(path), functions_folders(path)),
     1,
-    3
+    4
   ))
   return(sort(versions, method = "radix"))
 }
@@ -19,17 +19,17 @@ newest_version <- function(path) {
   return(utils::tail(project_versions(path), 1))
 }
 
-# The versions that need a section "## vNN" in CHANGELOG.md: those of
-# project_versions() and of manuscript/manual/vNN_<INITIALS>.docx.
+# The versions that need a section "## vNNN" in CHANGELOG.md: those of
+# project_versions() and of manuscript/manual/vNNN_mKK_<INITIALS>.docx.
 changelog_versions <- function(path) {
   versions <- c(project_versions(path), manual_versions(path))
   return(sort(unique(versions), method = "radix"))
 }
 
 # The rule readme_and_changelog: README.md and CHANGELOG.md are at the top
-# level, and CHANGELOG.md has a line "## vNN" for each version of
-# changelog_versions(). The section "## vNN" also names each manual file of
-# vNN, see changelog_manual_rows().
+# level, and CHANGELOG.md has a line "## vNNN" for each version of
+# changelog_versions(). The section "## vNNN" also names each manual file of
+# vNNN, see changelog_manual_rows().
 rule_readme_and_changelog <- function(path) {
   rule <- "readme_and_changelog"
   entries <- project_entries(path)
@@ -72,14 +72,14 @@ rule_readme_and_changelog <- function(path) {
 changelog_manual_detail <- "CHANGELOG.md: the section \"## "
 
 changelog_manual_fix <- paste(
-  "name the file in the section ## vNN of CHANGELOG.md, with what the hand",
+  "name the file in the section ## vNNN of CHANGELOG.md, with what the hand",
   "edit changed"
 )
 
 # A regular expression that matches the file name `name` as a whole word:
 # not after a letter, a digit, ".", "_" or "-", and not before one of these
-# or before "." and one of these. So "v01_AB.docx." at the end of a sentence
-# and "`v01_AB.docx`" name v01_AB.docx, and "v01_AB.docx.bak" and
+# or before "." and one of these. So "v001_m01_AB.docx." at the end of a sentence
+# and "`v001_m01_AB.docx`" name v001_m01_AB.docx, and "v001_m01_AB.docx.bak" and
 # "xv01_AB.docx" do not.
 whole_name_pattern <- function(name) {
   return(paste0(
@@ -90,13 +90,13 @@ whole_name_pattern <- function(name) {
 }
 
 # The findings of readme_and_changelog on each file of manual_files() whose
-# name is not in the section "## vNN" of its version in the lines `lines` of
+# name is not in the section "## vNNN" of its version in the lines `lines` of
 # CHANGELOG.md. A section runs from its heading to the next heading of level 1
 # or 2. A version without a section gives no finding here, because the rule
 # already has a finding on it.
 changelog_manual_rows <- function(path, lines) {
   files <- manual_files(path)
-  versions <- substr(basename(files), 1, 3)
+  versions <- substr(basename(files), 1, 4)
   heading <- grepl("^#{1,2}[[:space:]]", lines)
   named <- vapply(
     seq_along(files),
@@ -108,7 +108,11 @@ changelog_manual_rows <- function(path, lines) {
       ends <- which(heading & seq_along(lines) > start[1])
       end <- if (length(ends) == 0) length(lines) else ends[1] - 1
       section <- lines[seq(start[1], end)]
-      return(any(grepl(whole_name_pattern(basename(files[i])), section, perl = TRUE)))
+      return(any(grepl(
+        whole_name_pattern(basename(files[i])),
+        section,
+        perl = TRUE
+      )))
     },
     logical(1)
   )
@@ -119,7 +123,7 @@ changelog_manual_rows <- function(path, lines) {
     rep("CHANGELOG.md", length(bad)),
     paste0(
       changelog_manual_detail,
-      substr(basename(bad), 1, 3),
+      substr(basename(bad), 1, 4),
       "\" does not name ",
       bad,
       recycle0 = TRUE
@@ -150,7 +154,7 @@ rule_changelog_with_code <- function(path) {
     ))
   }
   changed <- uncommitted_files(git, path)
-  code <- changed[grepl("^v[0-9]{2}_run\\.R$|^v[0-9]{2}_functions/", changed)]
+  code <- changed[grepl("^v[0-9]{3}_run\\.R$|^v[0-9]{3}_functions/", changed)]
   if ("CHANGELOG.md" %in% changed) {
     code <- character(0)
   }

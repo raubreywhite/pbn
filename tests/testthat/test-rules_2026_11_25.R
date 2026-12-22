@@ -51,7 +51,7 @@ figure_pass_lines <- c(
 
 test_that("a project without a figure text passes every rule, and the three rules print their PASS lines", {
   p <- local_project()
-  write_lines(p$home, "v01_functions/figure.R", figure_pass_lines)
+  write_lines(p$home, "v001_functions/figure.R", figure_pass_lines)
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(
@@ -117,7 +117,7 @@ test_that("the rules match the arguments of a call as R does: by name, by a part
 
 test_that("no_plot_title, no_plot_subtitle and no_plot_caption fail each place that sets their element, and pass NULL, other arguments, theme elements and other functions", {
   p <- local_project()
-  write_lines(p$home, "v01_functions/figure.R", figure_lines)
+  write_lines(p$home, "v001_functions/figure.R", figure_lines)
   found <- project_findings(p$home)
   expect_identical(
     failed_rules(found),
@@ -132,29 +132,29 @@ test_that("no_plot_title, no_plot_subtitle and no_plot_caption fail each place t
   expect_identical(
     detail("no_plot_title"),
     c(
-      "v01_functions/figure.R:2: ggplot2::ggtitle(label = ...)",
-      "v01_functions/figure.R:3: ggtitle(label = ...)",
-      "v01_functions/figure.R:4: ggplot2::labs(title = ...)",
-      "v01_functions/figure.R:6: patchwork::plot_annotation(title = ...)",
-      "v01_functions/figure.R:8: q$labels$title <- ..."
+      "v001_functions/figure.R:2: ggplot2::ggtitle(label = ...)",
+      "v001_functions/figure.R:3: ggtitle(label = ...)",
+      "v001_functions/figure.R:4: ggplot2::labs(title = ...)",
+      "v001_functions/figure.R:6: patchwork::plot_annotation(title = ...)",
+      "v001_functions/figure.R:8: q$labels$title <- ..."
     )
   )
   expect_identical(
     detail("no_plot_subtitle"),
     c(
-      "v01_functions/figure.R:3: ggtitle(subtitle = ...)",
-      "v01_functions/figure.R:4: ggplot2::labs(subtitle = ...)",
-      "v01_functions/figure.R:7: plot_annotation(subtitle = ...)",
-      "v01_functions/figure.R:9: ... -> q$labels$subtitle"
+      "v001_functions/figure.R:3: ggtitle(subtitle = ...)",
+      "v001_functions/figure.R:4: ggplot2::labs(subtitle = ...)",
+      "v001_functions/figure.R:7: plot_annotation(subtitle = ...)",
+      "v001_functions/figure.R:9: ... -> q$labels$subtitle"
     )
   )
   expect_identical(
     detail("no_plot_caption"),
     c(
-      "v01_functions/figure.R:4: ggplot2::labs(caption = ...)",
-      "v01_functions/figure.R:5: labs(caption = ...)",
-      "v01_functions/figure.R:6: patchwork::plot_annotation(caption = ...)",
-      "v01_functions/figure.R:10: q$labels$caption = ..."
+      "v001_functions/figure.R:4: ggplot2::labs(caption = ...)",
+      "v001_functions/figure.R:5: labs(caption = ...)",
+      "v001_functions/figure.R:6: patchwork::plot_annotation(caption = ...)",
+      "v001_functions/figure.R:10: q$labels$caption = ..."
     )
   )
   expect_identical(
@@ -162,7 +162,7 @@ test_that("no_plot_title, no_plot_subtitle and no_plot_caption fail each place t
     "FAIL"
   )
   # The same figure without its texts passes each rule.
-  write_lines(p$home, "v01_functions/figure.R", figure_pass_lines)
+  write_lines(p$home, "v001_functions/figure.R", figure_pass_lines)
   found <- project_findings(p$home)
   expect_identical(
     found$status[found$rule %in% plot_text_rules],
@@ -175,22 +175,26 @@ test_that("no_plot_title, no_plot_subtitle and no_plot_caption fail each place t
 
 test_that("each rule reads the .R files of no_absolute_paths: not the file of to_one_file(), and not a file that R cannot parse", {
   p <- local_project()
-  write_lines(p$home, "v01_one_file.R", "q <- ggplot2::labs(title = \"Risk\")")
+  write_lines(p$home, "v001_one_file.R", "q <- ggplot2::labs(title = \"Risk\")")
   write_lines(p$home, "adhoc/broken.R", c("labs(title = \"Risk\"", "x <- ("))
-  write_lines(p$home, "manuscript/built/v01/figure.R", "q <- ggtitle(\"Risk\")")
+  write_lines(
+    p$home,
+    "manuscript/built/v001_m01/figure.R",
+    "q <- ggtitle(\"Risk\")"
+  )
   found <- project_findings(p$home)
   expect_identical(
     found$detail[found$rule == "no_plot_title"],
     with_fix(
       "no_plot_title",
-      "manuscript/built/v01/figure.R:1: ggtitle(label = ...)"
+      "manuscript/built/v001_m01/figure.R:1: ggtitle(label = ...)"
     )
   )
 })
 
 test_that("pbn.yml turns each rule off on its own, and allows a path for each", {
   p <- local_project()
-  write_lines(p$home, "v01_functions/figure.R", figure_lines)
+  write_lines(p$home, "v001_functions/figure.R", figure_lines)
   write_lines(
     p$home,
     "pbn.yml",
@@ -200,7 +204,7 @@ test_that("pbn.yml turns each rule off on its own, and allows a path for each", 
       "  no_plot_title: off",
       "  no_plot_subtitle: warn",
       "allow:",
-      "  no_plot_caption: [v01_functions/figure.R]"
+      "  no_plot_caption: [v001_functions/figure.R]"
     )
   )
   found <- project_findings(p$home)
@@ -223,7 +227,7 @@ test_that("pbn.yml turns each rule off on its own, and allows a path for each", 
     caption[1],
     with_fix(
       "no_plot_caption",
-      "v01_functions/figure.R:4: ggplot2::labs(caption = ...) (allowed)"
+      "v001_functions/figure.R:4: ggplot2::labs(caption = ...) (allowed)"
     )
   )
   # An allowed path of a rule that is off matches no finding.
@@ -237,7 +241,7 @@ test_that("pbn.yml turns each rule off on its own, and allows a path for each", 
       "  no_plot_subtitle: off",
       "  no_plot_caption: off",
       "allow:",
-      "  no_plot_title: [v01_functions/figure.R]"
+      "  no_plot_title: [v001_functions/figure.R]"
     )
   )
   found <- project_findings(p$home)
@@ -251,7 +255,7 @@ test_that("pbn.yml turns each rule off on its own, and allows a path for each", 
     with_fix(
       "allow",
       paste0(
-        "pbn.yml: the entry allow: no_plot_title: v01_functions/figure.R ",
+        "pbn.yml: the entry allow: no_plot_title: v001_functions/figure.R ",
         "matches no finding, because the rule is off"
       )
     )

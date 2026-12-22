@@ -5,15 +5,15 @@
 #' the exit status of the run, each scenario checked and each one missing,
 #' each failed assertion of `check.csv`, and each FAIL and WARN finding.
 #'
-#' @param version The version, `"v"` and two digits, for example `"v01"`.
+#' @param version The version, `"v"` and three digits, for example `"v001"`.
 #' @param home The project folder. The run script runs with it as the
-#'   working directory, as `Rscript v01_run.R` does when you start it there.
+#'   working directory, as `Rscript v001_run.R` does when you start it there.
 #' @details
 #' The new R session is that of `callr::rscript()`, with the library paths
 #' of this session. The output of the run shows as it comes.
 #'
 #' `verify()` reads only the `check.csv` files of this run. These are the
-#' files `<version>_results/<scenario>/check.csv` that changed at or after
+#' files `results/<version>/<scenario>/check.csv` that changed at or after
 #' the start of the run. Before the run starts, `verify()` waits for the
 #' next whole second, up to 1 second, and that second is the start. So a
 #' `check.csv` of an earlier run is older than the start, also on a file
@@ -22,7 +22,7 @@
 #' `TRUE`.
 #'
 #' [scenarios()] records the scenarios of `CFG$scenarios` in
-#' `<version>_results/scenarios.csv` during the run, and `verify()` reads the
+#' `results/<version>/scenarios.csv` during the run, and `verify()` reads the
 #' record of this run. These scenarios MUST have a check in this run:
 #' - each scenario of `CFG$scenarios` other than `real` that has a function
 #'   `expect_<scenario>()`. This holds also when the run script leaves it out
@@ -49,14 +49,14 @@
 #' `scenario_checks` in `pbn.yml`, also `off`.
 #'
 #' Else the verdict is PASS. The last line names each reason of a FAIL. A
-#' PASS of a run that did not write `<version>_results/real/results.qs2`,
-#' or `<version>_results/fake/results.qs2` in a one-file project, has the
+#' PASS of a run that did not write `results/<version>/real/results.qs2`,
+#' or `results/<version>/fake/results.qs2` in a one-file project, has the
 #' last line
 #' ``Verdict: PASS on the fake scenarios only. The scenario `real` did not run.``
-#' When the manifest of these results has `fake_real_data = TRUE`, as in each
+#' When the manifest of these results has `fake = TRUE`, as in each
 #' one-file project on its own computer, the last line is
 #' ``Verdict: PASS on fake data only. The scenario `real` ran on fake real data.``
-#' When R cannot read `fake_real_data` there, the last line says so. Each of these three is still
+#' When R cannot read `fake` there, the last line says so. Each of these three is still
 #' a PASS, and none of them counts as a run on real data. In a
 #' non-interactive R session, `verify()` quits R with status 1 after a
 #' verdict FAIL, as `check_project()` does.
@@ -68,7 +68,7 @@
 #'   `"no function"`, and `detail` says why a scenario is not checked.
 #'   `findings` holds the findings, as `check_project()` returns them.
 #' @examplesIf interactive()
-#' pbn::verify("v01")
+#' pbn::verify("v001")
 #' @family checks
 #' @export
 verify <- function(version, home = ".") {
@@ -220,7 +220,7 @@ verdict_line <- function(verdict, reasons, real) {
 
 # What this run says about the scenario real: "none" when it did not write
 # results.qs2 of real in `home` at or after the time `since`, "fake" and
-# "real" when manifest$fake_real_data is TRUE and FALSE, and "unclear" when R
+# "real" when manifest$fake is TRUE and FALSE, and "unclear" when R
 # cannot read that value. Only "real" counts as a run on real data. The
 # folder is real/, or fake/ in a one-file project, see scenario_dir().
 real_run_state <- function(home, version, since) {
@@ -229,7 +229,7 @@ real_run_state <- function(home, version, since) {
     return("none")
   }
   fake <- tryCatch(
-    qs2::qs_read(file)$manifest$fake_real_data,
+    qs2::qs_read(file)[["manifest"]][["fake"]],
     error = function(e) return(NULL)
   )
   if (isTRUE(fake)) {
@@ -244,7 +244,7 @@ real_run_state <- function(home, version, since) {
 # there is an expect_<scenario>(), `real`, whether there is an expect_real(),
 # and `fault`, NULL or why there is no record of this run.
 configured_checks <- function(home, version, since) {
-  rel <- paste0(version, "_results/", scenario_record_name)
+  rel <- paste0("results/", version, "/", scenario_record_name)
   file <- file.path(home, rel)
   failed <- function(fault) {
     return(list(fake = logical(0), real = FALSE, fault = fault))
@@ -293,7 +293,7 @@ checks_of_scenarios <- function(home, version, files, real, config) {
   every <- union(names(config$fake), needed)
   # relative to `home`, as `files` are.
   wanted <- file.path(
-    paste0(version, "_results"),
+    paste0("results/", version),
     basename(scenario_dir(version, every, home)),
     "check.csv"
   )
@@ -374,10 +374,10 @@ scenario_lines <- function(scenarios, config) {
   ))
 }
 
-# The files <version>_results/<scenario>/check.csv in `home` that changed at
+# The files results/<version>/<scenario>/check.csv in `home` that changed at
 # or after the time `since`, relative to `home` and sorted in the C locale.
 run_check_files <- function(home, version, since) {
-  folder <- paste0(version, "_results")
+  folder <- paste0("results/", version)
   files <- list.files(
     file.path(home, folder),
     pattern = "^check\\.csv$",

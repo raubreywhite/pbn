@@ -17,7 +17,7 @@ add_label_files <- function(p) {
   add_one_file_files(p)
   write_utf8(
     p$home,
-    "v01_functions/labels.R",
+    "v001_functions/labels.R",
     c(
       "# The labels of the manuscript: \u2265, \u00b2 and \u00e6\u00f8\u00e5.",
       "LABELS <- c(",
@@ -36,23 +36,16 @@ add_label_files <- function(p) {
       "}"
     )
   )
-  write_lines(
+  write_blocks_file(
     p$home,
-    "v01_functions/blocks.R",
-    c(
-      "blocks <- list(",
-      "  \"Table 1\" = pbn::block(function(results) results$table1[, c(\"var\", \"events\")], format = \"as_is\"),",
-      "  \"Models\" = pbn::block(function(results) results$models, format = \"as_is\"),",
-      "  \"Labels\" = pbn::block(function(results) results$labels, format = \"as_is\")",
-      ")"
-    )
+    "Table 1" = table1_block,
+    Labels = "writeit::block(function(results) return(results$labels), format = \"as_is\")"
   )
-  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
-  run <- run_script_lines("v01", p$data_default)
+  run <- run_script_lines("v001", p$data_default)
   at <- which(startsWith(run, "r <- pbn::run_plan("))
   write_utf8(
     p$home,
-    "v01_run.R",
+    "v001_run.R",
     c(
       run[seq_len(at - 1)],
       "# The labels kind, with x\u2032 in a comment.",
@@ -83,7 +76,7 @@ is_fake_expect <- function(exprs) {
 test_that("to_one_file writes each character that is not ASCII of a string as an escape and of a comment as <U+XXXX>, and the file parses to the code of the project", {
   p <- local_project()
   add_label_files(p)
-  labels <- file.path(p$home, "v01_functions", "labels.R")
+  labels <- file.path(p$home, "v001_functions", "labels.R")
   md5_before <- md5_of(labels)
   bytes <- readBin(labels, "raw", file.size(labels))
   expect_true(any(bytes > as.raw(127)))
@@ -124,7 +117,7 @@ test_that("to_one_file writes each character that is not ASCII of a string as an
   expect_identical(in_file, from_project)
   # The run script, but the two calls that to_one_file() changes.
   run <- as.list(parse(
-    file.path(p$home, "v01_run.R"),
+    file.path(p$home, "v001_run.R"),
     keep.source = FALSE,
     encoding = "UTF-8"
   ))
@@ -165,7 +158,7 @@ test_that("to_one_file stops on a name that is not ASCII, with its file and line
   p <- local_project()
   write_utf8(
     p$home,
-    "v01_functions/odd.R",
+    "v001_functions/odd.R",
     c(
       "x <- 1",
       "`\u00e6x` <- function() return(2)"
@@ -174,17 +167,17 @@ test_that("to_one_file stops on a name that is not ASCII, with its file and line
   init_server(p)
   expect_error(
     to_one_file(),
-    "v01_functions/odd.R:2 has the name `\u00e6x`, which is not ASCII.",
+    "v001_functions/odd.R:2 has the name `\u00e6x`, which is not ASCII.",
     fixed = TRUE
   )
-  expect_false(file.exists(file.path(p$home, "v01_one_file.R")))
+  expect_false(file.exists(file.path(p$home, "v001_one_file.R")))
 })
 
 test_that("to_one_file drops the comment block directly above a dropped expect_ function, and keeps a comment after a blank line", {
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/expect_null.R",
+    "v001_functions/expect_null.R",
     c(
       "# A heading that stays, because a blank line follows it.",
       "",
@@ -196,7 +189,7 @@ test_that("to_one_file drops the comment block directly above a dropped expect_ 
   init_server(p)
   utils::capture.output(file <- to_one_file())
   lines <- readLines(file)
-  at <- which(lines == "# ---- v01_functions/expect_null.R ----")
+  at <- which(lines == "# ---- v001_functions/expect_null.R ----")
   expect_identical(
     lines[at + 1:2],
     c("# A heading that stays, because a blank line follows it.", "")
@@ -205,7 +198,7 @@ test_that("to_one_file drops the comment block directly above a dropped expect_ 
   expect_false(any(lines == "# It checks the mean over the simulations."))
 })
 
-test_that("check_one_file passes a project whose labels are not ASCII, and compares the labels of a block", {
+test_that("check_one_file passes a project whose labels are not ASCII", {
   skip_if_pbn_not_installed()
   p <- local_project()
   add_label_files(p)
@@ -219,9 +212,10 @@ test_that("check_one_file passes a project whose labels are not ASCII, and compa
     paste0(
       "PASS: the file of pbn::to_one_file() gives the real results of the ",
       "project, apart from manifest$run_date, manifest$packages, ",
-      "manifest$data_cache$from_cache, manifest$fake_real_data and ",
-      "manifest$failed_fake_checks. Each ",
-      "page of the 3 blocks prints the same for both."
+      "manifest$data_cache$from_cache, manifest$fake, ",
+      "and ",
+      "manifest$failed_fake_checks. It does not compare the blocks of ",
+      "manuscript/blocks.R, because the file does not hold them."
     )
   )
   expect_true(ok)
@@ -231,7 +225,7 @@ test_that("to_one_file stops with the file and the line on a string that is not 
   p <- local_project()
   write_utf8(
     p$home,
-    "v01_functions/odd.R",
+    "v001_functions/odd.R",
     c(
       "x <- 1",
       "y <- \"caf\\xE9 \u2265 1\""
@@ -240,10 +234,10 @@ test_that("to_one_file stops with the file and the line on a string that is not 
   init_server(p)
   expect_error(
     to_one_file(),
-    "v01_functions/odd.R:2 holds a string that is not valid UTF-8",
+    "v001_functions/odd.R:2 holds a string that is not valid UTF-8",
     fixed = TRUE
   )
-  expect_false(file.exists(file.path(p$home, "v01_one_file.R")))
+  expect_false(file.exists(file.path(p$home, "v001_one_file.R")))
 })
 
 test_that("ascii_code keeps a string as it is written and escapes only its characters that are not ASCII, and writes a raw string again from its value", {
@@ -269,7 +263,7 @@ test_that("ascii_code keeps a string as it is written and escapes only its chara
     x <- gsub("@", "\u2265", x, fixed = TRUE)
     return(enc2utf8(gsub("~", "\u00e9", x, fixed = TRUE)))
   }
-  out <- ascii_code(to_utf8(code), "v01_functions/labels.R")
+  out <- ascii_code(to_utf8(code), "v001_functions/labels.R")
   escaped <- gsub(
     "~",
     "\\u00e9",
@@ -306,11 +300,11 @@ test_that("ascii_code keeps a string as it is written and escapes only its chara
   # The message of R holds the byte after the backslash, which is not
   # valid in every locale, so the test compares bytes.
   said <- tryCatch(
-    ascii_code(enc2utf8("x <- \"\\\u00e9\""), "v01_functions/odd.R"),
+    ascii_code(enc2utf8("x <- \"\\\u00e9\""), "v001_functions/odd.R"),
     error = function(e) return(conditionMessage(e))
   )
   expect_true(grepl(
-    "v01_functions/odd.R does not parse, so pbn::to_one_file() cannot write it. R says: ",
+    "v001_functions/odd.R does not parse, so pbn::to_one_file() cannot write it. R says: ",
     said,
     fixed = TRUE,
     useBytes = TRUE
@@ -333,7 +327,7 @@ test_that("to_one_file keeps a multi-line label table on its own lines", {
   )
   write_utf8(
     p$home,
-    "v01_functions/label_table.R",
+    "v001_functions/label_table.R",
     c("LABEL_TEXT <- \"key,label", rows, "\"")
   )
   init_server(p)
@@ -353,10 +347,13 @@ test_that("to_one_file keeps a multi-line label table on its own lines", {
   # project, with the escapes, and not a table on one line.
   others <- setdiff(
     c(
-      "v01_run.R",
-      file.path("v01_functions", list.files(file.path(p$home, "v01_functions")))
+      "v001_run.R",
+      file.path(
+        "v001_functions",
+        list.files(file.path(p$home, "v001_functions"))
+      )
     ),
-    "v01_functions/label_table.R"
+    "v001_functions/label_table.R"
   )
   code <- unlist(lapply(file.path(p$home, others), readLines))
   # The call of pbn::initialize_project() of the run script holds the path

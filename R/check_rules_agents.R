@@ -13,7 +13,12 @@ rule_agents_points_to_rules <- function(path) {
   rule <- "agents_points_to_rules"
   file <- file.path(path, "AGENTS.md")
   if (!file.exists(file) || dir.exists(file)) {
-    return(project_row(rule, "FAIL", "AGENTS.md", "AGENTS.md: there is no file"))
+    return(project_row(
+      rule,
+      "FAIL",
+      "AGENTS.md",
+      "AGENTS.md: there is no file"
+    ))
   }
   text <- paste(readLines(file, warn = FALSE), collapse = " ")
   text <- gsub("\\s+", " ", text)

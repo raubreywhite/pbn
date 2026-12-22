@@ -1,25 +1,25 @@
 # The run script of the synthetic project in new R sessions, as a project
 # runs it. org sources the functions folder into the global environment.
 
-# Every file under v01_results/ with its md5, without the run log run.md,
+# Every file under results/v001/ with its md5, without the run log run.md,
 # which holds the date and the timings of the run.
 tree_md5 <- function(p) {
   files <- setdiff(results_files(p), "run.md")
   return(stats::setNames(
-    md5_of(file.path(p$home, "v01_results", files)),
+    md5_of(file.path(p$home, "results/v001", files)),
     files
   ))
 }
 
-# Every results object under v01_results/, without source_md5, which holds
+# Every results object under results/v001/, without source_md5, which holds
 # the md5 of the run script, and without packages, the loaded packages.
 # Each element of the list holds the object and the names of its packages.
 results_without_source <- function(p) {
   files <- grep("\\.qs2$", results_files(p), value = TRUE)
   out <- lapply(files, function(f) {
-    x <- qs2::qs_read(file.path(p$home, "v01_results", f))
+    x <- qs2::qs_read(file.path(p$home, "results/v001", f))
     packages <- names(x$manifest$packages)
-    x$manifest$source_md5 <- NULL
+    x$manifest$run_script_md5 <- NULL
     x$manifest$packages <- NULL
     return(list(x = x, packages = packages))
   })
@@ -36,18 +36,18 @@ test_that("the target run script runs end to end, writes exactly the expected tr
   expect_match(res$stdout, "Assertions of the scenario \"null\"", fixed = TRUE)
   expect_false(file.exists(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "real",
     "check.csv"
   )))
   expect_identical(
-    readLines(file.path(p$home, "v01_results", "real", "output.txt")),
+    readLines(file.path(p$home, "results/v001", "real", "output.txt")),
     "output"
   )
   # The control kind is in the fake scenarios only.
-  expect_false("models_crude" %in% names(read_results("v01", home = p$home)))
+  expect_false("models_crude" %in% names(read_results("v001", home = p$home)))
   expect_true(
-    "models_crude" %in% names(read_results("v01", "known", home = p$home))
+    "models_crude" %in% names(read_results("v001", "known", home = p$home))
   )
   found <- project_findings(p$home)
   expect_identical(found$status, rep("PASS", nrow(found)))
@@ -58,11 +58,11 @@ test_that("the data function runs exactly once for each scenario and simulation,
   for (workers in 1:2) {
     p <- local_project()
     counter <- file.path(p$root, "calls.txt")
-    write_lines(p$home, "v01_functions/_cfg.R", cfg_lines(counter))
+    write_lines(p$home, "v001_functions/_cfg.R", cfg_lines(counter))
     write_lines(
       p$home,
-      "v01_run.R",
-      run_script_lines("v01", p$data_default, workers = workers)
+      "v001_run.R",
+      run_script_lines("v001", p$data_default, workers = workers)
     )
     res <- run_script(p$home)
     expect_identical(res$status, 0L, info = res$stdout)
@@ -83,7 +83,7 @@ test_that("the script run twice in new R sessions gives byte-identical results.q
   first_run <- run_script(p$home)
   expect_identical(first_run$status, 0L, info = first_run$stdout)
   first <- tree_md5(p)
-  unlink(file.path(p$home, "v01_results"), recursive = TRUE)
+  unlink(file.path(p$home, "results/v001"), recursive = TRUE)
   second_run <- run_script(p$home)
   expect_identical(second_run$status, 0L, info = second_run$stdout)
   expect_identical(names(first), setdiff(expected_tree, "run.md"))
@@ -94,38 +94,33 @@ test_that("scenarios(CFG, only = \"null\") writes only under null/, leaves real/
   skip_if_pbn_not_installed()
   p <- local_project()
   expect_identical(run_script(p$home)$status, 0L)
-  real <- file_states(file.path(p$home, "v01_results", "real"))
-  known <- file_states(file.path(p$home, "v01_results", "known"))
-  null_before <- file_states(file.path(p$home, "v01_results", "null"))
-  unlink(file.path(p$home, "v01_results", "real", "output.txt"))
+  real <- file_states(file.path(p$home, "results/v001", "real"))
+  known <- file_states(file.path(p$home, "results/v001", "known"))
+  null_before <- file_states(file.path(p$home, "results/v001", "null"))
+  unlink(file.path(p$home, "results/v001", "real", "output.txt"))
   real <- real[real$file != "output.txt", ]
   rownames(real) <- NULL
   Sys.sleep(1.1)
 
   write_lines(
     p$home,
-    "v01_run.R",
-    run_script_lines("v01", p$data_default, only = "\"null\"")
+    "v001_run.R",
+    run_script_lines("v001", p$data_default, only = "\"null\"")
   )
   res <- run_script(p$home)
   expect_identical(res$status, 0L, info = res$stdout)
-  expect_match(
-    res$stdout,
-    "pbn: The run had no scenario \"real\", so it ends here.",
-    fixed = TRUE
-  )
-  expect_identical(file_states(file.path(p$home, "v01_results", "real")), real)
+  expect_identical(file_states(file.path(p$home, "results/v001", "real")), real)
   expect_identical(
-    file_states(file.path(p$home, "v01_results", "known")),
+    file_states(file.path(p$home, "results/v001", "known")),
     known
   )
-  null_after <- file_states(file.path(p$home, "v01_results", "null"))
+  null_after <- file_states(file.path(p$home, "results/v001", "null"))
   expect_identical(null_after$file, null_before$file)
   expect_true(all(null_after$mtime > null_before$mtime))
   # The output part did not run.
   expect_false(file.exists(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "real",
     "output.txt"
   )))
@@ -144,9 +139,9 @@ test_that("workers = 2 gives results identical to workers = 1, with the function
     r_file <- file.path(p$root, "r.qs2")
     write_lines(
       p$home,
-      "v01_run.R",
+      "v001_run.R",
       run_script_lines(
-        "v01",
+        "v001",
         p$data_default,
         workers = workers,
         extra = paste0("qs2::qs_save(r, \"", r_file, "\")")
@@ -159,7 +154,7 @@ test_that("workers = 2 gives results identical to workers = 1, with the function
       results = results_without_source(p),
       check = md5_of(file.path(
         p$home,
-        "v01_results",
+        "results/v001",
         c("known", "null"),
         "check.csv"
       ))
@@ -186,7 +181,14 @@ test_that("workers = 2 gives results identical to workers = 1, with the function
     # the manifest names it too.
     expect_identical(
       sort(setdiff(two$results[[f]]$packages, one$results[[f]]$packages)),
-      c("doFuture", "future", "future.apply", "globals", "listenv", "parallelly"),
+      c(
+        "doFuture",
+        "future",
+        "future.apply",
+        "globals",
+        "listenv",
+        "parallelly"
+      ),
       info = f
     )
     expect_identical(
@@ -204,7 +206,7 @@ test_that("a failing analysis in the run script lists the failure in full, stops
     p <- local_project()
     write_lines(
       p$home,
-      "v01_functions/analyses.R",
+      "v001_functions/analyses.R",
       c(
         analysis_lines(),
         "make_table1 <- function(data, argset) {",
@@ -215,8 +217,8 @@ test_that("a failing analysis in the run script lists the failure in full, stops
     )
     write_lines(
       p$home,
-      "v01_run.R",
-      run_script_lines("v01", p$data_default, workers = workers)
+      "v001_run.R",
+      run_script_lines("v001", p$data_default, workers = workers)
     )
     res <- run_script(p$home)
     expect_identical(res$status, 1L, info = res$stdout)
@@ -253,7 +255,7 @@ test_that("on 2 workers, with the folder in the global environment, a function o
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/helpers.R",
+    "v001_functions/helpers.R",
     c(
       "# A draw while the folder is sourced changes .Random.seed of the",
       "# global environment, and no analysis fails for it.",
@@ -268,17 +270,17 @@ test_that("on 2 workers, with the folder in the global environment, a function o
       "}"
     )
   )
-  lines <- run_script_lines("v01", p$data_default, workers = 2)
+  lines <- run_script_lines("v001", p$data_default, workers = 2)
   at <- grep("^r <- pbn::run_plan", lines)
   lines <- append(
     lines,
     "pbn::add_analyses(p, scenarios, name = \"helpers\", fn = uses_helpers)",
     after = at - 1
   )
-  write_lines(p$home, "v01_run.R", lines)
+  write_lines(p$home, "v001_run.R", lines)
   res <- run_script(p$home)
   expect_identical(res$status, 0L, info = res$stdout)
-  helpers <- read_results("v01", "null", home = p$home)$helpers
+  helpers <- read_results("v001", "null", home = p$home)$helpers
   expect_identical(helpers$n, rep(2L, 3))
   expect_identical(helpers$twice, rep(80, 3))
   expect_identical(helpers$no_mc_cores, rep(TRUE, 3))
@@ -289,7 +291,7 @@ test_that("with library(data.table) in the run script, an action with := and .()
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/counts.R",
+    "v001_functions/counts.R",
     c(
       "count_groups <- function(data, argset) {",
       "  d <- as.data.table(data$d)",
@@ -298,17 +300,17 @@ test_that("with library(data.table) in the run script, an action with := and .()
       "}"
     )
   )
-  lines <- run_script_lines("v01", p$data_default, workers = 2)
+  lines <- run_script_lines("v001", p$data_default, workers = 2)
   at <- grep("^r <- pbn::run_plan", lines)
   lines <- append(
     lines,
     "pbn::add_analyses(p, scenarios, name = \"counts\", fn = count_groups)",
     after = at - 1
   )
-  write_lines(p$home, "v01_run.R", c("library(data.table)", lines))
+  write_lines(p$home, "v001_run.R", c("library(data.table)", lines))
   res <- run_script(p$home)
   expect_identical(res$status, 0L, info = res$stdout)
-  counts <- read_results("v01", "null", home = p$home)$counts
+  counts <- read_results("v001", "null", home = p$home)$counts
   expect_identical(names(counts), c("sim", "g", "n"))
   expect_identical(counts$n, rep(20, 6))
 })

@@ -3,7 +3,6 @@
 \name{export_blocks}
 \alias{export_blocks}
 \alias{import_blocks}
-\alias{read_blocks}
 \title{Take the blocks off a server as text, and read them back}
 \usage{
 export_blocks(
@@ -14,11 +13,9 @@ export_blocks(
 )
 
 import_blocks(version, home = ".")
-
-read_blocks(version, home = ".")
 }
 \arguments{
-\item{version}{The version, for example \code{"v01"}. For \code{export_blocks()},
+\item{version}{The version, for example \code{"v001"}. For \code{export_blocks()},
 the default \code{NULL} is the version of the last \code{\link[=initialize_project]{initialize_project()}}
 in this R session.}
 
@@ -38,14 +35,12 @@ of hex as one row. It MUST be 27 or more. The header line has about
 }
 \value{
 \code{export_blocks()}: invisibly, the printed lines. \code{import_blocks()}:
-invisibly, the path of the \code{blocks.qs2} that it wrote. \code{read_blocks()}:
-a named list with the raw value of each block.
+invisibly, the path of the \code{blocks.qs2} that it wrote.
 }
 \description{
 \code{export_blocks()} prints the raw value of each block as R code, in pages
 with a checksum. \code{import_blocks()} reads the captured pages into
-\verb{<version>_results/real/blocks.qs2}, and \code{read_blocks()} returns those
-values for a manuscript.
+\verb{results/<version>/real/blocks.qs2}, with the stamp of writeit.
 }
 \details{
 \subsection{export_blocks()}{
@@ -53,11 +48,9 @@ values for a manuscript.
 \code{export_blocks()} runs on the server, after the file of \code{\link[=to_one_file]{to_one_file()}}.
 It needs \code{\link[=initialize_project]{initialize_project()}} in this R session, and it reads the
 blocks and the real results as \code{\link[=show_blocks]{show_blocks()}} does. For each block, it
-keeps the raw value, the value that \code{\link[=save_results]{save_results()}} writes to
-\code{blocks.qs2}. It does not call the formatter of a \code{\link[=block]{block()}}. It turns a
+prints the raw value of \code{blocks.qs2}, without its formatter. It turns a
 data.table into a data.frame, because R cannot read the pointer of a
-data.table back. It stops on a block that stops, and the error names the
-block.
+data.table back.
 
 The text of block \code{k} is the output of base R \code{dput()} for a list. The
 list holds one element: the raw value, with the name of the block. The
@@ -73,7 +66,7 @@ characters of \code{\link[tools:md5sum]{tools::md5sum()}} of the text lines of t
 them without trailing white space, joined by \code{"\\n"}, with no final
 newline. An empty line follows each page.
 
-When the real results have \code{fake_real_data} \code{TRUE} in their manifest,
+When the real results have \code{fake} \code{TRUE} in their manifest,
 each header line ends with the token \code{ fake}. Examples are a run of a
 one-file project on this computer, see \code{\link[=initialize_project]{initialize_project()}}. The pages
 of real data have no token.
@@ -82,9 +75,10 @@ After the blocks come the pages of the session information, with the
 header line \verb{pbn-session <version> run <run date> page <p>/<P> md5 <m>},
 and the token \code{ fake} as above. Its text is the output of \code{dput()} of a
 list: the fields \code{pbn_version}, \code{r_version}, \code{run_date}, \code{version},
-\code{scenario}, \code{source_md5} and \code{packages} of the manifest of the real
-results, see \code{\link[=save_results]{save_results()}}, and \code{platform}, \code{sysname} and \code{running} of
-the R session of the export.
+\code{scenario}, \code{source_md5}, \code{run_script_md5} and \code{packages} of the manifest of
+the real results, see \code{\link[=save_results]{save_results()}}, the stamp of the values as \code{stamp},
+see \code{\link[writeit:blocks_stamp]{writeit::blocks_stamp()}}, and \code{platform}, \code{sysname} and \code{running} of the
+R session of the export.
 
 Before the first page, \code{export_blocks()} prints a line that starts with
 \verb{Warning:} for each block whose raw value holds more than \code{max_numbers}
@@ -115,7 +109,7 @@ with 0 and B with 8.
 \subsection{import_blocks()}{
 
 Copy or type the pages from the screen of the server into
-\verb{<version>_results/real/export_blocks.txt}. \code{import_blocks()} reads that
+\verb{results/<version>/real/export_blocks.txt}. \code{import_blocks()} reads that
 file. It removes the trailing white space of each line and each empty
 line, and it ignores the lines before the first header line. The lines
 after a header line, up to the next header line, are the text of that
@@ -149,41 +143,20 @@ Read only those lines again. It then stops on a wrong md5 of all the
 hex. Else it decompresses the pages and checks them as above.
 
 It checks the pages of the session information as it checks a page of a
-block, and writes their text to \verb{<version>_results/real/session_info.txt}.
-Read it with \code{eval(parse("session_info.txt"))}. A file of an older pbn
-has no such pages: \code{import_blocks()} then writes no \code{session_info.txt},
-and it deletes the \code{session_info.txt} of an earlier import. It stops
-when the session information and the blocks differ in the run date or
-the token fake.
+block, and writes their text to \verb{results/<version>/real/session_info.txt}.
+Read it with \code{eval(parse("session_info.txt"))}. It stops when the file has no
+such pages, because they hold the stamp. It also stops when the session
+information and the blocks differ in the run date or the token fake.
 
 It rebuilds each value with \code{eval(parse(text = text), envir = baseenv())}.
 So import only the pages that \code{export_blocks()} printed, because
 \code{import_blocks()} runs the file as R code. It writes the named list of
-the values to \verb{<version>_results/real/blocks.qs2} and overwrites that
+the values to \verb{results/<version>/real/blocks.qs2} and overwrites that
 file. It writes there in a one-file project too, where the scenario
-\code{real} of this computer is in \verb{fake/}, see \code{\link[=initialize_project]{initialize_project()}}. When
-the pages end with the token \code{ fake}, the list has the attribute
-\code{pbn_fake = TRUE}.
-}
-
-\subsection{read_blocks()}{
-
-\code{read_blocks()} returns \verb{<version>_results/real/blocks.qs2} when it
-exists. Else it returns the \code{blocks.qs2} of the scenario \code{real} of this
-computer, and it gives a warning that the numbers are fake. In a one-file
-project that file is \verb{<version>_results/fake/blocks.qs2}. In a project
-that is not one-file it is \code{real/blocks.qs2} itself, so \code{read_blocks()}
-stops. \code{\link[=txt]{txt()}} and \code{\link[=make_checklists]{make_checklists()}} read the blocks in the same way.
-The rule \code{built_reads_source} of \code{\link[=check_project]{check_project()}} says which functions
-a manuscript in \verb{manuscript/built/} MUST use.
-
-The values are fake when they come from another file than
-\code{real/blocks.qs2}, or when \code{real/blocks.qs2} has \code{pbn_fake = TRUE}. For
-fake values in a document that knitr renders, such as a \code{.qmd} or an
-\code{.Rmd}, \code{read_blocks()}, \code{\link[=txt]{txt()}} and \code{\link[=make_checklists]{make_checklists()}} add a knitr
-document hook. The hook puts the line \verb{**FAKE DATA**} once at the top of
-the output, after the YAML header. A document that reads only real
-values gets no such line.
+\code{real} of this computer is in \verb{fake/}, see \code{\link[=initialize_project]{initialize_project()}}.
+\code{\link[writeit:write_blocks]{writeit::write_blocks()}} writes the file with the stamp of the pages. So
+\code{\link[writeit:read_blocks]{writeit::read_blocks()}} with \code{blocks_only = TRUE} finds a change of the code
+of the values after the export. Run \code{\link[=make_outputs]{make_outputs()}} to draw the blocks.
 }
 }
 \seealso{

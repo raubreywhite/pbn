@@ -112,12 +112,12 @@ holds its error. pbn cuts that error to keep the message below 900 bytes.
 When 2 or more analyses fail and all have the same error, the message says
 so. The results files of an earlier run stay as they are. After
 \code{\link[=initialize_project]{initialize_project()}}, \code{run_plan()} writes the run log
-\verb{<version>_results/run.md} with the failures before it stops. The section
+\verb{results/<version>/run.md} with the failures before it stops. The section
 The run log of \code{\link[=save_results]{save_results()}} describes it.
 
 After \code{\link[=initialize_project]{initialize_project()}}, \code{run_plan()} first replaces the run log with
 one that says that the run has not finished, and deletes the errors file
-\verb{<version>_results/run_errors_gitexclude.md}. A call of \code{run_plan()}
+\verb{results/<version>/run_errors_gitexclude.md}. A call of \code{run_plan()}
 without \code{\link[=save_results]{save_results()}} after it leaves this log.
 
 \code{run_plan()} measures the elapsed time of each data step and of each

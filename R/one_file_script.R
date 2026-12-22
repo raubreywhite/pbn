@@ -51,7 +51,10 @@ one_file_script <- function(script, version, home, folders, code) {
   )
   workers <- run_plan_workers(tokens)
   if (!is.null(state$one_file_workers)) {
-    edits <- c(edits, list(run_plan_edit(tokens, script, state$one_file_workers)))
+    edits <- c(
+      edits,
+      list(run_plan_edit(tokens, script, state$one_file_workers))
+    )
     workers <- paste(deparse(state$one_file_workers), collapse = " ")
   }
   # The later edits first, so that the places of the earlier ones hold.
@@ -78,7 +81,10 @@ check_no_overlap <- function(edits, version) {
   for (i in seq_along(edits)[-1]) {
     end <- edits[[i - 1]]$span[3:4]
     start <- edits[[i]]$span[1:2]
-    if (start[[1]] < end[[1]] || (start[[1]] == end[[1]] && start[[2]] <= end[[2]])) {
+    if (
+      start[[1]] < end[[1]] ||
+        (start[[1]] == end[[1]] && start[[2]] <= end[[2]])
+    ) {
       stop(
         version,
         "_run.R has a call of pbn::initialize_project(), pbn::scenarios() or ",
@@ -221,9 +227,9 @@ run_plan_workers <- function(tokens) {
 # the run script as `env_text` or NULL, and `generated` with the project,
 # the md5 of the files of the project and the code `code`.
 init_call_lines <- function(version, home, folders, env_text, code) {
-  # The md5 of the manifest of the project, so that the server writes the
-  # same manifest$source_md5.
-  md5 <- state$manifest_md5
+  # The md5 values of the project, so that the server writes the same
+  # manifest$source_md5 and manifest$run_script_md5.
+  md5 <- state$source_md5
   comma <- function(n) return(c(rep(",", n - 1), ""))
   return(c(
     "pbn::initialize_project(",
@@ -303,9 +309,9 @@ one_file_header <- function(version, home, included, workers) {
     paste0(
       "# the end. pbn writes the results to ",
       home,
-      "/",
+      "/results/",
       version,
-      "_results/."
+      "/."
     ),
     "#",
     workers_lines(workers$workers, workers$from_arg),
@@ -348,22 +354,10 @@ workers_lines <- function(workers, from_arg = FALSE) {
   ))
 }
 
-# The end of the file of to_one_file(): where the results are, and what to
-# type next.
+# The end of the file of to_one_file(): where the results are.
 one_file_footer <- function(home, version) {
-  has_blocks <- exists("blocks", envir = state$env, inherits = FALSE)
   return(c(
     "# ---- The end of the run ----",
-    paste0("# The real results are in ", home, "/", version, "_results/real/."),
-    if (has_blocks) {
-      c(
-        "# To show the numbers on the screen, type:",
-        "#   pbn::show_blocks()",
-        "#   pbn::show_block(1)",
-        "#   pbn::show_block(1, page = 2)"
-      )
-    } else {
-      "# The project has no blocks. ?pbn::show_block says how to declare them."
-    }
+    paste0("# The real results are in ", home, "/results/", version, "/real/.")
   ))
 }

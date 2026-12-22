@@ -1,5 +1,5 @@
-# The rule functions behind check_project(). The rules behind
-# check_results() are in check_rules_results.R.
+# The rule functions behind check_project(). The checks of a results object are
+# in check_rules_results.R.
 #
 # A project rule returns one row per finding: rule, status, path, detail.
 # A project rule with no finding returns zero rows. project_findings() then
@@ -8,19 +8,13 @@
 pbn_exports <- c(
   "add_analyses",
   "add_data",
-  "bin_counts",
-  "block",
   "check_one_file",
   "check_project",
-  "check_results",
   "cohort_data",
-  "copy_outputs",
   "create_project",
-  "end_unless_real",
   "expect_biased",
   "expect_recovers",
   "export_blocks",
-  "figure",
   "folder",
   "freeze_version",
   "get_argset",
@@ -28,32 +22,20 @@ pbn_exports <- c(
   "import_blocks",
   "initialize_project",
   "keep_exclusions",
-  "make_checklists",
-  "make_figures",
   "make_outputs",
   "new_version",
-  "panel_numbers",
-  "plot_dag",
-  "plot_path_model",
   "progress",
-  "read_blocks",
   "read_results",
   "real_data_is_fake",
-  "render_built",
-  "render_run",
   "rules",
   "run_plan",
   "save_results",
   "scenarios",
   "show_block",
   "show_blocks",
-  "stamp_fake",
   "table1",
   "table1_styles",
-  "table_sheet",
   "to_one_file",
-  "txt",
-  "update_blocks",
   "verify"
 )
 
@@ -63,11 +45,12 @@ pbn_exports <- c(
 # pbn::get_data(), so the two never meet.
 local_copy_allowed <- "get_data"
 
-run_script_pattern <- "^v[0-9]{2}_run\\.R$"
-functions_pattern <- "^v[0-9]{2}_functions$"
-# vNN_<INITIALS>.docx, or vNN_<INITIALS>_<suffix>.docx with one word of lower-case
-# letters and digits as the suffix, for a second file of the same version.
-manual_pattern <- "^v[0-9]{2}_[A-Z]{2,4}[0-9]?(_[a-z0-9]+)?\\.docx$"
+run_script_pattern <- "^v[0-9]{3}_run\\.R$"
+functions_pattern <- "^v[0-9]{3}_functions$"
+# vNNN_mKK_<INITIALS>.docx, the edit of the draft vNNN_mKK, or
+# vNNN_mKK_<INITIALS>_<suffix>.docx with one word of lower-case letters and
+# digits as the suffix, for a second file of the same edit.
+manual_pattern <- "^v[0-9]{3}_m[0-9]{2}_[A-Z]{2,4}[0-9]?(_[a-z0-9]+)?\\.docx$"
 
 # project rules ---------------------------------------------------------------
 
@@ -241,7 +224,7 @@ functions_folders <- function(path) {
   ])
 }
 
-# The .R files in the vNN_functions/ folders, relative to `path`. This is the
+# The .R files in the vNNN_functions/ folders, relative to `path`. This is the
 # file pattern that org uses to choose the files it sources.
 functions_files <- function(path) {
   entries <- project_entries(path)
@@ -295,7 +278,7 @@ rule_run_script_initialises <- function(path) {
   rule <- "run_script_initialises"
   out <- list()
   for (s in newest_only(path, run_scripts(path))) {
-    version <- substr(s, 1, 3)
+    version <- substr(s, 1, 4)
     exprs <- parse_or_null(file.path(path, s))
     if (is.null(exprs)) {
       out[[s]] <- project_row(rule, "FAIL", s, paste0(s, ": R cannot parse it"))
@@ -372,8 +355,8 @@ init_unknown_args <- function(cl) {
 
 rule_version_items_complete <- function(path) {
   rule <- "version_items_complete"
-  runs <- substr(run_scripts(path), 1, 3)
-  funs <- substr(functions_folders(path), 1, 3)
+  runs <- substr(run_scripts(path), 1, 4)
+  funs <- substr(functions_folders(path), 1, 4)
   no_funs <- setdiff(runs, funs)
   no_run <- setdiff(funs, runs)
   return(rbind(
@@ -410,26 +393,13 @@ rule_results_contract <- function(path) {
   is_file <- !dir.exists(file.path(path, entries))
   files <- entries[
     grepl(
-      "^v[0-9]{2}_results/[^/]+/(sim_[0-9]{4}/)?results\\.qs2$",
+      "^results/v[0-9]{3}/[^/]+/results\\.qs2$",
       entries
     ) &
       is_file
   ]
   files <- union(files, sim_files_on_disk(path, entries))
-  old_place <- entries[
-    grepl("^v[0-9]{2}_results/results\\.qs2$", entries) & is_file
-  ]
-  out <- list(project_row(
-    rule,
-    "FAIL",
-    old_place,
-    paste0(
-      old_place,
-      ": a results file in the old place. pbn writes ",
-      "vNN_results/<scenario>/results.qs2",
-      recycle0 = TRUE
-    )
-  ))
+  out <- list()
   for (f in files) {
     x <- tryCatch(qs2::qs_read(file.path(path, f)), error = function(e) {
       return(e)
@@ -443,7 +413,7 @@ rule_results_contract <- function(path) {
       )
       next
     }
-    found <- check_results(x)
+    found <- contract_rows(x)
     failed <- found[found$status == "FAIL", , drop = FALSE]
     problems <- paste(failed$rule, failed$detail, sep = ": ", recycle0 = TRUE)
     # results_gitexclude.qs2 MAY hold data for each person. It MUST hold the
@@ -464,12 +434,12 @@ rule_results_contract <- function(path) {
 }
 
 # The results file of each simulation, sims_gitexclude/sim_<kkkk>.qs2, in
-# each scenario folder of vNN_results/ in `entries`, relative to `path`.
+# each scenario folder of results/vNNN/ in `entries`, relative to `path`.
 # git ignores these files, so they are read from the disk. A clone of the
 # repository has none.
 sim_files_on_disk <- function(path, entries) {
-  inside <- entries[grepl("^v[0-9]{2}_results/[^/]+/", entries)]
-  folders <- unique(sub("^(v[0-9]{2}_results/[^/]+)/.*$", "\\1", inside))
+  inside <- entries[grepl("^results/v[0-9]{3}/[^/]+/", entries)]
+  folders <- unique(sub("^(results/v[0-9]{3}/[^/]+)/.*$", "\\1", inside))
   out <- character(0)
   for (folder in folders) {
     found <- list.files(
@@ -541,7 +511,8 @@ docx_name_rows <- function(path, rule, folder) {
     where,
     paste0(
       where,
-      ": the name must be vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx",
+      ": the name must be vNNN_mKK_<INITIALS>.docx or ",
+      "vNNN_mKK_<INITIALS>_<suffix>.docx",
       recycle0 = TRUE
     )
   ))
@@ -754,11 +725,11 @@ layout_patterns <- function() {
     run_script_pattern,
     functions_pattern,
     one_file_pattern,
-    "^v[0-9]{2}_results$",
-    "^v[0-9]{2}_cache_gitexclude$",
-    "^v[0-9]{2}_test$",
+    "^results$",
+    "^v[0-9]{3}_cache_gitexclude$",
+    "^v[0-9]{3}_test$",
     "^check_project\\.R$",
-    "^v[0-9]{2}_check_functions\\.R$",
+    "^v[0-9]{3}_check_functions\\.R$",
     "^manuscript$",
     "^background$",
     "^adhoc$",
@@ -794,23 +765,20 @@ rule_unknown_path <- function(path) {
   ))
 }
 
-# The files of `entries` directly in the folder vNN_results/ of the newest
-# version, see newest_only(), that the house layout does not name. It names
-# the scenario folders, and the run log run.md with its PDF run.pdf and its
-# errors file, and the record scenarios.csv of scenarios(). results_contract fails an old results.qs2 there.
+# The files of `entries` directly in the folder results/vNNN/ of the newest
+# version, see newest_only(), that the house layout does not name, and each
+# entry of results/ that is no version. The layout names the scenario folders,
+# the run log run.md with its errors file, and the record scenarios.csv of
+# scenarios().
 unknown_in_results <- function(path, entries) {
-  inside <- entries[grepl("^v[0-9]{2}_results/[^/]+$", entries)]
+  inside <- entries[grepl("^results/v[0-9]{3}/[^/]+$", entries)]
   files <- newest_only(path, inside[!dir.exists(file.path(path, inside))])
-  return(files[
-    !basename(files) %in%
-      c(
-        "run.md",
-        "run.pdf",
-        errors_file_name,
-        scenario_record_name,
-        "results.qs2"
-      )
-  ])
+  files <- files[
+    !basename(files) %in% c("run.md", errors_file_name, scenario_record_name)
+  ]
+  other <- unique(sub("^(results/[^/]+).*$", "\\1", entries))
+  other <- other[grepl("^results/", other)]
+  return(c(other[!grepl("^results/v[0-9]{3}$", other)], files))
 }
 
 bind_rows <- function(rows) {

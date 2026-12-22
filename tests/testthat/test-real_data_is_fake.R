@@ -6,7 +6,7 @@
 # code of more arguments. The last line of the run script writes into
 # real/, so it goes.
 make_one_file_script <- function(p, extra = "") {
-  file <- file.path(p$home, "v01_run.R")
+  file <- file.path(p$home, "v001_run.R")
   lines <- readLines(file)
   i <- init_line(lines)
   lines[i] <- sub(
@@ -27,7 +27,7 @@ make_one_file_script <- function(p, extra = "") {
 add_cfg_flag <- function(p) {
   write_lines(
     p$home,
-    "v01_functions/_cfg.R",
+    "v001_functions/_cfg.R",
     c(cfg_lines(), "CFG$n_impute <- if (pbn::real_data_is_fake()) 2L else 20L")
   )
   return(invisible(p))
@@ -39,7 +39,7 @@ init_flag <- function(p, ..., env = parent.frame()) {
   local_clean_state(env)
   sourced <- new.env(parent = globalenv())
   suppressMessages(initialize_project(
-    "v01",
+    "v001",
     p$home,
     p$data_default,
     env = sourced,
@@ -112,13 +112,13 @@ init_generated <- function(env = parent.frame()) {
   local_clean_state(env)
   sourced <- new.env(parent = globalenv())
   suppressMessages(initialize_project(
-    "v01",
+    "v001",
     home,
     c(main = file.path(home, "data")),
     env = sourced,
     generated = list(
       project = "project",
-      source_md5 = c(v01_run.R = strrep("0", 32)),
+      source_md5 = c(v001_run.R = strrep("0", 32)),
       code = quote({
         CFG <- list(n_impute = if (pbn::real_data_is_fake()) 2L else 20L)
       })
@@ -145,7 +145,7 @@ test_that("the file of to_one_file() holds no packages_missing_ok, also when the
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/server_only.R",
+    "v001_functions/server_only.R",
     "read_server <- function(f) return(pbnfakepkgxyz::qread(f))"
   )
   make_one_file_script(p, ", packages_missing_ok = \"pbnfakepkgxyz\"")
@@ -156,7 +156,7 @@ test_that("the file of to_one_file() holds no packages_missing_ok, also when the
     packages_missing_ok = "pbnfakepkgxyz"
   )
   utils::capture.output(file <- to_one_file())
-  one <- readLines(file.path(p$home, "v01_one_file.R"))
+  one <- readLines(file.path(p$home, "v001_one_file.R"))
   expect_true(any(grepl("^pbn::initialize_project\\($", one)))
   expect_false(any(grepl("packages_missing_ok", one, fixed = TRUE)))
 })
@@ -165,7 +165,7 @@ test_that("initialize_project() gives packages_missing_ok to org: a declared mis
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/server_only.R",
+    "v001_functions/server_only.R",
     "read_server <- function(f) return(pbnfakepkgxyz::qread(f))"
   )
   sourced <- NULL
@@ -192,11 +192,11 @@ test_that("check_one_file() passes on a one-file project whose _cfg.R reads real
   add_one_file_files(p)
   # Zeta.R tests the order of org, and its capital letter is a FAIL of
   # lower_case_names.
-  unlink(file.path(p$home, "v01_functions", "Zeta.R"))
+  unlink(file.path(p$home, "v001_functions", "Zeta.R"))
   add_cfg_flag(p)
   write_lines(
     p$home,
-    "v01_functions/analyses.R",
+    "v001_functions/analyses.R",
     sub(
       "^  return\\(pbn::table1\\(data\\$d, by = \"g\", vars = CFG\\$vars\\)\\)$",
       "  t1 <- pbn::table1(data$d, by = \"g\", vars = CFG$vars)\n  t1$n_impute <- CFG$n_impute\n  return(t1)",
@@ -206,7 +206,7 @@ test_that("check_one_file() passes on a one-file project whose _cfg.R reads real
   make_one_file_script(p)
   res <- run_script(p$home)
   expect_identical(res$status, 0L, info = res$stdout)
-  file <- file.path(p$home, "v01_results", "fake", "results.qs2")
+  file <- file.path(p$home, "results/v001", "fake", "results.qs2")
   seen <- if (file.exists(file)) unique(qs2::qs_read(file)$table1$n_impute)
   # The value of the run of the project: 2 is TRUE.
   expect_identical(seen, 2L)

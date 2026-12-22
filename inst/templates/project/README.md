@@ -4,13 +4,15 @@ What the project is: the question, the population, the exposure and the outcome.
 
 ## How to run
 
-Open R in this folder, and run `pbn::verify()` with the newest version, for example `pbn::verify("v01")`. It runs the run script of the version and checks the project with `pbn::check_project()`. The verdict is PASS or FAIL. Each finding of a rule names its fix.
+Open R in this folder, and run `pbn::verify()` with the newest version, for example `pbn::verify("v001")`. It runs the run script of the version and checks the project with `pbn::check_project()`. The verdict is PASS or FAIL. Each finding of a rule names its fix.
 
 The run script runs the fake scenarios only, because `pbn::scenarios()` gets `only = setdiff(CFG$scenarios$scenario, "real")`. The verdict then says that the scenario `real` did not run, and its PASS covers the fake scenarios only. The verdict is FAIL when the run leaves out a fake scenario that has an `expect_<scenario>()`. When `data_raw()` reads the real data, remove `only`, so that the run includes the scenario `real`. From then on, `pbn::verify()` needs the real data on the computer.
 
 ## Manuscripts
 
-The run scripts and the manuscripts share one version counter. A hand edit of version vNN is saved as `manuscript/manual/v(NN+1)_<INITIALS>.docx`, and the next run version is then v(NN+2). `pbn::check_project()` fails a manual version at or above the newest run version.
+`manuscript/blocks.R` declares each figure and each table of the paper as a `writeit::block()`. `manuscript/formatters.R` holds the formatters of the tables, and `manuscript/display.md` the display plan. After a change of one of these files, run `pbn::make_outputs()`. It draws again without a run of the analysis.
+
+The draft `mKK` of version vNNN is the folder `manuscript/built/vNNN_mKK/`, from `writeit::render_built()`. A coauthor returns the edited draft as `manuscript/manual/vNNN_mKK_<INITIALS>.docx`.
 
 ## The fake scenarios
 

@@ -28,11 +28,11 @@
 #'   has a final `/` or `\`, but a root such as `"N:/"` keeps it.
 #' @examples
 #' home <- file.path(tempdir(), "pbn_folder_example")
-#' dir.create(file.path(home, "v01_functions"), recursive = TRUE)
+#' dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 #' writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
-#' writeLines("CFG <- list()", file.path(home, "v01_functions", "_cfg.R"))
+#' writeLines("CFG <- list()", file.path(home, "v001_functions", "_cfg.R"))
 #' pbn::initialize_project(
-#'   "v01",
+#'   "v001",
 #'   home,
 #'   folders = c(main = file.path(home, "data"), lookup = file.path(home, "codes")),
 #'   env = new.env()
@@ -196,14 +196,17 @@ check_nested_folders <- function(folders, home, version) {
       }
     }
   }
-  written <- file.path(
-    home,
-    paste0(version, c("_results", "_cache_gitexclude"))
+  written <- c(
+    paste0("results/", version),
+    paste0(version, "_cache_gitexclude")
   )
   for (i in seq_along(folders)) {
     hit <- vapply(
       written,
-      function(w) return(inside(folders[[i]], w) || inside(w, folders[[i]])),
+      function(w) {
+        w <- file.path(home, w)
+        return(inside(folders[[i]], w) || inside(w, folders[[i]]))
+      },
       logical(1)
     )
     if (any(hit)) {
@@ -211,7 +214,7 @@ check_nested_folders <- function(folders, home, version) {
         "The folder ",
         nm[i],
         " of `folders` holds or is inside ",
-        basename(written[hit][1]),
+        written[hit][1],
         "/, which pbn writes in each run. Declare a folder of data outside ",
         "it.",
         call. = FALSE

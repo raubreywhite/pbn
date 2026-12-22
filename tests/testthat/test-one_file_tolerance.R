@@ -52,10 +52,17 @@ test_that("first_difference() takes two doubles as the same within a relative to
   )
   # A numeric attribute and a double with a class MUST be identical.
   expect_identical(
-    first_difference(structure(1, w = est), structure(1, w = est * (1 + 1e-10)), "v"),
+    first_difference(
+      structure(1, w = est),
+      structure(1, w = est * (1 + 1e-10)),
+      "v"
+    ),
     "v has other attributes."
   )
   t0 <- as.POSIXct("2026-11-27 08:00:00", tz = "UTC")
   expect_match(first_difference(t0, t0 + 1, "v"), "^v\\[1\\] is ")
-  expect_match(first_difference(as.Date(20000.1), as.Date(20000.1 + 1e-10), "v"), "^v\\[1\\] is ")
+  expect_match(
+    first_difference(as.Date(20000.1), as.Date(20000.1 + 1e-10), "v"),
+    "^v\\[1\\] is "
+  )
 })

@@ -212,7 +212,9 @@ cfg_names_code <- function(x) {
 # "CFG", and else nothing.
 cfg_names_leaf <- function(x) {
   if (is.symbol(x)) {
-    return(if (identical(as.character(x), "CFG")) NA_character_ else character(0))
+    return(
+      if (identical(as.character(x), "CFG")) NA_character_ else character(0)
+    )
   }
   return(if ("CFG" %in% x) NA_character_ else character(0))
 }

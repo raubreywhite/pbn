@@ -10,7 +10,7 @@ show_blocks(version = NULL, home = NULL, max_numbers = 1000)
 show_block(k, page = 1, rows = 35, version = NULL, home = NULL)
 }
 \arguments{
-\item{version}{The version, for example \code{"v01"}. The default \code{NULL} is the
+\item{version}{The version, for example \code{"v001"}. The default \code{NULL} is the
 version of the last \code{\link[=initialize_project]{initialize_project()}} in this R session.}
 
 \item{home}{The project folder. The default \code{NULL} is the folder of the
@@ -20,7 +20,7 @@ last \code{\link[=initialize_project]{initialize_project()}} in this R session.}
 a warning, a whole number from 1. A number is a cell of a numeric
 column.}
 
-\item{k}{The block, by its number in \code{blocks} or by its name.}
+\item{k}{The block, by its number in the index or by its name.}
 
 \item{page}{The page of the block, a whole number from 1.}
 
@@ -30,103 +30,60 @@ fits one screenshot.}
 \value{
 \code{show_blocks()}: invisibly, a data.frame with the columns
 \code{block}, \code{name}, \code{rows}, \code{pages} and \code{error}. \code{show_block()}: invisibly,
-the whole value of the formatter of the block.
+the whole value that it shows.
 }
 \description{
-\code{show_blocks()} prints the index of the blocks of the project, and
+\code{show_blocks()} prints the index of the blocks of the real results, and
 \code{show_block()} prints one page of one block. They are for a screen whose
 numbers leave a server only as a screenshot.
 }
 \details{
-The project declares the blocks in its functions folder, as one object
-\code{blocks}. It is a named list of blocks, in the order of the manuscript.
-Each block is a \code{\link[=block]{block()}} with a function of \code{results} and a formatter.
-The name of a block is its place in the manuscript, for
-example \code{"Table 1"} or \code{"Results para 1: exclusions"}. In
-\code{show_block()}, each function gets the real results as \code{\link[=read_results]{read_results()}}
-returns them. \code{\link[=save_results]{save_results()}} also calls each function on simulation 1
-of every scenario of the run, and writes the values to
-\verb{<version>_results/<scenario>/blocks.qs2}. So a block MUST work on the
-results of each fake scenario too.
+The file \code{manuscript/blocks.R} of the project declares the blocks with
+\code{\link[writeit:block]{writeit::block()}}, and \code{\link[=save_results]{save_results()}} writes their raw values to
+\verb{results/<version>/<scenario>/blocks.qs2}. Both functions read that file
+for the scenario \code{"real"} with \code{\link[writeit:read_blocks]{writeit::read_blocks()}}. So they stop when
+the results or the code of the values changed after it. Then run
+\code{\link[=make_outputs]{make_outputs()}}. They also stop where \code{\link[=read_results]{read_results()}} stops, so on
+results whose assertions did not pass.
 
-The function returns numbers, and \code{blocks.qs2} holds that raw value.
-\code{show_block()} and \code{show_blocks()} call the formatter of the block on
-the raw value at each call, and print the formatted value. A formatter
-that returns a data.table prints as a data.table. A raw value with a
-formatted number in a label cell, see \code{\link[=block]{block()}}, stops both functions,
-and the error names the block, the column and the cell.
+They call the formatter of the block on the raw value, and print the
+formatted value. A formatter is a function of \code{manuscript/formatters.R} or
+one of \code{\link[writeit:house_formatters]{writeit::house_formatters()}}, and the first wins. They print the
+raw value of a block without \code{format}, such as a block with only a figure.
+A block with only a \code{\link[writeit:external]{writeit::external()}} has no value, so it is not in the
+index.
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{blocks <- list(
-  "Results para 1: exclusions" = pbn::block(
-    function(results) results$exclusions,
-    format = "exclusions_text"
-  ),
-  "Results para 2: effect" = pbn::block(
-    function(results) results$effect,
-    format = "effect"
-  )
-)
-}\if{html}{\out{</div>}}
-
-Put \code{blocks} in the file \verb{<version>_functions/blocks.R}, and nowhere
-else. pbn leaves that file out of \code{manifest$source_md5}, so a change of
-a block does not make the results stale. The rule \code{blocks_list} of
-\code{\link[=check_project]{check_project()}} fails a use of a name of that file in the other code,
-because the run then depends on it.
-
-A block MAY run where the packages of the run script are missing.
-Examples are the console after \code{\link[=initialize_project]{initialize_project()}} and the new R
-session of \code{\link[=check_one_file]{check_one_file()}}. \code{show_block()} attaches no package. So a block function MUST name the package of each function that
-it calls, for example \code{data.table::data.table()}. When R does not find a
-function, the error says so.
-
-The results include the kinds of \code{gitexclude}, so a block MAY show rows
-for each person, for example to find a fault. What a person copies or
-screenshots from the screen is the responsibility of that person.
-
-Both functions need \code{\link[=initialize_project]{initialize_project()}} in this R session, because the
-blocks come from the functions folder that it sourced. Without it they
-stop. They read the real results from the disk at each call, with
-\code{\link[=read_results]{read_results()}}. So they work in the project folder, and on a server
-after the file of \code{\link[=to_one_file]{to_one_file()}}. They stop where \code{\link[=read_results]{read_results()}}
-stops. So they also stop on real results whose
-\code{manifest$failed_fake_checks} names a fake scenario with a failed
-assertion.
-
-\code{show_blocks()} calls each block function once. For each block, it prints
-the number, the name, the rows and the pages. For a function that stops,
-it prints the error in the place of the rows, and goes on. After the
-list, it prints a line that starts with \verb{Warning:} for each block whose
-raw value holds more than \code{max_numbers} numbers. Many numbers give many
-pages of \code{\link[=export_blocks]{export_blocks()}}. Make such a block smaller with
-\code{pbn::block(digits = )} or a coarser grid.
+\code{show_blocks()} prints the number, the name, the rows and the pages of each
+block. For a formatter that stops, it prints the error in the place of the
+rows, and goes on. After the list, it prints a line that starts with
+\verb{Warning:} for each block whose raw value holds more than \code{max_numbers}
+numbers. Many numbers give many pages of \code{\link[=export_blocks]{export_blocks()}}. Make such a
+block smaller with the argument \code{digits} of \code{\link[writeit:block]{writeit::block()}} or a coarser
+grid.
 
 \code{show_block()} prints these lines:
 \enumerate{
 \item the number and the name of the block,
 \item the page, for example \verb{page 2 of 4, rows 36 to 70 of 140},
 \item the version and the date of the real run, for example
-\verb{v01, run 2026-11-26}, or \verb{v01, run an unknown date} when the manifest
-has no \code{run_date},
+\verb{v001, run 2026-11-26},
 \item the rows of the page,
 \item a warning that names the block and the width of its widest line, only
 when a printed line of the page is more than 270 characters wide.
 }
 
-So a screenshot shows its version and its run date. The version line
-comes after the page line, so the first two lines keep their place.
+So a screenshot shows its version and its run date.
 
 Real results MAY come from fake real data, see \code{fake_real_data} of
 \code{\link[=initialize_project]{initialize_project()}}. Then \code{show_block()} prints the line
 \verb{FAKE REAL DATA} between the first two lines. \code{show_blocks()} prints it
 under its first line.
 
-It stops on a block function that stops, and the error names the block.
-During the call, the option \code{width} is 270 and the row names are off. No
-option of R or of data.table cuts a row or a column, and a wide table
-wraps its columns. Both functions record the options before a block
-function runs, and set them back at the end of the call. So an option
-that a block function sets or adds does not stay.
+\code{show_block()} stops on a formatter that stops, and the error names the
+block. During the call, the option \code{width} is 270 and the row names are
+off. No option of R or of data.table cuts a row or a column, and a wide
+table wraps its columns. Both functions set the options back at the end of
+the call.
 }
 \seealso{
 \code{vignette("pbn")}, section "Running on an air-gapped server".

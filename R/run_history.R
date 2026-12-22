@@ -104,7 +104,7 @@ history_outcome <- function(log) {
 # The result of a log of save_results() for the history.
 history_saved <- function(log) {
   if (length(log$contract) > 0) {
-    return(paste(length(log$contract), "failures of check_results()"))
+    return(paste(length(log$contract), "failed checks of the results"))
   }
   if (!is.null(log$error)) {
     return("save_results() stopped")
@@ -172,7 +172,7 @@ read_history <- function(file) {
 # Prints the one line that says that pbn could not read `bad` lines of the
 # section History, and kept `good` lines.
 history_unread <- function(good, bad) {
-  rel <- paste0(state$version, "_results/run.md")
+  rel <- paste0("results/", state$version, "/run.md")
   cat(
     "pbn: pbn could not read ",
     if (good > 0) {

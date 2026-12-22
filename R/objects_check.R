@@ -347,8 +347,7 @@ new_globals <- function(run, before, out) {
 environment(new_globals) <- baseenv()
 
 # The fingerprint of the objects of the functions folder in this R session,
-# before a call of project code in the main session: the output function of
-# make_outputs() or an expect_ function. NULL without initialize_project()
+# before a call of an expect_ function in the main session. NULL without initialize_project()
 # or without such an object.
 main_fingerprint <- function() {
   names <- checked_names(state$env)

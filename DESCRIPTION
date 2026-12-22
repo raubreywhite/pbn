@@ -28,17 +28,11 @@ Config/Needs/website: raubreywhite/rwtemplate
 Depends: R (>= 4.1.0)
 Imports:
     callr,
+    checkit (>= 2026.12.22),
     cyclocomp,
     data.table,
-    ggplot2,
-    ggtext,
-    grDevices,
-    grid,
-    knitr,
-    openxlsx,
     org (>= 2026.12.01),
     parallel,
-    patchwork,
     plnr (>= 2026.11.17),
     progressr,
     qs2,
@@ -46,22 +40,28 @@ Imports:
     stats,
     tools,
     utils,
+    writeit (>= 2026.12.23),
     yaml
 Suggests:
     cohort (>= 2026.11.18),
     doFuture,
     foreach,
     future,
+    ggplot2,
     janitor,
+    knitr,
+    openxlsx,
     R6,
     rmarkdown,
     testthat (>= 3.0.0),
     withr
 VignetteBuilder: knitr
 Remotes:
+    raubreywhite/checkit,
     raubreywhite/cohort,
     raubreywhite/org,
-    raubreywhite/plnr
+    raubreywhite/plnr,
+    raubreywhite/writeit
 Config/testthat/edition: 3
 Config/testthat/parallel: true
 Roxygen: list(markdown = TRUE)

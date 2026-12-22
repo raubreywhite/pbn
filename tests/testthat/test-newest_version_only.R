@@ -10,7 +10,6 @@
 newest_only_faults <- function(v, other) {
   fn <- function(name) return(paste0(v, "_functions/", name, ".R"))
   return(list(
-    blocks_list = list(fn("blocks"), "blocks <- list()"),
     no_local_copy_of_pbn_function = list(
       fn("copy"),
       "read_results <- function(x) return(x)"
@@ -21,7 +20,7 @@ newest_only_faults <- function(v, other) {
     no_escape_hatches = list(fn("hatch"), "x <- try(1)"),
     no_cross_version_reads = list(
       fn("cross"),
-      paste0("x <- \"", other, "_results/real\"")
+      paste0("x <- \"results/", other, "/real\"")
     ),
     loc_per_file = list(fn("long"), paste0("x", 1:1001, " <- 1")),
     cyclomatic_complexity = list(
@@ -44,27 +43,30 @@ newest_only_faults <- function(v, other) {
       fn("caption"),
       "x <- ggplot2::labs(caption = \"a\")"
     ),
-    results_contract = list(paste0(v, "_results/results.qs2"), NULL),
+    results_contract = list(paste0("results/", v, "/one/results.qs2"), NULL),
     scenario_checks = list(
-      paste0(v, "_results/null/check.csv"),
+      paste0("results/", v, "/null/check.csv"),
       c("assertion,pass", "a,FALSE")
     ),
-    real_results_are_fake = list(paste0(v, "_results/real/results.qs2"), NULL),
-    unknown_path = list(paste0(v, "_results/stray.txt"), "x")
+    real_results_are_fake = list(
+      paste0("results/", v, "/real/results.qs2"),
+      NULL
+    ),
+    unknown_path = list(paste0("results/", v, "/stray.txt"), "x")
   ))
 }
 
-# A project of local_project() with the frozen version v01 and the newest
-# version v02, a copy of v01.
+# A project of local_project() with the frozen version v001 and the newest
+# version v002, a copy of v001.
 local_two_versions <- function(env = parent.frame()) {
   p <- local_project(env = env)
   home <- p$home
   for (f in c(
-    "v01_run.R",
-    file.path("v01_functions", dir(file.path(home, "v01_functions")))
+    "v001_run.R",
+    file.path("v001_functions", dir(file.path(home, "v001_functions")))
   )) {
-    to <- sub("^v01", "v02", f)
-    write_lines(home, to, gsub("v01", "v02", readLines(file.path(home, f))))
+    to <- sub("^v001", "v002", f)
+    write_lines(home, to, gsub("v001", "v002", readLines(file.path(home, f))))
   }
   write_lines(
     home,
@@ -72,16 +74,16 @@ local_two_versions <- function(env = parent.frame()) {
     c(
       "# Changelog",
       "",
-      "## v01",
+      "## v001",
       "",
       "- First.",
       "",
-      "## v02",
+      "## v002",
       "",
       "- Second."
     )
   )
-  suppressMessages(utils::capture.output(freeze_version("v01", home)))
+  suppressMessages(utils::capture.output(freeze_version("v001", home)))
   return(p)
 }
 
@@ -96,14 +98,14 @@ write_faults <- function(home, v, other) {
     }
   }
   run <- file.path(home, paste0(v, "_run.R"))
-  writeLines(sub(paste0("\"", v, "\""), "\"v09\"", readLines(run)), run)
-  dir.create(file.path(home, paste0(v, "_results")), showWarnings = FALSE)
+  writeLines(sub(paste0("\"", v, "\""), "\"v009\"", readLines(run)), run)
+  dir.create(file.path(home, "results", v, "one"), recursive = TRUE)
   qs2::qs_save(
-    valid_results(),
+    list(manifest = list()),
     file.path(home, faults$results_contract[[1]])
   )
   x <- valid_results()
-  x$manifest$fake_real_data <- TRUE
+  x$manifest$fake <- TRUE
   dir.create(dirname(file.path(home, faults$real_results_are_fake[[1]])))
   qs2::qs_save(x, file.path(home, faults$real_results_are_fake[[1]]))
   return(invisible(faults))
@@ -117,23 +119,23 @@ non_pass <- function(found, rule) {
 test_that("the rule set has each rule that reads the newest version only", {
   p <- local_two_versions()
   found <- project_findings(p$home)
-  expect_true(all(names(newest_only_faults("v02", "v01")) %in% found$rule))
+  expect_true(all(names(newest_only_faults("v002", "v001")) %in% found$rule))
   expect_identical(failed_rules(found), character(0))
 })
 
-test_that("a fault in the frozen v01 gives no finding of the rules of the newest version", {
+test_that("a fault in the frozen v001 gives no finding of the rules of the newest version", {
   p <- local_two_versions()
-  write_faults(p$home, "v01", "v02")
+  write_faults(p$home, "v001", "v002")
   found <- project_findings(p$home)
-  for (rule in names(newest_only_faults("v01", "v02"))) {
+  for (rule in names(newest_only_faults("v001", "v002"))) {
     expect_identical(non_pass(found, rule)$path, character(0), label = rule)
   }
   expect_identical(failed_rules(found), "frozen_versions_unchanged")
 })
 
-test_that("the same fault in the newest v02 gives the finding of each rule", {
+test_that("the same fault in the newest v002 gives the finding of each rule", {
   p <- local_two_versions()
-  faults <- write_faults(p$home, "v02", "v01")
+  faults <- write_faults(p$home, "v002", "v001")
   found <- project_findings(p$home)
   for (rule in names(faults)) {
     paths <- non_pass(found, rule)$path

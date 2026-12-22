@@ -1,49 +1,6 @@
 # Stacking: the simulations of one scenario in one results object, and the
 # assertions of the expect_<scenario>() functions.
 
-# Stacks the simulation files of one scenario into results.qs2 of its
-# folder, see scenario_dir().
-stack_scenario <- function(scenario, sims) {
-  folder <- scenario_dir(state, scenario)
-  want <- sim_file(seq_len(sims))
-  missing <- want[!file.exists(file.path(folder, want))]
-  if (length(missing) > 0) {
-    stop(
-      "The scenario \"",
-      scenario,
-      "\" has ",
-      sims,
-      " simulations in CFG$scenarios, so pbn did not stack it. Missing: ",
-      paste(missing, collapse = ", "),
-      ".",
-      call. = FALSE
-    )
-  }
-  x <- stack_results(lapply(file.path(folder, want), qs2::qs_read), scenario)
-  findings <- check_results(x)
-  failed <- findings[findings$status == "FAIL", , drop = FALSE]
-  if (nrow(failed) > 0) {
-    stop(
-      "The stacked results of the scenario \"",
-      scenario,
-      "\" fail check_results(), so pbn did not save them:\n",
-      paste0("  ", failed$rule, ": ", failed$detail, collapse = "\n"),
-      call. = FALSE
-    )
-  }
-  file <- file.path(folder, "results.qs2")
-  qs2::qs_save(x, file)
-  # The simulations of results_gitexclude.qs2 are stacked apart, with the
-  # same rules.
-  private <- NULL
-  if (length(gitexclude_kinds(x)) > 0) {
-    private_files <- file.path(folder, sim_private_file(seq_len(sims)))
-    private <- stack_element(lapply(private_files, qs2::qs_read), "x", scenario)
-  }
-  write_private(private, file.path(folder, gitexclude_file))
-  return(invisible(file))
-}
-
 # Simulation k of `runs` is simulation k of the scenario.
 stack_results <- function(runs, scenario) {
   # The stacked manifest is that of simulation 1, so its fake_md5 MUST be the

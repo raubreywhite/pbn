@@ -88,7 +88,7 @@ test_that("save_results adds the element exclusions from the cohort, and a plan 
   p <- local_cohort_project()
   run <- cohort_run(p, cache = FALSE)
   utils::capture.output(save_results(run$r, run$plan, run$scenarios))
-  real <- read_results("v01", home = p$home)
+  real <- read_results("v001", home = p$home)
   expect_identical(names(real), c("manifest", "exclusions", "means"))
   expect_identical(
     real$exclusions,
@@ -102,7 +102,7 @@ test_that("save_results adds the element exclusions from the cohort, and a plan 
   )
   expect_identical(real$manifest$n_rows_data, c(d = 6L))
   expect_identical(real$means$n, 6L)
-  null <- read_results("v01", "null", home = p$home)
+  null <- read_results("v001", "null", home = p$home)
   expect_identical(
     names(null$exclusions),
     c("sim", "data", "step", "n_before", "n_excluded", "n_after")
@@ -120,7 +120,7 @@ test_that("save_results adds the element exclusions from the cohort, and a plan 
   plan <- build_plan(sourced, scenarios(sourced$CFG))
   r <- run_plan(plan)
   utils::capture.output(save_results(r, plan, scenarios(sourced$CFG)))
-  expect_false("exclusions" %in% names(read_results("v01", home = q$home)))
+  expect_false("exclusions" %in% names(read_results("v001", home = q$home)))
 })
 
 test_that("two cohorts on one plan give one exclusions table with the column data", {
@@ -193,11 +193,11 @@ test_that("a step after the cohort keeps the exclusion table with keep_exclusion
     )
   )
   utils::capture.output(save_results(run$r, run$plan, run$scenarios))
-  real <- read_results("v01", home = p$home)
+  real <- read_results("v001", home = p$home)
   expect_identical(real$exclusions$n_after, 6L)
   expect_identical(real$manifest$n_rows_data, c(d = 6L))
   expect_identical(real$manifest$n_rows_before_exclusions, c(d = 8L))
-  null <- read_results("v01", "null", sim = 1, home = p$home)
+  null <- read_results("v001", "null", sim = 1, home = p$home)
   expect_identical(null$manifest$n_rows_before_exclusions, c(d = 30L))
 })
 
@@ -242,7 +242,7 @@ test_that("the imputation after the cohort works with the cache and with 2 worke
   skip_if_not_installed("cohort")
   skip_if_pbn_not_installed()
   p <- local_cohort_project()
-  cache <- file.path(p$home, "v01_cache_gitexclude")
+  cache <- file.path(p$home, "v001_cache_gitexclude")
   args <- list(fn = impute_data_fn, analysis = "fit_mean_imp")
   one <- do.call(cohort_run, c(list(p), args))
   unlink(cache, recursive = TRUE)
@@ -277,7 +277,7 @@ test_that("a table with one row for each row given to the cohort fails no_row_pe
   r <- run_plan(run$plan)
   out <- utils::capture.output(expect_error(
     save_results(r, run$plan, run$scenarios),
-    "failures of check_results()"
+    "failed checks of the results"
   ))
   expect_true(any(grepl(
     "real: no_row_per_person: x$raw_rows (a data.frame with 8 rows)",
@@ -306,7 +306,7 @@ test_that("with a value that is not a data.frame, a table with one row for each 
   expect_identical(r[["real__sim_0001__pbn_n_rows"]][["d"]], NA_integer_)
   out <- utils::capture.output(expect_error(
     save_results(r, plan, sc),
-    "failures of check_results()"
+    "failed checks of the results"
   ))
   expect_true(any(grepl(
     "real: no_row_per_person: x$rows (a data.frame with 6 rows)",
@@ -334,7 +334,7 @@ test_that("a cohort with two exclusion steps and two people left saves, and a tw
   add_analyses(plan, sc, "means", fn = sourced$fit_mean)
   r <- run_plan(plan)
   utils::capture.output(save_results(r, plan, sc))
-  x <- read_results("v01", home = p$home)
+  x <- read_results("v001", home = p$home)
   expect_identical(x$manifest$n_rows_data, c(d = 2L))
   expect_identical(nrow(x$exclusions), 2L)
 
@@ -344,7 +344,7 @@ test_that("a cohort with two exclusion steps and two people left saves, and a tw
   r <- run_plan(plan)
   out <- utils::capture.output(expect_error(
     save_results(r, plan, sc),
-    "failures of check_results()"
+    "failed checks of the results"
   ))
   expect_true(any(grepl(
     "real: no_row_per_person: x$rows (a data.frame with 2 rows)",

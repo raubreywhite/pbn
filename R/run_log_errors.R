@@ -1,13 +1,13 @@
 # The error messages of a run. run.md goes to git, so it never holds the
 # text of an error that project code raised. It numbers the errors, and the
-# file <version>_results/run_errors_gitexclude.md holds their full text.
+# file results/<version>/run_errors_gitexclude.md holds their full text.
 # git MUST ignore that file, and pbn writes it only when git does.
 
 errors_file_name <- "run_errors_gitexclude.md"
 
 # The errors of the run `log`, numbered by their row, in a fixed order: the
 # failed analyses grouped by their message, the expect_ functions that
-# stopped, the failed rules of check_results(), the error of
+# stopped, the failed rules of contract_rows(), the error of
 # save_results(), and the error of make_outputs(). `key` names the source,
 # `about` says in pbn's words where the error came from, and `text` is the
 # message.
@@ -42,7 +42,7 @@ log_errors <- function(log) {
   }
   for (x in log$contract) {
     key <- c(key, paste0("contract\r", x))
-    about <- c(about, "A rule of check_results() failed with this detail.")
+    about <- c(about, "A check of the results failed with this detail.")
     text <- c(text, x)
   }
   if (!is.null(log$error)) {
@@ -104,7 +104,7 @@ errors_file_status <- function(errors) {
   if (nrow(errors) == 0) {
     return("none")
   }
-  rel <- paste0(state$version, "_results/", errors_file_name)
+  rel <- paste0("results/", state$version, "/", errors_file_name)
   return(if (git_ignores(state$home, rel)) "written" else "not ignored")
 }
 
@@ -124,7 +124,7 @@ git_ignores <- function(home, rel) {
 
 # The sentence of run.md that says where the text of the errors is.
 errors_sentence <- function(log) {
-  rel <- paste0(log$version, "_results/", errors_file_name)
+  rel <- paste0("results/", log$version, "/", errors_file_name)
   if (identical(log$errors_file, "not ignored")) {
     return(paste0(
       "pbn did not write the text of the errors to ",

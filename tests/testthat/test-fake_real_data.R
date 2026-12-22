@@ -1,60 +1,79 @@
 # initialize_project(fake_real_data = TRUE): the folders of this computer
 # hold fake files in the formats of the real data.
 
-test_that("the manifest of real holds fake_real_data, TRUE with the flag and FALSE without, and a fake scenario has no such field", {
+test_that("the manifest of a run on fake real data has fake TRUE and no fake_real_data, and each reader tells such a run from a real one", {
+  for (flag in c(TRUE, FALSE)) {
+    p <- local_project()
+    write_blocks_file(p$home, "Table 1" = sheet_block)
+    before <- Sys.time() - 60
+    run <- save_run(p, only = "real", fake_real_data = flag)
+    folder <- file.path(p$home, "results/v001/real")
+    m <- results_manifest(folder)
+    expect_identical(m[["fake"]], flag)
+    expect_false("fake_real_data" %in% names(m))
+    # This R session gets the other flag, so only the files can tell.
+    init(p, fake_real_data = !flag)
+    label <- "FAKE REAL DATA"
+    said <- utils::capture.output(show_block(1))
+    expect_identical(label %in% said, flag)
+    said <- utils::capture.output(show_blocks())
+    expect_identical(label %in% said, flag)
+    pages <- utils::capture.output(export_blocks())
+    expect_identical(endsWith(pages[1], " fake"), flag)
+    utils::capture.output(make_outputs(run$scenarios))
+    expect_identical(
+      list.files(file.path(folder, "output")),
+      if (flag) "fake_data_tables.xlsx" else "tables.xlsx"
+    )
+    expect_identical(
+      real_run_state(p$home, "v001", before),
+      if (flag) "fake" else "real"
+    )
+    found <- project_findings(p$home)
+    status <- function(rule) return(found$status[found$rule == rule])
+    expect_identical(
+      status("real_results_are_fake"),
+      if (flag) "WARN" else "PASS"
+    )
+    expect_identical(status("fake_data_names"), "PASS")
+  }
+})
+
+test_that("fake_real_data must be TRUE or FALSE", {
   p <- local_project()
-  save_run(p, only = c("real", "known"), fake_real_data = TRUE)
-  real <- qs2::qs_read(file.path(p$home, "v01_results", "real", "results.qs2"))
-  known <- qs2::qs_read(file.path(
-    p$home,
-    "v01_results",
-    "known",
-    "results.qs2"
-  ))
-  expect_true(real$manifest$fake_real_data)
-  expect_false("fake_real_data" %in% names(known$manifest))
-  expect_identical(
-    read_results("v01", home = p$home)$manifest$fake_real_data,
-    TRUE
-  )
-  save_run(p, only = c("real", "known"))
-  real <- qs2::qs_read(file.path(p$home, "v01_results", "real", "results.qs2"))
-  expect_false(real$manifest$fake_real_data)
   expect_error(
-    initialize_project("v01", p$home, p$data_default, fake_real_data = NA),
+    initialize_project("v001", p$home, p$data_default, fake_real_data = NA),
     "`fake_real_data` must be TRUE or FALSE.",
     fixed = TRUE
   )
 })
 
-test_that("manifest_data fails a real manifest without fake_real_data, as from an older pbn, and one that is not TRUE or FALSE", {
-  x <- valid_results()
-  expect_identical(rule_manifest_data(x)$status, "PASS")
-  x$manifest$fake_real_data <- NULL
-  found <- rule_manifest_data(x)
-  expect_identical(found$status, "FAIL")
-  expect_identical(
-    found$detail,
-    "manifest has no fake_real_data. An older pbn wrote this file: run the scenario again"
-  )
-  x$manifest$fake_real_data <- "yes"
-  expect_identical(
-    rule_manifest_data(x)$detail,
-    "manifest$fake_real_data is not TRUE or FALSE"
-  )
-  # A fake scenario needs no such field.
-  y <- valid_results()
-  y$manifest$scenario <- "null"
-  y$manifest$data_files <- NULL
-  y$manifest$fake_real_data <- NULL
-  y$manifest$fake_md5 <- "00112233445566778899aabbccddeeff"
-  expect_identical(rule_manifest_data(y)$status, "PASS")
+test_that("the manifest of each results file has fake: TRUE for a fake scenario and for real on fake data, and FALSE for real on real data", {
+  # manifest_pbn stops a run with a wrong value before the write. Without that
+  # check, the files show the value itself.
+  local_mocked_bindings(contract_failures = function(objects) {
+    return(character(0))
+  })
+  for (flag in c(TRUE, FALSE)) {
+    p <- local_project()
+    save_run(p, only = c("real", "null"), fake_real_data = flag)
+    fake_of <- function(...) {
+      file <- file.path(p$home, "results/v001", ...)
+      if (!file.exists(file)) {
+        return("no file")
+      }
+      return(qs2::qs_read(file)$manifest[["fake"]])
+    }
+    expect_identical(fake_of("real/results.qs2"), flag)
+    expect_identical(fake_of("null/results.qs2"), TRUE)
+    expect_identical(fake_of("null/sims_gitexclude/sim_0002.qs2"), TRUE)
+  }
 })
 
 test_that("run.md says that real ran on fake real data in the sections Run, Data and History", {
   p <- local_project()
   save_run(p, only = c("real", "known"), fake_real_data = TRUE)
-  md <- readLines(file.path(p$home, "v01_results", "run.md"))
+  md <- readLines(file.path(p$home, "results/v001", "run.md"))
   expect_true(any(
     md ==
       paste0(
@@ -71,7 +90,7 @@ test_that("run.md says that real ran on fake real data in the sections Run, Data
     fixed = TRUE
   )))
   save_run(p, only = c("real", "known"))
-  md <- readLines(file.path(p$home, "v01_results", "run.md"))
+  md <- readLines(file.path(p$home, "results/v001", "run.md"))
   expect_false(any(grepl(
     "fake real data",
     md[seq_len(match("## History", md))],
@@ -100,76 +119,6 @@ test_that("run.md says that real ran on fake real data in the sections Run, Data
   expect_identical(md_exclusions(log)[3], "### real")
 })
 
-test_that("make_outputs on fake real data writes real as fake output, stamps its figure, and deletes the real output of an earlier run", {
-  skip_if_not_installed("ggplot2")
-  p <- local_project()
-  save_run(p, only = c("real", "known"), fake_real_data = TRUE)
-  write_lines(
-    p$home,
-    "v01_results/real/output/old.txt",
-    "from a run on real data"
-  )
-  stamped <- new.env()
-  fn <- function(results, dir) {
-    q <- ggplot2::ggplot(data.frame(x = 1:3, y = 1:3), ggplot2::aes(x, y))
-    stamped[[results$manifest$scenario]] <- !identical(stamp_fake(q), q)
-    writeLines("x", file.path(dir, "figure.png"))
-    return(invisible(NULL))
-  }
-  sc <- scenarios(list(
-    scenarios = data.frame(scenario = c("real", "known"), sims = 1)
-  ))
-  printed <- utils::capture.output(out <- make_outputs(fn, sc))
-  expect_identical(
-    out$file,
-    "v01_results/real/output_fake_data/fake_data_figure.png"
-  )
-  expect_true(stamped$real)
-  expect_false(dir.exists(file.path(p$home, "v01_results", "real", "output")))
-  expect_identical(
-    printed[1],
-    paste0(
-      "pbn: deleted v01_results/real/output/, because the real results come ",
-      "from fake real data, so no output of real data of an earlier run stays."
-    )
-  )
-  found <- project_findings(p$home)
-  expect_identical(found$status[found$rule == "fake_data_names"], "PASS")
-  # Without the flag, real is real output again.
-  save_run(p, only = c("real", "known"))
-  utils::capture.output(out <- make_outputs(fn, sc))
-  expect_identical(out$file, "v01_results/real/output/figure.png")
-  expect_false(stamped$real)
-})
-
-test_that("show_blocks and show_block print FAKE REAL DATA for real results from fake real data, and not otherwise", {
-  p <- local_project()
-  write_lines(
-    p$home,
-    "v01_functions/blocks.R",
-    c(
-      "blocks <- list(\"Lines\" = pbn::block(function(results) data.frame(line = c(\"a\", \"b\")), format = \"lines_of\"))"
-    )
-  )
-  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
-  save_run(p, only = c("real", "known"), fake_real_data = TRUE)
-  out <- utils::capture.output(show_blocks())
-  expect_identical(out[2], "FAKE REAL DATA")
-  out <- utils::capture.output(show_block(1))
-  expect_identical(
-    out[1:3],
-    c("[1] Lines", "FAKE REAL DATA", "page 1 of 1, rows 1 to 2 of 2")
-  )
-  out <- utils::capture.output(show_block(1, rows = 1, page = 2))
-  expect_identical(out[2], "FAKE REAL DATA")
-  save_run(p, only = c("real", "known"))
-  expect_false(any(utils::capture.output(show_blocks()) == "FAKE REAL DATA"))
-  expect_identical(
-    utils::capture.output(show_block(1))[2],
-    "page 1 of 1, rows 1 to 2 of 2"
-  )
-})
-
 test_that("check_project warns in real_results_are_fake while the real results come from fake real data, and passes otherwise", {
   p <- local_project()
   save_run(p, only = c("real", "known"), fake_real_data = TRUE)
@@ -177,7 +126,7 @@ test_that("check_project warns in real_results_are_fake while the real results c
   row <- found[found$rule == "real_results_are_fake", ]
   expect_identical(row$status, "WARN")
   expect_rule_red("real_results_are_fake", found, level = "warn")
-  expect_identical(row$path, "v01_results/real/results.qs2")
+  expect_identical(row$path, "results/v001/real/results.qs2")
   expect_identical(failed_rules(found), character(0))
   save_run(p, only = c("real", "known"))
   found <- project_findings(p$home)
@@ -187,10 +136,10 @@ test_that("check_project warns in real_results_are_fake while the real results c
 
 test_that("run_script_initialises accepts fake_real_data, and the file of to_one_file never holds it", {
   p <- local_project()
-  run <- readLines(file.path(p$home, "v01_run.R"))
+  run <- readLines(file.path(p$home, "v001_run.R"))
   i <- init_line(run)
   run[i] <- sub("))$", "), fake_real_data = TRUE)", run[i])
-  writeLines(run, file.path(p$home, "v01_run.R"))
+  writeLines(run, file.path(p$home, "v001_run.R"))
   found <- project_findings(p$home)
   expect_identical(found$status[found$rule == "run_script_initialises"], "PASS")
   # A call with one_file_home takes no fake_real_data = TRUE.
@@ -208,7 +157,7 @@ test_that("run_script_initialises accepts fake_real_data, and the file of to_one
   one <- eval(call$generated)
   expect_error(
     initialize_project(
-      "v01",
+      "v001",
       file.path(p$root),
       p$data_default,
       generated = one,
@@ -217,88 +166,4 @@ test_that("run_script_initialises accepts fake_real_data, and the file of to_one
     "The file of pbn::to_one_file() runs on real data, so it takes no fake_real_data = TRUE.",
     fixed = TRUE
   )
-})
-
-test_that("check_one_file passes a project on fake real data: the fresh run has no flag, and the blocks print the same without the line FAKE REAL DATA", {
-  skip_if_pbn_not_installed()
-  p <- local_project()
-  add_one_file_files(p)
-  run <- readLines(file.path(p$home, "v01_run.R"))
-  i <- init_line(run)
-  run[i] <- sub("))$", "), fake_real_data = TRUE)", run[i])
-  writeLines(without_copy(run), file.path(p$home, "v01_run.R"))
-  res <- run_script(p$home)
-  expect_identical(res$status, 0L, info = res$stdout)
-  real <- qs2::qs_read(file.path(p$home, "v01_results", "real", "results.qs2"))
-  expect_true(real$manifest$fake_real_data)
-  # A call with one_file_home takes no fake_real_data = TRUE.
-  init_server(p)
-  utils::capture.output(to_one_file())
-  out <- utils::capture.output(ok <- check_one_file())
-  expect_match(
-    out,
-    "^PASS: .* manifest\\$fake_real_data and manifest\\$failed_fake_checks\\. Each page of the 2 blocks prints the same for both\\.$"
-  )
-  expect_true(ok)
-})
-
-test_that("make_outputs and stamp_fake take fake real data from the manifest of the real results, not from the R session", {
-  skip_if_not_installed("ggplot2")
-  p <- local_project()
-  stamped <- new.env()
-  fn <- function(results, dir) {
-    q <- ggplot2::ggplot(data.frame(x = 1:3, y = 1:3), ggplot2::aes(x, y))
-    stamped[[results$manifest$scenario]] <- !identical(stamp_fake(q), q)
-    writeLines("x", file.path(dir, "figure.png"))
-    return(invisible(NULL))
-  }
-  sc <- scenarios(list(
-    scenarios = data.frame(scenario = c("real", "known"), sims = 1)
-  ))
-  # Results from fake real data, and a session without the flag.
-  save_run(p, only = c("real", "known"), fake_real_data = TRUE)
-  init(p)
-  utils::capture.output(out <- make_outputs(fn, sc))
-  expect_identical(
-    out$file,
-    "v01_results/real/output_fake_data/fake_data_figure.png"
-  )
-  expect_true(stamped$real)
-  # Results from real data, and a session with the flag.
-  save_run(p, only = c("real", "known"))
-  write_lines(
-    p$home,
-    "v01_results/real/output_fake_data/fake_data_old.png",
-    "x"
-  )
-  init(p, fake_real_data = TRUE)
-  printed <- utils::capture.output(out <- make_outputs(fn, sc))
-  expect_identical(out$file, "v01_results/real/output/figure.png")
-  expect_false(stamped$real)
-  expect_false(dir.exists(file.path(
-    p$home,
-    "v01_results",
-    "real",
-    "output_fake_data"
-  )))
-  expect_identical(
-    printed[1],
-    paste0(
-      "pbn: deleted v01_results/real/output_fake_data/, because the real ",
-      "results come from real data, so no output of fake real data of an ",
-      "earlier run stays."
-    )
-  )
-  # The blocks read the manifest too.
-  write_lines(
-    p$home,
-    "v01_functions/blocks.R",
-    "blocks <- list(\"Lines\" = pbn::block(function(results) data.frame(line = c(\"a\", \"b\")), format = \"lines_of\"))"
-  )
-  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
-  init(p, fake_real_data = TRUE)
-  expect_false(any(utils::capture.output(show_block(1)) == "FAKE REAL DATA"))
-  save_run(p, only = c("real", "known"), fake_real_data = TRUE)
-  init(p)
-  expect_identical(utils::capture.output(show_block(1))[2], "FAKE REAL DATA")
 })

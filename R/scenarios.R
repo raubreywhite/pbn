@@ -1,8 +1,3 @@
-# interactive(), in one place, so that the tests can mock it.
-is_interactive <- function() {
-  return(interactive())
-}
-
 # The argset fields that pbn or plnr sets, and the arguments of
 # plnr::Plan$add_analysis(). No setting and no extra dimension MAY have one of
 # these names.
@@ -62,7 +57,7 @@ reserved_fields <- c(
 #' and [get_data()] reads it there before [add_analyses()].
 #'
 #' After [initialize_project()], `scenarios()` also writes
-#' `<version>_results/scenarios.csv`. It has one row for each scenario of
+#' `results/<version>/scenarios.csv`. It has one row for each scenario of
 #' `cfg$scenarios`, also for one that `only` leaves out, with these columns:
 #' - `scenario`: the name.
 #' - `selected`: whether the run includes the scenario.
@@ -122,11 +117,11 @@ scenarios <- function(cfg, only = NULL) {
   return(out)
 }
 
-# The name of the record of record_scenarios() in <version>_results/.
+# The name of the record of record_scenarios() in results/<version>/.
 scenario_record_name <- "scenarios.csv"
 
 # Writes the scenarios `every` of CFG$scenarios to
-# <version>_results/scenarios.csv, with one row for each: `scenario`, its
+# results/<version>/scenarios.csv, with one row for each: `scenario`, its
 # name, `selected`, whether it is in `selected`, and `expect`, whether the
 # functions folder has its expect_<scenario>(). verify() reads it to find a
 # scenario without a check. A run MAY call scenarios() more than once. The
@@ -297,45 +292,4 @@ settings_of <- function(table, scenario) {
   out <- lapply(cols, function(col) return(table[[col]][row]))
   names(out) <- cols
   return(out)
-}
-
-#' End the run script here unless the real data ran
-#'
-#' `end_unless_real()` ends a run script after [save_results()] when the
-#' scenario `"real"` is not among the scenarios of the run. The part of the
-#' script after it is for the real results only, for example the figures.
-#'
-#' @param scenarios The scenarios of the run, from [scenarios()].
-#' @details
-#' - When `"real"` is in `scenarios`, `end_unless_real()` does nothing, and
-#'   the script continues.
-#' - Otherwise, in a non-interactive R session, for example under `Rscript`,
-#'   it prints one line, flushes the output and quits R with status 0. No line
-#'   after it runs.
-#' - Otherwise, in an interactive R session, it stops with an error of class
-#'   `pbn_end_unless_real`. The R session stays open.
-#' @return Invisibly, `NULL`, when `"real"` is in `scenarios`.
-#' @examples
-#' CFG <- list(scenarios = data.frame(scenario = c("real", "null"), sims = 1))
-#' pbn::end_unless_real(pbn::scenarios(CFG))
-#' @family project setup
-#' @seealso `vignette("pbn")`, which builds and runs a small fake project.
-#' @export
-end_unless_real <- function(scenarios) {
-  table <- check_scenario_table(scenarios, "`scenarios`")
-  if ("real" %in% table$scenario) {
-    return(invisible(NULL))
-  }
-  msg <- paste0(
-    "The run had no scenario \"real\", so it ends here. The output part of ",
-    "the script needs the real results."
-  )
-  if (!is_interactive()) {
-    cat("pbn: ", msg, "\n", sep = "")
-    utils::flush.console()
-    flush(stdout())
-    flush(stderr())
-    quit(save = "no", status = 0)
-  }
-  stop(errorCondition(msg, class = "pbn_end_unless_real", call = NULL))
 }

@@ -48,13 +48,13 @@ test_that("two folders: data_files names each file by its folder, a changed file
     )
   )
   utils::capture.output(save_results(r, run$plan, run$scenarios))
-  m <- read_results("v01", home = p$home)$manifest
+  m <- read_results("v001", home = p$home)$manifest
   expect_identical(m$data_files$file, c("lookup/codes.csv", "main/d.csv"))
   expect_identical(
     m$data_files$mtime,
     floor(as.numeric(file.mtime(c(csv, file.path(p$data_default, "d.csv")))))
   )
-  log <- readLines(file.path(p$home, "v01_results", "run.md"))
+  log <- readLines(file.path(p$home, "results/v001", "run.md"))
   expect_true(any(
     log ==
       "The scenario `real` reads the folders `main` (1 file) and `lookup` (1 file)."
@@ -73,7 +73,7 @@ test_that("the same project with its folders and its home in another place gives
     run$plan,
     run$scenarios
   ))
-  file <- file.path("v01_results", "real", "results.qs2")
+  file <- file.path("results/v001", "real", "results.qs2")
   bytes_here <- md5_of(file.path(p$home, file))
   # The run with a cache, and its key.
   run <- real_plan(sourced)
@@ -82,7 +82,7 @@ test_that("the same project with its folders and its home in another place gives
     run$plan,
     run$scenarios
   ))
-  key_here <- read_results("v01", home = p$home)$manifest$data_cache$cache_key
+  key_here <- read_results("v001", home = p$home)$manifest$data_cache$cache_key
 
   # Move: a copy of the project with its cache, and the two folders in other
   # places with other names on the disk.
@@ -113,7 +113,7 @@ test_that("the same project with its folders and its home in another place gives
   lines <- utils::capture.output(r2 <- run_plan(run2$plan))
   expect_match(lines, "^pbn: data d, real sim_0001: reused the cache of ")
   utils::capture.output(save_results(r2, run2$plan, run2$scenarios))
-  m2 <- read_results("v01", home = home2)$manifest
+  m2 <- read_results("v001", home = home2)$manifest
   expect_identical(m2$data_cache$cache_key, key_here)
   run2 <- real_plan(sourced2, cache = FALSE)
   utils::capture.output(save_results(
@@ -160,8 +160,8 @@ test_that("run.md holds no absolute path of the computer, also after save_result
     )
   )
   expect_match(conditionMessage(err), absent, fixed = TRUE)
-  log <- readLines(file.path(p$home, "v01_results", "run.md"))
-  expect_identical(log[1], "# Run log of `project`, version v01")
+  log <- readLines(file.path(p$home, "results/v001", "run.md"))
+  expect_identical(log[1], "# Run log of `project`, version v001")
   expect_false(any(grepl(p$root, log, fixed = TRUE)))
   expect_false(any(grepl(
     normalizePath(tempdir(), winslash = "/"),
@@ -172,7 +172,7 @@ test_that("run.md holds no absolute path of the computer, also after save_result
   skip_if_pbn_not_installed()
   res <- run_script(p$home)
   expect_identical(res$status, 0L, info = res$stdout)
-  log <- readLines(file.path(p$home, "v01_results", "run.md"))
+  log <- readLines(file.path(p$home, "results/v001", "run.md"))
   expect_true(any(
     log == "The scenario `real` reads the folder `main` (1 file)."
   ))

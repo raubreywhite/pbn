@@ -4,15 +4,15 @@ test_that("initialize_project sources the functions folder, returns the paths an
   local_clean_state()
   sourced <- new.env()
   out <- suppressMessages(
-    initialize_project("v01", p$home, p$data_default, env = sourced)
+    initialize_project("v001", p$home, p$data_default, env = sourced)
   )
   home <- normalizePath(p$home, winslash = "/")
   expect_identical(
     out,
     list(
-      version = "v01",
+      version = "v001",
       home = home,
-      results = file.path(home, "v01_results"),
+      results = file.path(home, "results/v001"),
       folders = c(main = p$data_default)
     )
   )
@@ -21,7 +21,7 @@ test_that("initialize_project sources the functions folder, returns the paths an
   # No results folder, no folder with today's date, no other folder.
   after <- sort(list.files(p$root, recursive = TRUE, include.dirs = TRUE))
   expect_identical(after, before)
-  expect_false(dir.exists(file.path(p$home, "v01_results")))
+  expect_false(dir.exists(file.path(p$home, "results/v001")))
   # A data function finds the folder with pbn::folder(), and org::project
   # gets no folder of the project.
   expect_identical(folder("main"), p$data_default)
@@ -36,14 +36,14 @@ test_that("initialize_project drops a final / or \\ of home and of each folder, 
   local_clean_state()
   absent <- file.path(p$root, "absent")
   out <- suppressMessages(initialize_project(
-    "v01",
+    "v001",
     paste0(p$home, "/"),
     c(main = paste0(p$data_default, "/"), lookup = paste0(absent, "//")),
     env = new.env()
   ))
   home <- normalizePath(p$home, winslash = "/")
   expect_identical(out$home, home)
-  expect_identical(out$results, file.path(home, "v01_results"))
+  expect_identical(out$results, file.path(home, "results/v001"))
   expect_identical(out$folders, c(main = p$data_default, lookup = absent))
   expect_identical(state$home, home)
   expect_identical(folder("main", "d.csv"), file.path(p$data_default, "d.csv"))
@@ -107,37 +107,37 @@ test_that("initialize_project stops on a bad version, a bad home, bad folders or
     "`version` must be"
   )
   expect_error(
-    quiet("v01", file.path(p$root, "absent"), p$data_default, env = new.env()),
+    quiet("v001", file.path(p$root, "absent"), p$data_default, env = new.env()),
     "`home` must be the path of one existing folder"
   )
   expect_error(
-    quiet("v01", p$home, c("a", "b"), env = new.env()),
+    quiet("v001", p$home, c("a", "b"), env = new.env()),
     "`folders` has 2 folders without names. Give each a name",
     fixed = TRUE
   )
   expect_error(
-    quiet("v01", p$home, character(0), env = new.env()),
+    quiet("v001", p$home, character(0), env = new.env()),
     "`folders` must be one or more paths of folders",
     fixed = TRUE
   )
   expect_error(
-    quiet("v01", p$home, c(main = "a", "b"), env = new.env()),
+    quiet("v001", p$home, c(main = "a", "b"), env = new.env()),
     "These are not: \"\".",
     fixed = TRUE
   )
   expect_error(
-    quiet("v01", p$home, c(main = "a", `2nd` = "b"), env = new.env()),
+    quiet("v001", p$home, c(main = "a", `2nd` = "b"), env = new.env()),
     "These are not: \"2nd\".",
     fixed = TRUE
   )
   expect_error(
-    quiet("v01", p$home, c(main = "a", main = "b"), env = new.env()),
+    quiet("v001", p$home, c(main = "a", main = "b"), env = new.env()),
     "These come more than once: main.",
     fixed = TRUE
   )
   expect_error(
-    quiet("v02", p$home, p$data_default, env = new.env()),
-    "There is no functions folder .*v02_functions"
+    quiet("v002", p$home, p$data_default, env = new.env()),
+    "There is no functions folder .*v002_functions"
   )
   expect_null(state$results)
   after <- sort(list.files(p$root, recursive = TRUE, include.dirs = TRUE))
@@ -188,7 +188,7 @@ test_that("initialize_project stops on a folder inside another and on a folder t
   local_clean_state()
   quiet <- function(folders) {
     return(suppressMessages(initialize_project(
-      "v01",
+      "v001",
       p$home,
       folders,
       env = new.env()
@@ -206,16 +206,16 @@ test_that("initialize_project stops on a folder inside another and on a folder t
     "The folder main of `folders` is inside the folder again, or is the same folder.",
     fixed = TRUE
   )
-  inside <- file.path(p$home, "v01_results", "real")
+  inside <- file.path(p$home, "results/v001", "real")
   dir.create(inside, recursive = TRUE)
   expect_error(
     quiet(c(main = inside)),
-    "The folder main of `folders` holds or is inside v01_results/, which pbn writes in each run.",
+    "The folder main of `folders` holds or is inside results/v001/, which pbn writes in each run.",
     fixed = TRUE
   )
   expect_error(
     quiet(c(main = p$root)),
-    "The folder main of `folders` holds or is inside v01_results/",
+    "The folder main of `folders` holds or is inside results/v001/",
     fixed = TRUE
   )
   expect_null(state$results)
@@ -320,7 +320,7 @@ test_that("a call with the removed argument data_raw stops with the way to folde
   local_clean_state()
   expect_error(
     suppressMessages(initialize_project(
-      "v01",
+      "v001",
       p$home,
       data_raw = p$data_default,
       env = new.env()
@@ -334,7 +334,7 @@ test_that("a call with the removed argument data_raw stops with the way to folde
   )
   expect_error(
     suppressMessages(initialize_project(
-      "v01",
+      "v001",
       p$home,
       p$data_default,
       datas = 1
@@ -351,18 +351,18 @@ test_that("source_md5 holds the run script and each file of the functions folder
   expect_identical(
     names(state$source_md5),
     c(
-      "v01_functions/_cfg.R",
-      "v01_functions/analyses.R",
-      "v01_functions/double_it.R",
-      "v01_functions/expect_known.R",
-      "v01_functions/expect_null.R",
-      "v01_functions/get_data.R",
-      "v01_run.R"
+      "v001_functions/_cfg.R",
+      "v001_functions/analyses.R",
+      "v001_functions/double_it.R",
+      "v001_functions/expect_known.R",
+      "v001_functions/expect_null.R",
+      "v001_functions/get_data.R",
+      "v001_run.R"
     )
   )
   expect_identical(
-    unname(state$source_md5[["v01_run.R"]]),
-    md5_of(file.path(p$home, "v01_run.R"))
+    unname(state$source_md5[["v001_run.R"]]),
+    md5_of(file.path(p$home, "v001_run.R"))
   )
 })
 
@@ -371,7 +371,7 @@ test_that("fake_md5 is the same with keep.source TRUE and FALSE, and changes wit
   source_fn <- function(keep_source) {
     env <- new.env()
     sys.source(
-      file.path(p$home, "v01_functions", "get_data.R"),
+      file.path(p$home, "v001_functions", "get_data.R"),
       envir = env,
       keep.source = keep_source
     )
@@ -398,21 +398,21 @@ test_that("fake_md5 is the same with keep.source TRUE and FALSE, and changes wit
 
 test_that("read_results reads the direct file, the stacked file or one simulation", {
   p <- local_project()
-  folder <- file.path(p$home, "v01_results", "null")
+  folder <- file.path(p$home, "results/v001", "null")
   dir.create(file.path(folder, "sims_gitexclude"), recursive = TRUE)
   qs2::qs_save(list(a = 1), file.path(folder, "results.qs2"))
   qs2::qs_save(
     list(a = 2),
     file.path(folder, "sims_gitexclude", "sim_0002.qs2")
   )
-  expect_identical(read_results("v01", "null", home = p$home), list(a = 1))
+  expect_identical(read_results("v001", "null", home = p$home), list(a = 1))
   expect_identical(
-    read_results("v01", "null", sim = 2, home = p$home),
+    read_results("v001", "null", sim = 2, home = p$home),
     list(a = 2)
   )
   # A clone of the repository has no file of a simulation.
   expect_error(
-    read_results("v01", "null", sim = 3, home = p$home),
+    read_results("v001", "null", sim = 3, home = p$home),
     paste0(
       "There is no results file of the simulation 3 at ",
       file.path(folder, "sims_gitexclude", "sim_0003.qs2"),
@@ -422,8 +422,8 @@ test_that("read_results reads the direct file, the stacked file or one simulatio
     ),
     fixed = TRUE
   )
-  expect_error(read_results("v01", "Null", home = p$home), "`scenario` must")
-  expect_error(read_results("v01", "null", sim = 0, home = p$home), "`sim`")
+  expect_error(read_results("v001", "Null", home = p$home), "`scenario` must")
+  expect_error(read_results("v001", "null", sim = 0, home = p$home), "`sim`")
 })
 
 # The start of the project in `p`, as the first line of the run script does,
@@ -432,7 +432,7 @@ start_project <- function(p, env = parent.frame()) {
   local_clean_state(env)
   env <- new.env(parent = globalenv())
   suppressMessages(initialize_project(
-    "v01",
+    "v001",
     p$home,
     p$data_default,
     env = env
@@ -448,10 +448,10 @@ long_file_project <- function(lines, env = parent.frame()) {
   p$marker <- file.path(p$root, "marker.txt")
   write_lines(
     p$home,
-    "v01_functions/a_marker.R",
+    "v001_functions/a_marker.R",
     paste0("writeLines(\"sourced\", \"", p$marker, "\")")
   )
-  write_lines(p$home, "v01_functions/long.R", lines)
+  write_lines(p$home, "v001_functions/long.R", lines)
   return(p)
 }
 
@@ -466,18 +466,18 @@ lines_1001 <- paste0("x", seq_len(1001), " <- 1")
 
 test_that("a functions file over the limit stops the start before org sources a file, as check_project() fails it", {
   p <- long_file_project(lines_1001)
-  expect_identical(loc_status(p), c("v01_functions/long.R" = "FAIL"))
+  expect_identical(loc_status(p), c("v001_functions/long.R" = "FAIL"))
   err <- tryCatch(start_project(p), error = function(e) return(e))
   expect_s3_class(err, "error")
   expect_identical(
     conditionMessage(err),
     paste0(
-      "These files of v01_functions/ fail the rule loc_per_file of pbn.yml, ",
+      "These files of v001_functions/ fail the rule loc_per_file of pbn.yml, ",
       "so the project does not start:\n",
-      "  v01_functions/long.R: 1001 code lines, more than 1000\n",
+      "  v001_functions/long.R: 1001 code lines, more than 1000\n",
       "Split each file. A file that MUST stay long needs its path under ",
       "allow: loc_per_file: in pbn.yml, for example allow: {loc_per_file: ",
-      "[v01_functions/long.R]}."
+      "[v001_functions/long.R]}."
     )
   )
   expect_false(file.exists(p$marker))
@@ -492,38 +492,42 @@ expect_allowed_start <- function(entry) {
   write_pbn_yml(p$home, "allow:", paste0("  loc_per_file: [", entry, "]"))
   expect_identical(
     loc_status(p),
-    c("v01_functions/long.R" = "WARN"),
+    c("v001_functions/long.R" = "WARN"),
     info = entry
   )
   env <- start_project(p)
   expect_true(file.exists(p$marker), info = entry)
   expect_identical(env$x1001, 1, info = entry)
-  expect_identical(state$version, "v01", info = entry)
+  expect_identical(state$version, "v001", info = entry)
   return(invisible(NULL))
 }
 
 test_that("an allow entry on the long file lets the project start, and check_project() does not fail it", {
-  expect_allowed_start("v01_functions/long.R")
+  expect_allowed_start("v001_functions/long.R")
 })
 
 test_that("an allow entry on the folder of the long file lets the project start, with or without a final /", {
-  expect_allowed_start("v01_functions")
-  expect_allowed_start("v01_functions/")
+  expect_allowed_start("v001_functions")
+  expect_allowed_start("v001_functions/")
 })
 
 test_that("a second long file that is not allowed stops the start, and the error names only that file", {
   p <- long_file_project(lines_1001)
-  write_lines(p$home, "v01_functions/long2.R", paste0("y", seq_len(1002), " <- 1"))
-  write_pbn_yml(p$home, "allow:", "  loc_per_file: [v01_functions/long.R]")
+  write_lines(
+    p$home,
+    "v001_functions/long2.R",
+    paste0("y", seq_len(1002), " <- 1")
+  )
+  write_pbn_yml(p$home, "allow:", "  loc_per_file: [v001_functions/long.R]")
   expect_identical(
     loc_status(p),
-    c("v01_functions/long.R" = "WARN", "v01_functions/long2.R" = "FAIL")
+    c("v001_functions/long.R" = "WARN", "v001_functions/long2.R" = "FAIL")
   )
   err <- tryCatch(start_project(p), error = function(e) return(e))
   expect_s3_class(err, "error")
   expect_match(
     conditionMessage(err),
-    "\n  v01_functions/long2.R: 1002 code lines, more than 1000\nSplit",
+    "\n  v001_functions/long2.R: 1002 code lines, more than 1000\nSplit",
     fixed = TRUE
   )
   expect_no_match(conditionMessage(err), "long.R:", fixed = TRUE)
@@ -536,10 +540,10 @@ test_that("the level warn or off lets the project start, and the start uses the 
   write_pbn_yml(p$home, "rules:", "  loc_per_file: {limit: 60}")
   expect_no_error(start_project(p))
   write_pbn_yml(p$home, "rules:", "  loc_per_file: {limit: 59}")
-  expect_identical(loc_status(p), c("v01_functions/long.R" = "FAIL"))
+  expect_identical(loc_status(p), c("v001_functions/long.R" = "FAIL"))
   expect_error(
     start_project(p),
-    "v01_functions/long.R: 60 code lines, more than 59\n",
+    "v001_functions/long.R: 60 code lines, more than 59\n",
     fixed = TRUE
   )
   for (level in c("warn", "off")) {
@@ -556,7 +560,7 @@ test_that("the level warn or off lets the project start, and the start uses the 
   }
 })
 
-# A project whose file v01_functions/long.R is one string of 1202 lines.
+# A project whose file v001_functions/long.R is one string of 1202 lines.
 string_file_project <- function(env = parent.frame()) {
   return(long_file_project(
     c(
@@ -570,10 +574,10 @@ string_file_project <- function(env = parent.frame()) {
 
 test_that("a long file that is one string of 1202 lines stops the start before org sources a file", {
   p <- string_file_project()
-  expect_identical(loc_status(p), c("v01_functions/long.R" = "FAIL"))
+  expect_identical(loc_status(p), c("v001_functions/long.R" = "FAIL"))
   expect_error(
     start_project(p),
-    "v01_functions/long.R: 1202 code lines, more than 1000\n",
+    "v001_functions/long.R: 1202 code lines, more than 1000\n",
     fixed = TRUE
   )
   expect_false(file.exists(p$marker))
@@ -581,9 +585,30 @@ test_that("a long file that is one string of 1202 lines stops the start before o
 
 test_that("a long file that is one string of 1202 lines starts when an allow entry covers it", {
   p <- string_file_project()
-  write_pbn_yml(p$home, "allow:", "  loc_per_file: [v01_functions/long.R]")
-  expect_identical(loc_status(p), c("v01_functions/long.R" = "WARN"))
+  write_pbn_yml(p$home, "allow:", "  loc_per_file: [v001_functions/long.R]")
+  expect_identical(loc_status(p), c("v001_functions/long.R" = "WARN"))
   env <- start_project(p)
   expect_true(file.exists(p$marker))
   expect_length(strsplit(env$lookup, "\n", fixed = TRUE)[[1]], 1201L)
+})
+
+test_that("a version with two digits stops with one line that says that versions have three digits, in each function that takes a version", {
+  p <- local_project()
+  want <- "Versions have three digits: write \"v001\" and not \"v01\"."
+  got <- c(
+    initialize_project = said_error(
+      initialize_project("v01", p$home, p$data_default, env = new.env())
+    ),
+    read_results = said_error(read_results("v01", home = p$home)),
+    freeze_version = said_error(freeze_version("v01", p$home)),
+    new_version = said_error(new_version("v01", home = p$home)),
+    verify = said_error(verify("v01", home = p$home)),
+    import_blocks = said_error(import_blocks("v01", home = p$home)),
+    show_block = said_error(show_block(1, version = "v01", home = p$home))
+  )
+  expect_identical(unname(got), rep(want, length(got)))
+  expect_identical(
+    said_error(read_results("v1", home = p$home)),
+    "`version` must be \"v\" and three digits, for example \"v001\"."
+  )
 })

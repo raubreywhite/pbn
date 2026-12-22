@@ -9,7 +9,7 @@ local_index_project <- function(env = parent.frame()) {
   p <- local_project(env = env)
   write_lines(
     p$home,
-    "v01_functions/index.R",
+    "v001_functions/index.R",
     c(
       "peek_type <- function(data, argset) {",
       "  return(CFG$vars[var == \"x\", type])",
@@ -130,7 +130,7 @@ test_that("the check passes an analysis that reads CFG, calls a function of CFG 
   p <- local_index_project()
   write_lines(
     p$home,
-    "v01_functions/zz_cfg_more.R",
+    "v001_functions/zz_cfg_more.R",
     c(
       "CFG$plus_one <- function(x) return(x + 1)",
       "CFG$model <- y ~ x",
@@ -154,7 +154,7 @@ test_that("a data function that changes CFG fails each analysis that gets its da
     p <- local_index_project()
     write_lines(
       p$home,
-      "v01_functions/zz_data_peek.R",
+      "v001_functions/zz_data_peek.R",
       c(
         "data_peek <- function(scenario, sim) {",
         "  # In null, an index on var in simulation 1. The other simulations",
@@ -437,51 +437,11 @@ test_that("object_change names the first top-level element of a list that change
   )
 })
 
-test_that("an output function that changes CFG in place fails its scenario through make_outputs, and names CFG$vars", {
-  p <- local_index_project()
-  run <- save_run(p)
-  fn <- function(results, dir) {
-    peek <- function() return(CFG$vars[var == "x", type])
-    environment(peek) <- state$env
-    peek()
-    writeLines("x", file.path(dir, "figure.png"))
-    return(invisible(NULL))
-  }
-  err <- NULL
-  utils::capture.output(
-    err <- tryCatch(make_outputs(fn, run$scenarios), error = function(e) e)
-  )
-  expect_identical(
-    conditionMessage(err),
-    paste0(
-      "The output function changed the object 'CFG' of the functions folder ",
-      "in place, at CFG$vars: a new attribute 'index', for the scenario ",
-      "\"real\". A later call of the output function or of an expect_ ",
-      "function would see the change. Change a copy, for example ",
-      "x <- data.table::copy(CFG$table)."
-    )
-  )
-  lines <- readLines(file.path(p$home, "v01_results", "run.md"))
-  expect_true(any(grepl(
-    "make_outputs() failed for the scenario `real`.",
-    lines,
-    fixed = TRUE
-  )))
-  # Without the change, the same output passes.
-  quiet <- function(results, dir) {
-    writeLines("x", file.path(dir, "figure.png"))
-    return(invisible(NULL))
-  }
-  sourced <- init(p)
-  run <- save_run(p)
-  utils::capture.output(expect_no_error(make_outputs(quiet, run$scenarios)))
-})
-
 test_that("an expect_ function that changes CFG in place fails one assertion, which names CFG$vars", {
   p <- local_index_project()
   write_lines(
     p$home,
-    "v01_functions/expect_known.R",
+    "v001_functions/expect_known.R",
     c(
       expect_known_lines(),
       "expect_known_plain <- expect_known",
@@ -495,7 +455,7 @@ test_that("an expect_ function that changes CFG in place fails one assertion, wh
   expect_match(conditionMessage(run$err), "assertions failed")
   check <- utils::read.csv(file.path(
     p$home,
-    "v01_results",
+    "results/v001",
     "known",
     "check.csv"
   ))

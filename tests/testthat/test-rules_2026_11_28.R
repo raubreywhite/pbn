@@ -1,5 +1,4 @@
-# The rule results_current, and the key not_applicable of an entry of a
-# checklist file guidelines/<x>.yml.
+# The rule results_current.
 
 # The status, the path and the detail of each finding of the rule `rule`.
 rows_28 <- function(home, rule) {
@@ -7,41 +6,47 @@ rows_28 <- function(home, rule) {
   return(found[found$rule == rule, c("status", "path", "detail")])
 }
 
-# Writes `version`_results/`scenario`/results.qs2 in `home` with only a
-# manifest. Its source_md5 is `md5`, or else the md5 of the code of the
-# version on the disk now, as initialize_project() records it.
-write_manifest_results <- function(home, version, scenario, md5 = NULL) {
-  if (is.null(md5)) {
-    md5 <- manifest_md5_of(
-      home,
-      version,
-      source_md5(home, version)
-    )
-  }
-  folder <- file.path(home, paste0(version, "_results"), scenario)
+# Writes results/`version`/`scenario`/results.qs2 in `home` with only a
+# manifest. `md5` names the md5 of the run script and of the files of the
+# functions folder, by default those on the disk now. The manifest holds that
+# of the run script in run_script_md5, as save_results() writes it.
+write_manifest_results <- function(
+  home,
+  version,
+  scenario,
+  md5 = source_md5(home, version)
+) {
+  folder <- file.path(home, "results", version, scenario)
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+  script <- names(md5) == paste0(version, "_run.R")
   qs2::qs_save(
-    list(manifest = list(version = version, source_md5 = md5)),
+    list(
+      manifest = list(
+        version = version,
+        source_md5 = md5[!script],
+        run_script_md5 = unname(md5[script])
+      )
+    ),
     file.path(folder, "results.qs2")
   )
   return(invisible(file.path(folder, "results.qs2")))
 }
 
-# Copies the run script and the functions folder of v01 to v02, so that
-# v02 is the newest version.
-add_v02 <- function(home) {
-  lines <- readLines(file.path(home, "v01_run.R"))
-  write_lines(home, "v02_run.R", gsub("v01", "v02", lines, fixed = TRUE))
-  dir.create(file.path(home, "v02_functions"))
+# Copies the run script and the functions folder of v001 to v002, so that
+# v002 is the newest version.
+add_v002 <- function(home) {
+  lines <- readLines(file.path(home, "v001_run.R"))
+  write_lines(home, "v002_run.R", gsub("v001", "v002", lines, fixed = TRUE))
+  dir.create(file.path(home, "v002_functions"))
   file.copy(
-    list.files(file.path(home, "v01_functions"), full.names = TRUE),
-    file.path(home, "v02_functions")
+    list.files(file.path(home, "v001_functions"), full.names = TRUE),
+    file.path(home, "v002_functions")
   )
   return(invisible(home))
 }
 
 results_current_pass <- paste(
-  "in the newest version, every vNN_results/<scenario>/results.qs2",
+  "in the newest version, every results/vNNN/<scenario>/results.qs2",
   "comes from the run script and the functions folder on the disk now"
 )
 
@@ -61,47 +66,6 @@ stale_detail <- function(f, first) {
   ))
 }
 
-# One entry of a checklist file: the item id `item`, the kind `kind` and
-# the extra lines `extra`, as the lines of guidelines/<x>.yml.
-na_entry <- function(item, kind = "result", extra = character(0)) {
-  return(c(
-    paste0("  - item: \"", item, "\""),
-    "    section: Results",
-    "    topic: Main results",
-    paste0("    kind: ", kind),
-    paste0("    ", extra, recycle0 = TRUE),
-    paste0("    text: \"Report item ", item, "\"")
-  ))
-}
-
-# Writes guidelines/mini.yml in `home` with the entries `entries`, each the
-# lines of na_entry().
-write_mini <- function(home, entries) {
-  return(write_lines(
-    home,
-    "guidelines/mini.yml",
-    c("id: mini", "title: MINI", "items:", unlist(entries))
-  ))
-}
-
-# Writes `version`_functions/blocks.R in `home` with one block "Effect"
-# whose items are the tags `tags`.
-write_effect_block <- function(home, tags, version = "v01") {
-  return(write_lines(
-    home,
-    paste0(version, "_functions/blocks.R"),
-    c(
-      "blocks <- list(",
-      "  \"Effect\" = pbn::block(",
-      "    function(results) results$effect,",
-      "    format = \"ci\",",
-      paste0("    items = c(", paste0("\"", tags, "\"", collapse = ", "), ")"),
-      "  )",
-      ")"
-    )
-  ))
-}
-
 test_that("the PASS line of results_current names the newest version", {
   q <- local_project()
   expect_identical(
@@ -113,13 +77,13 @@ test_that("the PASS line of results_current names the newest version", {
 
 test_that("results_current passes results whose manifest holds the md5 of the code on the disk now", {
   p <- local_project()
-  write_manifest_results(p$home, "v01", "real")
-  write_manifest_results(p$home, "v01", "known")
+  write_manifest_results(p$home, "v001", "real")
+  write_manifest_results(p$home, "v001", "known")
   # A file of data for each person beside it that qs2 cannot read: the rule
   # never opens it.
   writeLines(
     "not qs2",
-    file.path(p$home, "v01_results", "real", "results_gitexclude.qs2")
+    file.path(p$home, "results/v001", "real", "results_gitexclude.qs2")
   )
   expect_identical(
     rows_28(p$home, "results_current"),
@@ -131,24 +95,24 @@ test_that("results_current passes results whose manifest holds the md5 of the co
 
 test_that("results_current fails results whose manifest differs from the code on the disk now, and names the scenario and the first file that differs", {
   p <- local_project()
-  write_manifest_results(p$home, "v01", "real")
-  write_manifest_results(p$home, "v01", "known")
+  write_manifest_results(p$home, "v001", "real")
+  write_manifest_results(p$home, "v001", "known")
   write_lines(
     p$home,
-    "v01_functions/double_it.R",
+    "v001_functions/double_it.R",
     "double_it <- function(x) return(3 * x)"
   )
-  write_lines(p$home, "v01_functions/get_data.R", c(get_data_lines(), "# x"))
-  f_known <- "v01_results/known/results.qs2"
-  f_real <- "v01_results/real/results.qs2"
+  write_lines(p$home, "v001_functions/get_data.R", c(get_data_lines(), "# x"))
+  f_known <- "results/v001/known/results.qs2"
+  f_real <- "results/v001/real/results.qs2"
   expect_identical(
     rows_28(p$home, "results_current"),
     data.frame(
       status = c("FAIL", "FAIL"),
       path = c(f_known, f_real),
       detail = c(
-        stale_detail(f_known, "v01_functions/double_it.R"),
-        stale_detail(f_real, "v01_functions/double_it.R")
+        stale_detail(f_known, "v001_functions/double_it.R"),
+        stale_detail(f_real, "v001_functions/double_it.R")
       )
     ),
     ignore_attr = TRUE
@@ -156,227 +120,96 @@ test_that("results_current fails results whose manifest differs from the code on
   expect_rule_red("results_current", project_findings(p$home))
 })
 
+test_that("results_current names a changed run script, and a change in manuscript/ leaves the results current", {
+  p <- local_project()
+  write_blocks_file(p$home, "Table 1" = table1_block)
+  write_manifest_results(p$home, "v001", "real")
+  write_blocks_file(p$home, "Table 2" = table1_block)
+  expect_identical(rows_28(p$home, "results_current")$status, "PASS")
+  run <- file.path(p$home, "v001_run.R")
+  writeLines(c(readLines(run), "x <- 1"), run)
+  expect_identical(
+    rows_28(p$home, "results_current")$detail,
+    stale_detail("results/v001/real/results.qs2", "v001_run.R")
+  )
+})
+
 test_that("results_current names a file that is only in the manifest, or only on the disk", {
   p <- local_project()
-  md5 <- manifest_md5_of(
-    p$home,
-    "v01",
-    source_md5(p$home, "v01")
-  )
+  md5 <- source_md5(p$home, "v001")
   write_manifest_results(
     p$home,
-    "v01",
+    "v001",
     "real",
-    c(md5, "v01_functions/aaa_gone.R" = strrep("a", 32))
+    c(md5, "v001_functions/aaa_gone.R" = strrep("a", 32))
   )
-  f <- "v01_results/real/results.qs2"
+  f <- "results/v001/real/results.qs2"
   expect_identical(
     rows_28(p$home, "results_current")$detail,
-    stale_detail(f, "v01_functions/aaa_gone.R")
+    stale_detail(f, "v001_functions/aaa_gone.R")
   )
-  write_manifest_results(p$home, "v01", "real")
-  write_lines(p$home, "v01_functions/aab_new.R", "f <- function() return(1)")
+  write_manifest_results(p$home, "v001", "real")
+  write_lines(p$home, "v001_functions/aab_new.R", "f <- function() return(1)")
   expect_identical(
     rows_28(p$home, "results_current")$detail,
-    stale_detail(f, "v01_functions/aab_new.R")
+    stale_detail(f, "v001_functions/aab_new.R")
   )
 })
 
 test_that("results_current ignores the stale results of an older version", {
   p <- local_project()
-  write_manifest_results(p$home, "v01", "real", c(v01_run.R = strrep("0", 32)))
-  add_v02(p$home)
-  write_manifest_results(p$home, "v02", "real")
+  write_manifest_results(
+    p$home,
+    "v001",
+    "real",
+    c(v001_run.R = strrep("0", 32))
+  )
+  add_v002(p$home)
+  write_manifest_results(p$home, "v002", "real")
   expect_identical(
     rows_28(p$home, "results_current"),
     data.frame(status = "PASS", path = "", detail = results_current_pass),
     ignore_attr = TRUE
   )
   # The same stale manifest in the newest version fails.
-  write_manifest_results(p$home, "v02", "real", c(v02_run.R = strrep("0", 32)))
+  write_manifest_results(
+    p$home,
+    "v002",
+    "real",
+    c(v002_run.R = strrep("0", 32))
+  )
   expect_identical(
     rows_28(p$home, "results_current")$path,
-    "v02_results/real/results.qs2"
+    "results/v002/real/results.qs2"
   )
-})
-
-test_that("guidelines_valid passes an entry with not_applicable of one string", {
-  p <- local_project()
-  write_mini(
-    p$home,
-    list(
-      na_entry("1", extra = "not_applicable: \"no exposure in this design\""),
-      na_entry("2", kind = "prose", extra = "not_applicable: \"no protocol\"")
-    )
-  )
-  expect_identical(rows_28(p$home, "guidelines_valid")$status, "PASS")
-  expect_rule_green("guidelines_valid", project_findings(p$home))
-})
-
-test_that("guidelines_valid fails not_applicable that is empty, a list or a number", {
-  p <- local_project()
-  write_mini(
-    p$home,
-    list(
-      na_entry("1", extra = "not_applicable: \"\""),
-      na_entry("2", extra = "not_applicable: [a, b]"),
-      na_entry("3", extra = "not_applicable: 3"),
-      na_entry("4", extra = "not_applicable:")
-    )
-  )
-  expect_identical(
-    rows_28(p$home, "guidelines_valid"),
-    data.frame(
-      status = "FAIL",
-      path = "guidelines/mini.yml",
-      detail = with_fix(
-        "guidelines_valid",
-        paste0(
-          "guidelines/mini.yml: ",
-          "item 1: the key not_applicable is not one string; ",
-          "item 2: the key not_applicable is not one string; ",
-          "item 3: the key not_applicable is not one string; and 1 more"
-        )
-      )
-    ),
-    ignore_attr = TRUE
-  )
-  expect_rule_red("guidelines_valid", project_findings(p$home))
-})
-
-test_that("guidelines_covered gives no WARN for a result item with not_applicable", {
-  p <- local_project()
-  write_mini(
-    p$home,
-    list(
-      na_entry("1"),
-      na_entry("2", extra = "not_applicable: \"no exposure\"")
-    )
-  )
-  write_effect_block(p$home, "mini:1")
-  expect_identical(rows_28(p$home, "guidelines_covered")$status, "PASS")
-  expect_rule_green("guidelines_covered", project_findings(p$home))
-})
-
-test_that("a block that names an item with not_applicable gives a WARN guidelines_covered", {
-  p <- local_project()
-  write_mini(
-    p$home,
-    list(
-      na_entry("1"),
-      na_entry("2", extra = "not_applicable: \"no exposure\"")
-    )
-  )
-  write_effect_block(p$home, c("mini:1", "mini:2"))
-  expect_identical(
-    rows_28(p$home, "guidelines_covered"),
-    data.frame(
-      status = "WARN",
-      path = "v01_functions/blocks.R",
-      detail = with_fix(
-        "guidelines_covered",
-        paste0(
-          "v01_functions/blocks.R: the block \"Effect\" names mini:2, which ",
-          "is tagged but marked not applicable in guidelines/*.yml"
-        )
-      )
-    ),
-    ignore_attr = TRUE
-  )
-  expect_rule_red(
-    "guidelines_covered",
-    project_findings(p$home),
-    level = "warn"
-  )
-})
-
-# A project for make_checklists(): guidelines/mini.yml with a result item 1
-# without a block, a result item 2 and a prose item 3 with not_applicable,
-# and a prose item 4, and the manuscript manuscript/built/v01/paper.md.
-na_checklist_home <- function(env = parent.frame()) {
-  home <- tempfile("pbnna")
-  dir.create(home)
-  withr::defer(unlink(home, recursive = TRUE), envir = env)
-  home <- normalizePath(home, winslash = "/")
-  write_lines(home, "pbn.yml", house_line)
-  write_mini(
-    home,
-    list(
-      na_entry("1"),
-      na_entry("2", extra = "not_applicable: \"no exposure\""),
-      na_entry("3", kind = "prose", extra = "not_applicable: \"no protocol\""),
-      na_entry("4", kind = "prose")
-    )
-  )
-  write_lines(
-    home,
-    "manuscript/built/v01/paper.md",
-    c("# A paper", "", "Text.")
-  )
-  return(home)
-}
-
-test_that("make_checklists() gives an item with not_applicable the status not applicable: <reason>, for each kind", {
-  home <- na_checklist_home()
-  out <- make_checklists("v01", home = home)
-  expect_identical(
-    out$Status,
-    c(
-      "no block",
-      "not applicable: no exposure",
-      "not applicable: no protocol",
-      "to fill"
-    )
-  )
-  lines <- readLines(file.path(home, "manuscript/built/v01/checklist_mini.md"))
-  expect_identical(
-    grep("| not applicable", lines, fixed = TRUE, value = TRUE),
-    c(
-      "| Results | 2 | Report item 2 |  | not applicable: no exposure |",
-      "| Results | 3 | Report item 3 |  | not applicable: no protocol |"
-    )
-  )
-})
-
-test_that("make_checklists() reads no block of an item with not_applicable", {
-  home <- na_checklist_home()
-  # The block names the item 2 only, and there is no blocks.qs2. A block of
-  # an item that applies would stop make_checklists().
-  write_effect_block(home, "mini:2")
-  expect_no_error(out <- make_checklists("v01", home = home))
-  expect_identical(out$Status[2], "not applicable: no exposure")
 })
 
 test_that("results_current reads the results of the disk, also when git ignores them", {
   skip_if_not(nzchar(Sys.which("git")), "git is not installed")
   p <- local_project()
-  # .gitignore of local_project() ignores v01_results/.
+  # .gitignore of local_project() ignores results/v001/.
   git_in(p$home, "init", "-q")
   f <- write_manifest_results(
     p$home,
-    "v01",
+    "v001",
     "real",
-    c(v01_run.R = strrep("0", 32))
+    c(v001_run.R = strrep("0", 32))
   )
-  expect_false("v01_results/real/results.qs2" %in% project_entries(p$home))
+  expect_false("results/v001/real/results.qs2" %in% project_entries(p$home))
   expect_identical(
     rows_28(p$home, "results_current")$detail,
-    stale_detail("v01_results/real/results.qs2", "v01_functions/_cfg.R")
+    stale_detail("results/v001/real/results.qs2", "v001_functions/_cfg.R")
   )
 })
 
 test_that("results_current fails a manifest that names a file twice, also when its first md5 is current", {
   p <- local_project()
-  md5 <- manifest_md5_of(
-    p$home,
-    "v01",
-    source_md5(p$home, "v01")
-  )
-  twice <- c(md5, md5["v01_functions/double_it.R"])
+  md5 <- source_md5(p$home, "v001")
+  twice <- c(md5, md5["v001_functions/double_it.R"])
   twice[length(twice)] <- strrep("b", 32)
-  write_manifest_results(p$home, "v01", "real", twice)
+  write_manifest_results(p$home, "v001", "real", twice)
   expect_identical(
     rows_28(p$home, "results_current")$detail,
-    stale_detail("v01_results/real/results.qs2", "v01_functions/double_it.R")
+    stale_detail("results/v001/real/results.qs2", "v001_functions/double_it.R")
   )
 })

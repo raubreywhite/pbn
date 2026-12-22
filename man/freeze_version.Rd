@@ -7,7 +7,7 @@
 freeze_version(version, home = ".")
 }
 \arguments{
-\item{version}{The version, \code{"v"} and two digits, for example \code{"v01"}.}
+\item{version}{The version, \code{"v"} and three digits, for example \code{"v001"}.}
 
 \item{home}{The project folder.}
 }
@@ -31,7 +31,7 @@ with LF line ends. Each CR LF counts as LF, because R parses the file the
 same either way. So a checkout with CR LF line ends, for example on
 Windows with the git setting \code{core.autocrlf = true}, gives the same md5
 for such a file. The md5 of every other file is that of its bytes. When
-each \code{.R} file has LF line ends, \verb{md5sum -c v01_frozen.md5}, run in
+each \code{.R} file has LF line ends, \verb{md5sum -c v001_frozen.md5}, run in
 \code{home}, also checks the files.
 
 Freeze a version when its results go into a manuscript or to a reader.
@@ -41,11 +41,11 @@ since the first call as intended. It then prints the files whose md5 it changes.
 }
 \examples{
 home <- file.path(tempdir(), "pbn_freeze_example")
-dir.create(file.path(home, "v01_functions"), recursive = TRUE)
-writeLines("x <- 1", file.path(home, "v01_run.R"))
-writeLines("f <- function() return(1)", file.path(home, "v01_functions", "f.R"))
-pbn::freeze_version("v01", home = home)
-readLines(file.path(home, "v01_frozen.md5"))
+dir.create(file.path(home, "v001_functions"), recursive = TRUE)
+writeLines("x <- 1", file.path(home, "v001_run.R"))
+writeLines("f <- function() return(1)", file.path(home, "v001_functions", "f.R"))
+pbn::freeze_version("v001", home = home)
+readLines(file.path(home, "v001_frozen.md5"))
 
 unlink(home, recursive = TRUE)
 }

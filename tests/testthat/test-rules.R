@@ -29,9 +29,6 @@ test_that("inst/rules/ holds the one set, with every rule of check_project() in 
       "comment_share",
       "no_escape_hatches",
       "real_results_are_fake",
-      "guidelines_covered",
-      "figures_from_blocks",
-      "figures_drawn",
       "unknown_path"
     )
   )
@@ -69,8 +66,8 @@ test_that("inst/rules/ holds the one set, with every rule of check_project() in 
   expect_identical(sort(names(locked_reasons)), sort(locked))
 })
 
-test_that("check_results() has the rules that pbn.yml cannot name", {
-  expect_identical(check_results(list())$rule, results_rule_names)
+test_that("contract_rows() has the rules that pbn.yml cannot name", {
+  expect_identical(contract_rows(list())$rule, results_rule_names)
 })
 
 test_that("a project without pbn.yml stops check_project() and initialize_project() with the one line to write", {
@@ -89,7 +86,7 @@ test_that("a project without pbn.yml stops check_project() and initialize_projec
   local_clean_state()
   expect_error(
     suppressMessages(initialize_project(
-      "v01",
+      "v001",
       p$home,
       p$data_default,
       env = new.env()
@@ -461,7 +458,7 @@ test_that("pbn.yml stops on an unknown parameter, a bad level, a bad limit and a
   )
 })
 
-test_that("pbn.yml cannot weaken or allow a locked rule, or a rule of check_results()", {
+test_that("pbn.yml cannot weaken or allow a locked rule, or a check of a results file", {
   for (rule in c(
     "results_contract",
     "gitexclude_not_tracked",
@@ -517,7 +514,7 @@ test_that("pbn.yml cannot weaken or allow a locked rule, or a rule of check_resu
       paste0(
         "pbn.yml: ",
         key,
-        ": no_row_per_person is a rule of check_results(), which the rule ",
+        ": no_row_per_person is a check of a results file, which the rule ",
         "results_contract runs. results_contract is locked, and pbn.yml ",
         "cannot change it. ",
         locked_reasons[["results_contract"]]
@@ -559,7 +556,7 @@ test_that("off runs no rule and prints OFF, and warn turns each FAIL of a rule i
     "Rules: house_2026_12_12, 2 overrides, 0 allowed paths (pbn.yml)"
   )
   expect_true("OFF  loc_per_file  off in pbn.yml" %in% out)
-  expect_identical(out[length(out)], "44 PASS, 1 WARN, 0 FAIL, 1 OFF")
+  expect_identical(out[length(out)], "34 PASS, 1 WARN, 0 FAIL, 1 OFF")
 
   # A rule that is off does not run: its function is never called.
   calls <- 0
@@ -763,7 +760,7 @@ test_that("check_project.R ends with status 0 when pbn.yml turns each FAIL into 
     "WARN  lower_case_names  adhoc/Notes.txt",
     fixed = TRUE
   )
-  expect_match(res$stdout, "45 PASS, 1 WARN, 0 FAIL, 0 OFF", fixed = TRUE)
+  expect_match(res$stdout, "35 PASS, 1 WARN, 0 FAIL, 0 OFF", fixed = TRUE)
 })
 
 test_that("an allow entry that is not a path inside the project stops: empty, /, ., a path from / and a path with . or ..", {
@@ -792,7 +789,7 @@ test_that("an allow entry that is not a path inside the project stops: empty, /,
     fixed = TRUE
   )
   # A folder entry of a locked rule stops, as any entry of it.
-  write_pbn_yml(p$home, "allow:", "  results_contract: [v01_results]")
+  write_pbn_yml(p$home, "allow:", "  results_contract: [results/v001]")
   expect_error(
     read_rules(p$home),
     "is locked, so pbn.yml cannot allow a path for it.",
@@ -802,7 +799,11 @@ test_that("an allow entry that is not a path inside the project stops: empty, /,
 
 test_that("project_findings() lists the files of the project once, and the next call reads the disk again", {
   p <- local_project()
-  write_lines(p$home, "pbn.yml", c("extends: house_2026_12_12", "ignore: [old/]"))
+  write_lines(
+    p$home,
+    "pbn.yml",
+    c("extends: house_2026_12_12", "ignore: [old/]")
+  )
   calls <- 0
   list_files <- git_files
   local_mocked_bindings(git_files = function(path) {

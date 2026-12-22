@@ -38,7 +38,6 @@ reference:
     - folder
     - real_data_is_fake
     - scenarios
-    - end_unless_real
 
 - title: "The plan"
   contents:
@@ -53,9 +52,6 @@ reference:
   contents:
     - save_results
     - read_results
-    - check_results
-    - render_run
-    - update_blocks
 
 - title: "Checks of fake scenarios"
   contents:
@@ -65,19 +61,6 @@ reference:
 - title: "Output"
   contents:
     - make_outputs
-    - stamp_fake
-    - copy_outputs
-    - render_built
-    - panel_numbers
-    - plot_dag
-    - plot_path_model
-    - block
-    - figure
-    - table_sheet
-    - make_figures
-    - bin_counts
-    - txt
-    - make_checklists
 
 - title: "Running on an air-gapped server"
   contents:

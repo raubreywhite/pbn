@@ -19,8 +19,8 @@ initialize_project(
 )
 }
 \arguments{
-\item{version}{The version, written as \code{"v"} and two digits, for example
-\code{"v01"}.}
+\item{version}{The version, written as \code{"v"} and three digits, for example
+\code{"v001"}.}
 
 \item{home}{The project folder. It holds \verb{<version>_run.R},
 \verb{<version>_functions/} and the file of the rules \code{pbn.yml}.}
@@ -77,7 +77,7 @@ paths of the folders.
 }
 \description{
 \code{initialize_project()} sets the paths of a project version and sources its
-functions folder. It MUST be the first call in every \code{vNN_run.R}.
+functions folder. It MUST be the first call in every \code{vNNN_run.R}.
 }
 \details{
 \code{initialize_project()} does these steps in this order:
@@ -91,9 +91,8 @@ the level and the section \code{allow} of \code{pbn.yml} act as in
 lines and the limit.
 \item It computes the md5 of \verb{<version>_run.R} and of each file in
 \verb{<version>_functions/}, before it sources them. \code{\link[=save_results]{save_results()}} stores
-them in \code{manifest$source_md5}, without \verb{<version>_functions/blocks.R}.
-It also leaves out \verb{<version>_functions/formatters.R}, see \code{source_md5} of
-\code{\link[=save_results]{save_results()}}.
+those of the functions folder in \code{manifest$source_md5}, and that of the
+run script in \code{manifest$run_script_md5}.
 The section The md5 of the run script gives the text of the run script
 that the md5 leaves out.
 \item It lists each file under each folder of \code{folders} that exists, at any
@@ -122,7 +121,7 @@ of \code{folders}, \code{one_file_home} and \code{one_file_folders}. So
 builds from it never holds \verb{//}. A root keeps its separator: \code{"N:/"} and
 \code{"/"} stay as they are.
 
-The results folder is \verb{<home>/<version>_results}. \code{\link[=save_results]{save_results()}} creates
+The results folder is \verb{<home>/results/<version>}. \code{\link[=save_results]{save_results()}} creates
 it. \code{initialize_project()} creates no folder, also no folder with today's
 date. It stops when \verb{<version>_functions/} does not exist.
 
@@ -148,7 +147,7 @@ Hidden files count. A link to a file gives the size and the time of its
 target, and \code{\link[=list.files]{list.files()}} follows a link to a folder. A broken link stops
 \code{initialize_project()}. It also stops when a folder of \code{folders} is inside
 another or is the same folder. It stops when a folder holds or is inside
-\verb{<version>_results/} or \verb{<version>_cache_gitexclude/}, because pbn writes
+\verb{results/<version>/} or \verb{<version>_cache_gitexclude/}, because pbn writes
 there in each run. A folder elsewhere inside \code{home} is allowed.
 
 A file that changed in place, and kept its size and the second of its
@@ -166,21 +165,20 @@ in the run script of such a computer. A one-file project gets the same
 labels without it, see the section The folder fake/. It is about the
 scenario \code{"real"} only:
 \itemize{
-\item The manifest of the real results gets \code{fake_real_data = TRUE}. It is
-\code{FALSE} without the flag. A fake scenario has no such field.
+\item The manifest of the real results gets \code{fake = TRUE}. It is
+\code{FALSE} without the flag. A fake scenario always has \code{fake = TRUE}.
 \item The run log says that the scenario \code{real} ran on fake real data, in the
 sections Run and History. The sections Data and Exclusions name the
 scenario \verb{real (fake real data)}.
-\item \code{\link[=make_outputs]{make_outputs()}} writes the output of \code{"real"} as fake output, into
-\verb{output_fake_data/} of its folder with the prefix \code{fake_data_}, and
-\code{\link[=stamp_fake]{stamp_fake()}} marks its figures. It deletes an old \verb{output/} there.
+\item \code{\link[=make_outputs]{make_outputs()}} starts the name of
+each file of \code{"real"} with \code{fake_data_}, and puts the label "FAKE DATA" on
+each figure.
 \item \code{\link[=show_blocks]{show_blocks()}} and \code{\link[=show_block]{show_block()}} print \verb{FAKE REAL DATA}.
 }
 
 The argument decides only what \code{\link[=save_results]{save_results()}} writes into the
-manifest. \code{\link[=make_outputs]{make_outputs()}}, \code{\link[=stamp_fake]{stamp_fake()}}, \code{\link[=show_blocks]{show_blocks()}} and
-\code{\link[=show_block]{show_block()}} read \code{fake_real_data} from the manifest of the real
-results on the disk. So an R session without the argument still marks
+manifest. \code{\link[=make_outputs]{make_outputs()}}, \code{\link[=show_blocks]{show_blocks()}} and \code{\link[=show_block]{show_block()}} read \code{fake}
+from the manifest of the real results on the disk. So an R session without the argument still marks
 such results, and an R session with it never marks results from real
 data.
 \itemize{
@@ -200,15 +198,14 @@ A one-file project is a project whose run script \verb{<version>_run.R} gives
 \code{one_file_home} in a top-level call \code{pbn::initialize_project()}. pbn
 finds this from the parse of the run script, and evaluates nothing. In a
 one-file project on this computer, the scenario \code{"real"} is in
-\verb{<version>_results/fake/}, and not in \verb{<version>_results/real/}:
+\verb{results/<version>/fake/}, and not in \verb{results/<version>/real/}:
 \itemize{
 \item \code{\link[=save_results]{save_results()}}, \code{\link[=read_results]{read_results()}}, \code{\link[=make_outputs]{make_outputs()}}, \code{\link[=show_block]{show_block()}},
-\code{\link[=txt]{txt()}}, \code{\link[=update_blocks]{update_blocks()}}, \code{\link[=check_one_file]{check_one_file()}} and \code{\link[=verify]{verify()}} read and
-write the scenario \code{"real"} in \verb{fake/}. No function of pbn creates
+\code{\link[=check_one_file]{check_one_file()}} and \code{\link[=verify]{verify()}} read and write the scenario \code{"real"} in \verb{fake/}. No function of pbn creates
 \verb{real/} there.
 \item \verb{real/} holds only the real results that come back from the server.
 \item \code{one_file_home} says that the data on this computer are fake. So pbn
-writes \code{fake_real_data = TRUE} into the manifest of \verb{fake/}, and the
+writes \code{fake = TRUE} into the manifest of \verb{fake/}, and the
 labels of the section Fake real data apply. The call MUST NOT give
 \code{fake_real_data = TRUE}, and it stops.
 }
@@ -229,7 +226,7 @@ project that never goes to a server gives neither. The run script holds
 the paths, and a commented line \verb{# pbn::to_one_file()} follows the call:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{pbn::initialize_project(
-  version = "v01",
+  version = "v001",
   home = ".",
   folders = c(main = "../data"),
   one_file_home = "N:/durable/project",
@@ -258,7 +255,7 @@ the manifest, a cache key or the run log.
 
 \section{The md5 of the run script}{
 
-\code{manifest$source_md5} holds the md5 of \verb{<version>_run.R} without the
+\code{manifest$run_script_md5} holds the md5 of \verb{<version>_run.R} without the
 text that cannot change the results and that a project adds for the
 server:
 \itemize{
@@ -296,7 +293,7 @@ a list with these elements:
 \item \code{project}, the name of the project folder on the computer that made the
 file. The run log names the project with it.
 \item \code{source_md5}, the md5 of the run script and of each file of the
-functions folder on that computer. The manifest stores it.
+functions folder on that computer. The manifest stores them.
 \item \code{code}, the code of the functions folder as one quoted block, in the
 order that org sources the files.
 }
@@ -310,16 +307,16 @@ file.
 
 \examples{
 home <- file.path(tempdir(), "pbn_initialize_example")
-dir.create(file.path(home, "v01_functions"), recursive = TRUE)
+dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
 writeLines(
   "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = c(1, 3)))",
-  file.path(home, "v01_functions", "_cfg.R")
+  file.path(home, "v001_functions", "_cfg.R")
 )
 
 env <- new.env()
 p <- pbn::initialize_project(
-  version = "v01",
+  version = "v001",
   home = home,
   folders = c(main = file.path(home, "data")),
   env = env
@@ -335,7 +332,6 @@ unlink(home, recursive = TRUE)
 
 Other project setup:
 \code{\link[=create_project]{create_project()}},
-\code{\link[=end_unless_real]{end_unless_real()}},
 \code{\link[=folder]{folder()}},
 \code{\link[=new_version]{new_version()}},
 \code{\link[=real_data_is_fake]{real_data_is_fake()}},

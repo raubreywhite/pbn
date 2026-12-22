@@ -41,11 +41,11 @@ so the same data in another place gives the same results.
 }
 \examples{
 home <- file.path(tempdir(), "pbn_folder_example")
-dir.create(file.path(home, "v01_functions"), recursive = TRUE)
+dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
-writeLines("CFG <- list()", file.path(home, "v01_functions", "_cfg.R"))
+writeLines("CFG <- list()", file.path(home, "v001_functions", "_cfg.R"))
 pbn::initialize_project(
-  "v01",
+  "v001",
   home,
   folders = c(main = file.path(home, "data"), lookup = file.path(home, "codes")),
   env = new.env()
@@ -60,7 +60,6 @@ unlink(home, recursive = TRUE)
 
 Other project setup:
 \code{\link[=create_project]{create_project()}},
-\code{\link[=end_unless_real]{end_unless_real()}},
 \code{\link[=initialize_project]{initialize_project()}},
 \code{\link[=new_version]{new_version()}},
 \code{\link[=real_data_is_fake]{real_data_is_fake()}},

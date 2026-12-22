@@ -17,42 +17,43 @@
 # No capital letter in the name of a file or a folder.
 lower_case_names: fail
 
-# Each vNN_run.R calls pbn::initialize_project() with its own version.
+# Each vNNN_run.R calls pbn::initialize_project() with its own version.
 run_script_initialises: fail
 
-# Each vNN_run.R has a vNN_functions/ folder, and the reverse.
+# Each vNNN_run.R has a vNNN_functions/ folder, and the reverse.
 version_items_complete: fail
 
-# Each version but the newest has the vNN_frozen.md5 of
+# Each version but the newest has the vNNN_frozen.md5 of
 # pbn::freeze_version(), and no file of a frozen version changes after it.
 frozen_versions_unchanged: fail
 
 # README.md and CHANGELOG.md exist, and CHANGELOG.md has a section
-# "## vNN" for each version and for each file
-# manuscript/manual/vNN_<INITIALS>.docx. The section "## vNN" names each
-# file manuscript/manual/vNN_<INITIALS>.docx of its version.
+# "## vNNN" for each version and for each file
+# manuscript/manual/vNNN_mKK_<INITIALS>.docx. The section "## vNNN" names each
+# file manuscript/manual/vNNN_mKK_<INITIALS>.docx of its version.
 readme_and_changelog: fail
 
 # AGENTS.md holds the sentence "Before you write code, run
 # `Rscript -e 'pbn::rules()'`.", where a line break counts as a space.
 agents_points_to_rules: fail
 
-# In a git repository, an uncommitted change to a vNN_run.R or a file under
-# vNN_functions/ comes with a change to CHANGELOG.md.
+# In a git repository, an uncommitted change to a vNNN_run.R or a file under
+# vNNN_functions/ comes with a change to CHANGELOG.md.
 changelog_with_code: warn
 
 # In a git repository, pbn.yml has no uncommitted change. A person decides
 # a change to pbn.yml, and the commit records it.
 pbn_yml_committed: warn
 
-# Each results file passes pbn::check_results(). This includes the rule
-# no_row_per_person.
+# Each results file passes writeit::check_results(), which includes the rule
+# no_row_per_person, and the checks of pbn on its own parts.
 results_contract:
   level: fail
   locked: true
 
-# Each results.qs2 of the newest version has the md5 of the run script and
-# of the functions folder on the disk now in manifest$source_md5.
+# Each results.qs2 of the newest version has the md5 of the functions folder
+# on the disk now in manifest$source_md5, and that of the run script in
+# manifest$run_script_md5.
 results_current: fail
 
 # git tracks no path with gitexclude in its name.
@@ -63,59 +64,42 @@ gitexclude_not_tracked:
 # Each assertion of the fake scenarios in check.csv passes.
 scenario_checks: fail
 
-# Each file in manuscript/manual/ is named vNN_<INITIALS>.docx.
+# Each file in manuscript/manual/ is named vNNN_mKK_<INITIALS>.docx.
 manual_manuscript_names: fail
 
 # Each .docx file at any depth under manuscript/draft/ is named
-# vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx, as a file of
+# vNNN_mKK_<INITIALS>.docx or vNNN_mKK_<INITIALS>_<suffix>.docx, as a file of
 # manual_manuscript_names. Any other file there passes.
 draft_manuscript_names: fail
 
-# A manuscript in manuscript/built/ reads the real results only.
-manuscript_reads_real: fail
-
-# Each read_results() call in manuscript/built/vNN/ reads the version vNN.
-built_reads_own_version: fail
-
-# Each file in manuscript/built/vNN/ of a one-file version calls
-# read_blocks() or txt(), and no read_results(). It fails while
-# vNN_results/real/blocks.qs2 of pbn::import_blocks() is missing or comes
-# from pages of fake data. In another version, no file there calls
-# read_blocks().
+# In a one-file version with an imported results/vNNN/real/blocks.qs2, the
+# files of resources/ of the newest draft name that file and no other .qs2
+# file, and hold no text read_results. The blocks come from pages of real data.
 built_reads_source: fail
 
-# Each folder manuscript/built/vNN/ has a vNN_run.R.
+# Each draft folder manuscript/built/vNNN_mKK/ has a vNNN_run.R.
 built_has_run: fail
 
-# The newest vNN_run.R calls pbn::copy_outputs("vNN") after
-# pbn::make_outputs(). Each file of vNN_results/real/output/ has a copy of
-# the same md5 in manuscript/built/vNN/, and no other file there has an
-# output name of display_numbering.
-built_outputs_current: fail
-
-# The top of manuscript/built/vNN/ of the newest run version holds only
-# .docx files, the copies of pbn::copy_outputs() and the folder resources/.
-# reference.docx and every other file go in resources/.
-built_layout: fail
-
-# Each manuscript/manual/vNN_<INITIALS>.docx has NN below the newest run
-# version. Versions of manual and built manuscripts use one counter.
+# No manuscript/manual/vNNN_mKK_<INITIALS>.docx has a version after the newest
+# run version.
 manual_not_ahead: fail
 
-# Each manuscript/manual/vNN_<INITIALS>.docx of the newest manual version
-# NN has a supplement vMM_<INITIALS>_si.docx of any initials with MM at or
-# below NN.
+# Each manuscript/manual/vNNN_mKK_<INITIALS>.docx of the newest manual version
+# NNN has a supplement vMMM_mKK_<INITIALS>_si.docx of any initials with MMM at or
+# below NNN.
 manual_has_supplement: fail
 
-# Each manuscript/manual/vNN_<INITIALS>_si.docx has vNN_<INITIALS>.docx.
+# Each manuscript/manual/vNNN_mKK_<INITIALS>_si.docx has vNNN_mKK_<INITIALS>.docx.
 manual_si_has_main: fail
 
-# The output of fake data has the prefix fake_data_, and only it has.
+# The name of each output file of a scenario with fake data starts with
+# fake_data_, and no other name does. The files of a writeit::external() and the
+# copies in manuscript/built/ do not count.
 fake_data_names:
   level: fail
   locked: true
 
-# No file in vNN_functions/ defines a function with the name of a pbn
+# No file in vNNN_functions/ defines a function with the name of a pbn
 # function.
 no_local_copy_of_pbn_function: fail
 
@@ -141,7 +125,7 @@ comment_share:
 no_environment_variables: fail
 
 # No string in a run script or a functions folder names an item of another
-# version, such as "v01_results", or the folder adhoc/.
+# version, such as "results/v001", or the folder adhoc/.
 no_cross_version_reads: fail
 
 # No .R file uses a construct of `forbid`. Each one creates or changes an
@@ -182,39 +166,13 @@ no_plot_subtitle: fail
 # NULL passes.
 no_plot_caption: fail
 
-# The object blocks of a functions folder, when it is there, is one list()
-# of named functions with names that come once, in vNN_functions/blocks.R
-# only. blocks.R holds only assignments of a name to function(...) and of
-# blocks to list(...). No other file of the folder assigns one of its
-# names, and no other file and no vNN_run.R uses one.
-blocks_list: fail
-
-# No vNN_results/real/results.qs2 comes from a run with
+# No results/vNNN/real/results.qs2 comes from a run with
 # pbn::initialize_project(fake_real_data = TRUE).
 real_results_are_fake: warn
 
-# In a one-file version, vNN_results/real/ of the newest version holds only
+# In a one-file version, results/vNNN/real/ of the newest version holds only
 # export_blocks.txt and the blocks.qs2 that pbn::import_blocks() writes.
 real_folder_from_server: fail
-
-# Each file guidelines/<x>.yml parses, and follows the checklist schema of
-# ?check_project. An entry MAY have the key not_applicable, one string
-# with the reason why the item does not apply.
-guidelines_valid: fail
-
-# The manuscript answers each item of guidelines/*.yml. ?check_project
-# tells what the rule checks in the version of pbn that runs it. A result
-# item with the key not_applicable needs no block, and a block that names it
-# is a warning.
-guidelines_covered: warn
-
-# Each file of an output folder of the newest run version is a numbered
-# figure fig_N_ or fig_sN_, tables.xlsx, data_behind_figures.xlsx, an
-# external item that ends with _external.txt, or nonum_. The newest
-# manuscript cites the figures, the tables and their supplements in the
-# order 1, 2, 3. Its items are the numbered items of the real output, or of
-# the fake output when there is no real output.
-display_numbering: fail
 
 # No output of the newest run version starts with nonum_, in any case. The
 # rule reads each file of an output folder, after the prefix fake_data_, and
@@ -224,16 +182,6 @@ no_nonum_outputs:
   level: fail
   locked: true
 
-# Each figure file fig_* of an output folder of the newest run version is
-# a figure of a pbn::block() in vNN_functions/blocks.R.
-figures_from_blocks: warn
-
-# Each block figure of vNN_functions/blocks.R is drawn from
-# vNN_results/real/blocks.qs2 of the newest version, when that file exists:
-# its file is in real/output/, and its sheet of data_behind_figures.xlsx
-# holds the value of its block.
-figures_drawn: warn
-
 # The house layout names each top-level file and folder. It names
-# vNN_frozen.md5 and guidelines/ too.
+# vNNN_frozen.md5 and guidelines/ too.
 unknown_path: warn

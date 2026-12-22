@@ -4,7 +4,7 @@
 
 #' Create a new project
 #'
-#' `create_project()` writes the files of a new project at version `v01` into
+#' `create_project()` writes the files of a new project at version `v001` into
 #' the folder `home`. The project passes [check_project()] at once, and
 #' [verify()] gives a PASS on the fake scenarios without the real data.
 #'
@@ -14,17 +14,17 @@
 #' @details
 #' `create_project()` writes these files:
 #' - `pbn.yml`, with the line `extends: house_2026_12_12`.
-#' - `v01_run.R`, the run script. Its data steps are `raw`, `clean` and
-#'   `cohort`, and it has one analysis kind, `risk_difference`. After
-#'   [make_outputs()], it ends without the real data, and otherwise calls
-#'   [copy_outputs()].
-#' - `v01_functions/`, with `_cfg.R`, the data steps `data_raw.R`,
+#' - `v001_run.R`, the run script. Its data steps are `raw`, `clean` and
+#'   `cohort`, and it has one analysis kind, `risk_difference`.
+#' - `v001_functions/`, with `_cfg.R`, the data steps `data_raw.R`,
 #'   `data_clean.R` and `data_cohort.R`, the analysis
-#'   `fit_risk_difference.R`, the checks `expect_known.R` and the output
-#'   function `output.R`.
+#'   `fit_risk_difference.R` and the checks `expect_known.R`.
+#' - `manuscript/blocks.R`, with one block with a [writeit::figure()] and one
+#'   with a [writeit::table_sheet()], `manuscript/formatters.R`, with the
+#'   formatter of the table, and `manuscript/display.md`, the display plan.
 #' - `README.md`, with a title from the name of `home`, a section How to run,
 #'   and the arithmetic of the fake scenario.
-#' - `CHANGELOG.md`, with the section `## v01`.
+#' - `CHANGELOG.md`, with the section `## v001`.
 #' - `AGENTS.md`, a copy of
 #'   `system.file("templates", "AGENTS.md", package = "pbn")`.
 #' - `.gitignore`, with the line `*gitexclude*`.
@@ -36,7 +36,7 @@
 #'
 #' The run script calls `pbn::scenarios(CFG, only = setdiff(CFG$scenarios$scenario, "real"))`.
 #' So a run includes each fake scenario of `CFG$scenarios`, and never
-#' `real`. That is why `verify("v01")` gives a PASS on a computer without
+#' `real`. That is why `verify("v001")` gives a PASS on a computer without
 #' the real data. Its verdict line then says that the PASS covers the fake
 #' scenarios only. `data_raw()` stops for `real` with the message to
 #' replace the `stop()` with code that reads the real data. When that code
@@ -109,7 +109,7 @@ create_project <- function(home = ".", folders = c(main = "../data")) {
     length(files),
     " files in ",
     normalizePath(home, winslash = "/"),
-    ". The project is at version v01. Run pbn::verify(\"v01\") in that ",
+    ". The project is at version v001. Run pbn::verify(\"v001\") in that ",
     "folder."
   )
   return(invisible(names(files)))
@@ -127,10 +127,10 @@ project_template <- function(home, folders) {
     return(readLines(file.path(folder, p), warn = FALSE, encoding = "UTF-8"))
   })
   names(files) <- paths
-  files[["v01_run.R"]] <- sub(
+  files[["v001_run.R"]] <- sub(
     "{{folders}}",
     deparse1(folders, collapse = " "),
-    files[["v01_run.R"]],
+    files[["v001_run.R"]],
     fixed = TRUE
   )
   files[["README.md"]] <- sub(
@@ -196,12 +196,10 @@ write_text <- function(file, lines) {
 #' its functions folder to the version `to`. The project then passes the
 #' rule `frozen_versions_unchanged` of [check_project()].
 #'
-#' @param from The version to copy, `"v"` and two digits, for example
-#'   `"v01"`.
+#' @param from The version to copy, `"v"` and three digits, for example
+#'   `"v001"`.
 #' @param to The new version, or `NULL`, the default, for the version after
-#'   `from`. For `"v01"` that is `"v02"`. After a manual manuscript
-#'   `manuscript/manual/vNN_<INITIALS>.docx`, `to` is `v(NN+1)`, as the rule
-#'   `manual_not_ahead` of [check_project()] says.
+#'   `from`. For `"v001"` that is `"v002"`.
 #' @param home The project folder.
 #' @details
 #' `new_version()` does these steps in this order:
@@ -211,8 +209,7 @@ write_text <- function(file, lines) {
 #' 2. It copies `<from>_run.R` to `<to>_run.R`, and each file under
 #'    `<from>_functions/` to `<to>_functions/`.
 #' 3. It changes the argument `version` of the call
-#'    `pbn::initialize_project()` in `<to>_run.R` from `from` to `to`, and
-#'    the argument `version` `from` of each call `pbn::copy_outputs()`. It
+#'    `pbn::initialize_project()` in `<to>_run.R` from `from` to `to`. It
 #'    changes no other text of the file.
 #' 4. It adds an entry `<to>_functions/<path>` to each list under `allow:`
 #'    of `pbn.yml` that has the entry `<from>_functions/<path>`, so the
@@ -258,13 +255,13 @@ write_text <- function(file, lines) {
 #' home <- file.path(tempdir(), "pbn_new_version_example")
 #' dir.create(home)
 #' pbn::create_project(home = home)
-#' pbn::new_version("v01", home = home)
+#' pbn::new_version("v001", home = home)
 #' pbn::check_project(home)
 #'
 #' unlink(home, recursive = TRUE)
 #' @family project setup
 #' @export
-new_version <- function(from = "v01", to = NULL, home = ".") {
+new_version <- function(from = "v001", to = NULL, home = ".") {
   check_version(from)
   if (is.null(to)) {
     to <- next_version(from)
@@ -369,16 +366,16 @@ read_bytes <- function(file) {
   return(readBin(file, "raw", file.size(file)))
 }
 
-# The version after `version`, "v01" to "v02". Stops after "v99".
+# The version after `version`, "v001" to "v002". Stops after "v999".
 next_version <- function(version) {
-  n <- as.integer(substr(version, 2, 3)) + 1L
-  if (n > 99) {
+  n <- as.integer(substr(version, 2, 4)) + 1L
+  if (n > 999) {
     stop(
-      "There is no version after v99.",
+      "There is no version after v999.",
       call. = FALSE
     )
   }
-  return(sprintf("v%02d", n))
+  return(sprintf("v%03d", n))
 }
 
 # Removes what a call of new_version() that stopped part way created: the
@@ -444,7 +441,7 @@ check_newest <- function(home, to) {
 }
 
 # TRUE when the version `from` in `home` needs freeze_version(), FALSE when
-# its vNN_frozen.md5 exists and holds the md5 of its files now. Stops when
+# its vNNN_frozen.md5 exists and holds the md5 of its files now. Stops when
 # that file exists and a file changed, came or went after it.
 check_frozen_from <- function(home, from) {
   file <- file.path(home, paste0(from, "_frozen.md5"))
@@ -495,9 +492,6 @@ run_script_with_version <- function(file, from, to) {
       call. = FALSE
     )
   }
-  # Each call pbn::copy_outputs() of `from` changes too. A version is
-  # always vNN, so a change keeps the columns of the other tokens.
-  token <- rbind(token, init_version_token(file, from, "copy_outputs"))
   for (i in seq_len(nrow(token))) {
     line <- lines[token$line1[i]]
     lines[token$line1[i]] <- paste0(

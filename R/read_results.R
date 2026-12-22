@@ -4,16 +4,16 @@
 #' `results_gitexclude.qs2` beside it, the files that [save_results()]
 #' writes. The default reads the real results.
 #'
-#' @param version The version, for example `"v01"`.
+#' @param version The version, for example `"v001"`.
 #' @param scenario The scenario. The default is `"real"`.
 #' @param sim `NULL`, or the number of one simulation.
 #' @param home The project folder.
 #' @details
 #' With `sim = NULL`, `read_results()` reads
-#' `<home>/<version>_results/<scenario>/results.qs2`. That is the results of
+#' `<home>/results/<version>/<scenario>/results.qs2`. That is the results of
 #' a scenario with 1 simulation, or the simulations that [save_results()]
 #' stacked. With a number `k`, it reads
-#' `<home>/<version>_results/<scenario>/sims_gitexclude/sim_<kkkk>.qs2`,
+#' `<home>/results/<version>/<scenario>/sims_gitexclude/sim_<kkkk>.qs2`,
 #' where `<kkkk>` is `k` with four digits. git ignores that folder, so a clone
 #' of the repository has no such file. Then `read_results()` stops, and the
 #' error says to run the scenario with [run_plan()] and [save_results()].
@@ -22,10 +22,10 @@
 #' The section The files of [save_results()] shows each file.
 #'
 #' In a one-file project, `<scenario>` is `fake` for the scenario `"real"`.
-#' So `read_results(version)` there reads `<version>_results/fake/`. The
+#' So `read_results(version)` there reads `results/<version>/fake/`. The
 #' section The folder fake/ of [initialize_project()] gives the rule.
 #'
-#' `read_results()` stops when `<home>/<version>_results/<scenario>/check.csv`
+#' `read_results()` stops when `<home>/results/<version>/<scenario>/check.csv`
 #' exists and holds a value of `pass` that is not `TRUE`, also when it reads
 #' one simulation. It also stops when that file holds no assertion, or has
 #' no column `pass` that R can read. [save_results()] still writes such results, so that you
@@ -256,8 +256,8 @@ is_sim_number <- function(sim) {
 }
 
 # The folder of the scenario `scenario` of a project version. `where` is the
-# state of initialize_project(), or a version such as "v01" of the project
-# folder `home`. The folder is <home>/<version>_results/<scenario>, with one
+# state of initialize_project(), or a version such as "v001" of the project
+# folder `home`. The folder is <home>/results/<version>/<scenario>, with one
 # exception: in a one-file project, the scenario "real" of this computer is
 # in the folder fake/, because its data are fake. The folder real/ there
 # holds only the real results that come back from the server. See
@@ -267,7 +267,7 @@ scenario_dir <- function(where, scenario, home = ".") {
     root <- where[["results"]]
     one_file <- isTRUE(where[["one_file"]])
   } else {
-    root <- file.path(home, paste0(where, "_results"))
+    root <- file.path(home, paste0("results/", where))
     one_file <- is_one_file_version(where, home)
   }
   folder <- ifelse(one_file & scenario == "real", "fake", scenario)

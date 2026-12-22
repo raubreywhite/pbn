@@ -9,9 +9,9 @@
 #'   takes the version and the paths of the server from the last
 #'   [initialize_project()] of this R session.
 #' @details
-#' Run the project as normal first, so that `<version>_results/real/` holds
+#' Run the project as normal first, so that `results/<version>/real/` holds
 #' its real results. In a one-file project, that folder is
-#' `<version>_results/fake/`, see the section The folder fake/ of
+#' `results/<version>/fake/`, see the section The folder fake/ of
 #' [initialize_project()]. The run of the file writes `real/` of its
 #' temporary project folder, as on the server. Write the file with [to_one_file()], and call
 #' [initialize_project()] again in this R session, with `one_file_home` and
@@ -33,9 +33,8 @@
 #' 2. Without real results, it stops here. So the file of a project MAY be
 #'    checked for ASCII, for a parse and for a left-out function before the
 #'    first full run.
-#' 3. It compares `manifest$source_md5` of the real results with the md5 of
-#'    the files of the project now, without the files that the manifest
-#'    leaves out, see `source_md5` of [save_results()].
+#' 3. It compares `source_md5` and `run_script_md5` of the manifest of the real
+#'    results with the md5 of the files of the project now.
 #'    When they differ, the results of the project are older than its code.
 #'    It prints FAIL with the changed files and says to run
 #'    `<version>_run.R` again. It runs nothing.
@@ -54,28 +53,22 @@
 #'    So the check runs the file that goes into git.
 #' 7. It compares `results.qs2` and `results_gitexclude.qs2` of the real
 #'    results of the run with those of the project, element by element.
-#' 8. It calls each block of [show_block()] on the real results of the
-#'    project and on those of the run, in one more new R session. That
-#'    session attaches no package of the run script. It compares what
-#'    [show_block()] prints for each page of each block, as text, without
-#'    the line `FAKE REAL DATA`. A block that stops on either results, or
-#'    that prints other text, is a FAIL that names the block.
 #'
-#' Five fields of the manifest MAY differ, and the comparison leaves them
+#' The file of [to_one_file()] does not hold `manuscript/blocks.R`, so a run of
+#' the file writes no blocks, and the check does not compare them.
+#'
+#' Six fields of the manifest MAY differ, and the comparison leaves them
 #' out:
 #' - `run_date`, the date of the run.
 #' - `packages`, the loaded packages, because the new R session loads other
 #'   packages than the R session of the normal run.
 #' - the column `from_cache` of `data_cache`, because the copy has no cache.
-#' - `fake_real_data`, because the file never runs on fake real data. See
-#'   [initialize_project()].
+#' - `fake`, because the file never runs on fake real data.
+#'   See [initialize_project()].
 #' - `failed_fake_checks`, because the file runs no fake scenario. Step 4
 #'   checks it on the real results of the project.
 #'
-#' The comparison also leaves `<version>_functions/blocks.R` and
-#' `<version>_functions/formatters.R` out of `source_md5`, also for results
-#' of an older pbn that hold them. Every other
-#' element MUST be the same, also `source_md5`, `data_files` and
+#' Every other element MUST be the same, also `source_md5`, `data_files` and
 #' `cache_key`. Two doubles are the same when they differ by at most 1e-6 of
 #' the larger absolute value, or by at most `sqrt(.Machine$double.eps)`,
 #' about 1.5e-8, the tolerance of [all.equal()], which counts near zero. The same model in two R sessions MAY differ in the last digits,
@@ -103,8 +96,6 @@
 #' - It runs the file with `Rscript`, and on the server a person pastes it
 #'   into an interactive R session. So it does not cover code that depends
 #'   on `interactive()`.
-#' - It compares the blocks on the real data of this computer. A block that
-#'   stops only on other data, for example on an empty table, passes here.
 #' - pbn reads no content of a data file. A data file that changed in place
 #'   and kept its size and its modification time is not seen.
 #' @return Invisibly, `TRUE` on PASS and `FALSE` on FAIL.
@@ -123,7 +114,7 @@ check_one_file <- function(...) {
   if (!file.exists(file.path(local, "results.qs2"))) {
     stop(
       "There are no real results in ",
-      paste0(version, "_results/", basename(local), "/"),
+      paste0("results/", version, "/", basename(local), "/"),
       ". The file of pbn::to_one_file() passes the checks that need no ",
       "results: it is the file that pbn::to_one_file() writes now, its code ",
       "is ASCII, it parses, and it uses no function that it leaves out. Run ",
@@ -165,12 +156,7 @@ check_one_file <- function(...) {
   # The temporary project folder has no run script, as on the server, so
   # its real results are in real/.
   found <- one_file_difference(local, scenario_dir(version, "real", home))
-  blocks <- NULL
-  if (is.null(found)) {
-    blocks <- check_blocks_of_file(file, home, tmp)
-    found <- blocks$found
-  }
-  return(one_file_verdict(found, tmp, blocks$n))
+  return(one_file_verdict(found, tmp))
 }
 
 # The file <version>_one_file.R of the project, against the lines that
@@ -286,22 +272,14 @@ local_paths <- function(disk, version, home, copies) {
 
 # The text of check_one_file() when the real results in the folder `local`
 # come from other code than the files of the project on the disk now, or
-# NULL. The file of the blocks does not count. The comparison would then
-# show the age of the results, and no fault of the file.
+# NULL. The comparison would then show the age of the results, and no fault of
+# the file.
 stale_results <- function(local, version) {
-  recorded <- tryCatch(
-    qs2::qs_read(file.path(local, "results.qs2"))$manifest$source_md5,
-    error = function(e) return(NULL)
-  )
+  recorded <- recorded_md5(results_manifest(local))
   if (!is_data_md5(recorded)) {
     return(NULL)
   }
-  # blocks.R and formatters.R do not count when they cannot change the results, also for the results of an
-  # older pbn that hold the md5 of blocks.R.
   now <- source_md5(state$home, version)
-  inert <- inert_source_files(state$home, version)
-  recorded <- recorded[!names(recorded) %in% inert]
-  now <- now[!names(now) %in% inert]
   both <- intersect(names(now), names(recorded))
   changed <- c(
     setdiff(union(names(now), names(recorded)), both),
@@ -344,23 +322,16 @@ child_failure <- function(status, log) {
 
 # Prints the line of check_one_file() for the difference `found`, or NULL
 # for PASS, and deletes `tmp` on PASS. Returns TRUE on PASS, invisibly.
-one_file_verdict <- function(found, tmp, n_blocks = NULL) {
+one_file_verdict <- function(found, tmp) {
   if (is.null(found)) {
     cat(
       "PASS: the file of pbn::to_one_file() gives the real results of the ",
       "project, apart from manifest$run_date, manifest$packages, ",
-      "manifest$data_cache$from_cache, manifest$fake_real_data and ",
+      "manifest$data_cache$from_cache, manifest$fake, ",
+      "and ",
       "manifest$failed_fake_checks. ",
-      if (is.null(n_blocks) || n_blocks == 0) {
-        "The project has no blocks."
-      } else {
-        paste0(
-          "Each page of the ",
-          n_blocks,
-          if (n_blocks == 1) " block" else " blocks",
-          " prints the same for both."
-        )
-      },
+      "It does not compare the blocks of manuscript/blocks.R, because the ",
+      "file does not hold them.",
       "\n",
       sep = ""
     )
@@ -466,20 +437,14 @@ comparable_results <- function(x) {
   if (!is.list(x) || !is.list(x$manifest)) {
     return(x)
   }
+  # The manifest is last in the file. Its differences come first.
+  x <- x[order(names(x) != "manifest")]
   x$manifest$run_date <- NULL
   x$manifest$packages <- NULL
-  x$manifest$fake_real_data <- NULL
+  x$manifest$fake <- NULL
   # check_one_file() refuses real results with a failed fake scenario
   # before the run, and the file runs no fake scenario.
   x$manifest$failed_fake_checks <- NULL
-  # A manifest of an older pbn holds the md5 of the blocks. They and the
-  # formatters only print results, so they never count.
-  if (!is.null(x$manifest$source_md5)) {
-    x$manifest$source_md5 <- manifest_source_md5(
-      x$manifest$source_md5,
-      x$manifest$version
-    )
-  }
   if (is.data.frame(x$manifest$data_cache)) {
     x$manifest$data_cache$from_cache <- NULL
   }
@@ -581,8 +546,12 @@ value_difference <- function(a, b, path) {
 attributes_difference <- function(a, b, path) {
   x <- attributes(a)
   y <- attributes(b)
-  if (!is.null(x)) x <- x[order(names(x), method = "radix")]
-  if (!is.null(y)) y <- y[order(names(y), method = "radix")]
+  if (!is.null(x)) {
+    x <- x[order(names(x), method = "radix")]
+  }
+  if (!is.null(y)) {
+    y <- y[order(names(y), method = "radix")]
+  }
   if (identical(x, y)) {
     return(NULL)
   }

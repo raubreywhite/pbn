@@ -20,8 +20,40 @@ test_that("check_project prints the line of the rules, one line per rule and a c
     out[2],
     "PASS  lower_case_names  no capital letter in a name"
   )
-  expect_identical(out[length(out)], "46 PASS, 0 WARN, 0 FAIL, 0 OFF")
+  expect_identical(out[length(out)], "36 PASS, 0 WARN, 0 FAIL, 0 OFF")
   expect_identical(names(found), c("rule", "status", "path", "detail"))
+})
+
+test_that("none of the 18 functions that left pbn for writeit, or for good, is an export", {
+  gone <- c(
+    "block",
+    "figure",
+    "table_sheet",
+    "bin_counts",
+    "txt",
+    "read_blocks",
+    "check_results",
+    "stamp_fake",
+    "make_figures",
+    "update_blocks",
+    "end_unless_real",
+    "copy_outputs",
+    "render_built",
+    "render_run",
+    "make_checklists",
+    "plot_dag",
+    "plot_path_model",
+    "panel_numbers"
+  )
+  expect_length(gone, 18)
+  lines <- readLines(system.file("NAMESPACE", package = "pbn"))
+  exported <- sub(
+    "^export\\((.*)\\)$",
+    "\\1",
+    grep("^export", lines, value = TRUE)
+  )
+  expect_true("make_outputs" %in% exported)
+  expect_identical(intersect(gone, exported), character(0))
 })
 
 test_that("pbn_exports is the export list of the NAMESPACE file", {
@@ -53,12 +85,12 @@ test_that("lower_case_names fails on a capital letter in a folder name", {
 
 test_that("run_script_initialises fails on the wrong version", {
   p <- local_project()
-  lines <- readLines(file.path(p$home, "v01_run.R"))
+  lines <- readLines(file.path(p$home, "v001_run.R"))
   i <- init_line(lines)
-  lines[i] <- sub("\"v01\"", "\"v02\"", lines[i], fixed = TRUE)
-  writeLines(lines, file.path(p$home, "v01_run.R"))
+  lines[i] <- sub("\"v001\"", "\"v002\"", lines[i], fixed = TRUE)
+  writeLines(lines, file.path(p$home, "v001_run.R"))
   found <- project_findings(p$home)
-  # "v02" in v01_run.R names another version too.
+  # "v002" in v001_run.R names another version too.
   expect_identical(
     failed_rules(found),
     c("run_script_initialises", "no_cross_version_reads")
@@ -68,21 +100,21 @@ test_that("run_script_initialises fails on the wrong version", {
 
 test_that("run_script_initialises fails when the call is only in a comment", {
   p <- local_project()
-  lines <- readLines(file.path(p$home, "v01_run.R"))
+  lines <- readLines(file.path(p$home, "v001_run.R"))
   i <- init_line(lines)
   lines[i] <- paste("#", lines[i])
   lines <- append(lines, "p <- list(data_raw = \".\")", after = i)
-  writeLines(lines, file.path(p$home, "v01_run.R"))
+  writeLines(lines, file.path(p$home, "v001_run.R"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "run_script_initialises")
 })
 
 test_that("run_script_initialises reads a version given by position", {
   p <- local_project()
-  lines <- readLines(file.path(p$home, "v01_run.R"))
+  lines <- readLines(file.path(p$home, "v001_run.R"))
   writeLines(
-    c("pbn::initialize_project(\"v01\", \".\", \"x\")", lines[-1]),
-    file.path(p$home, "v01_run.R")
+    c("pbn::initialize_project(\"v001\", \".\", \"x\")", lines[-1]),
+    file.path(p$home, "v001_run.R")
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
@@ -91,31 +123,31 @@ test_that("run_script_initialises reads a version given by position", {
 
 test_that("version_items_complete fails on a run script without functions", {
   p <- local_project()
-  write_lines(p$home, "v02_run.R", run_script_lines("v02", p$data_default))
+  write_lines(p$home, "v002_run.R", run_script_lines("v002", p$data_default))
   found <- project_findings(p$home)
   expect_rule_red("version_items_complete", found)
   expect_identical(
     found$path[found$rule == "version_items_complete"],
-    "v02_run.R"
+    "v002_run.R"
   )
 })
 
 test_that("version_items_complete fails on functions without a run script", {
   p <- local_project()
-  dir.create(file.path(p$home, "v02_functions"))
+  dir.create(file.path(p$home, "v002_functions"))
   found <- project_findings(p$home)
   expect_identical(
     found$path[found$rule == "version_items_complete"],
-    "v02_functions"
+    "v002_functions"
   )
 })
 
 test_that("results_contract passes a valid results file", {
   p <- local_project()
-  dir.create(file.path(p$home, "v01_results", "real"), recursive = TRUE)
+  dir.create(file.path(p$home, "results/v001", "real"), recursive = TRUE)
   qs2::qs_save(
     current_results(p$home),
-    file.path(p$home, "v01_results", "real", "results.qs2")
+    file.path(p$home, "results/v001", "real", "results.qs2")
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
@@ -123,12 +155,12 @@ test_that("results_contract passes a valid results file", {
   expect_rule_green("results_contract", found)
 })
 
-test_that("results_contract fails on a results file that fails check_results", {
+test_that("results_contract fails on a results file that fails a check", {
   p <- local_project()
-  dir.create(file.path(p$home, "v01_results", "real"), recursive = TRUE)
+  dir.create(file.path(p$home, "results/v001", "real"), recursive = TRUE)
   x <- current_results(p$home)
   x$exclusions$n_after[2] <- 41
-  qs2::qs_save(x, file.path(p$home, "v01_results", "real", "results.qs2"))
+  qs2::qs_save(x, file.path(p$home, "results/v001", "real", "results.qs2"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "results_contract")
   expect_rule_red("results_contract", found)
@@ -139,29 +171,12 @@ test_that("results_contract fails on a results file that fails check_results", {
   )
 })
 
-test_that("results_contract fails on a results file directly in vNN_results/", {
-  p <- local_project()
-  dir.create(file.path(p$home, "v01_results"))
-  qs2::qs_save(valid_results(), file.path(p$home, "v01_results", "results.qs2"))
-  found <- project_findings(p$home)
-  expect_identical(failed_rules(found), "results_contract")
-  expect_identical(
-    found$path[found$status == "FAIL"],
-    "v01_results/results.qs2"
-  )
-  expect_match(
-    found$detail[found$status == "FAIL"],
-    "in the old place",
-    fixed = TRUE
-  )
-})
-
 test_that("results_contract fails on a results file without the scenario in its manifest", {
   p <- local_project()
-  dir.create(file.path(p$home, "v01_results", "real"), recursive = TRUE)
+  dir.create(file.path(p$home, "results/v001", "real"), recursive = TRUE)
   x <- current_results(p$home)
   x$manifest$scenario <- NULL
-  qs2::qs_save(x, file.path(p$home, "v01_results", "real", "results.qs2"))
+  qs2::qs_save(x, file.path(p$home, "results/v001", "real", "results.qs2"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "results_contract")
   expect_match(
@@ -173,13 +188,13 @@ test_that("results_contract fails on a results file without the scenario in its 
 
 test_that("manual_manuscript_names fails on a name outside the pattern", {
   p <- local_project()
-  write_lines(p$home, "manuscript/manual/v01_cd.docx", "")
+  write_lines(p$home, "manuscript/manual/v001_cd.docx", "")
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "manual_manuscript_names")
   expect_rule_red("manual_manuscript_names", found)
   expect_identical(
     found$path[found$status == "FAIL"],
-    "manuscript/manual/v01_cd.docx"
+    "manuscript/manual/v001_cd.docx"
   )
 })
 
@@ -187,20 +202,23 @@ test_that("no_local_copy_of_pbn_function fails on a local table1", {
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/tables.R",
+    "v001_functions/tables.R",
     "table1 <- function(d) return(d)"
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "no_local_copy_of_pbn_function")
   expect_rule_red("no_local_copy_of_pbn_function", found)
-  expect_identical(found$path[found$status == "FAIL"], "v01_functions/tables.R")
+  expect_identical(
+    found$path[found$status == "FAIL"],
+    "v001_functions/tables.R"
+  )
 })
 
 test_that("no_local_copy_of_pbn_function passes a call to a pbn export", {
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/tables.R",
+    "v001_functions/tables.R",
     "my_table <- function(d) return(pbn::table1(d, \"g\", CFG$vars))"
   )
   found <- project_findings(p$home)
@@ -213,19 +231,19 @@ test_that("no_local_copy_of_pbn_function fails a local get_argset and passes the
   # The project of local_project() defines get_data(scenario, sim).
   expect_true(any(grepl(
     "^get_data <- function",
-    readLines(file.path(p$home, "v01_functions", "get_data.R"))
+    readLines(file.path(p$home, "v001_functions", "get_data.R"))
   )))
   expect_identical(failed_rules(project_findings(p$home)), character(0))
   write_lines(
     p$home,
-    "v01_functions/step.R",
+    "v001_functions/step.R",
     "get_argset <- function(p) return(1)"
   )
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "no_local_copy_of_pbn_function")
   expect_match(
     found$detail[found$status == "FAIL"],
-    "v01_functions/step.R: defines get_argset, a pbn export",
+    "v001_functions/step.R: defines get_argset, a pbn export",
     fixed = TRUE
   )
 })
@@ -258,9 +276,9 @@ branchy_function <- function(name, ifs) {
 
 test_that("cyclomatic_complexity passes a function that scores 15 and fails one that scores 16, with the file, the name and the score", {
   p <- local_project()
-  write_lines(p$home, "v01_functions/branchy.R", branchy_function("fit_a", 14))
+  write_lines(p$home, "v001_functions/branchy.R", branchy_function("fit_a", 14))
   expect_identical(
-    function_scores(file.path(p$home, "v01_functions", "branchy.R")),
+    function_scores(file.path(p$home, "v001_functions", "branchy.R")),
     c(fit_a = 15L)
   )
   found <- project_findings(p$home)
@@ -269,7 +287,7 @@ test_that("cyclomatic_complexity passes a function that scores 15 and fails one 
 
   write_lines(
     p$home,
-    "v01_functions/branchy.R",
+    "v001_functions/branchy.R",
     c(branchy_function("fit_a", 15), branchy_function("fit_b", 20))
   )
   write_lines(p$home, "adhoc/more.R", branchy_function("tidy", 16))
@@ -284,14 +302,14 @@ test_that("cyclomatic_complexity passes a function that scores 15 and fails one 
       "cyclomatic_complexity",
       c(
         "adhoc/more.R: tidy scores 17 (limit 15)",
-        "v01_functions/branchy.R: fit_b scores 21 (limit 15)",
-        "v01_functions/branchy.R: fit_a scores 16 (limit 15)"
+        "v001_functions/branchy.R: fit_b scores 21 (limit 15)",
+        "v001_functions/branchy.R: fit_a scores 16 (limit 15)"
       )
     )
   )
   expect_identical(
     bad$path,
-    c("adhoc/more.R", "v01_functions/branchy.R", "v01_functions/branchy.R")
+    c("adhoc/more.R", "v001_functions/branchy.R", "v001_functions/branchy.R")
   )
 })
 
@@ -299,7 +317,7 @@ test_that("cyclomatic_complexity scores a function in a top-level list, ignores 
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/zz_cfg.R",
+    "v001_functions/zz_cfg.R",
     c(
       "helpers <- list(",
       "  size = 3,",
@@ -321,7 +339,7 @@ test_that("cyclomatic_complexity scores a function in a top-level list, ignores 
     )
   )
   expect_identical(
-    function_scores(file.path(p$home, "v01_functions", "zz_cfg.R")),
+    function_scores(file.path(p$home, "v001_functions", "zz_cfg.R")),
     c("helpers$pick" = 16L, outer = 17L)
   )
   found <- project_findings(p$home)
@@ -330,8 +348,8 @@ test_that("cyclomatic_complexity scores a function in a top-level list, ignores 
     with_fix(
       "cyclomatic_complexity",
       c(
-        "v01_functions/zz_cfg.R: outer scores 17 (limit 15)",
-        "v01_functions/zz_cfg.R: helpers$pick scores 16 (limit 15)"
+        "v001_functions/zz_cfg.R: outer scores 17 (limit 15)",
+        "v001_functions/zz_cfg.R: helpers$pick scores 16 (limit 15)"
       )
     )
   )
@@ -367,7 +385,7 @@ test_that("no_environment_variables fails on Sys.getenv in a functions folder", 
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/double_it.R",
+    "v001_functions/double_it.R",
     c("double_it <- function(x) return(2 * x)", "key <- Sys.getenv(\"KEY\")")
   )
   found <- project_findings(p$home)
@@ -383,10 +401,10 @@ test_that("no_environment_variables fails on Sys.getenv in a functions folder", 
 test_that("no_environment_variables fails on Sys.setenv in a run script", {
   p <- local_project()
   lines <- c(
-    readLines(file.path(p$home, "v01_run.R")),
+    readLines(file.path(p$home, "v001_run.R")),
     "Sys.setenv(KEY = \"1\")"
   )
-  writeLines(lines, file.path(p$home, "v01_run.R"))
+  writeLines(lines, file.path(p$home, "v001_run.R"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "no_environment_variables")
 })
@@ -395,7 +413,7 @@ test_that("no_environment_variables passes the word in a string or a comment", {
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/note.R",
+    "v001_functions/note.R",
     c("# Sys.getenv is not used", "note <- \"Sys.getenv\"")
   )
   found <- project_findings(p$home)
@@ -407,7 +425,7 @@ test_that("no_local_assign fails each construct at top level and inside a functi
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/zz_bad.R",
+    "v001_functions/zz_bad.R",
     c(
       "a <- local({",
       "  1",
@@ -441,7 +459,7 @@ test_that("no_local_assign fails each construct at top level and inside a functi
       c(
         "adhoc/early.R:2: assign()",
         paste0(
-          "v01_functions/zz_bad.R:",
+          "v001_functions/zz_bad.R:",
           c(1, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17),
           ": ",
           c(
@@ -466,7 +484,7 @@ test_that("no_local_assign fails each construct at top level and inside a functi
   )
   expect_identical(
     unique(found$path[found$rule == "no_local_assign"]),
-    c("adhoc/early.R", "v01_functions/zz_bad.R")
+    c("adhoc/early.R", "v001_functions/zz_bad.R")
   )
 })
 
@@ -474,7 +492,7 @@ test_that("no_local_assign passes the words in a comment or a string, a variable
   p <- local_project()
   write_lines(
     p$home,
-    "v01_functions/zz_good.R",
+    "v001_functions/zz_good.R",
     c(
       "# local() and assign() and <<- and ->> in a comment",
       "note <- \"local(1); assign('a', 1); a <<- 1; 1 ->> a\"",
@@ -620,7 +638,7 @@ test_that("check_project quits with status 1 after it prints every line", {
     "Rules: house_2026_12_12, 0 overrides, 0 allowed paths (pbn.yml)",
     fixed = TRUE
   )
-  expect_match(ok$stdout, "46 PASS, 0 WARN, 0 FAIL, 0 OFF", fixed = TRUE)
+  expect_match(ok$stdout, "36 PASS, 0 WARN, 0 FAIL, 0 OFF", fixed = TRUE)
 
   write_lines(p$home, "adhoc/Notes.txt", "x")
   bad <- callr::rscript(
@@ -636,13 +654,13 @@ test_that("check_project quits with status 1 after it prints every line", {
     fixed = TRUE
   )
   expect_match(bad$stdout, "PASS  unknown_path", fixed = TRUE)
-  expect_match(bad$stdout, "45 PASS, 0 WARN, 1 FAIL, 0 OFF", fixed = TRUE)
+  expect_match(bad$stdout, "35 PASS, 0 WARN, 1 FAIL, 0 OFF", fixed = TRUE)
 })
 
 test_that("check_project reads only the files that git does not ignore", {
   skip_if_not(nzchar(Sys.which("git")), "git is not installed")
   p <- local_project()
-  writeLines(c("v01_results/", "Notes.TXT"), file.path(p$home, ".gitignore"))
+  writeLines(c("results/v001/", "Notes.TXT"), file.path(p$home, ".gitignore"))
   git <- system2(
     "git",
     c("-C", shQuote(p$home), "init", "-q"),
@@ -660,7 +678,7 @@ test_that("check_project reads only the files that git does not ignore", {
   expect_identical(found$rule[found$status != "PASS"], "pbn_yml_committed")
 
   # Un-ignore the file. git now lists it, so the rule fails.
-  writeLines("v01_results/", file.path(p$home, ".gitignore"))
+  writeLines("results/v001/", file.path(p$home, ".gitignore"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "lower_case_names")
   expect_identical(found$path[found$status == "FAIL"], "adhoc/Notes.TXT")
@@ -673,7 +691,7 @@ test_that("check_project leaves out OS and editor files outside git", {
   write_lines(p$home, ".Rhistory", "x")
   write_lines(p$home, ".RData", "x")
   write_lines(p$home, ".Rproj.user/Shared/notebooks/A.txt", "x")
-  write_lines(p$home, "manuscript/manual/~$v01_AB.docx", "x")
+  write_lines(p$home, "manuscript/manual/~$v001_m01_AB.docx", "x")
   write_lines(p$home, "adhoc/~$Draft.docx", "x")
   write_lines(p$home, ".Rbuildignore", "x")
   write_lines(p$home, "Project.Rproj", "x")
@@ -685,7 +703,7 @@ test_that("check_project leaves out OS and editor files outside git", {
 
 test_that("unknown_path knows the check scripts and pbn.yml, and warns on run_scenarios.R", {
   p <- local_project()
-  write_lines(p$home, "v01_check_functions.R", "x <- 1")
+  write_lines(p$home, "v001_check_functions.R", "x <- 1")
   expect_true(file.exists(file.path(p$home, "pbn.yml")))
 
   found <- project_findings(p$home)
@@ -694,50 +712,22 @@ test_that("unknown_path knows the check scripts and pbn.yml, and warns on run_sc
 
   # pbn 2026.11.23 has no run_scenarios(), so the layout no longer names
   # the script that called it.
-  write_lines(p$home, "run_scenarios.R", "pbn::run_scenarios(\"v01\")")
+  write_lines(p$home, "run_scenarios.R", "pbn::run_scenarios(\"v001\")")
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(found$path[found$rule == "unknown_path"], "run_scenarios.R")
   expect_identical(found$status[found$rule == "unknown_path"], "WARN")
 })
 
-test_that("unknown_path warns on vNN_check_scenarios.R", {
+test_that("unknown_path warns on vNNN_check_scenarios.R", {
   p <- local_project()
-  write_lines(p$home, "v01_check_scenarios.R", "x <- 1")
+  write_lines(p$home, "v001_check_scenarios.R", "x <- 1")
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(found$status[found$rule == "unknown_path"], "WARN")
   expect_identical(
     found$path[found$rule == "unknown_path"],
-    "v01_check_scenarios.R"
-  )
-})
-
-test_that("results_contract checks the file of each simulation", {
-  p <- local_project()
-  folder <- file.path(p$home, "v01_results", "null", "sim_0002")
-  dir.create(folder, recursive = TRUE)
-  x <- valid_results()
-  x$manifest$scenario <- "null"
-  x$manifest$data_files <- NULL
-  x$manifest$fake_md5 <- "fedcba9876543210fedcba9876543210"
-  x$manifest$sim <- 2L
-  x$manifest$sims <- 3L
-  qs2::qs_save(x, file.path(folder, "results.qs2"))
-  expect_identical(failed_rules(project_findings(p$home)), character(0))
-
-  x$exclusions$n_after[2] <- 41
-  qs2::qs_save(x, file.path(folder, "results.qs2"))
-  found <- project_findings(p$home)
-  expect_identical(failed_rules(found), "results_contract")
-  expect_identical(
-    found$path[found$status == "FAIL"],
-    "v01_results/null/sim_0002/results.qs2"
-  )
-  expect_match(
-    found$detail[found$status == "FAIL"],
-    "exclusions_table",
-    fixed = TRUE
+    "v001_check_scenarios.R"
   )
 })
 
@@ -745,12 +735,9 @@ test_that("results_contract checks each file of sims_gitexclude/ that git ignore
   p <- local_project()
   git_in(p$home, "init", "-q")
   write_lines(p$home, ".gitignore", "*gitexclude*")
-  folder <- file.path(p$home, "v01_results", "null")
+  folder <- file.path(p$home, "results/v001", "null")
   dir.create(file.path(folder, "sims_gitexclude"), recursive = TRUE)
-  x <- valid_results()
-  x$manifest$scenario <- "null"
-  x$manifest$data_files <- NULL
-  x$manifest$fake_md5 <- "fedcba9876543210fedcba9876543210"
+  x <- as_null(current_results(p$home))
   x$manifest$sims <- 3L
   qs2::qs_save(x, file.path(folder, "results.qs2"))
   x$manifest$sim <- 2L
@@ -766,7 +753,7 @@ test_that("results_contract checks each file of sims_gitexclude/ that git ignore
   qs2::qs_save(x, sim_file)
   found <- rule()
   expect_identical(found$status, "FAIL")
-  expect_identical(found$path, "v01_results/null/sims_gitexclude/sim_0002.qs2")
+  expect_identical(found$path, "results/v001/null/sims_gitexclude/sim_0002.qs2")
   expect_match(found$detail, "exclusions_table", fixed = TRUE)
 
   # The file of the kinds of gitexclude beside it MUST hold the kinds that
@@ -793,10 +780,10 @@ test_that("results_contract checks each file of sims_gitexclude/ that git ignore
 
 test_that("run_script_initialises fails on a call with an argument initialize_project does not have", {
   p <- local_project()
-  lines <- readLines(file.path(p$home, "v01_run.R"))
+  lines <- readLines(file.path(p$home, "v001_run.R"))
   i <- init_line(lines)
   lines[i] <- sub("home = ", "scenario = \"real\", home = ", lines[i])
-  writeLines(lines, file.path(p$home, "v01_run.R"))
+  writeLines(lines, file.path(p$home, "v001_run.R"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "run_script_initialises")
   expect_identical(
@@ -804,95 +791,91 @@ test_that("run_script_initialises fails on a call with an argument initialize_pr
     with_fix(
       "run_script_initialises",
       paste0(
-        "v01_run.R: no call pbn::initialize_project(version = \"v01\"). ",
+        "v001_run.R: no call pbn::initialize_project(version = \"v001\"). ",
         "pbn::initialize_project() has no argument scenario"
       )
     )
   )
 })
 
-test_that("unknown_path warns on vNN_output.R", {
+test_that("unknown_path warns on vNNN_output.R", {
   p <- local_project()
-  write_lines(p$home, "v01_output.R", "x <- 1")
+  write_lines(p$home, "v001_output.R", "x <- 1")
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(found$status[found$rule == "unknown_path"], "WARN")
-  expect_identical(found$path[found$rule == "unknown_path"], "v01_output.R")
+  expect_identical(found$path[found$rule == "unknown_path"], "v001_output.R")
 })
 
-test_that("fake_data_names passes the output folders of make_outputs and fails a name in the wrong folder", {
+test_that("fake_data_names passes the output of make_outputs(), and fails a name without or with the prefix in the wrong folder", {
   p <- local_project()
-  write_lines(p$home, "v01_results/real/output/figure.png", "")
-  write_lines(
-    p$home,
-    "v01_results/known/output_fake_data/fake_data_figure.png",
-    ""
-  )
-  write_lines(
-    p$home,
-    "v01_results/known/output_fake_data/tables/fake_data_table.csv",
-    ""
-  )
+  out <- "results/v001/known/output/"
+  write_lines(p$home, "results/v001/real/output/fig_1_a.png", "")
+  write_lines(p$home, paste0(out, "fake_data_fig_1_a.png"), "")
+  # An external item holds no value, so its files have no prefix.
+  write_lines(p$home, paste0(out, "fig_2_flow_external.txt"), "")
+  write_lines(p$home, paste0(out, "fig_2_flow.png"), "")
+  # The copies of a draft.
+  write_lines(p$home, "manuscript/built/v001_m01/fake_data_fig_1_a.png", "")
   found <- project_findings(p$home)
-  expect_identical(found$status[found$rule == "fake_data_names"], "PASS")
   expect_rule_green("fake_data_names", found)
-  # unknown_path reads the top level only, so it gives no WARN on them.
-  expect_identical(found$status[found$rule == "unknown_path"], "PASS")
+  # unknown_path does not read the folders of a scenario.
   expect_rule_green("unknown_path", found)
 
-  write_lines(p$home, "v01_results/known/output_fake_data/figure.png", "")
-  write_lines(
-    p$home,
-    "v01_results/known/output_fake_data/tables/table.csv",
-    ""
-  )
-  write_lines(p$home, "v01_results/real/output/fake_data_figure.png", "")
-  write_lines(p$home, "manuscript/built/v01/fake_data_numbers.txt", "")
+  write_lines(p$home, paste0(out, "fig_3_b.png"), "")
+  write_lines(p$home, "results/v001/real/output/fake_data_fig_1_a.png", "")
+  write_lines(p$home, "adhoc/fake_data_numbers.txt", "")
   found <- project_findings(p$home)
   expect_rule_red("fake_data_names", found)
   failed <- found[found$rule == "fake_data_names", ]
   expect_identical(
     failed$path,
     c(
-      "v01_results/known/output_fake_data/figure.png",
-      "v01_results/known/output_fake_data/tables/table.csv",
-      "manuscript/built/v01/fake_data_numbers.txt",
-      "v01_results/real/output/fake_data_figure.png"
+      paste0(out, "fig_3_b.png"),
+      "adhoc/fake_data_numbers.txt",
+      "results/v001/real/output/fake_data_fig_1_a.png"
     )
   )
   expect_match(failed$detail[1], "its name MUST start with fake_data_")
-  expect_match(
-    failed$detail[4],
-    "fake_data_ is for a file in a folder output_fake_data/ only"
+  expect_match(failed$detail[3], "for the output of a scenario with fake data")
+
+  # Real results from fake real data are fake values.
+  x <- current_results(p$home)
+  x$manifest$fake <- TRUE
+  qs2::qs_save(x, file.path(p$home, "results/v001/real/results.qs2"))
+  found <- project_findings(p$home)
+  expect_identical(
+    found$path[found$rule == "fake_data_names"],
+    c(
+      paste0(out, "fig_3_b.png"),
+      "results/v001/real/output/fig_1_a.png",
+      "adhoc/fake_data_numbers.txt"
+    )
   )
 })
 
 test_that("each WARN and FAIL of check_project ends with the fix of its rule, and the rules, levels and columns stay", {
   fixes <- c(
     lower_case_names = "rename it in lower case",
-    run_script_initialises = "call pbn::initialize_project(version = \"vNN\") in it",
-    version_items_complete = "create the missing vNN_run.R or vNN_functions/, or delete the one that is there",
+    run_script_initialises = "call pbn::initialize_project(version = \"vNNN\") in it",
+    version_items_complete = "create the missing vNNN_run.R or vNNN_functions/, or delete the one that is there",
     frozen_versions_unchanged = "put the files of the version back as they were and make the change in a new version, or run pbn::freeze_version() again to record the change as intended",
-    readme_and_changelog = "create the missing file, or add the missing section ## vNN to CHANGELOG.md",
+    readme_and_changelog = "create the missing file, or add the missing section ## vNNN to CHANGELOG.md",
     agents_points_to_rules = "add the line \"Before you write code, run `Rscript -e 'pbn::rules()'`. It prints the rules this project is checked against.\" at the top of AGENTS.md",
     changelog_with_code = "add what changed and why to CHANGELOG.md, under the section of the version",
     pbn_yml_committed = "commit pbn.yml after the person who decides the rules confirms the change, or restore it with git restore pbn.yml",
     results_contract = "delete the file, and write it again with pbn::run_plan() and pbn::save_results()",
-    results_current = "run vNN_run.R again",
+    results_current = "run vNNN_run.R again",
     gitexclude_not_tracked = "remove the path from git with git rm --cached, and add the line *gitexclude* to .gitignore",
     scenario_checks = "correct the analysis, and run the scenario again with pbn::run_plan() and pbn::save_results()",
-    manual_manuscript_names = "rename it to vNN_<INITIALS>.docx, for example v01_AB.docx, or vNN_<INITIALS>_<suffix>.docx, for example v01_AB_si.docx",
-    draft_manuscript_names = "rename the Word draft to vNN_<INITIALS>.docx, for example v01_AB.docx, or vNN_<INITIALS>_<suffix>.docx, for example v01_AB_si.docx",
-    manuscript_reads_real = "remove the argument scenario from the call",
-    built_reads_own_version = "read the version of the folder, as in read_results(\"vNN\"), or move the file to the folder of the version that it reads",
-    built_reads_source = "in a one-file version, read the numbers with pbn::read_blocks() or pbn::txt() after pbn::import_blocks() of the pages of the server, and keep a manuscript on fake numbers in manuscript/draft/; in another version, read them with pbn::read_results() or pbn::txt()",
+    manual_manuscript_names = "rename it to vNNN_mKK_<INITIALS>.docx, for example v001_m01_AB.docx, or vNNN_mKK_<INITIALS>_<suffix>.docx, for example v001_m01_AB_si.docx",
+    draft_manuscript_names = "rename the Word draft to vNNN_mKK_<INITIALS>.docx, for example v001_m01_AB.docx, or vNNN_mKK_<INITIALS>_<suffix>.docx, for example v001_m01_AB_si.docx",
+    built_reads_source = "read ../../../../results/vNNN/real/blocks.qs2 with writeit::read_blocks() or writeit::txt() in the files of resources/, and name no other .qs2 file and no read_results there",
     built_has_run = "move the folder to the version of the run that it reads, or create the run script of the version",
-    built_outputs_current = "call pbn::copy_outputs(\"vNN\") in vNN_run.R after pbn::make_outputs(), and run vNN_run.R again",
-    built_layout = "move it to resources/ in the same folder, where pbn::render_built() renders the .qmd files",
-    manual_not_ahead = "start the next run version with the call of pbn::new_version() in the detail",
-    manual_has_supplement = "add the supplement manuscript/manual/vNN_<INITIALS>_si.docx, or turn the rule off with the line manual_has_supplement: off under rules: in pbn.yml",
-    manual_si_has_main = "add the main file manuscript/manual/vNN_<INITIALS>.docx with the version and the initials of the _si file, or rename the _si file",
-    fake_data_names = "write the output of fake data with pbn::make_outputs(), and rename any other file whose name starts with fake_data_",
+    manual_not_ahead = "rename the file to the version of the draft that it edits",
+    manual_has_supplement = "add the supplement manuscript/manual/vNNN_mKK_<INITIALS>_si.docx, or turn the rule off with the line manual_has_supplement: off under rules: in pbn.yml",
+    manual_si_has_main = "add the main file manuscript/manual/vNNN_mKK_<INITIALS>.docx with the version and the initials of the _si file, or rename the _si file",
+    fake_data_names = "write the output with pbn::make_outputs(), and rename any other file whose name starts with fake_data_",
     no_local_copy_of_pbn_function = "rename the function, or use the pbn export and correct any fault in pbn",
     loc_per_file = "split the file into smaller files",
     cyclomatic_complexity = "split the function into smaller functions",
@@ -901,19 +884,13 @@ test_that("each WARN and FAIL of check_project ends with the fix of its rule, an
     no_cross_version_reads = "move the shared code into the functions folder of this version",
     no_local_assign = "return the value from a function, and assign it with <- where it is used",
     no_escape_hatches = "remove the call and let the warning or the error show, or allow the path in pbn.yml with a reason in a comment",
-    no_absolute_paths = "start a path to data from pbn::folder(), and a path for output from the argument dir of the output function of pbn::make_outputs()",
+    no_absolute_paths = "start a path to data from pbn::folder(), and draw each output with a block of manuscript/blocks.R",
     no_plot_title = "remove the title, because the legend of a figure belongs in the manuscript, or allow the path in pbn.yml",
     no_plot_subtitle = "remove the subtitle, because the legend of a figure belongs in the manuscript, or allow the path in pbn.yml",
     no_plot_caption = "remove the caption, because the legend of a figure belongs in the manuscript, or allow the path in pbn.yml",
-    blocks_list = "keep the list blocks and the functions of the blocks in vNN_functions/blocks.R only, and use none of its names in another file",
     real_results_are_fake = "run the scenario \"real\" again with pbn::initialize_project(fake_real_data = FALSE)",
-    real_folder_from_server = "move it out of vNN_results/real/: the run on this computer writes the scenario \"real\" to vNN_results/fake/",
-    guidelines_valid = "correct the file to the checklist schema of ?check_project",
-    guidelines_covered = "name the item in items of a pbn::block() in vNN_functions/blocks.R, or correct the item of the block to one of guidelines/*.yml",
-    display_numbering = "rename the output file or the sheet by the scheme of ?check_project, or renumber the figures and the tables of the output function and of the manuscript in the order of their first citation",
+    real_folder_from_server = "move it out of results/vNNN/real/: the run on this computer writes the scenario \"real\" to results/vNNN/fake/",
     no_nonum_outputs = "give the output the number of its display in the manuscript, or remove it",
-    figures_from_blocks = "draw the figure with pbn::figure() in a pbn::block() of vNN_functions/blocks.R, or list its path under allow: in pbn.yml with the reason, for a figure that a block value cannot draw",
-    figures_drawn = "run the first call of vNN_run.R, pbn::initialize_project(), then pbn::make_figures()",
     unknown_path = "move it into a folder of the layout, such as adhoc/, or delete it"
   )
   expect_identical(
@@ -926,7 +903,7 @@ test_that("each WARN and FAIL of check_project ends with the fix of its rule, an
   clean <- project_findings(p$home)
   write_lines(
     p$home,
-    "v01_functions/paths.R",
+    "v001_functions/paths.R",
     "read_d <- function() return(utils::read.csv(\"/home/ana/project/d.csv\"))"
   )
   write_lines(p$home, "adhoc/broken.R", "f <- function( {")
@@ -941,10 +918,10 @@ test_that("each WARN and FAIL of check_project ends with the fix of its rule, an
         "Fix: correct the syntax of the file."
       ),
       paste0(
-        "FAIL  no_absolute_paths  v01_functions/paths.R:1: ",
+        "FAIL  no_absolute_paths  v001_functions/paths.R:1: ",
         "\"/home/ana/project/d.csv\". Fix: start a path to data from ",
-        "pbn::folder(), and a path for output from the argument dir of the ",
-        "output function of pbn::make_outputs()."
+        "pbn::folder(), and draw each output with a block of ",
+        "manuscript/blocks.R."
       ),
       paste0(
         "WARN  unknown_path  notes.txt: the house layout does not name it. ",

@@ -17,7 +17,7 @@ Invisibly, the paths of the files that it wrote, relative to
 \code{home}.
 }
 \description{
-\code{create_project()} writes the files of a new project at version \code{v01} into
+\code{create_project()} writes the files of a new project at version \code{v001} into
 the folder \code{home}. The project passes \code{\link[=check_project]{check_project()}} at once, and
 \code{\link[=verify]{verify()}} gives a PASS on the fake scenarios without the real data.
 }
@@ -25,17 +25,17 @@ the folder \code{home}. The project passes \code{\link[=check_project]{check_pro
 \code{create_project()} writes these files:
 \itemize{
 \item \code{pbn.yml}, with the line \code{extends: house_2026_12_12}.
-\item \code{v01_run.R}, the run script. Its data steps are \code{raw}, \code{clean} and
-\code{cohort}, and it has one analysis kind, \code{risk_difference}. After
-\code{\link[=make_outputs]{make_outputs()}}, it ends without the real data, and otherwise calls
-\code{\link[=copy_outputs]{copy_outputs()}}.
-\item \verb{v01_functions/}, with \verb{_cfg.R}, the data steps \code{data_raw.R},
+\item \code{v001_run.R}, the run script. Its data steps are \code{raw}, \code{clean} and
+\code{cohort}, and it has one analysis kind, \code{risk_difference}.
+\item \verb{v001_functions/}, with \verb{_cfg.R}, the data steps \code{data_raw.R},
 \code{data_clean.R} and \code{data_cohort.R}, the analysis
-\code{fit_risk_difference.R}, the checks \code{expect_known.R} and the output
-function \code{output.R}.
+\code{fit_risk_difference.R} and the checks \code{expect_known.R}.
+\item \code{manuscript/blocks.R}, with one block with a \code{\link[writeit:figure]{writeit::figure()}} and one
+with a \code{\link[writeit:table_sheet]{writeit::table_sheet()}}, \code{manuscript/formatters.R}, with the
+formatter of the table, and \code{manuscript/display.md}, the display plan.
 \item \code{README.md}, with a title from the name of \code{home}, a section How to run,
 and the arithmetic of the fake scenario.
-\item \code{CHANGELOG.md}, with the section \verb{## v01}.
+\item \code{CHANGELOG.md}, with the section \verb{## v001}.
 \item \code{AGENTS.md}, a copy of
 \code{system.file("templates", "AGENTS.md", package = "pbn")}.
 \item \code{.gitignore}, with the line \verb{*gitexclude*}.
@@ -48,7 +48,7 @@ risks is 0.35. \code{expect_known()} checks both numbers.
 
 The run script calls \code{pbn::scenarios(CFG, only = setdiff(CFG$scenarios$scenario, "real"))}.
 So a run includes each fake scenario of \code{CFG$scenarios}, and never
-\code{real}. That is why \code{verify("v01")} gives a PASS on a computer without
+\code{real}. That is why \code{verify("v001")} gives a PASS on a computer without
 the real data. Its verdict line then says that the PASS covers the fake
 scenarios only. \code{data_raw()} stops for \code{real} with the message to
 replace the \code{stop()} with code that reads the real data. When that code
@@ -79,7 +79,6 @@ unlink(home, recursive = TRUE)
 }
 \seealso{
 Other project setup:
-\code{\link[=end_unless_real]{end_unless_real()}},
 \code{\link[=folder]{folder()}},
 \code{\link[=initialize_project]{initialize_project()}},
 \code{\link[=new_version]{new_version()}},

@@ -2,10 +2,7 @@
 # `as_class` for each table.
 three_runs <- function(as_class) {
   return(lapply(1:3, function(k) {
-    x <- valid_results()
-    x$manifest$scenario <- "null"
-    x$manifest$data_files <- NULL
-    x$manifest$fake_md5 <- "fedcba9876543210fedcba9876543210"
+    x <- as_null(valid_results())
     x$manifest$sim <- k
     x$manifest$sims <- 3L
     x$exclusions <- as_class(x$exclusions)
@@ -38,7 +35,7 @@ test_that("stack_results keeps the class of each table of simulation 1", {
     expect_identical(x$estimates$sim, 1:3, info = nm)
     expect_identical(x$estimates$estimate, c(0.1, 0.2, 0.3), info = nm)
     expect_identical(x$tables$counts$sim, rep(1:3, each = 2), info = nm)
-    expect_identical(check_results(x)$status, rep("PASS", 7), info = nm)
+    expect_identical(contract_rows(x)$status, rep("PASS", 9), info = nm)
   }
 })
 
@@ -165,7 +162,7 @@ test_that("stack_results stacks every element: a data.frame by rows, a list elem
   expect_identical(names(x$pair), c("first", "second"))
   expect_identical(x$pair$first, stats::setNames(list(1L, 2L, 3L), sims))
   expect_identical(x$pair$second, data.frame(sim = 1:3, v = 1:3))
-  expect_identical(check_results(x)$status, rep("PASS", 7))
+  expect_identical(contract_rows(x)$status, rep("PASS", 9))
 })
 
 test_that("stack_results matches the elements of a named list by name", {

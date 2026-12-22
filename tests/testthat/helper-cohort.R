@@ -128,12 +128,12 @@ local_cohort_project <- function(env = parent.frame()) {
     winslash = "/"
   )
   counter <- file.path(root, "calls.txt")
-  write_lines(home, "v01_run.R", "# The run script.")
+  write_lines(home, "v001_run.R", "# The run script.")
   write_lines(home, "pbn.yml", house_line)
-  write_lines(home, "v01_functions/_cfg.R", cohort_cfg_lines(counter))
+  write_lines(home, "v001_functions/_cfg.R", cohort_cfg_lines(counter))
   files <- cohort_function_files()
   for (f in names(files)) {
-    write_lines(home, file.path("v01_functions", f), files[[f]])
+    write_lines(home, file.path("v001_functions", f), files[[f]])
   }
   return(list(
     home = home,
@@ -208,7 +208,7 @@ cohort_plan <- function(
 cohort_script_lines <- function(p, tail) {
   return(c(
     paste0(
-      "pbn::initialize_project(version = \"v01\", home = \".\", folders = c(main = \"",
+      "pbn::initialize_project(version = \"v001\", home = \".\", folders = c(main = \"",
       p$data_default,
       "\"))"
     ),
@@ -257,7 +257,7 @@ without_counts <- function(r) {
 cache_file <- function(p, scenario, sim, key = FALSE) {
   return(file.path(
     p$home,
-    "v01_cache_gitexclude",
+    "v001_cache_gitexclude",
     "d",
     scenario,
     sprintf(if (key) "sim_%04d_key.qs2" else "sim_%04d.qs2", sim)

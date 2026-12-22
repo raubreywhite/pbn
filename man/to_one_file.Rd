@@ -28,7 +28,7 @@ call. Without the paths, it stops and prints the two arguments to add. It
 stops when the run script or a file of the functions folder changed after
 that call. It needs no results. So you MAY generate and read the file
 before the first full run. The results on the server go to
-\verb{<one_file_home>/<version>_results/}.
+\verb{<one_file_home>/results/<version>/}.
 
 The file holds these parts, in this order:
 \enumerate{
@@ -46,9 +46,11 @@ package. The call \code{pbn::scenarios(CFG)} becomes
 \code{pbn::scenarios(CFG, only = "real")}. A line with only a comment such
 as \verb{# pbn::to_one_file()} is not in the file. The section The md5 of
 the run script of \code{\link[=initialize_project]{initialize_project()}} gives the rule.
-\item A comment that says what to type next, for example
-\code{pbn::show_blocks()}.
+\item A comment that says where the results are.
 }
+
+The file does not hold \code{manuscript/blocks.R} and \code{manuscript/formatters.R},
+so its run writes no \code{blocks.qs2}.
 
 The section One file of \code{\link[=initialize_project]{initialize_project()}} gives the rules of
 \code{generated}. On the server, the run needs no \code{pbn.yml} and no functions

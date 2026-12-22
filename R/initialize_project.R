@@ -5,10 +5,10 @@ state <- new.env(parent = emptyenv())
 #' Start a project version
 #'
 #' `initialize_project()` sets the paths of a project version and sources its
-#' functions folder. It MUST be the first call in every `vNN_run.R`.
+#' functions folder. It MUST be the first call in every `vNNN_run.R`.
 #'
-#' @param version The version, written as `"v"` and two digits, for example
-#'   `"v01"`.
+#' @param version The version, written as `"v"` and three digits, for example
+#'   `"v001"`.
 #' @param home The project folder. It holds `<version>_run.R`,
 #'   `<version>_functions/` and the file of the rules `pbn.yml`.
 #' @param folders The folders outside the project that the project reads, as
@@ -58,9 +58,8 @@ state <- new.env(parent = emptyenv())
 #'    lines and the limit.
 #' 2. It computes the md5 of `<version>_run.R` and of each file in
 #'    `<version>_functions/`, before it sources them. [save_results()] stores
-#'    them in `manifest$source_md5`, without `<version>_functions/blocks.R`.
-#'    It also leaves out `<version>_functions/formatters.R`, see `source_md5` of
-#'    [save_results()].
+#'    those of the functions folder in `manifest$source_md5`, and that of the
+#'    run script in `manifest$run_script_md5`.
 #'    The section The md5 of the run script gives the text of the run script
 #'    that the md5 leaves out.
 #' 3. It lists each file under each folder of `folders` that exists, at any
@@ -88,7 +87,7 @@ state <- new.env(parent = emptyenv())
 #' builds from it never holds `//`. A root keeps its separator: `"N:/"` and
 #' `"/"` stay as they are.
 #'
-#' The results folder is `<home>/<version>_results`. [save_results()] creates
+#' The results folder is `<home>/results/<version>`. [save_results()] creates
 #' it. `initialize_project()` creates no folder, also no folder with today's
 #' date. It stops when `<version>_functions/` does not exist.
 #'
@@ -110,7 +109,7 @@ state <- new.env(parent = emptyenv())
 #' target, and [list.files()] follows a link to a folder. A broken link stops
 #' `initialize_project()`. It also stops when a folder of `folders` is inside
 #' another or is the same folder. It stops when a folder holds or is inside
-#' `<version>_results/` or `<version>_cache_gitexclude/`, because pbn writes
+#' `results/<version>/` or `<version>_cache_gitexclude/`, because pbn writes
 #' there in each run. A folder elsewhere inside `home` is allowed.
 #'
 #' A file that changed in place, and kept its size and the second of its
@@ -125,20 +124,19 @@ state <- new.env(parent = emptyenv())
 #' in the run script of such a computer. A one-file project gets the same
 #' labels without it, see the section The folder fake/. It is about the
 #' scenario `"real"` only:
-#' - The manifest of the real results gets `fake_real_data = TRUE`. It is
-#'   `FALSE` without the flag. A fake scenario has no such field.
+#' - The manifest of the real results gets `fake = TRUE`. It is
+#'   `FALSE` without the flag. A fake scenario always has `fake = TRUE`.
 #' - The run log says that the scenario `real` ran on fake real data, in the
 #'   sections Run and History. The sections Data and Exclusions name the
 #'   scenario `real (fake real data)`.
-#' - [make_outputs()] writes the output of `"real"` as fake output, into
-#'   `output_fake_data/` of its folder with the prefix `fake_data_`, and
-#'   [stamp_fake()] marks its figures. It deletes an old `output/` there.
+#' - [make_outputs()] starts the name of
+#'   each file of `"real"` with `fake_data_`, and puts the label "FAKE DATA" on
+#'   each figure.
 #' - [show_blocks()] and [show_block()] print `FAKE REAL DATA`.
 #'
 #' The argument decides only what [save_results()] writes into the
-#' manifest. [make_outputs()], [stamp_fake()], [show_blocks()] and
-#' [show_block()] read `fake_real_data` from the manifest of the real
-#' results on the disk. So an R session without the argument still marks
+#' manifest. [make_outputs()], [show_blocks()] and [show_block()] read `fake`
+#' from the manifest of the real results on the disk. So an R session without the argument still marks
 #' such results, and an R session with it never marks results from real
 #' data.
 #' - The rule `real_results_are_fake` of [check_project()] warns while such
@@ -153,14 +151,13 @@ state <- new.env(parent = emptyenv())
 #' `one_file_home` in a top-level call `pbn::initialize_project()`. pbn
 #' finds this from the parse of the run script, and evaluates nothing. In a
 #' one-file project on this computer, the scenario `"real"` is in
-#' `<version>_results/fake/`, and not in `<version>_results/real/`:
+#' `results/<version>/fake/`, and not in `results/<version>/real/`:
 #' - [save_results()], [read_results()], [make_outputs()], [show_block()],
-#'   [txt()], [update_blocks()], [check_one_file()] and [verify()] read and
-#'   write the scenario `"real"` in `fake/`. No function of pbn creates
+#'   [check_one_file()] and [verify()] read and write the scenario `"real"` in `fake/`. No function of pbn creates
 #'   `real/` there.
 #' - `real/` holds only the real results that come back from the server.
 #' - `one_file_home` says that the data on this computer are fake. So pbn
-#'   writes `fake_real_data = TRUE` into the manifest of `fake/`, and the
+#'   writes `fake = TRUE` into the manifest of `fake/`, and the
 #'   labels of the section Fake real data apply. The call MUST NOT give
 #'   `fake_real_data = TRUE`, and it stops.
 #'
@@ -178,7 +175,7 @@ state <- new.env(parent = emptyenv())
 #'
 #' ```r
 #' pbn::initialize_project(
-#'   version = "v01",
+#'   version = "v001",
 #'   home = ".",
 #'   folders = c(main = "../data"),
 #'   one_file_home = "N:/durable/project",
@@ -204,7 +201,7 @@ state <- new.env(parent = emptyenv())
 #' section Details says, and changes nothing else. The paths never go into
 #' the manifest, a cache key or the run log.
 #' @section The md5 of the run script:
-#' `manifest$source_md5` holds the md5 of `<version>_run.R` without the
+#' `manifest$run_script_md5` holds the md5 of `<version>_run.R` without the
 #' text that cannot change the results and that a project adds for the
 #' server:
 #' - each argument `one_file_home`, `one_file_folders` and
@@ -236,7 +233,7 @@ state <- new.env(parent = emptyenv())
 #' - `project`, the name of the project folder on the computer that made the
 #'   file. The run log names the project with it.
 #' - `source_md5`, the md5 of the run script and of each file of the
-#'   functions folder on that computer. The manifest stores it.
+#'   functions folder on that computer. The manifest stores them.
 #' - `code`, the code of the functions folder as one quoted block, in the
 #'   order that org sources the files.
 #'
@@ -250,16 +247,16 @@ state <- new.env(parent = emptyenv())
 #'   paths of the folders.
 #' @examples
 #' home <- file.path(tempdir(), "pbn_initialize_example")
-#' dir.create(file.path(home, "v01_functions"), recursive = TRUE)
+#' dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 #' writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
 #' writeLines(
 #'   "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = c(1, 3)))",
-#'   file.path(home, "v01_functions", "_cfg.R")
+#'   file.path(home, "v001_functions", "_cfg.R")
 #' )
 #'
 #' env <- new.env()
 #' p <- pbn::initialize_project(
-#'   version = "v01",
+#'   version = "v001",
 #'   home = home,
 #'   folders = c(main = file.path(home, "data")),
 #'   env = env
@@ -309,7 +306,6 @@ initialize_project <- function(
     code <- list(
       md5 = generated$source_md5,
       raw_md5 = generated$source_md5,
-      manifest_md5 = generated$source_md5,
       stat = NULL
     )
   }
@@ -353,9 +349,10 @@ initialize_project <- function(
   out <- list(
     version = version,
     home = home,
-    results = file.path(home, paste0(version, "_results")),
+    results = file.path(home, "results", version),
     folders = found$folders
   )
+  script <- paste0(version, "_run.R")
   # Every step that can stop is above this line.
   list2env(
     c(
@@ -365,7 +362,8 @@ initialize_project <- function(
         data_files = found$files,
         source_md5 = code$md5,
         source_raw_md5 = code$raw_md5,
-        manifest_md5 = code$manifest_md5,
+        manifest_md5 = code$md5[names(code$md5) != script],
+        run_script_md5 = as.vector(code$md5[script]),
         source_stat = code$stat,
         generated = !is.null(generated),
         fake_real_data = fake_real_data || one_file,
@@ -406,7 +404,6 @@ functions_folder_code <- function(version, home) {
   return(list(
     md5 = md5,
     raw_md5 = raw_md5,
-    manifest_md5 = manifest_md5_of(home, version, md5),
     stat = file_stat(file.path(home, names(md5)), names(md5))
   ))
 }
@@ -467,7 +464,7 @@ check_fake_real_data <- function(fake_real_data, generated, one_file_home) {
     stop(
       "A one-file project takes no fake_real_data = TRUE: one_file_home ",
       "already says that the data on this computer are fake. Drop ",
-      "fake_real_data from the call. pbn writes fake_real_data = TRUE into ",
+      "fake_real_data from the call. pbn writes fake = TRUE into ",
       "the manifest of the folder fake/ itself.",
       call. = FALSE
     )
@@ -690,49 +687,24 @@ with_run_script_md5 <- function(md5, home, version) {
   return(md5)
 }
 
-# The file of the blocks of show_block() in the functions folder of
-# `version`, relative to the project folder.
-blocks_file <- function(version) {
-  return(paste0(version, "_functions/blocks.R"))
-}
-
-# The md5 values `md5` of the source files of `version` in `home` for
-# manifest$source_md5: without each file of inert_source_files().
-manifest_md5_of <- function(home, version, md5) {
-  return(md5[!names(md5) %in% inert_source_files(home, version)])
-}
-
-# The files that manifest$source_md5 of `version` in `home` leaves out,
-# because they cannot change the results: vNN_functions/blocks.R, see
-# blocks_file_inert(), and vNN_functions/formatters.R, see
-# formatters_file_inert().
-inert_source_files <- function(home, version) {
-  return(c(
-    if (blocks_file_inert(home, version)) blocks_file(version),
-    if (formatters_file_inert(home, version)) formatters_file(version)
-  ))
-}
-
-# The md5 values `md5` of the source files without the file of the blocks
-# and the file of the formatters of `version`. They only print results, so
-# the comparison of check_one_file() leaves them out.
-manifest_source_md5 <- function(md5, version) {
-  if (!is_one_string(version)) {
-    return(md5)
-  }
-  return(md5[
-    !names(md5) %in% c(blocks_file(version), formatters_file(version))
-  ])
-}
-
 check_version <- function(version) {
+  if (is_one_string(version) && grepl("^v[0-9]{2}$", version)) {
+    stop(
+      "Versions have three digits: write \"v0",
+      substring(version, 2),
+      "\" and not \"",
+      version,
+      "\".",
+      call. = FALSE
+    )
+  }
   if (
     !is.character(version) ||
       length(version) != 1 ||
-      !grepl("^v[0-9]{2}$", version)
+      !grepl("^v[0-9]{3}$", version)
   ) {
     stop(
-      "`version` must be \"v\" and two digits, for example \"v01\".",
+      "`version` must be \"v\" and three digits, for example \"v001\".",
       call. = FALSE
     )
   }

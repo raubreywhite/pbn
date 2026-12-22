@@ -104,7 +104,10 @@ read_hex <- function(lines) {
       call. = FALSE
     )
   }
-  z <- as.raw(strtoi(substring(h, seq(1, nchar(h), 2), seq(2, nchar(h), 2)), 16L))
+  z <- as.raw(strtoi(
+    substring(h, seq(1, nchar(h), 2), seq(2, nchar(h), 2)),
+    16L
+  ))
   text <- rawToChar(memDecompress(z, type = "xz"))
   Encoding(text) <- "UTF-8"
   return(strsplit(text, "\n", fixed = TRUE)[[1]])
@@ -130,11 +133,14 @@ hex_rows <- function(lines, n) {
   missing <- which(is.na(good) & !seq_len(n) %in% i)
   if (length(bad) > 0 || length(missing) > 0) {
     stop(
-      paste(c(
-        "Read these lines of hex again from the screen.",
-        if (length(bad) > 0) paste0("Wrong checksum: ", toString(bad), "."),
-        if (length(missing) > 0) paste0("Missing: ", toString(missing), ".")
-      ), collapse = " "),
+      paste(
+        c(
+          "Read these lines of hex again from the screen.",
+          if (length(bad) > 0) paste0("Wrong checksum: ", toString(bad), "."),
+          if (length(missing) > 0) paste0("Missing: ", toString(missing), ".")
+        ),
+        collapse = " "
+      ),
       call. = FALSE
     )
   }

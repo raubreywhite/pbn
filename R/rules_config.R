@@ -11,16 +11,18 @@ rules_keys <- c("extends", "rules", "allow", "ignore")
 # The levels of a rule.
 rule_levels <- c("fail", "warn", "off")
 
-# The rules of check_results(), which the rule results_contract runs. pbn.yml
+# The rules of contract_rows(), which the rule results_contract runs. pbn.yml
 # cannot name them, because results_contract is locked.
 results_rule_names <- c(
   "element_names",
-  "exclusions_table",
   "allowed_objects",
   "no_row_per_person",
-  "manifest_scenario",
   "manifest_data",
-  "manifest_source"
+  "manifest_source",
+  "exclusions_table",
+  "person_rows_by_sim",
+  "manifest_scenario",
+  "manifest_pbn"
 )
 
 # Why each locked rule of the house set is locked.
@@ -311,7 +313,7 @@ check_rule_name <- function(rule, key) {
       key,
       ": ",
       rule,
-      " is a rule of check_results(), which the rule results_contract ",
+      " is a check of a results file, which the rule results_contract ",
       "runs. results_contract is locked, and pbn.yml cannot change it. ",
       locked_reasons[["results_contract"]],
       call. = FALSE

@@ -1,10 +1,10 @@
-# manuscript/draft/ holds the drafts of an agent, vNN_<INITIALS>.docx and
-# vNN_<INITIALS>_si.docx. They are outside the version counter.
+# manuscript/draft/ holds the drafts of an agent, vNNN_mKK_<INITIALS>.docx and
+# vNNN_mKK_<INITIALS>_si.docx. They are outside the version counter.
 
 test_that("check_project() gives no finding on a project with drafts in manuscript/draft/", {
   p <- local_project()
-  write_lines(p$home, "manuscript/draft/v02_AB.docx", "")
-  write_lines(p$home, "manuscript/draft/v02_AB_si.docx", "")
+  write_lines(p$home, "manuscript/draft/v002_m01_AB.docx", "")
+  write_lines(p$home, "manuscript/draft/v002_m01_AB_si.docx", "")
   # project_report() gives the lines and the findings of check_project(),
   # which quits a non-interactive R session on a FAIL.
   report <- project_report(p$home)

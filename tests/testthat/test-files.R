@@ -45,7 +45,7 @@ test_that("save_results stops when it cannot empty sims_gitexclude/ of an earlie
     save_results(r, plan, sc),
     paste0(
       "pbn could not delete ",
-      file.path(p$home, "v01_results", "null", "sims_gitexclude"),
+      file.path(p$home, "results/v001", "null", "sims_gitexclude"),
       ". Another program may hold it open"
     ),
     fixed = TRUE
@@ -64,62 +64,33 @@ test_that("save_results stops when it cannot delete an old results_gitexclude.qs
     save_results(r, plan, sc),
     paste0(
       "pbn could not delete ",
-      file.path(p$home, "v01_results", "real", "results_gitexclude.qs2"),
+      file.path(p$home, "results/v001", "real", "results_gitexclude.qs2"),
       ". Another program may hold it open"
     ),
     fixed = TRUE
   ))
 })
 
-test_that("make_outputs stops when it cannot empty the output folder of an earlier run", {
+test_that("make_outputs stops when it cannot delete the output of a scenario whose checks failed", {
   p <- local_project()
-  sourced <- init(p)
-  sc <- scenarios(sourced$CFG)
-  plan <- build_plan(sourced, sc)
-  r <- run_plan(plan)
-  utils::capture.output(save_results(r, plan, sc))
-  fn <- function(results, dir) {
-    writeLines("x", file.path(dir, "figure.png"))
-    return(invisible(NULL))
-  }
-  utils::capture.output(make_outputs(fn, sc))
+  write_blocks_file(p$home, "Table 1" = sheet_block)
+  run <- save_run(p)
+  utils::capture.output(make_outputs(run$scenarios))
+  write_lines(
+    p$home,
+    "results/v001/real/check.csv",
+    c("assertion,expected,observed,pass", "a,1,2,FALSE")
+  )
   local_stuck_files()
   utils::capture.output(expect_error(
-    make_outputs(fn, sc),
+    make_outputs(run$scenarios),
     paste0(
       "pbn could not delete ",
-      file.path(p$home, "v01_results", "real", "output"),
+      file.path(p$home, "results/v001", "real", "output"),
       ". Another program may hold it open"
     ),
     fixed = TRUE
   ))
-})
-
-test_that("make_outputs finds a clash of names that differ only in case, as on Windows and macOS", {
-  p <- local_project()
-  cfg <- cfg_lines()
-  cfg[cfg == "    sims = c(1, 1, 3),"] <- "    sims = c(1, 1, 3), output = c(FALSE, TRUE, FALSE),"
-  write_lines(p$home, "v01_functions/_cfg.R", cfg)
-  sourced <- init(p)
-  sc <- scenarios(sourced$CFG, only = "known")
-  plan <- build_plan(sourced, sc)
-  r <- run_plan(plan)
-  utils::capture.output(save_results(r, plan, sc))
-  clash <- function(results, dir) {
-    writeLines("x", file.path(dir, "Figure.png"))
-    writeLines("y", file.path(dir, "fake_data_figure.png"))
-    return(invisible(NULL))
-  }
-  utils::capture.output(expect_error(
-    make_outputs(clash, sc),
-    "with and without the prefix fake_data_: fake_data_Figure.png",
-    fixed = TRUE
-  ))
-  # The file that the rename would have replaced is as the function wrote it.
-  expect_identical(
-    readLines(file.path(p$home, "v01_results", "known", "output_fake_data", "fake_data_figure.png")),
-    "y"
-  )
 })
 
 test_that("create_folder creates a folder with the folders above it, and passes a folder that is there", {
@@ -202,31 +173,9 @@ test_that("create_folder does not count a folder that refuses a file, as a folde
 test_that("folder_writable writes and deletes a file in a folder, and is FALSE for a folder that is not there", {
   root <- withr::local_tempdir()
   expect_true(folder_writable(root))
-  expect_identical(list.files(root, all.files = TRUE, no.. = TRUE), character(0))
+  expect_identical(
+    list.files(root, all.files = TRUE, no.. = TRUE),
+    character(0)
+  )
   expect_false(folder_writable(file.path(root, "absent")))
-})
-
-test_that("make_outputs stops when it cannot create the output folder, and does not call the output function", {
-  p <- local_project()
-  sourced <- init(p)
-  sc <- scenarios(sourced$CFG, only = "real")
-  plan <- build_plan(sourced, sc)
-  r <- run_plan(plan)
-  utils::capture.output(save_results(r, plan, sc))
-  called <- FALSE
-  fn <- function(results, dir) {
-    called <<- TRUE
-    return(invisible(NULL))
-  }
-  local_mocked_bindings(make_folder = function(dir) return(FALSE))
-  utils::capture.output(expect_error(
-    make_outputs(fn, sc),
-    paste0(
-      "pbn could not create the folder ",
-      file.path(p$home, "v01_results", "real", "output"),
-      " in 8 tries."
-    ),
-    fixed = TRUE
-  ))
-  expect_false(called)
 })

@@ -12,9 +12,8 @@ write_lines <- function(home, rel, lines) {
 
 # The run script of the house skeleton, as a project writes it. `only` gives
 # the argument `only` of scenarios() as R code, `workers` the workers of
-# run_plan(), and `extra` lines after run_plan(). The output part after
-# end_unless_real() writes one external item of each scenario, and output.txt
-# for the real data only, in the last line.
+# run_plan(), and `extra` lines after run_plan(). The last line writes
+# output.txt for the real data only.
 run_script_lines <- function(
   version,
   data_raw,
@@ -56,33 +55,12 @@ run_script_lines <- function(
     extra,
     "pbn::save_results(r, p, scenarios)",
     "",
-    "pbn::end_unless_real(scenarios)",
-    "",
-    output_calls(version),
+    "pbn::make_outputs(scenarios)",
     "",
     "# PART 3 -- OUTPUT ====",
-    "res <- pbn::read_results(\"v01\")",
-    "writeLines(\"output\", file.path(org::project$home, \"v01_results\", \"real\", \"output.txt\"))"
+    "res <- if (\"real\" %in% scenarios$scenario) pbn::read_results(\"v001\")",
+    "if (!is.null(res)) writeLines(\"output\", file.path(org::project$home, \"results/v001\", \"real\", \"output.txt\"))"
   ))
-}
-
-# The lines of the run script of `version` that write one external item of
-# each scenario and copy the real one, as built_outputs_current needs.
-output_calls <- function(version) {
-  return(c(
-    "pbn::make_outputs(",
-    "  function(results, dir) writeLines(\"n\", file.path(dir, \"fig_1_n_external.txt\")),",
-    "  scenarios",
-    ")",
-    paste0("pbn::copy_outputs(\"", version, "\")")
-  ))
-}
-
-# The run script `lines` without the call pbn::copy_outputs(). In a project
-# that is not one-file, a run on fake real data writes no real/output/, and
-# copy_outputs() stops there.
-without_copy <- function(lines) {
-  return(lines[!startsWith(lines, "pbn::copy_outputs(")])
 }
 
 # The position of the initialize_project() call in run_script_lines().
@@ -265,25 +243,28 @@ local_project <- function(env = parent.frame(), counter = NULL) {
     winslash = "/"
   )
 
-  write_lines(home, "v01_run.R", run_script_lines("v01", data_default))
-  write_lines(home, "v01_functions/_cfg.R", cfg_lines(counter))
-  write_lines(home, "v01_functions/get_data.R", get_data_lines())
-  write_lines(home, "v01_functions/analyses.R", analysis_lines())
-  write_lines(home, "v01_functions/expect_known.R", expect_known_lines())
-  write_lines(home, "v01_functions/expect_null.R", expect_null_lines())
+  write_lines(home, "v001_run.R", run_script_lines("v001", data_default))
+  write_lines(home, "v001_functions/_cfg.R", cfg_lines(counter))
+  write_lines(home, "v001_functions/get_data.R", get_data_lines())
+  write_lines(home, "v001_functions/analyses.R", analysis_lines())
+  write_lines(home, "v001_functions/expect_known.R", expect_known_lines())
+  write_lines(home, "v001_functions/expect_null.R", expect_null_lines())
   write_lines(
     home,
-    "v01_functions/double_it.R",
+    "v001_functions/double_it.R",
     "double_it <- function(x) return(2 * x)"
   )
   write_lines(
     home,
-    "v01_test/test-double_it.R",
+    "v001_test/test-double_it.R",
     "testthat::expect_equal(double_it(2), 4)"
   )
   write_lines(home, "check_project.R", "pbn::check_project()")
   dir.create(file.path(home, "manuscript", "manual"), recursive = TRUE)
-  dir.create(file.path(home, "manuscript", "built", "v01"), recursive = TRUE)
+  dir.create(
+    file.path(home, "manuscript", "built", "v001_m01"),
+    recursive = TRUE
+  )
   write_lines(home, "background/Received Protocol.PDF", "")
   dir.create(file.path(home, "adhoc"))
   dir.create(file.path(home, "data_describe"))
@@ -291,10 +272,10 @@ local_project <- function(env = parent.frame(), counter = NULL) {
   write_lines(
     home,
     "CHANGELOG.md",
-    c("# Changelog", "", "## v01", "", "- First version.")
+    c("# Changelog", "", "## v001", "", "- First version.")
   )
   write_lines(home, "AGENTS.md", c("# Agents", "", agents_line))
-  write_lines(home, ".gitignore", "v01_results/")
+  write_lines(home, ".gitignore", "results/v001/")
   write_lines(home, "pbn.yml", house_line)
 
   return(list(home = home, root = root, data_default = data_default))
@@ -307,12 +288,64 @@ plain_formatters <- c(
   "lines_of <- function(x) return(x$line)"
 )
 
-# The code of a pbn::block() that shows two columns of results$table1 as they
-# are, with the formatter as_is() of plain_formatters.
+# The code of a writeit::block() that shows two columns of results$table1 as
+# they are, with the formatter as_is() of plain_formatters.
 table1_block <- paste0(
-  "pbn::block(function(results) results$table1[, c(\"var\", \"events\")], ",
+  "writeit::block(function(results) return(results$table1[, c(\"var\", \"events\")]), ",
   "format = \"as_is\")"
 )
+
+# Writes manuscript/blocks.R of the project in `home`: the lines `defs`, and
+# the blocks `...`, each the code of one block, by name. Also writes
+# manuscript/formatters.R with plain_formatters.
+write_blocks_file <- function(home, ..., defs = character(0)) {
+  blocks <- c(...)
+  write_lines(home, "manuscript/formatters.R", plain_formatters)
+  return(write_lines(
+    home,
+    "manuscript/blocks.R",
+    c(
+      defs,
+      "blocks <- list(",
+      paste0(
+        "  \"",
+        names(blocks),
+        "\" = ",
+        blocks,
+        ifelse(seq_along(blocks) < length(blocks), ",", "")
+      ),
+      ")"
+    )
+  ))
+}
+
+# The code of a writeit::block() whose table is the sheet tab_1 of tables.xlsx.
+sheet_block <- paste0(
+  "writeit::block(function(results) return(results$table1[, c(\"var\", \"events\")]), ",
+  "format = \"as_is\", table = writeit::table_sheet(\"tab_1\"))"
+)
+
+# The code of a writeit::block() with the PNG fig_1_a, drawn by the function
+# with the lines `body` before its value.
+figure_block <- function(body = character(0)) {
+  return(paste(
+    "writeit::block(function(results) return(results$table1[, c(\"var\", \"events\")]),",
+    "figure = writeit::figure(\"fig_1_a\", function(x) {",
+    paste(body, collapse = "\n"),
+    "return(ggplot2::ggplot(x, ggplot2::aes(var)) + ggplot2::geom_point(ggplot2::aes(y = 1)))",
+    "}, formats = \"png\"))",
+    sep = "\n"
+  ))
+}
+
+# Gives the scenario known of the project in `home` output = TRUE.
+known_has_output <- function(home) {
+  cfg <- cfg_lines()
+  cfg[cfg == "    sims = c(1, 1, 3),"] <- paste0(
+    "    sims = c(1, 1, 3), output = c(FALSE, TRUE, FALSE),"
+  )
+  return(write_lines(home, "v001_functions/_cfg.R", cfg))
+}
 
 # Writes the pbn.yml of the project in `home`: the line of house_line, and
 # then the lines `...`.
@@ -338,7 +371,7 @@ skip_if_pbn_not_installed <- function() {
 # Runs a script of the project in a new R session. On Windows each line of
 # the output of a new R session ends in CR LF, so the output here ends each
 # line in LF, as on the other platforms.
-run_script <- function(home, script = "v01_run.R") {
+run_script <- function(home, script = "v001_run.R") {
   res <- callr::rscript(
     file.path(home, script),
     wd = home,
@@ -365,21 +398,22 @@ file_states <- function(folder) {
   ))
 }
 
-# A valid results object of the real scenario. Every check_results() rule
+# A valid results object of the real scenario. Every rule of contract_rows()
 # passes on it.
 valid_results <- function() {
   return(list(
     manifest = list(
-      version = "v01",
+      version = "v001",
       scenario = "real",
       sim = 1L,
       sims = 1L,
       data_files = data.frame(file = "main/d.csv", size = 120, mtime = 1.8e9),
-      fake_real_data = FALSE,
+      fake = FALSE,
+      failed_fake_checks = character(0),
       source_md5 = c(
-        "v01_functions/_cfg.R" = "00112233445566778899aabbccddeeff",
-        v01_run.R = "ffeeddccbbaa99887766554433221100"
+        "v001_functions/_cfg.R" = "00112233445566778899aabbccddeeff"
       ),
+      run_script_md5 = "ffeeddccbbaa99887766554433221100",
       n_rows_data = 40L
     ),
     exclusions = data.frame(
@@ -394,11 +428,25 @@ valid_results <- function() {
   ))
 }
 
-# valid_results() of v01 of the project in `home`, with the md5 values of its
+# The results `x` of valid_results() as those of the fake scenario "null".
+as_null <- function(x) {
+  m <- x$manifest
+  m$scenario <- "null"
+  m$fake <- TRUE
+  m$fake_md5 <- "fedcba9876543210fedcba9876543210"
+  x$manifest <- m[
+    !names(m) %in% c("data_files", "failed_fake_checks")
+  ]
+  return(x)
+}
+
+# valid_results() of v001 of the project in `home`, with the md5 values of its
 # code on the disk now, so that the rule results_current passes.
 current_results <- function(home) {
   x <- valid_results()
-  x$manifest$source_md5 <- manifest_md5_of(home, "v01", source_md5(home, "v01"))
+  md5 <- source_md5(home, "v001")
+  x$manifest$source_md5 <- md5[names(md5) != "v001_run.R"]
+  x$manifest$run_script_md5 <- md5[["v001_run.R"]]
   return(x)
 }
 
@@ -430,7 +478,7 @@ init <- function(
   # of the test would go to each worker with the functions.
   sourced <- new.env(parent = globalenv())
   suppressMessages(initialize_project(
-    "v01",
+    "v001",
     p$home,
     folders,
     env = sourced,
@@ -485,7 +533,7 @@ build_plan <- function(sourced, scenarios) {
 
 results_files <- function(p) {
   return(sort(list.files(
-    file.path(p$home, "v01_results"),
+    file.path(p$home, "results/v001"),
     recursive = TRUE,
     all.files = TRUE
   )))
@@ -502,7 +550,6 @@ expected_tree <- c(
   "null/sims_gitexclude/sim_0002.qs2",
   "null/sims_gitexclude/sim_0003.qs2",
   "real/output.txt",
-  "real/output/fig_1_n_external.txt",
   "real/results.qs2",
   "run.md",
   "scenarios.csv"
@@ -510,7 +557,7 @@ expected_tree <- c(
 
 # The files of expected_tree that the run script writes after
 # save_results().
-script_output <- c("real/output.txt", "real/output/fig_1_n_external.txt")
+script_output <- "real/output.txt"
 
 # The run log, its errors file and the record of scenarios(), which a run
 # writes also when it saves no results file.
@@ -570,5 +617,17 @@ branchy_lines <- function(name, ifs) {
     paste0("  if (x == ", seq_len(ifs), ") y <- ", seq_len(ifs)),
     "  return(y)",
     "}"
+  ))
+}
+
+# The message of the error of `code`, or "no error". A test compares this text,
+# so another error fails the comparison and does not stop the test.
+said_error <- function(code) {
+  return(tryCatch(
+    {
+      force(code)
+      "no error"
+    },
+    error = function(e) return(conditionMessage(e))
   ))
 }

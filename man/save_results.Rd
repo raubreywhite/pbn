@@ -26,12 +26,12 @@ Invisibly, a data.frame of every assertion, with the columns
 \code{save_results()} writes one results object for each scenario and
 simulation of a run, and stacks the simulations. It checks the fake
 scenarios with their \code{expect_} functions, and writes no results file when
-an object fails \code{\link[=check_results]{check_results()}}.
+an object fails \code{\link[writeit:check_results]{writeit::check_results()}}.
 }
 \details{
 Call \code{\link[=initialize_project]{initialize_project()}} first. For each scenario and simulation,
-\code{save_results()} builds one results object, a named list. Its first
-element is \code{manifest}. When a data function returned a
+\code{save_results()} builds one results object, a named list. \code{\link[=read_results]{read_results()}}
+gives its element \code{manifest} first. When a data function returned a
 \code{cohort::CohortPipeline}, the next element is \code{exclusions}, the exclusion
 tables of the cohorts row-bound in the order of \code{\link[=add_data]{add_data()}}. The column
 \code{data} names the data of each row. The section A cohort as the data of
@@ -59,61 +59,44 @@ scenario and the simulation. So the names are the same in each
 simulation. \code{\link[=add_analyses]{add_analyses()}} gives the order of \verb{<i>}.
 }
 
-The \code{manifest} is a list with these elements:
+\code{\link[writeit:write_results]{writeit::write_results()}} writes each results file with its \code{manifest}. Its
+help page gives the elements \code{writer}, \code{r_version}, \code{packages}, \code{run_date},
+\code{version}, \code{source_md5} and \code{data_files}. \code{save_results()} adds these rules:
 \itemize{
-\item \code{pbn_version} and \code{r_version}.
-\item \code{packages}, a named character vector. The names are the attached and
-loaded packages of this R session that are not base packages, and the
-values are their versions. \code{qs2} is always in the list, because it writes
-the file. With 2 or more workers of \code{\link[=run_plan]{run_plan()}}, the list also holds
-the packages loaded on a worker at the end of the run. An example is the
-package of a model. With 2 or more workers, this R session also loads
-doFuture and the packages that it imports, such as future, so the list
-then holds these too.
-\item \code{run_date}, the date of the call as \code{YYYY-MM-DD}. It has no time, so two
-runs on one day with the same inputs and packages write the same bytes.
-\item \code{version}, \code{scenario}, \code{sim} and \code{sims}.
-\item \code{settings}, the named list of the setting columns of the scenario. It is
-an empty list when there are none.
-\item \code{source_md5}, the md5 of \verb{<version>_run.R} and of each file in
-\verb{<version>_functions/} at any depth, also a file that is not an \code{.R}
-file, named by the path relative to \code{home}. The one file that it MAY
-leave out is \verb{<version>_functions/blocks.R}, the blocks of
-\code{\link[=show_block]{show_block()}}. \code{\link[=initialize_project]{initialize_project()}} leaves it out only when it
-cannot change the results, which is when each of these holds:
-\itemize{
-\item it parses.
-\item each top-level expression assigns with \verb{<-} or \code{=} a name to
-\verb{function(...)}, or \code{blocks} to \code{list(...)}.
-\item no other file of the folder assigns one of its names.
-\item no other file and no run script uses one of its names.
-}
-
-Otherwise
-\code{source_md5} holds it, also when the rule \code{blocks_list} of
-\code{\link[=check_project]{check_project()}} is \code{warn} or \code{off}. \code{\link[=initialize_project]{initialize_project()}} also leaves out
-\verb{<version>_functions/formatters.R}, the formatters of \code{\link[=block]{block()}}, under
-the same conditions. Its only shape is a name assigned to
-\verb{function(...)}, and only \code{blocks.R} MAY use its names. A change of a blocks file of that
-shape thus keeps the results current. \code{\link[=initialize_project]{initialize_project()}} computes the md5 before it
-sources the files. The cache key of \code{\link[=add_data]{add_data()}} holds the md5 of the
-files \code{data_*.R} only, so it never held \code{blocks.R}. The rule
-\code{manifest_source} needs the run script in \code{source_md5}, so
-\code{save_results()} stops when \verb{<version>_run.R} did not exist.
-\item For the scenario \code{"real"} only, \code{data_files}, the fingerprint of the
-files under the folders of \code{folders} of \code{\link[=initialize_project]{initialize_project()}} when
-\code{\link[=run_plan]{run_plan()}} started. It is a data.frame with the columns \code{file}, \code{size}
-and \code{mtime}. Each \code{file} is \verb{<folder name>/<path in the folder>}, for
-example \code{main/sub/d.csv}, and never the path of the folder. pbn reads no
-content of a data file. The section The fingerprint of the data of
-\code{\link[=initialize_project]{initialize_project()}} gives the rules. So the manifest names the data
-that the run read, also after a change of a file since
-\code{\link[=initialize_project]{initialize_project()}}. The same files in another place, with the same
-modification times, give the same manifest.
+\item \code{packages} also holds the packages loaded on a worker of \code{\link[=run_plan]{run_plan()}} at
+the end of the run. An example is the package of a model. With 2 or more
+workers, this R session also loads doFuture and the packages that it
+imports, such as future, so the list then holds these too.
+\item \code{source_md5} has the md5 of each file in \verb{<version>_functions/} at any
+depth, also a file that is not an \code{.R} file. The names are the paths
+relative to \code{home}. \code{\link[=initialize_project]{initialize_project()}} computes the md5 before it sources the
+files. No file of \verb{manuscript/} is in it, so a change of a block or a
+figure keeps the results current.
+\item \code{data_files} is there for the scenario \code{"real"} only. It is the
+fingerprint of the files under the folders of \code{folders} of
+\code{\link[=initialize_project]{initialize_project()}} when \code{\link[=run_plan]{run_plan()}} started. It is a data.frame with
+the columns \code{file}, \code{size} and \code{mtime}. Each \code{file} is
+\verb{<folder name>/<path in the folder>}, for example \code{main/sub/d.csv}, and
+never the path of the folder. pbn reads no content of a data file. The
+section The fingerprint of the data of \code{\link[=initialize_project]{initialize_project()}} gives the
+rules. So the manifest names the data that the run read, also after a
+change of a file since \code{\link[=initialize_project]{initialize_project()}}. The same files in another
+place, with the same modification times, give the same manifest.
 \code{save_results()} stops for \code{"real"} when a folder did not exist when
 \code{\link[=initialize_project]{initialize_project()}} ran.
-\item For the scenario \code{"real"} only, \code{fake_real_data}, \code{TRUE} or \code{FALSE}:
-the argument \code{fake_real_data} of \code{\link[=initialize_project]{initialize_project()}}.
+}
+
+\code{save_results()} gives these elements as \code{manifest_extra}:
+\itemize{
+\item \code{pbn_version}, \code{scenario}, \code{sim} and \code{sims}.
+\item \code{fake}, \code{TRUE} for each fake scenario and for real results from fake real
+data, see \code{fake_real_data} of \code{\link[=initialize_project]{initialize_project()}}, and \code{FALSE} otherwise. The stamp of the blocks takes it.
+\item \code{run_script_md5}, the md5 of \verb{<version>_run.R} without the paths of the
+server, see \code{\link[=initialize_project]{initialize_project()}}. It is not a part of \code{source_md5},
+because writeit compares the md5 of the bytes. \code{save_results()} stops when
+\verb{<version>_run.R} did not exist.
+\item \code{settings}, the named list of the setting columns of the scenario. It is
+an empty list when there are none.
 \item For the scenario \code{"real"} only, \code{failed_fake_checks}, a character
 vector. It holds each fake scenario of the same call of
 \code{save_results()} with a failed assertion, in the order of \code{scenarios}.
@@ -168,7 +151,8 @@ write into a folder \verb{sims_gitexclude/}. The error names the first 3 of
 the files that git does not ignore. It writes no results file then,
 and it writes the run log with its error.
 \item It builds every results object, and the stacked object of each scenario
-with more than 1 simulation, and checks each with \code{\link[=check_results]{check_results()}}. On
+with more than 1 simulation. It checks each with \code{\link[writeit:check_results]{writeit::check_results()}}.
+It also checks the manifest and the exclusion table with rules of pbn. On
 a failure, it prints each failed rule with \code{cat()}, writes no results
 file and stops.
 \item When \code{scenarios} holds \code{"real"}, it first replaces the \code{check.csv}
@@ -180,9 +164,8 @@ of the real results records each fake scenario of the same run with a
 failed assertion. The element \code{failed_fake_checks} holds them. For
 each scenario, it replaces \code{check.csv} with one failed assertion,
 \verb{not checked yet}, so that \code{\link[=read_results]{read_results()}} refuses the new results
-until step 4 checks them. It deletes the folders \verb{output/} and
-\verb{output_fake_data/} of each scenario that it writes, with one printed
-line. That output belongs to the results of an earlier run.
+until step 4 checks them. It deletes the folder \verb{output/} of
+each scenario that it writes, with one printed line. That output belongs to the results of an earlier run.
 The section Output of the run log then says that this run made no
 output, until \code{\link[=make_outputs]{make_outputs()}} runs. Then it writes the files of the
 section The files. The files of the scenarios that are not in
@@ -191,7 +174,7 @@ section The files. The files of the scenarios that are not in
 function on the results of the scenario. \code{expect_real()} is optional.
 The function MUST return a data.frame with at least one row and the
 columns \code{assertion}, \code{expected}, \code{observed} and \code{pass}.
-\code{save_results()} writes it to \verb{<version>_results/<scenario>/check.csv}
+\code{save_results()} writes it to \verb{results/<version>/<scenario>/check.csv}
 and prints it. For \code{"real"} without \code{expect_real()}, it deletes
 \code{check.csv}. An error, zero rows or another shape is one failed
 assertion. A change of an object of the functions folder in place, for
@@ -200,7 +183,7 @@ that changed. The section on these objects in \code{\link[=add_analyses]{add_ana
 the rules. This rule is the same for \code{expect_real()} and for the fake
 scenarios. \code{save_results()} writes \code{check.csv} to a temporary file in
 the same folder and renames it, so a reader never sees a part of it.
-\item It writes the run log \verb{<version>_results/run.md}, also after a stop in
+\item It writes the run log \verb{results/<version>/run.md}, also after a stop in
 step 2, 3 or 4. The section The run log gives its content.
 \item After every scenario, it stops when a value of \code{pass} is not \code{TRUE}.
 It prints each failed assertion in full with \code{cat()}, because R cuts an
@@ -208,22 +191,16 @@ error message at 1000 bytes by default. The error gives the number of
 failed assertions, their scenarios and the path of \code{check.csv}. The
 files stay, so that you can find the fault, and \code{\link[=read_results]{read_results()}} stops
 on them until the assertions pass.
-\item When the functions folder defines \code{blocks}, see \code{\link[=show_block]{show_block()}}, it
-calls each block function on the results of each scenario of
-\code{scenarios}. It reads them with \code{\link[=read_results]{read_results()}} and \code{sim = 1}. So for
-a scenario with 2 or more simulations, a block gets simulation 1, and
-not the stacked results. It writes the values of a scenario to
-\verb{<version>_results/<scenario>/blocks.qs2}, a named list with one value
-for each block, in the order of \code{blocks}. It calls every block on
-every scenario before it writes a file. A block fails on an error of
-its function, or on a value that is not a data.frame or a character
-vector. A \code{\link[=block]{block()}} fails on a raw value that breaks the rule of
-\code{\link[=block]{block()}}, and \code{blocks.qs2} holds its raw value. This step does not
-call the formatter. At the first failure, it stops and writes no \code{blocks.qs2}. The
-error is \verb{block <k> "<name>" failed on scenario <s>: <error>}. So a
-block MUST work on the results of each fake scenario too. Without
-\code{blocks}, this step writes nothing. The run log of step 5 does not
-record this step.
+\item When the project has the file \code{manuscript/blocks.R}, it writes
+\verb{results/<version>/<scenario>/blocks.qs2} of each scenario of
+\code{scenarios} with \code{\link[writeit:make_blocks]{writeit::make_blocks()}}. The results file of simulation
+1 serves to make, to check and to draw the blocks. That file is
+\code{results.qs2} for a scenario with 1 simulation, and
+\code{sims_gitexclude/sim_0001.qs2} for more. A block does not get the kinds
+of \code{gitexclude}. When a block fails on one scenario, it stops with the
+name of the block and of the scenario. No scenario of the call then keeps a
+\code{blocks.qs2}. So a block MUST work on the results of each fake scenario
+too. The run log of step 5 does not record this step.
 }
 }
 \section{The run log}{
@@ -244,7 +221,7 @@ and the number of workers. The manifest of each results file lists the
 other packages.
 \item \code{Failures}, only after a failure: the failed analyses with their errors,
 the number of analyses that did not run after the stop of the run, the
-failed assertions, and the failed rules of \code{\link[=check_results]{check_results()}}.
+failed assertions, and the failed rules of \code{\link[writeit:check_results]{writeit::check_results()}}.
 \item \code{Scenarios}: the simulations and the analyses of each scenario.
 \item \code{Data}: the cache and the rows of each data element.
 \item \code{Exclusions}: the exclusion table of simulation 1 of each scenario. A
@@ -252,7 +229,7 @@ cohort without an exclusion step gets one sentence instead.
 \item \code{Assertions}: the count for each scenario, and its assertions. For more
 than 30 assertions, the failed ones only.
 \item \code{Output} and \code{Files}: the files of \code{\link[=make_outputs]{make_outputs()}} and the number of
-warnings of the output function for each scenario, without their text.
+warnings for each scenario, without their text.
 Then the results files, with their sizes.
 \item \code{Timings}: seconds on the clock. The wall seconds of each step of the
 main session, and of each scenario. Then the calls of each data step and
@@ -272,14 +249,14 @@ value of the data. These errors get a number in the log:
 \item the error of each failed analysis or data step, one number for each
 message,
 \item the error of an \code{expect_} function that stopped,
-\item the detail of each failed rule of \code{\link[=check_results]{check_results()}}, which can quote a
+\item the detail of each failed rule of \code{\link[writeit:check_results]{writeit::check_results()}}, which can quote a
 name of the project,
 \item the error of \code{save_results()} itself, also in the checks of its
 arguments,
-\item the error of the output function of \code{\link[=make_outputs]{make_outputs()}}.
+\item the error of \code{\link[=make_outputs]{make_outputs()}}.
 }
 
-The file \verb{<version>_results/run_errors_gitexclude.md} holds the full text
+The file \verb{results/<version>/run_errors_gitexclude.md} holds the full text
 of each error under its number. In a git repository, pbn writes it only
 when git ignores it, as the line \verb{*gitexclude*} of \code{.gitignore} does.
 Otherwise the log says that the file is missing. Each run deletes the old
@@ -293,7 +270,7 @@ list item.
 Only the sections \code{When}, \code{Timings} and \code{History} change in every run. Two
 runs of the same code on one day, with the same data and cache, give the
 same other lines. So put \code{run.md} in git, and \verb{git diff} shows the real
-changes of a run. \code{\link[=render_run]{render_run()}} renders the log to a PDF.
+changes of a run.
 
 pbn measures each time with \code{proc.time()} in the R session that does the
 work, also on a worker. A data step gets the time of its function. Data
@@ -318,8 +295,8 @@ history again.
 
 git gets the results of each scenario as one file, \code{results.qs2}, and
 never the results of each simulation. These are the files of
-\verb{<version>_results/<scenario>/}. In a one-file project, the folder of
-\code{"real"} is \verb{<version>_results/fake/}, see the section The folder fake/ of
+\verb{results/<version>/<scenario>/}. In a one-file project, the folder of
+\code{"real"} is \verb{results/<version>/fake/}, see the section The folder fake/ of
 \code{\link[=initialize_project]{initialize_project()}}:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{blocks.qs2                 the values of the blocks, on simulation 1
@@ -346,19 +323,11 @@ smaller. For a scenario that now has 1 simulation, it deletes the folder.
 
 Before it writes a scenario, \code{save_results()} also deletes its
 \code{blocks.qs2}. So a call that stops before step 7 leaves no values of the
-blocks of an earlier run beside the new results. A block gets the results
-with the kinds of \code{gitexclude}. So a block that shows rows for each person
-writes them into \code{blocks.qs2}. The line \verb{*gitexclude*} of \code{.gitignore}
-does not keep that file out of git.
+blocks of an earlier run beside the new results.
 
 \code{save_results()} stops when a file or a folder that it deletes is still
 there afterwards, for example because another program holds it open on
 Windows. The error names the file.
-
-pbn 2026.11.22 and older wrote the results of each simulation to
-\verb{sim_<kkkk>/results.qs2}, and git tracked them. When \code{save_results()}
-writes a scenario with more than 1 simulation, it deletes each folder
-\verb{sim_<kkkk>/} of that scenario, and prints one line.
 }
 
 \section{Stacking}{
@@ -390,7 +359,7 @@ each simulation and data element. Its columns are \code{sim}, \code{data},
 \code{n_rows_data}, \code{n_rows_before_exclusions} and \code{n_rows_after_exclusions}.
 Each data.frame of an entry of \code{n_rows_lists} adds a row with the \code{data}
 \verb{<element>[[i]]} and its rows in \code{n_rows_data}. The rule
-\code{no_row_per_person} of \code{\link[=check_results]{check_results()}} reads it.
+\code{no_row_per_person} reads it.
 }
 
 \section{Two files}{
@@ -410,7 +379,7 @@ These rules apply:
 \code{gitexclude} is not an analysis kind of \code{p}.
 \item In a git repository, it also stops when git does not ignore
 \code{results_gitexclude.qs2}.
-\item \code{\link[=check_results]{check_results()}} checks \code{results.qs2} and \verb{sim_<kkkk>.qs2}, and not
+\item The checks of the contract read \code{results.qs2} and \verb{sim_<kkkk>.qs2}, and not
 the files of \code{gitexclude}.
 \item The simulations of the two files are stacked apart, with the rules of
 the section Stacking.
@@ -423,10 +392,10 @@ the section Stacking.
 
 \examples{
 home <- file.path(tempdir(), "pbn_save_example")
-dir.create(file.path(home, "v01_functions"), recursive = TRUE)
+dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 dir.create(file.path(home, "data"))
 writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
-writeLines("# The run script.", file.path(home, "v01_run.R"))
+writeLines("# The run script.", file.path(home, "v001_run.R"))
 writeLines(
   c(
     "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = 1))",
@@ -435,10 +404,10 @@ writeLines(
     "    observed = nrow(results$means), pass = nrow(results$means) == 1)",
     "}"
   ),
-  file.path(home, "v01_functions", "_cfg.R")
+  file.path(home, "v001_functions", "_cfg.R")
 )
 env <- new.env()
-pbn::initialize_project("v01", home, c(main = file.path(home, "data")), env = env)
+pbn::initialize_project("v001", home, c(main = file.path(home, "data")), env = env)
 
 scenarios <- pbn::scenarios(env$CFG)
 p <- plnr::Plan$new()
@@ -450,7 +419,7 @@ pbn::add_analyses(p, scenarios, name = "means", fn = function(data, argset) {
 })
 r <- pbn::run_plan(p)
 pbn::save_results(r, p, scenarios)
-names(pbn::read_results("v01", home = home))
+names(pbn::read_results("v001", home = home))
 
 unlink(home, recursive = TRUE)
 }
@@ -458,8 +427,6 @@ unlink(home, recursive = TRUE)
 \code{vignette("pbn")}, which builds and runs a small fake project.
 
 Other results:
-\code{\link[=check_results]{check_results()}},
-\code{\link[=read_results]{read_results()}},
-\code{\link[=render_run]{render_run()}}
+\code{\link[=read_results]{read_results()}}
 }
 \concept{results}

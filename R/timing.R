@@ -147,7 +147,9 @@ data_rows <- function(r, index) {
     data = unlist(lapply(r[hidden], names)),
     scenario = rep(index$scenario[hidden], n),
     sim = rep(index$sim[hidden], n),
-    n_rows = unlist(lapply(r[hidden], function(x) return(unname(as.integer(x))))),
+    n_rows = unlist(lapply(r[hidden], function(x) {
+      return(unname(as.integer(x)))
+    })),
     n_before = unname(unlist(lapply(counts, function(x) return(x$before)))),
     n_after = unname(unlist(lapply(counts, function(x) return(x$after))))
   ))

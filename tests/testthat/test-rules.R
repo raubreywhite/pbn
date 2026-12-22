@@ -1031,3 +1031,38 @@ test_that("an allow entry that is not a path inside the project stops: empty, /,
     fixed = TRUE
   )
 })
+
+test_that("project_findings() lists the files of the project once, and the next call reads the disk again", {
+  p <- local_project()
+  write_lines(p$home, "pbn.yml", c("extends: house_2026_12_12", "ignore: [old/]"))
+  calls <- 0
+  list_files <- git_files
+  local_mocked_bindings(git_files = function(path) {
+    calls <<- calls + 1
+    return(list_files(path))
+  })
+  found <- project_findings(p$home)
+  expect_identical(calls, 1)
+  expect_false("New.txt" %in% found$path)
+  write_lines(p$home, "New.txt", "x")
+  found <- project_findings(p$home)
+  expect_identical(calls, 2)
+  expect_true("New.txt" %in% found$path)
+  # The entries under an ignored folder come back when pbn.yml changes.
+  write_lines(p$home, "old/New.txt", "x")
+  expect_false("old/New.txt" %in% project_findings(p$home)$path)
+  write_lines(p$home, "pbn.yml", "extends: house_2026_12_12")
+  expect_true("old/New.txt" %in% project_findings(p$home)$path)
+})
+
+test_that("project_findings() that stops leaves no shared value for a later rule", {
+  p <- local_project()
+  local_mocked_bindings(rule_loc_per_file = function(path, limit) {
+    stop("a fault of the rule")
+  })
+  expect_error(project_findings(p$home), "a fault of the rule")
+  expect_null(check_values$now)
+  before <- project_entries(p$home)
+  write_lines(p$home, "adhoc/new.R", "x <- 1")
+  expect_identical(setdiff(project_entries(p$home), before), "adhoc/new.R")
+})

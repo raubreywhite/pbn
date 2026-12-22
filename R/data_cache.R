@@ -868,11 +868,13 @@ git_binary <- function() {
 
 # TRUE when the folder `path` is in the work tree of a git repository.
 in_git_repository <- function(git, path) {
-  inside <- suppressWarnings(system2(
-    git,
-    c("-C", shQuote(path), "rev-parse", "--is-inside-work-tree"),
-    stdout = TRUE,
-    stderr = FALSE
-  ))
-  return(identical(as.character(inside), "true"))
+  return(once_per_check("in git", path, function(path) {
+    inside <- suppressWarnings(system2(
+      git,
+      c("-C", shQuote(path), "rev-parse", "--is-inside-work-tree"),
+      stdout = TRUE,
+      stderr = FALSE
+    ))
+    return(identical(as.character(inside), "true"))
+  }))
 }

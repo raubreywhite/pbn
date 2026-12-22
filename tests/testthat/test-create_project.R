@@ -421,6 +421,8 @@ test_that("new_version stops before it writes anything on a target that exists, 
   )
 
   freeze_version("v02", home)
+  # The bytes, because writeLines() gives CR LF line ends on Windows.
+  run_bytes <- readBin(file.path(home, "v02_run.R"), "raw", 100000)
   cat("x <- 2\n", file = file.path(home, "v02_run.R"), append = TRUE)
   write_lines(home, "v02_functions/new.R", "n <- function() return(1)")
   expect_error(
@@ -435,10 +437,7 @@ test_that("new_version stops before it writes anything on a target that exists, 
     fixed = TRUE
   )
   unlink(file.path(home, c("v02_functions/new.R", "v02_frozen.md5")))
-  writeLines(
-    utils::head(readLines(file.path(home, "v02_run.R")), -1),
-    file.path(home, "v02_run.R")
-  )
+  writeBin(run_bytes, file.path(home, "v02_run.R"))
 
   write_lines(home, "v05_run.R", "x <- 1")
   write_lines(home, "v05_functions/f.R", "f <- function() return(1)")

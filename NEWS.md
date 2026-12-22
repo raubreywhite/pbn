@@ -8,6 +8,7 @@
 - `verify()` names each scenario checked and each one missing. Its value has the new element `scenarios` (#5).
 - The PDF manual builds again. The help page of `check_project()` turned its example of an image caption into a figure, and LaTeX found no file for it.
 - The tests run in parallel. They compare the numbers of an export and of `table1()` with a relative tolerance of 1e-12, because the last digits differ between platforms.
+- `check_project()` and `verify()` list the files of the project once for each check, and no longer once for each question of a rule. A check with `house_2026_12_12` starts git 2 times and not 109 times on a project that is no git repository. The findings do not change.
 
 # pbn 2027.1.1
 

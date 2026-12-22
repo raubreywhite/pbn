@@ -240,7 +240,9 @@ ignored_folders <- function(path) {
   if (!file.exists(file.path(path, rules_file))) {
     return(character(0))
   }
-  return(read_rules(path)$ignore)
+  return(once_per_check("ignore", path, function(path) {
+    return(read_rules(path)$ignore)
+  }))
 }
 
 # The rules of the parsed pbn.yml `x`, as read_rules() returns them.

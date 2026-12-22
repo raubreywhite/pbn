@@ -175,10 +175,22 @@ test_that("freeze_version writes the md5 of the run script and of each file unde
     "v01_functions/sub/deep.txt",
     "v01_run.R"
   )
-  expect_identical(
-    lines,
-    paste0(unname(tools::md5sum(file.path(p$home, paths))), "  ", paths)
+  # The md5 of an .R file is that of its text with LF line ends, and the
+  # project has CR LF line ends on Windows. The other files keep their bytes.
+  md5 <- vapply(
+    file.path(p$home, paths),
+    function(f) {
+      if (!endsWith(f, ".R")) {
+        return(unname(tools::md5sum(f)))
+      }
+      tmp <- withr::local_tempfile()
+      writeBin(charToRaw(paste0(readLines(f), "\n", collapse = "")), tmp)
+      return(unname(tools::md5sum(tmp)))
+    },
+    character(1),
+    USE.NAMES = FALSE
   )
+  expect_identical(lines, paste0(md5, "  ", paths))
   bytes <- readBin(file.path(p$home, "v01_frozen.md5"), "raw", 10000)
   expect_false(as.raw(13) %in% bytes)
   expect_error(

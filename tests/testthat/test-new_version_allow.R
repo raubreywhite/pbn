@@ -429,8 +429,13 @@ edit_case <- function(env = parent.frame()) {
   return(list(home = home, old = old, good = good, allow = allow))
 }
 
+# The value of allow_edit_ok() for a pbn.yml of `lines` with LF line ends, on
+# Windows too: the call gives "\n" as the line end of the file.
 edit_ok <- function(x, lines) {
-  writeLines(lines, file.path(x$home, "pbn.yml"))
+  writeBin(
+    charToRaw(paste0(lines, "\n", collapse = "")),
+    file.path(x$home, "pbn.yml")
+  )
   return(pbn:::allow_edit_ok(x$home, x$old, rep(FALSE, length(x$old)), x$allow, "v01", "\n"))
 }
 

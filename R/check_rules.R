@@ -127,6 +127,13 @@ dropping_folders <- c(".git", ".Rproj.user")
 # cases, and so is each folder of `ignore` with everything under it. A
 # locked rule gives `ignore = character(0)`.
 project_entries <- function(path, ignore = ignored_folders(path)) {
+  out <- once_per_check("entries", path, all_entries)
+  top <- sub("/.*$", "", out)
+  return(out[!top %in% ignore])
+}
+
+# The entries of project_entries() before `ignore`.
+all_entries <- function(path) {
   files <- git_files(path)
   if (is.null(files)) {
     out <- disk_entries(path)
@@ -146,9 +153,28 @@ project_entries <- function(path, ignore = ignored_folders(path)) {
     },
     logical(1)
   )
-  out <- out[!dropping]
-  top <- sub("/.*$", "", out)
-  return(out[!top %in% ignore])
+  return(out[!dropping])
+}
+
+# The values that the rules of one call of project_findings() share, or NULL
+# outside such a call.
+check_values <- new.env(parent = emptyenv())
+check_values$now <- NULL
+
+# The value of `fn(path)`. Inside project_findings() it runs `fn` once for each
+# `path` and keeps the value under `name`. The rules of house_2026_12_12 ask for
+# the entries 106 times, and the entries need git, which starts slowly on
+# Windows. No rule writes into the project, so the value stays right. Outside
+# project_findings() it runs `fn` each time.
+once_per_check <- function(name, path, fn) {
+  if (is.null(check_values$now)) {
+    return(fn(path))
+  }
+  key <- paste(name, path)
+  if (!exists(key, envir = check_values$now, inherits = FALSE)) {
+    assign(key, fn(path), envir = check_values$now)
+  }
+  return(get(key, envir = check_values$now, inherits = FALSE))
 }
 
 disk_entries <- function(path) {

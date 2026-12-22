@@ -813,6 +813,10 @@ project_findings <- function(path, rules = read_rules(path)) {
   if (!dir.exists(path)) {
     stop("The project folder does not exist: ", path, call. = FALSE)
   }
+  # The rules share the values of once_per_check() until this call ends.
+  before <- check_values$now
+  on.exit(check_values$now <- before, add = TRUE)
+  check_values$now <- new.env(parent = emptyenv())
   defs <- project_rules()
   out <- list()
   # A rule that the set of the project does not have does not run, and

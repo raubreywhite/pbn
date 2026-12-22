@@ -252,6 +252,22 @@ configured_checks <- function(home, version, since) {
   if (!file.exists(file) || file.mtime(file) < since) {
     return(failed("the run did not reach pbn::scenarios()"))
   }
+  found <- read_scenario_record(file)
+  if (is.null(found)) {
+    return(failed(paste("pbn cannot read", rel)))
+  }
+  expect <- stats::setNames(found$expect, found$scenario)
+  return(list(
+    fake = expect[names(expect) != "real"],
+    real = any(expect[names(expect) == "real"]),
+    fault = NULL
+  ))
+}
+
+# The record `file` of record_scenarios() as a data.frame, or NULL when R
+# cannot read it, or when it does not say for one or more scenarios whether
+# each has an expect_<scenario>().
+read_scenario_record <- function(file) {
   found <- tryCatch(
     utils::read.csv(file, stringsAsFactors = FALSE),
     error = function(e) return(NULL)
@@ -261,15 +277,7 @@ configured_checks <- function(home, version, since) {
     nrow(found) > 0 &&
     is.logical(found$expect) &&
     !anyNA(found$expect)
-  if (!ok) {
-    return(failed(paste("pbn cannot read", rel)))
-  }
-  expect <- stats::setNames(found$expect, found$scenario)
-  return(list(
-    fake = expect[names(expect) != "real"],
-    real = any(expect[names(expect) == "real"]),
-    fault = NULL
-  ))
+  return(if (ok) found else NULL)
 }
 
 # One row for each scenario of this run and of `config`, the value of

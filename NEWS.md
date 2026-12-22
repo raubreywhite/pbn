@@ -11,6 +11,7 @@ This version reads the new layout only: versions such as `v001`, results in `res
 - `import_blocks()` gives each data.table back as a data.table, also in a list. Before, it gave a data.frame.
 - Behaviour change: the `.gitignore` of `create_project()` leaves out the results of the fake scenarios and of `fake/`, in each `results/<version>/<scenario>/` but `real/`. git tracks `run.md` and `scenarios.csv`.
 - Behaviour change: `save_results()` stops after it wrote the results when the project has no `manuscript/blocks.R`. `to_one_file()` stops without it or without `manuscript/formatters.R`.
+- The help of `import_blocks()` says that a Mac with an Apple processor can read a number with another last bit. The tests of the hex route accept that.
 - New article [The packages](https://www.rwhite.no/pbn/articles/stack.html) says what checkit, writeit, pbn and swereg each do.
 - pbn needs writeit 2026.12.25, for `writeit::read_rendered()` and for a draft that stays current after a run with the same values.
 - `save_results()` no longer deletes `output/` before it writes. So `verify()` passes on a project with a draft when the run gives the same values. `drawings_current` also reads the old output of a scenario that `make_outputs()` does not draw.

@@ -32,8 +32,8 @@
 #' list holds one element: the raw value, with the name of the block. The
 #' `control` of
 #' `dput()` is `c("keepNA", "keepInteger", "niceNames", "showAttributes",
-#' "digits17")`. With `"digits17"`, each number has 17 significant digits,
-#' so the number after the import is the same double.
+#' "digits17")`. With `"digits17"`, each number has up to 17 significant digits,
+#' which name one double.
 #'
 #' Each page has at most 35 lines: a header line and at most 34 lines of
 #' text. The header line is
@@ -133,9 +133,10 @@
 #'
 #' It rebuilds each value with `eval(parse(text = text), envir = baseenv())`.
 #' So import only the pages that `export_blocks()` printed, because
-#' `import_blocks()` runs the file as R code. It writes the named list of
-#' the values to `results/<version>/real/blocks.qs2` and overwrites that
-#' file. It writes there in a one-file project too, where the scenario
+#' `import_blocks()` runs the file as R code. On a Mac with an Apple processor,
+#' R can read a number of either route with another last bit, because both hold
+#' decimal text. `import_blocks()` writes the named list of the values to
+#' `results/<version>/real/blocks.qs2` and overwrites that file. It writes there in a one-file project too, where the scenario
 #' `real` of this computer is in `fake/`, see [initialize_project()].
 #' [writeit::write_blocks()] writes the file with the stamp of the pages. So
 #' [writeit::read_blocks()] with `blocks_only = TRUE` finds a change of the code

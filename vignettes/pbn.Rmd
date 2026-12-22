@@ -1164,7 +1164,7 @@ Each page has the line `v001, run <run date>`, so a screenshot shows its version
 
 ### The numbers as text
 
-`pbn::export_blocks()` prints the raw value of each block as the R code of `dput()`, in pages of at most 35 lines. A number keeps 17 significant digits. Each page starts with a header line. It gives the version, the run date, the export, the block, the page and an md5 of the text of the page. The export is an md5 of the text of all pages. So the pages of two exports do not mix, also on one day. This computer has fake real data, so each header line also ends with the token `fake`:
+`pbn::export_blocks()` prints the raw value of each block as the R code of `dput()`, in pages of at most 35 lines. A number has up to 17 significant digits. Each page starts with a header line. It gives the version, the run date, the export, the block, the page and an md5 of the text of the page. The export is an md5 of the text of all pages. So the pages of two exports do not mix, also on one day. This computer has fake real data, so each header line also ends with the token `fake`:
 
 ```{r}
 pages <- utils::capture.output(pbn::export_blocks())
@@ -1206,15 +1206,22 @@ writeLines(hex, file.path(home, "results/v001", "real", "export_blocks.txt"))
 pbn::import_blocks("v001", home = home)
 ```
 
-The values and their stamp are those of `fake/`, because this computer ran the export. The stamp says that they are fake:
+This computer ran the export, so the import gives the values of `fake/` back. The comparison has a small tolerance, because R on a Mac with an Apple processor can read a number with another last bit:
 
 ```{r}
 imported <- qs2::qs_read(file.path(home, "results/v001", "real", "blocks.qs2"))
+exported <- qs2::qs_read(file.path(home, "results/v001", "fake", "blocks.qs2"))
+all.equal(imported, exported, tolerance = 1e-14)
+```
+
+The stamp is the same, and it says that the values are fake:
+
+```{r}
+identical(attr(imported, "writeit_blocks"), attr(exported, "writeit_blocks"))
 attr(imported, "writeit_blocks")$fake
 ```
 
 ```{r, include = FALSE}
-stopifnot(identical(imported, qs2::qs_read(file.path(home, "results/v001", "fake", "blocks.qs2"))))
 unlink(file.path(home, "results/v001", "real"), recursive = TRUE)
 ```
 

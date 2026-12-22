@@ -235,6 +235,14 @@ test_that("expect_same_values() accepts imported numbers that differ by 1e-15 re
   expect_false(identical(near$Long$x, got$Long$x))
   expect_same_values(near, run)
   expect_failure(expect_same_values(shifted(got, 1e-9), run))
+  # With the tolerance 1e-15 of the hex route, a change of the last digits
+  # passes, and one of 1e-14 fails.
+  last <- shifted(got, 4e-16)
+  expect_false(identical(last$Long$x, got$Long$x))
+  expect_same_values(last, got, tolerance = 1e-15)
+  for (by in c(1e-14, 1e-9)) {
+    expect_failure(expect_same_values(shifted(got, by), got, tolerance = 1e-15))
+  }
   # The tolerance is relative, so it also holds for the number 1e-17.
   small <- got
   small$Numbers$z[2] <- 1e-17 * (1 + 1e-9)
@@ -872,8 +880,13 @@ test_that("import_blocks() of export_blocks(hex = TRUE) writes the same blocks.q
   )
   expect_true(all(grepl("^[0-9]{4} [0-9]{5} [0-9a-f]{1,192}$", lines[-1])))
   expect_gt(length(lines), 4)
+  # The hex holds the text of the plain pages, each character of it.
+  text <- utils::capture.output(export_blocks())
+  expect_identical(read_hex(lines)[nzchar(read_hex(lines))], text[nzchar(text)])
+  # That text comes from the values of the first import. A Mac with an Apple
+  # processor can read them with another last bit once more.
   got <- round_trip(p, lines)
-  expect_identical(got, plain)
+  expect_same_values(got, plain, tolerance = 1e-15)
   expect_same_values(as_frames(got), as_frames(run))
 })
 
@@ -883,11 +896,11 @@ test_that("each hex line of export_blocks(hex = TRUE) fits the width of the cons
   for (w in c(60L, 120L)) {
     lines <- withr::with_options(list(width = w), hex_export(p))
     expect_true(all(nchar(lines[-1]) <= w))
-    expect_identical(round_trip(p, lines), plain)
+    expect_same_values(round_trip(p, lines), plain, tolerance = 1e-15)
   }
   lines <- utils::capture.output(export_blocks(hex = TRUE, width = 50))
   expect_true(all(nchar(lines[-1]) <= 50))
-  expect_identical(round_trip(p, lines), plain)
+  expect_same_values(round_trip(p, lines), plain, tolerance = 1e-15)
   expect_error(
     export_blocks(hex = TRUE, width = 20),
     "`width` must be a whole number of 27 or more."
@@ -930,7 +943,7 @@ test_that("import_blocks() maps O to 0 in a hex line and drops the marker of an 
   expect_match(lines[i], "0")
   lines[i] <- paste0(gsub("0", "O", lines[i]), " \u27e8?\u27e9")
   got <- round_trip(p, lines)
-  expect_identical(got, plain)
+  expect_same_values(got, plain, tolerance = 1e-15)
 })
 
 # The session information of export_blocks(): the pages after the blocks,

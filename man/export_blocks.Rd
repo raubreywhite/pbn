@@ -56,8 +56,8 @@ also a table in a list.
 The text of block \code{k} is the output of base R \code{dput()} for a list. The
 list holds one element: the raw value, with the name of the block. The
 \code{control} of
-\code{dput()} is \code{c("keepNA", "keepInteger", "niceNames", "showAttributes", "digits17")}. With \code{"digits17"}, each number has 17 significant digits,
-so the number after the import is the same double.
+\code{dput()} is \code{c("keepNA", "keepInteger", "niceNames", "showAttributes", "digits17")}. With \code{"digits17"}, each number has up to 17 significant digits,
+which name one double.
 
 Each page has at most 35 lines: a header line and at most 34 lines of
 text. The header line is
@@ -163,9 +163,10 @@ the token fake.
 
 It rebuilds each value with \code{eval(parse(text = text), envir = baseenv())}.
 So import only the pages that \code{export_blocks()} printed, because
-\code{import_blocks()} runs the file as R code. It writes the named list of
-the values to \verb{results/<version>/real/blocks.qs2} and overwrites that
-file. It writes there in a one-file project too, where the scenario
+\code{import_blocks()} runs the file as R code. On a Mac with an Apple processor,
+R can read a number of either route with another last bit, because both hold
+decimal text. \code{import_blocks()} writes the named list of the values to
+\verb{results/<version>/real/blocks.qs2} and overwrites that file. It writes there in a one-file project too, where the scenario
 \code{real} of this computer is in \verb{fake/}, see \code{\link[=initialize_project]{initialize_project()}}.
 \code{\link[writeit:write_blocks]{writeit::write_blocks()}} writes the file with the stamp of the pages. So
 \code{\link[writeit:read_blocks]{writeit::read_blocks()}} with \code{blocks_only = TRUE} finds a change of the code

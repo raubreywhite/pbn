@@ -207,7 +207,8 @@ writeit_rules_of_pbn <- function() {
       ),
       paste(
         "run pbn::make_outputs(), or move a file that no block has out of the",
-        "output folder"
+        "output folder. For a scenario without output in CFG$scenarios, delete",
+        "output/ and output.drawn.tsv"
       )
     )
   )

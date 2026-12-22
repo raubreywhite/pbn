@@ -39,7 +39,7 @@ Imports:
     stats,
     tools,
     utils,
-    writeit (>= 2026.12.24),
+    writeit (>= 2026.12.25),
     yaml
 Suggests:
     cohort (>= 2026.11.18),

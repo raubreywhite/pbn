@@ -31,12 +31,17 @@ and \code{data_behind_figures.xlsx} into
 \verb{results/<version>/<scenario>/output/}. The name of each file of fake
 values starts with \code{fake_data_}, and each figure has the label
 "FAKE DATA". The element \code{fake} of the manifest decides, and never this
-R session.
+R session. writeit writes a file only when its values or its code changed, and
+removes each file that no block names any more.
 \item It prints one line with the folder and the number of files.
 }
 
 For a scenario with more than 1 simulation, the blocks and so the output
 show simulation 1. A project without \code{manuscript/blocks.R} has no output.
+
+\code{make_outputs()} does not change the output of a scenario whose \code{output} is now
+\code{FALSE}. The rule \code{drawings_current} of \code{\link[=check_all]{check_all()}} fails it when it is old. Then
+delete its folder \verb{output/} and the file \code{output.drawn.tsv}.
 
 With \code{scenarios}, call \code{\link[=initialize_project]{initialize_project()}} first. After \code{\link[=save_results]{save_results()}}
 in the same R session, \code{make_outputs()} adds a section to the run log

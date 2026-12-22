@@ -480,3 +480,27 @@ test_that("each rule that reads output reads what git ignores", {
     paste0(out, "fig_2_b.png") %in% failed_paths(found, "display_numbering")
   )
 })
+
+test_that("drawings_current fails the old output of a scenario that make_outputs() no longer draws, until it is deleted", {
+  p <- run_project()
+  drawn <- function() return(failed_paths(project_findings(p$home), "drawings_current"))
+  expect_identical(drawn(), character(0))
+  # The scenario known now has no output.
+  write_lines(p$home, "v001_functions/_cfg.R", cfg_lines())
+  run <- save_run(p)
+  expect_false(inherits(run$err, "error"))
+  utils::capture.output(make_outputs(run$scenarios))
+  output <- "results/v001/known/output"
+  expect_setequal(
+    drawn(),
+    paste0(
+      output,
+      "/fake_data_",
+      c("data_behind_figures.xlsx", "fig_1_a.png", "tables.xlsx")
+    )
+  )
+  unlink(file.path(p$home, output), recursive = TRUE)
+  expect_gt(length(drawn()), 0)
+  unlink(file.path(p$home, paste0(output, ".drawn.tsv")))
+  expect_identical(drawn(), character(0))
+})

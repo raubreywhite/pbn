@@ -56,6 +56,8 @@ holds the blocks from the server. There, the rules check the stamp of the blocks
 no real results. Results from fake real data are no real results.
 \item \code{drawings_current} reads each scenario whose manifest has \code{output} \code{TRUE}, also when
 its folder \verb{output/} is gone. These are the scenarios that \code{\link[=make_outputs]{make_outputs()}} draws.
+It also reads each other scenario with output of an earlier run, so an old figure or
+table fails there too.
 }
 
 Each other rule on the manuscript reads the scenario that the newest draft shows.

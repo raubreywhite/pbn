@@ -166,8 +166,10 @@ of the real results records each fake scenario of the same run with a
 failed assertion. The element \code{failed_fake_checks} holds them. For
 each scenario, it replaces \code{check.csv} with one failed assertion,
 \verb{not checked yet}, so that \code{\link[=read_results]{read_results()}} refuses the new results
-until step 4 checks them. It deletes the folder \verb{output/} of
-each scenario that it writes, with one printed line. That output belongs to the results of an earlier run.
+until step 4 checks them. It leaves the folder \verb{output/} of an
+earlier run as it is. \code{\link[=make_outputs]{make_outputs()}} then writes only the files whose values
+or code changed, so a run with the same values leaves a draft current. Without
+\code{\link[=make_outputs]{make_outputs()}}, the rule \code{drawings_current} of \code{\link[=check_all]{check_all()}} fails each old file.
 The section Output of the run log then says that this run made no
 output, until \code{\link[=make_outputs]{make_outputs()}} runs. Then it writes the files of the
 section The files. The files of the scenarios that are not in

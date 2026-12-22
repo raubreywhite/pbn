@@ -143,8 +143,10 @@
 #'    failed assertion. The element `failed_fake_checks` holds them. For
 #'    each scenario, it replaces `check.csv` with one failed assertion,
 #'    `not checked yet`, so that [read_results()] refuses the new results
-#'    until step 4 checks them. It deletes the folder `output/` of
-#'    each scenario that it writes, with one printed line. That output belongs to the results of an earlier run.
+#'    until step 4 checks them. It leaves the folder `output/` of an
+#'    earlier run as it is. [make_outputs()] then writes only the files whose values
+#'    or code changed, so a run with the same values leaves a draft current. Without
+#'    [make_outputs()], the rule `drawings_current` of [check_all()] fails each old file.
 #'    The section Output of the run log then says that this run made no
 #'    output, until [make_outputs()] runs. Then it writes the files of the
 #'    section The files. The files of the scenarios that are not in
@@ -463,9 +465,6 @@ save_steps <- function(r, index, table, info, gitexclude, done) {
   done$contract <- contract_failures(objects)
   done$seconds[["contract"]] <- elapsed_since(start)
   stop_on_contract(done$contract)
-  start <- proc.time()[["elapsed"]]
-  done$outputs_deleted <- drop_outputs(table$scenario)
-  done$seconds[["write"]] <- done$seconds[["write"]] + elapsed_since(start)
   # The fake scenarios come first, so that the manifest of the real results
   # records the fake scenarios of this run whose assertions did not pass.
   # read_results() refuses the real results of an earlier run from here
@@ -1003,26 +1002,6 @@ stop_on_contract <- function(failures) {
     " failed checks of the results, printed above. pbn saved nothing.",
     call. = FALSE
   )
-}
-
-# Deletes the output of each scenario of `scenarios`, because the new results
-# replace the results of that output. Prints one line when it deleted a
-# folder, and returns the deleted folders relative to the project.
-drop_outputs <- function(scenarios) {
-  dirs <- file.path(scenario_dir(state, scenarios), output_folder)
-  dirs <- dirs[dir.exists(dirs)]
-  if (length(dirs) == 0) {
-    return(character(0))
-  }
-  delete_output(dirs)
-  rel <- paste0(project_path(dirs), "/")
-  cat(
-    "pbn: deleted the output of an earlier run beside the new results: ",
-    paste(rel, collapse = ", "),
-    ". Run pbn::make_outputs() for the output of these results.\n",
-    sep = ""
-  )
-  return(rel)
 }
 
 # Writes a check.csv with one failed assertion, "not checked yet", into the

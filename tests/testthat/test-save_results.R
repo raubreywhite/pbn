@@ -961,49 +961,22 @@ test_that("read_results with sim = 1 reads the results.qs2 of a scenario with 1 
   )
 })
 
-test_that("save_results deletes output/ of each scenario that it writes, prints one line, and the run log says that the run made no output", {
+test_that("save_results leaves output/ as it is, make_outputs() then writes no file with the same values, and the run log says that the run made no output", {
   p <- local_project()
-  save_run(p, only = c("real", "known"))
-  write_lines(p$home, "results/v001/real/output/figure.png", "x")
-  write_lines(
-    p$home,
-    "results/v001/known/output/fake_data_figure.png",
-    "x"
+  known_has_output(p$home)
+  write_blocks_file(p$home, sheet = sheet_block, plot = figure_block())
+  run <- save_run(p)
+  utils::capture.output(make_outputs(run$scenarios))
+  folder <- file.path(p$home, "results/v001/real")
+  files <- c(
+    list.files(file.path(folder, "output"), full.names = TRUE),
+    file.path(folder, "output.drawn.tsv")
   )
-  write_lines(
-    p$home,
-    "results/v001/null/output/fake_data_figure.png",
-    "x"
-  )
-  write_lines(p$home, "results/v001/real/output.drawn.tsv", "x")
-  run <- save_run(p, only = c("real", "known"))
-  expect_false(file.exists(file.path(
-    p$home,
-    "results/v001/real/output.drawn.tsv"
-  )))
-  expect_true(any(
-    run$out ==
-      paste0(
-        "pbn: deleted the output of an earlier run beside the new results: ",
-        "results/v001/real/output/, results/v001/known/output/. Run ",
-        "pbn::make_outputs() for the output of these results."
-      )
-  ))
-  expect_false(dir.exists(file.path(p$home, "results/v001", "real", "output")))
-  expect_false(dir.exists(file.path(
-    p$home,
-    "results/v001",
-    "known",
-    "output"
-  )))
-  # A scenario that the run did not write keeps its output.
-  expect_true(file.exists(file.path(
-    p$home,
-    "results/v001",
-    "null",
-    "output",
-    "fake_data_figure.png"
-  )))
+  expect_length(files, 4)
+  before <- tools::md5sum(files)
+  run <- save_run(p)
+  expect_false(inherits(run$err, "error"))
+  expect_identical(tools::md5sum(files), before)
   md <- readLines(file.path(p$home, "results/v001", "run.md"))
   at <- match("## Output", md)
   expect_identical(
@@ -1011,14 +984,13 @@ test_that("save_results deletes output/ of each scenario that it writes, prints 
     c(
       "make_outputs() did not run after save_results() in this R session, so this run made no output.",
       "",
-      "save_results() deleted the output of an earlier run beside the new results: `results/v001/real/output/` and `results/v001/known/output/`."
+      "## Files"
     )
   )
-  # Nothing to delete: no line.
-  run <- save_run(p, only = c("real", "known"))
-  expect_false(any(grepl(
-    "deleted the output of an earlier run",
-    run$out,
-    fixed = TRUE
-  )))
+  # A workbook written twice in one second has one md5, so the time tells a new write.
+  old <- as.POSIXct("2020-01-01", tz = "UTC")
+  Sys.setFileTime(files[1:3], old)
+  utils::capture.output(make_outputs(run$scenarios))
+  expect_true(all(file.mtime(files[1:3]) == old))
+  expect_identical(tools::md5sum(files), before)
 })

@@ -19,11 +19,16 @@
 #'    `results/<version>/<scenario>/output/`. The name of each file of fake
 #'    values starts with `fake_data_`, and each figure has the label
 #'    "FAKE DATA". The element `fake` of the manifest decides, and never this
-#'    R session.
+#'    R session. writeit writes a file only when its values or its code changed, and
+#'    removes each file that no block names any more.
 #' 3. It prints one line with the folder and the number of files.
 #'
 #' For a scenario with more than 1 simulation, the blocks and so the output
 #' show simulation 1. A project without `manuscript/blocks.R` has no output.
+#'
+#' `make_outputs()` does not change the output of a scenario whose `output` is now
+#' `FALSE`. The rule `drawings_current` of [check_all()] fails it when it is old. Then
+#' delete its folder `output/` and the file `output.drawn.tsv`.
 #'
 #' With `scenarios`, call [initialize_project()] first. After [save_results()]
 #' in the same R session, `make_outputs()` adds a section to the run log
@@ -76,6 +81,9 @@ make_outputs <- function(scenarios = NULL) {
 
 # The name of the output folder of each scenario.
 output_folder <- "output"
+
+# The record of writeit::draw_blocks() beside that folder.
+drawn_record <- paste0(output_folder, ".drawn.tsv")
 
 # The scenarios of `table` whose blocks make_outputs() draws.
 output_scenarios <- function(table) {

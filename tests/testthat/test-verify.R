@@ -402,3 +402,42 @@ test_that("verify() does not count real results without a readable fake as real"
   qs2::qs_save(list(manifest = list(fake = FALSE)), file)
   expect_identical(state_of(), "real")
 })
+
+# The rules of the FAIL rows of the value `res` of verify_result().
+failed_rules <- function(res) {
+  return(sort(unique(res$findings$rule[res$findings$status == "FAIL"])))
+}
+
+test_that("verify() passes twice on a project with a rendered draft, although each run writes the results again", {
+  home <- complete_project()
+  file <- file.path(home, "results/v001/real/results.qs2")
+  # The draft shows results of an earlier day: the same values with another date.
+  x <- qs2::qs_read(file)
+  x$manifest$run_date <- "2020-01-01"
+  qs2::qs_save(x, file)
+  run_in_project(home, "pbn::make_outputs()")
+  render_draft(home, "real")
+  blocks <- file.path(home, "results/v001/real/blocks.qs2")
+  before <- tools::md5sum(blocks)
+  old <- as.POSIXct("2020-01-01", tz = "UTC")
+  for (i in 1:2) {
+    Sys.setFileTime(blocks, old)
+    res <- quiet_verify(home)
+    expect_identical(failed_rules(res), character(0), info = paste("run", i))
+    expect_identical(attr(res, "verdict"), "PASS", info = paste("run", i))
+    # This run wrote the blocks file again, and its bytes are not those of the draft.
+    expect_gt(as.numeric(file.mtime(blocks)), as.numeric(old), label = paste("run", i))
+    expect_false(tools::md5sum(blocks) == before)
+  }
+})
+
+test_that("verify() fails the draft when one number of the data changes the analysis", {
+  home <- complete_project()
+  data <- file.path(home, "../data/d.csv")
+  lines <- readLines(data)
+  lines[2] <- sub(",0$", ",1", lines[2])
+  writeLines(lines, data)
+  res <- quiet_verify(home)
+  expect_identical(attr(res, "verdict"), "FAIL")
+  expect_true("draft_current" %in% failed_rules(res))
+})

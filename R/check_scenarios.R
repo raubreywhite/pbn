@@ -389,9 +389,12 @@ holds_real_values <- function(path, case) {
   return(isFALSE(case_record(path, case)[["fake"]]))
 }
 
-# TRUE when the scenario of `case` needs its drawings. `output` of the manifest tells
-# it, and not the files, which can be lost. Without a valid `output`, which results_pbn
-# fails, the scenario needs them.
+# TRUE when drawings_current reads the scenario of `case`: its manifest has `output`
+# TRUE, also when the files are lost, or there is output of an earlier run, which can be
+# older than the values. Without a valid `output`, which results_pbn fails, the scenario
+# needs its drawings.
 is_drawn <- function(path, case) {
-  return(!isFALSE(case_record(path, case)[["output"]]))
+  folder <- file.path(path, "results", case$version, case$scenario)
+  earlier <- file.exists(file.path(folder, c(output_folder, drawn_record)))
+  return(any(earlier) || !isFALSE(case_record(path, case)[["output"]]))
 }

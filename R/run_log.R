@@ -21,7 +21,6 @@ saved_log <- function(run, table, done, checks, seconds) {
     log$error <- conditionMessage(checks)
   }
   log$files <- files_written(table$scenario)
-  log$outputs_deleted <- done$outputs_deleted
   log$timing$save <- c(done$seconds, total = seconds)
   log$result <- log_result(log)
   return(log)

@@ -647,17 +647,6 @@ md_outputs <- function(log) {
         "make_outputs() did not run after save_results() in this R session,",
         "so this run made no output."
       ),
-      if (length(log$outputs_deleted) > 0) {
-        c(
-          "",
-          paste0(
-            "save_results() deleted the output of an earlier run beside the ",
-            "new results: ",
-            and_list(md_inline(log$outputs_deleted)),
-            "."
-          )
-        )
-      },
       ""
     ))
   }

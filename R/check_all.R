@@ -42,6 +42,8 @@
 #'   no real results. Results from fake real data are no real results.
 #' - `drawings_current` reads each scenario whose manifest has `output` `TRUE`, also when
 #'   its folder `output/` is gone. These are the scenarios that [make_outputs()] draws.
+#'   It also reads each other scenario with output of an earlier run, so an old figure or
+#'   table fails there too.
 #'
 #' Each other rule on the manuscript reads the scenario that the newest draft shows.
 #'

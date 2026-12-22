@@ -361,3 +361,15 @@ one_file_footer <- function(home, version) {
     paste0("# The real results are in ", home, "/results/", version, "/real/.")
   ))
 }
+
+# The package that the call at row `i` of the parse data `tokens` names with
+# `::` or `:::`, or NA when it names none.
+call_package <- function(tokens, i) {
+  package <- tokens$text[
+    tokens$parent == tokens$parent[i] & tokens$token == "SYMBOL_PACKAGE"
+  ]
+  if (length(package) == 0) {
+    return(NA_character_)
+  }
+  return(package[[1]])
+}

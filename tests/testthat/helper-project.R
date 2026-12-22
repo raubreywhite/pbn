@@ -215,19 +215,36 @@ write_data <- function(folder) {
 }
 
 # The one line of the pbn.yml of a synthetic project.
-house_line <- "extends: house_2026_12_12"
+house_line <- "extends: pbn_2026_12_22"
 
 # The line of AGENTS.md that the rule agents_points_to_rules needs.
 agents_line <- paste(
-  "Before you write code, run `Rscript -e 'pbn::rules()'`. It prints the",
-  "rules this project is checked against."
+  "Before you write code, run `Rscript -e 'pbn::rules()'`, and before you report,",
+  "run `Rscript -e 'pbn::check_all()'`."
 )
 
-# The three rules on the text of a figure.
-plot_text_rules <- c("no_plot_title", "no_plot_subtitle", "no_plot_caption")
+# The findings of check_all() on the project in `home`, without its printed lines and
+# without the quit() of checkit after a FAIL.
+project_findings <- function(home) {
+  testthat::local_mocked_bindings(
+    quit_r = function(status) return(invisible(NULL)),
+    .package = "checkit"
+  )
+  utils::capture.output(found <- check_all(home))
+  return(found)
+}
 
-# The two rules of the supplement.
-supplement_rules <- c("manual_has_supplement", "manual_si_has_main")
+# The findings of the rule `rule` on the project in `home`.
+rows_of <- function(home, rule) {
+  found <- project_findings(home)
+  return(found[found$rule == rule, , drop = FALSE])
+}
+
+# The finding of `rule` that is not PASS or SKIP, each as "<rule> <path>".
+open_findings <- function(found) {
+  open <- found[!found$status %in% c("PASS", "SKIP", "OFF"), , drop = FALSE]
+  return(paste(open$rule, open$path, recycle0 = TRUE))
+}
 
 local_project <- function(env = parent.frame(), counter = NULL) {
   root <- tempfile("pbntest")
@@ -259,12 +276,7 @@ local_project <- function(env = parent.frame(), counter = NULL) {
     "v001_test/test-double_it.R",
     "testthat::expect_equal(double_it(2), 4)"
   )
-  write_lines(home, "check_project.R", "pbn::check_project()")
   dir.create(file.path(home, "manuscript", "manual"), recursive = TRUE)
-  dir.create(
-    file.path(home, "manuscript", "built", "v001_m01"),
-    recursive = TRUE
-  )
   write_lines(home, "background/Received Protocol.PDF", "")
   dir.create(file.path(home, "adhoc"))
   dir.create(file.path(home, "data_describe"))
@@ -325,6 +337,14 @@ sheet_block <- paste0(
   "format = \"as_is\", table = writeit::table_sheet(\"tab_1\"))"
 )
 
+# local_project() with one block, so that each run writes the blocks.qs2 that each
+# scenario folder needs.
+local_project_with_block <- function(env = parent.frame()) {
+  p <- local_project(env = env)
+  write_blocks_file(p$home, sheet = sheet_block)
+  return(p)
+}
+
 # The code of a writeit::block() with the PNG fig_1_a, drawn by the function
 # with the lines `body` before its value.
 figure_block <- function(body = character(0)) {
@@ -357,7 +377,7 @@ failed_rules <- function(findings) {
   return(unique(findings$rule[findings$status == "FAIL"]))
 }
 
-# The run-script, worker and check_project() tests start new R sessions, and
+# The run-script, worker and check_all() tests start new R sessions, and
 # those sessions need pbn installed. R CMD check installs it. load_all() does
 # not, so run the suite with pbn in a throwaway library.
 skip_if_pbn_not_installed <- function() {
@@ -409,6 +429,7 @@ valid_results <- function() {
       sims = 1L,
       data_files = data.frame(file = "main/d.csv", size = 120, mtime = 1.8e9),
       fake = FALSE,
+      output = TRUE,
       failed_fake_checks = character(0),
       source_md5 = c(
         "v001_functions/_cfg.R" = "00112233445566778899aabbccddeeff"
@@ -433,6 +454,7 @@ as_null <- function(x) {
   m <- x$manifest
   m$scenario <- "null"
   m$fake <- TRUE
+  m$output <- FALSE
   m$fake_md5 <- "fedcba9876543210fedcba9876543210"
   x$manifest <- m[
     !names(m) %in% c("data_files", "failed_fake_checks")
@@ -448,6 +470,32 @@ current_results <- function(home) {
   x$manifest$source_md5 <- md5[names(md5) != "v001_run.R"]
   x$manifest$run_script_md5 <- md5[["v001_run.R"]]
   return(x)
+}
+
+# The results `x` of valid_results() as those of the fake scenario `scenario`.
+as_scenario <- function(x, scenario) {
+  x <- as_null(x)
+  x$manifest$scenario <- scenario
+  return(x)
+}
+
+# Writes `x` to results/v001/`scenario`/results.qs2 of the project in `home`, with the
+# blocks.qs2 of one block. Writes that block to manuscript/blocks.R first when the project
+# has no blocks.
+save_scenario <- function(home, scenario, x) {
+  folder <- file.path(home, "results/v001", scenario)
+  dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+  file <- file.path(folder, "results.qs2")
+  qs2::qs_save(x, file)
+  code <- file.path(home, "manuscript/blocks.R")
+  if (!file.exists(code)) {
+    write_blocks_file(
+      home,
+      Estimates = "writeit::block(function(results) return(results$estimates), format = \"as_is\")"
+    )
+  }
+  writeit::make_blocks(file, code, file.path(folder, "blocks.qs2"), home = home)
+  return(invisible(folder))
 }
 
 # Empties the state of the project now, and again when the calling test ends.
@@ -594,16 +642,12 @@ save_run <- function(
   return(list(out = out, err = err, plan = plan, scenarios = sc))
 }
 
-# The detail `x` of a finding of the rule `rule`, with the fix of the rule
-# at its end, as check_project() writes it. `fix` replaces the fix of the
-# rule, for example parse_fix for a file that R cannot parse.
-with_fix <- function(rule, x, fix = NULL) {
-  if (is.null(fix)) {
-    fix <- if (rule == "allow") {
-      "remove the entry from pbn.yml"
-    } else {
-      project_rules()[[rule]][[3]]
-    }
+# The detail `x` of a finding of the rule `rule`, with the fix of the rule at its end, as
+# check_all() writes it.
+with_fix <- function(rule, x) {
+  fix <- all_rules()[[rule]]$fix
+  if (is.function(fix)) {
+    fix <- vapply(x, fix, character(1), USE.NAMES = FALSE)
   }
   return(paste0(x, ". Fix: ", fix, "."))
 }
@@ -630,4 +674,19 @@ said_error <- function(code) {
     },
     error = function(e) return(conditionMessage(e))
   ))
+}
+
+# Makes the project `p` of local_project() a one-file project: the call
+# pbn::initialize_project() of its run script gives the paths of the server.
+make_one_file_script <- function(p) {
+  file <- file.path(p$home, "v001_run.R")
+  lines <- readLines(file)
+  i <- init_line(lines)
+  lines[i] <- sub(
+    "\\)\\)$",
+    "), one_file_home = \"N:/x\", one_file_folders = c(main = \"N:/d\"))",
+    lines[i]
+  )
+  writeLines(lines, file)
+  return(invisible(p))
 }

@@ -26,7 +26,7 @@ results_without_source <- function(p) {
   return(stats::setNames(out, files))
 }
 
-test_that("the target run script runs end to end, writes exactly the expected tree, and check_project passes", {
+test_that("the target run script runs end to end, writes exactly the expected tree, and check_all() finds only that it has no blocks", {
   skip_if_pbn_not_installed()
   p <- local_project()
   res <- run_script(p$home)
@@ -50,7 +50,15 @@ test_that("the target run script runs end to end, writes exactly the expected tr
     "models_crude" %in% names(read_results("v001", "known", home = p$home))
   )
   found <- project_findings(p$home)
-  expect_identical(found$status, rep("PASS", nrow(found)))
+  # This project has no blocks, and each scenario folder needs its blocks.qs2.
+  expect_identical(
+    open_findings(found),
+    paste0(
+      "check_blocks results/v001/",
+      c("known", "null", "real"),
+      "/blocks.qs2"
+    )
+  )
 })
 
 test_that("the data function runs exactly once for each scenario and simulation, with 1 and with 2 workers", {

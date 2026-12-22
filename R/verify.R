@@ -1,7 +1,7 @@
 #' Run a version and check the project
 #'
 #' `verify()` runs `<version>_run.R` in a new R session, and then checks the
-#' project with the rules of [check_project()]. It prints a short verdict:
+#' project with the rules of [check_all()]. It prints a short verdict:
 #' the exit status of the run, each scenario checked and each one missing,
 #' each failed assertion of `check.csv`, and each FAIL and WARN finding.
 #'
@@ -43,7 +43,7 @@
 #' - there is no record of this run that `verify()` can read, for example
 #'   because the run stopped before [scenarios()].
 #' - a `check.csv` of the run has a failed assertion.
-#' - a rule of `check_project()` fails.
+#' - a rule of `check_all()` fails.
 #'
 #' Each reason other than the last holds at each level of the rule
 #' `scenario_checks` in `pbn.yml`, also `off`.
@@ -59,14 +59,14 @@
 #' When R cannot read `fake` there, the last line says so. Each of these three is still
 #' a PASS, and none of them counts as a run on real data. In a
 #' non-interactive R session, `verify()` quits R with status 1 after a
-#' verdict FAIL, as `check_project()` does.
+#' verdict FAIL, as `check_all()` does.
 #' @return Invisibly, a list with four elements. `status` is the exit
 #'   status of the run. `assertions` is a data.frame of the failed
 #'   assertions, with the columns `file`, `assertion`, `expected` and
 #'   `observed`. `scenarios` is a data.frame with the columns `scenario`,
 #'   `result` and `detail`. `result` is `"checked"`, `"missing"` or
 #'   `"no function"`, and `detail` says why a scenario is not checked.
-#'   `findings` holds the findings, as `check_project()` returns them.
+#'   `findings` holds the findings, as `check_all()` returns them.
 #' @examplesIf interactive()
 #' pbn::verify("v001")
 #' @family checks
@@ -98,7 +98,8 @@ verify_result <- function(version, home) {
       call. = FALSE
     )
   }
-  rules <- read_rules(home)
+  # An error in pbn.yml stops here, before the run.
+  config_findings(home)
   start <- wait_for_next_second()
   run <- callr::rscript(
     normalizePath(file.path(home, script)),
@@ -114,8 +115,7 @@ verify_result <- function(version, home) {
   scenarios <- checks_of_scenarios(home, version, files, real, config)
   missing <- scenarios[scenarios$result == "missing", , drop = FALSE]
   assertions <- failed_assertions(home, files)
-  report <- project_report(home, rules)
-  findings <- attr(report, "findings")
+  findings <- run_checks(home)
   open <- findings[findings$status %in% c("FAIL", "WARN"), , drop = FALSE]
   n_fail <- sum(open$status == "FAIL")
   reasons <- c(
@@ -130,7 +130,7 @@ verify_result <- function(version, home) {
       )
     },
     if (nrow(assertions) > 0) "an assertion failed",
-    if (n_fail > 0) "a rule of check_project() failed"
+    if (n_fail > 0) "a rule of check_all() failed"
   )
   verdict <- if (length(reasons) > 0) "FAIL" else "PASS"
   lines <- c(
@@ -166,7 +166,7 @@ verify_result <- function(version, home) {
       recycle0 = TRUE
     ),
     paste0(
-      "check_project(): ",
+      "check_all(): ",
       n_fail,
       " FAIL, ",
       sum(open$status == "WARN"),

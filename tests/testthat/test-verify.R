@@ -5,8 +5,7 @@
 # expect_known() and expect_null().
 
 # local_project() with the rule scenario_checks at `level`, so that at "off"
-# only verify() itself can fail a check.csv. The scripts of write_short_run()
-# have no output, so built_outputs_current is off.
+# only verify() itself can fail a check.csv.
 local_project_level <- function(level = "off", env = parent.frame()) {
   p <- local_project(env = env)
   write_pbn_yml(
@@ -22,7 +21,7 @@ local_project_level <- function(level = "off", env = parent.frame()) {
 # `scenarios`, as R code, and then runs the lines `lines`. With `scenarios`
 # NULL it never calls scenarios().
 write_short_run <- function(home, lines, scenarios = "CFG") {
-  return(write_lines(
+  write_lines(
     home,
     "v001_run.R",
     c(
@@ -33,7 +32,12 @@ write_short_run <- function(home, lines, scenarios = "CFG") {
       if (!is.null(scenarios)) paste0("pbn::scenarios(", scenarios, ")"),
       lines
     )
-  ))
+  )
+  # Valid results of this script, so that no rule on results fails.
+  for (scenario in c("known", "null", "other")) {
+    save_scenario(home, scenario, as_scenario(current_results(home), scenario))
+  }
+  return(invisible(home))
 }
 
 # R code that writes the lines `lines` to check.csv of the scenario
@@ -72,6 +76,7 @@ last_line <- function(res) {
 test_that("verify() fails when the run leaves out a fake scenario that has an expect function, and names it", {
   skip_if_pbn_not_installed()
   p <- local_project_level()
+  write_blocks_file(p$home, sheet = sheet_block)
   write_lines(
     p$home,
     "v001_run.R",
@@ -340,6 +345,7 @@ test_that("verify() uses the scenarios that the run saw when the run changes the
 test_that("verify() fails when the scenario real ran without the check of its expect_real()", {
   skip_if_pbn_not_installed()
   p <- local_project_level()
+  write_blocks_file(p$home, sheet = sheet_block)
   write_lines(
     p$home,
     "v001_functions/expect_real.R",
@@ -364,7 +370,7 @@ test_that("verify() fails when the scenario real ran without the check of its ex
 
 test_that("verify() does not count a run on fake real data as a run on real data", {
   skip_if_pbn_not_installed()
-  p <- local_project()
+  p <- local_project_with_block()
   run <- run_script_lines("v001", p$data_default)
   i <- init_line(run)
   run[i] <- sub("\\)$", ", fake_real_data = TRUE)", run[i])

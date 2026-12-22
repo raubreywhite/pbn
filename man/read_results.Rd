@@ -73,8 +73,8 @@ file. It gives one warning that names the missing kinds and the file.
 when the manifest names none.
 }
 
-A manuscript MUST read the real results only. \code{\link[=check_project]{check_project()}} fails a
-call in \verb{manuscript/built/} that gives a \code{scenario} other than \code{"real"}.
+A manuscript MUST show the real values. \code{\link[=check_all]{check_all()}} fails a draft with fake
+values when the version has real ones.
 }
 \examples{
 # See the example of save_results().

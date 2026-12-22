@@ -136,21 +136,6 @@ page_text_at <- function(lines, h) {
   return(seq_len(end - h) + h)
 }
 
-# Makes the project `p` of local_project() a one-file project: the call
-# pbn::initialize_project() of its run script gives the paths of the server.
-make_one_file_script <- function(p) {
-  file <- file.path(p$home, "v001_run.R")
-  lines <- readLines(file)
-  i <- init_line(lines)
-  lines[i] <- sub(
-    "\\)\\)$",
-    "), one_file_home = \"N:/x\", one_file_folders = c(main = \"N:/d\"))",
-    lines[i]
-  )
-  writeLines(lines, file)
-  return(invisible(p))
-}
-
 # The pages of export_blocks() for the one value `value` with the name
 # "a", as the server prints them, with the token fake when `fake` is TRUE.
 pages_of <- function(value, fake = FALSE) {
@@ -535,6 +520,17 @@ wrong_text <- function(line, text, file = "paper.qmd") {
   ))
 }
 
+# The FAIL row of the text read_results in the line `line` of `file`, without the fix.
+results_text <- function(line, file) {
+  return(paste0(
+    "manuscript/built/v001_m01/resources/",
+    file,
+    ":",
+    line,
+    ": read_results() reads a results file, and nothing shows whether its numbers are fake"
+  ))
+}
+
 no_text <- paste0(
   "manuscript/built/v001_m01: no file of resources/ names \"",
   right_path,
@@ -585,7 +581,17 @@ test_that("built_reads_source fails the text read_results, because the results o
   p <- rule_project(c(read_code(), "r <- pbn::read_results(\"v001\")"))
   expect_identical(
     source_rows(p)$detail,
-    with_fix("built_reads_source", wrong_text(2, "read_results"))
+    with_fix("built_reads_source", results_text(2, "paper.qmd"))
+  )
+  # The same in a project that is not one-file, on fake or real values.
+  q <- local_project()
+  write_source(
+    q,
+    c("x", "r <- pbn::read_results(\"v001\", scenario = \"known\")")
+  )
+  expect_identical(
+    source_rows(q)$detail,
+    with_fix("built_reads_source", results_text(2, "paper.qmd"))
   )
 })
 
@@ -603,14 +609,11 @@ test_that("built_reads_source reads a hidden file: read_results() in resources/.
   write_source(p, "r <- pbn::read_results(\"v001\")", ".setup.R")
   expect_identical(
     source_rows(p)$detail,
-    with_fix(
-      "built_reads_source",
-      wrong_text(1, "read_results", file = ".setup.R")
-    )
+    with_fix("built_reads_source", results_text(1, ".setup.R"))
   )
 })
 
-test_that("built_reads_source reads the files that built_reads_own_version of writeit reads, but no .Rmd file", {
+test_that("built_reads_source reads the files that built_reads_own_version of writeit reads", {
   p <- rule_project("x")
   files <- c(
     "paper.qmd",
@@ -636,10 +639,10 @@ test_that("built_reads_source reads the files that built_reads_own_version of wr
     "rendered.tsv"
   )
   rule <- utils::getFromNamespace("rule_built_reads_own_version", "writeit")
-  theirs <- unique(rule(p$home, project_entries(p$home))$path)
+  theirs <- unique(rule(p$home, pbn_scope(p$home))$path)
   ours <- draft_sources(p$home, draft)
-  expect_setequal(ours, file.path(draft, "resources", files[1:7]))
-  expect_setequal(theirs, c(ours, file.path(draft, "resources/old.Rmd")))
+  expect_setequal(ours, file.path(draft, "resources", files[c(1:7, 11)]))
+  expect_setequal(theirs, ours)
   # And the rule of pbn names each of them.
   expect_setequal(setdiff(source_rows(p)$path, draft), ours)
 })

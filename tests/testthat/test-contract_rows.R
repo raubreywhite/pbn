@@ -38,6 +38,8 @@ test_that("a rule of writeit fails the results: a fitted model, and a row for ea
 test_that("manifest_pbn fails each element that does not agree with the scenario", {
   real <- list(
     list("fake", NULL, "fake is not TRUE or FALSE"),
+    list("output", NULL, "output is not TRUE or FALSE"),
+    list("output", FALSE, "the scenario \"real\" needs output = TRUE"),
     list("run_script_md5", NULL, "run_script_md5 is not one md5"),
     list("run_script_md5", "x", "run_script_md5 is not one md5"),
     list("data_files", NULL, "the scenario \"real\" needs data_files"),

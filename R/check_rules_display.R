@@ -1,25 +1,6 @@
-# The rule no_nonum_outputs of check_project().
+# The rule no_nonum_outputs of check_all().
 
 display_nonum_pattern <- "^nonum_"
-
-# The newest run version vNNN of the files `files`, or NA without a run
-# script.
-display_newest_run <- function(files) {
-  runs <- files[grepl(run_script_pattern, files)]
-  if (length(runs) == 0) {
-    return(NA_character_)
-  }
-  return(sprintf("v%03d", max(version_number(runs))))
-}
-
-# The files of `files` in the output folders of the run version `version`,
-# as a data.frame: `file`, its path; and `name`, its name without the prefix
-# fake_data_.
-display_output_files <- function(files, version) {
-  out <- files[startsWith(files, paste0("results/", version, "/"))]
-  out <- out[grepl(scenario_output_pattern, out)]
-  return(data.frame(file = out, name = sub("^fake_data_", "", basename(out))))
-}
 
 # The rule no_nonum_outputs. It fails each
 # output file of the newest run version whose name starts with nonum_, after
@@ -28,10 +9,12 @@ display_output_files <- function(files, version) {
 # because lower_case_names does not read sheet names. The rule is locked, so it
 # reads the folders of ignore too. It does not read the copies in the drafts of
 # manuscript/built/.
-rule_no_nonum_outputs <- function(path) {
-  entries <- project_entries(path, ignore = character(0))
-  files <- entries[!dir.exists(file.path(path, entries))]
-  outputs <- display_output_files(files, display_newest_run(files))
+rule_no_nonum_outputs <- function(path, files) {
+  file <- output_files(path, files$newest)
+  outputs <- data.frame(
+    file = file,
+    name = sub("^fake_data_", "", basename(file))
+  )
   nonum <- grepl(display_nonum_pattern, outputs$name, ignore.case = TRUE)
   books <- outputs$file[
     !nonum & grepl("\\.xlsx$", outputs$name, ignore.case = TRUE)

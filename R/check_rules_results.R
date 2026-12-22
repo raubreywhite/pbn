@@ -1,5 +1,5 @@
-# The checks of a results object, contract_rows(). Each rule returns one row:
-# rule, status, detail.
+# The rule results_pbn of check_all(), and the checks of a results object,
+# contract_rows(). Each check gives one row: rule, status, detail.
 
 exclusions_columns <- c("step", "n_before", "n_excluded", "n_after")
 
@@ -36,18 +36,150 @@ result_row <- function(rule, failures, pass_detail) {
   ))
 }
 
-# The checks of a results object: the rules of writeit::check_results(), without
-# results_current, which needs the files, and the rules of pbn on its own
-# parts. One row for each rule, with `rule`, `status` and `detail`.
+# The checks of a results object before save_results() writes it: the rules of
+# writeit::check_results(), without results_current, which needs the files, and
+# pbn_contract_rows(). One row for each rule, with `rule`, `status` and `detail`.
 contract_rows <- function(x) {
   found <- writeit::check_results(x)
   return(rbind(
     found[found$rule != "results_current", , drop = FALSE],
+    pbn_contract_rows(x)
+  ))
+}
+
+# The checks of pbn on its own parts of a results object.
+pbn_contract_rows <- function(x) {
+  return(rbind(
     rule_exclusions_table(x),
     rule_person_rows_by_sim(x),
     rule_manifest_scenario(x),
     rule_manifest_pbn(x)
   ))
+}
+
+# The rule results_pbn: what results_contract and results_current of writeit do not
+# check. In each folder of scenario_cases():
+# - results.qs2 and each sims_gitexclude/sim_<kkkk>.qs2 pass pbn_contract_rows().
+# - the file of the kinds of gitexclude beside each holds the kinds that the manifest
+#   names, and nothing else. It MAY hold data for each person.
+# - the run script has the md5 of the manifest, and the functions folder has the files
+#   that the manifest names. results_current compares the md5 of these files, but it
+#   does not see a new file, and gives SKIP for a file that went.
+# For the imported real blocks, the stamp gives these names and this md5. The rule reads
+# the disk, because git ignores the results of fake data. A file that qs2 cannot read
+# gives no finding here, because results_contract fails it.
+rule_results_pbn <- function(path, files) {
+  rule <- "results_pbn"
+  cases <- scenario_cases(path, files)
+  if (nrow(cases) == 0) {
+    return(no_scenario_row(rule, files$newest))
+  }
+  rows <- lapply(seq_len(nrow(cases)), function(i) {
+    case <- cases[i, ]
+    folder <- paste0("results/", case$version, "/", case$scenario)
+    if (case$imported) {
+      file <- paste0(folder, "/", blocks_qs2_file)
+      record <- case_record(path, case)
+      return(rbind(
+        absent_file_rows(rule, path, case),
+        stamp_md5_rows(file, record),
+        code_rows(path, case$version, file, record)
+      ))
+    }
+    file <- paste0(folder, "/results.qs2")
+    manifest <- results_manifest(file.path(path, folder))
+    return(rbind(
+      absent_file_rows(rule, path, case),
+      contract_findings(path, c(file, sim_files_on_disk(path, folder))),
+      code_rows(path, case$version, file, manifest)
+    ))
+  })
+  return(bind_rows(rows))
+}
+
+# The findings of results_pbn on the content of the results files `found`, relative to
+# `path`.
+contract_findings <- function(path, found) {
+  rows <- lapply(found, function(f) {
+    x <- tryCatch(qs2::qs_read(file.path(path, f)), error = function(e) {
+      return(NULL)
+    })
+    if (is.null(x)) {
+      return(NULL)
+    }
+    rows <- pbn_contract_rows(x)
+    failed <- rows[rows$status == "FAIL", , drop = FALSE]
+    problems <- c(
+      paste(failed$rule, failed$detail, sep = ": ", recycle0 = TRUE),
+      read_gitexclude(
+        x,
+        private_file_of(file.path(path, f)),
+        basename(f)
+      )$problem
+    )
+    return(project_row(
+      "results_pbn",
+      "FAIL",
+      f[length(problems) > 0],
+      paste0(f, ": ", paste(problems, collapse = "; "))[length(problems) > 0]
+    ))
+  })
+  return(bind_rows(rows))
+}
+
+# The finding of results_pbn on the imported blocks `file` whose stamp, the list
+# `record`, has no valid run_script_md5. manifest_pbn checks it in a results file.
+stamp_md5_rows <- function(file, record) {
+  bad <- file[!is_md5(record[["run_script_md5"]])]
+  return(project_row(
+    "results_pbn",
+    "FAIL",
+    bad,
+    paste0(bad, ": its stamp has no valid run_script_md5", recycle0 = TRUE)
+  ))
+}
+
+# The findings of results_pbn on the code of the version `version`: the run script and
+# the names of the files, against `source_md5` and `run_script_md5` of the list
+# `recorded`. `file` holds that list. No finding without md5 values, because
+# results_contract of writeit and manifest_pbn check them.
+code_rows <- function(path, version, file, recorded) {
+  source <- recorded[["source_md5"]]
+  if (!is_data_md5(source) || !is_md5(recorded[["run_script_md5"]])) {
+    return(bind_rows(list()))
+  }
+  script <- paste0(version, "_run.R")
+  now <- source_md5(path, version)
+  code <- setdiff(names(now), script)
+  what <- c(
+    if (!identical(unname(now[script]), recorded[["run_script_md5"]])) {
+      paste(script, "changed or went")
+    },
+    paste(setdiff(code, names(source)), "is new", recycle0 = TRUE),
+    paste(setdiff(names(source), code), "went", recycle0 = TRUE)
+  )
+  found <- file[length(what) > 0]
+  return(project_row(
+    "results_pbn",
+    "FAIL",
+    found,
+    paste0(
+      found,
+      ": it comes from other code than the files on the disk now: ",
+      paste(what, collapse = ", "),
+      recycle0 = TRUE
+    )
+  ))
+}
+
+# The results file of each simulation, sims_gitexclude/sim_<kkkk>.qs2, in the scenario
+# folder `folder`, relative to `path`.
+sim_files_on_disk <- function(path, folder) {
+  found <- list.files(
+    file.path(path, folder, sims_folder),
+    pattern = "^sim_[0-9]{4}\\.qs2$"
+  )
+  return(file.path(folder, sims_folder, found, fsep = "/"))
 }
 
 rule_exclusions_table <- function(x) {
@@ -324,6 +456,10 @@ rule_manifest_pbn <- function(x) {
   has <- function(name) return(!is.null(m[[name]]))
   problems <- c(
     "fake is not TRUE or FALSE" = !isTRUE(fake) && !isFALSE(fake),
+    "output is not TRUE or FALSE" = !isTRUE(m[["output"]]) &&
+      !isFALSE(m[["output"]]),
+    "the scenario \"real\" needs output = TRUE" = real &&
+      isFALSE(m[["output"]]),
     "run_script_md5 is not one md5" = !is_md5(m[["run_script_md5"]]),
     "a fake scenario needs fake = TRUE" = !real && isFALSE(fake),
     "a fake scenario needs fake_md5, one md5" = !real &&
@@ -337,7 +473,7 @@ rule_manifest_pbn <- function(x) {
   return(result_row(
     rule,
     names(problems)[problems],
-    "fake, run_script_md5 and the fields of the scenario are there"
+    "fake, output, run_script_md5 and the fields of the scenario are there"
   ))
 }
 

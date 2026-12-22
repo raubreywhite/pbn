@@ -1,5 +1,4 @@
-# The rules pbn_yml_committed, draft_manuscript_names and
-# real_folder_from_server, and the manual files that readme_and_changelog
+# The rules pbn_yml_committed and real_folder_from_server, and the manual files that readme_and_changelog
 # reads.
 
 # The status, the path and the detail of each row of the rule `rule`.
@@ -10,12 +9,12 @@ rule_rows <- function(home, rule) {
   return(out)
 }
 
-# The PASS row of the rule `rule`, with the text of project_rules().
+# The PASS row of the rule `rule`, with the text of all_rules().
 registry_pass <- function(rule) {
   return(data.frame(
     status = "PASS",
     path = "",
-    detail = project_rules()[[rule]][[2]]
+    detail = all_rules()[[rule]]$pass_detail
   ))
 }
 
@@ -125,56 +124,6 @@ test_that("pbn_yml_committed warns on a change to pbn.yml after the last commit,
   )
 })
 
-test_that("draft_manuscript_names fails a .docx file at any depth under manuscript/draft/ without the name of a manual manuscript, and no other file", {
-  p <- local_project()
-  write_lines(p$home, "manuscript/draft/v002_m01_AB.docx", "")
-  write_lines(p$home, "manuscript/draft/Draft.docx", "")
-  write_lines(p$home, "manuscript/draft/old/notes.docx", "")
-  write_lines(p$home, "manuscript/draft/paper.qmd", "# Paper")
-  write_lines(p$home, "manuscript/draft/_setup.R", "x <- 1")
-  found <- project_findings(p$home)
-  expect_rule_red("draft_manuscript_names", found)
-  why <- paste(
-    "the name of a Word draft must be vNNN_mKK_<INITIALS>.docx or",
-    "vNNN_mKK_<INITIALS>_<suffix>.docx"
-  )
-  expect_identical(
-    rule_rows(p$home, "draft_manuscript_names"),
-    rbind(
-      fail_row("draft_manuscript_names", "manuscript/draft/Draft.docx", why),
-      fail_row("draft_manuscript_names", "manuscript/draft/old/notes.docx", why)
-    )
-  )
-  expect_match(
-    found$detail[found$rule == "draft_manuscript_names"][1],
-    "Fix: rename the Word draft to vNNN_mKK_<INITIALS>.docx",
-    fixed = TRUE
-  )
-})
-
-test_that("draft_manuscript_names passes the Word drafts vNNN_mKK_<INITIALS>.docx and vNNN_mKK_<INITIALS>_si.docx, and the .qmd, .md and _setup.R of a manuscript on fake numbers", {
-  p <- local_project()
-  write_lines(p$home, "manuscript/draft/v002_m01_AB.docx", "")
-  write_lines(p$home, "manuscript/draft/v002_m01_AB_si.docx", "")
-  write_lines(p$home, "manuscript/draft/paper.qmd", "# Paper")
-  write_lines(p$home, "manuscript/draft/paper.md", "# Paper")
-  write_lines(p$home, "manuscript/draft/_setup.R", "x <- 1")
-  write_lines(p$home, "manuscript/draft/fake/paper.qmd", "# Paper")
-  found <- project_findings(p$home)
-  expect_rule_green("draft_manuscript_names", found)
-  expect_identical(
-    rule_rows(p$home, "draft_manuscript_names"),
-    registry_pass("draft_manuscript_names")
-  )
-  expect_identical(
-    registry_pass("draft_manuscript_names")$detail,
-    paste(
-      "every .docx file under manuscript/draft/ is named vNNN_mKK_<INITIALS>.docx",
-      "or vNNN_mKK_<INITIALS>_<suffix>.docx"
-    )
-  )
-})
-
 test_that("real_folder_from_server fails each file and folder of real/ in a one-file version but export_blocks.txt, blocks.qs2 and session_info.txt", {
   p <- local_project()
   make_one_file_1202(p)
@@ -245,10 +194,6 @@ test_that("readme_and_changelog fails a manual file that the section of its vers
   )
   found <- project_findings(p$home)
   expect_rule_red("readme_and_changelog", found)
-  fix <- paste(
-    "name the file in the section ## vNNN of CHANGELOG.md, with what the",
-    "hand edit changed"
-  )
   expect_identical(
     rule_rows(p$home, "readme_and_changelog"),
     data.frame(
@@ -262,8 +207,7 @@ test_that("readme_and_changelog fails a manual file that the section of its vers
             "manuscript/manual/v001_m01_AB.docx",
             "manuscript/manual/v001_m01_AB_si.docx"
           )
-        ),
-        fix = fix
+        )
       )
     )
   )
@@ -281,11 +225,7 @@ test_that("readme_and_changelog passes when the section of each version names it
   expect_rule_green("readme_and_changelog", found)
   expect_identical(
     rule_rows(p$home, "readme_and_changelog")$detail,
-    paste(
-      "README.md and CHANGELOG.md exist, CHANGELOG.md has a section ## vNNN",
-      "for every version, and the section ## vNNN names every",
-      "manuscript/manual/vNNN_mKK_<INITIALS>.docx"
-    )
+    all_rules()$readme_and_changelog$pass_detail
   )
 })
 

@@ -15,9 +15,9 @@ freeze_version(version, home = ".")
 Invisibly, the path of the file, relative to \code{home}.
 }
 \description{
-\code{freeze_version()} writes the file \verb{<version>_frozen.md5} in \code{home}, with
+\code{freeze_version()} writes the file \verb{<version>.frozen.md5} in \code{home}, with
 the md5 of \verb{<version>_run.R} and of each file under \verb{<version>_functions/}.
-The rule \code{frozen_versions_unchanged} of \code{\link[=check_project]{check_project()}} then fails when
+The rule \code{frozen_versions_unchanged} of \code{\link[=check_all]{check_all()}} then fails when
 one of these files changes, or when a file comes or goes.
 }
 \details{
@@ -31,7 +31,7 @@ with LF line ends. Each CR LF counts as LF, because R parses the file the
 same either way. So a checkout with CR LF line ends, for example on
 Windows with the git setting \code{core.autocrlf = true}, gives the same md5
 for such a file. The md5 of every other file is that of its bytes. When
-each \code{.R} file has LF line ends, \verb{md5sum -c v001_frozen.md5}, run in
+each \code{.R} file has LF line ends, \verb{md5sum -c v001.frozen.md5}, run in
 \code{home}, also checks the files.
 
 Freeze a version when its results go into a manuscript or to a reader.
@@ -45,13 +45,13 @@ dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 writeLines("x <- 1", file.path(home, "v001_run.R"))
 writeLines("f <- function() return(1)", file.path(home, "v001_functions", "f.R"))
 pbn::freeze_version("v001", home = home)
-readLines(file.path(home, "v001_frozen.md5"))
+readLines(file.path(home, "v001.frozen.md5"))
 
 unlink(home, recursive = TRUE)
 }
 \seealso{
 Other checks:
-\code{\link[=check_project]{check_project()}},
+\code{\link[=check_all]{check_all()}},
 \code{\link[=verify]{verify()}}
 }
 \concept{checks}

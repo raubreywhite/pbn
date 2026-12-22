@@ -18,13 +18,13 @@ Invisibly, the paths of the files that it wrote, relative to
 }
 \description{
 \code{create_project()} writes the files of a new project at version \code{v001} into
-the folder \code{home}. The project passes \code{\link[=check_project]{check_project()}} at once, and
+the folder \code{home}. The project passes \code{\link[=check_all]{check_all()}} at once, and
 \code{\link[=verify]{verify()}} gives a PASS on the fake scenarios without the real data.
 }
 \details{
 \code{create_project()} writes these files:
 \itemize{
-\item \code{pbn.yml}, with the line \code{extends: house_2026_12_12}.
+\item \code{pbn.yml}, with the line \code{extends: pbn_2026_12_22}.
 \item \code{v001_run.R}, the run script. Its data steps are \code{raw}, \code{clean} and
 \code{cohort}, and it has one analysis kind, \code{risk_difference}.
 \item \verb{v001_functions/}, with \verb{_cfg.R}, the data steps \code{data_raw.R},
@@ -39,7 +39,6 @@ and the arithmetic of the fake scenario.
 \item \code{AGENTS.md}, a copy of
 \code{system.file("templates", "AGENTS.md", package = "pbn")}.
 \item \code{.gitignore}, with the line \verb{*gitexclude*}.
-\item \code{check_project.R}, with the line \code{pbn::check_project()}.
 }
 
 \code{CFG$scenarios} has the scenario \code{real} and the fake scenario \code{known}.
@@ -73,7 +72,7 @@ folder that the call created. So a second call can start again.
 home <- file.path(tempdir(), "pbn_create_example")
 dir.create(home)
 pbn::create_project(home = home)
-pbn::check_project(home)
+pbn::check_all(home)
 
 unlink(home, recursive = TRUE)
 }

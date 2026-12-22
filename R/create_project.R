@@ -5,7 +5,7 @@
 #' Create a new project
 #'
 #' `create_project()` writes the files of a new project at version `v001` into
-#' the folder `home`. The project passes [check_project()] at once, and
+#' the folder `home`. The project passes [check_all()] at once, and
 #' [verify()] gives a PASS on the fake scenarios without the real data.
 #'
 #' @param home The project folder. It MUST exist.
@@ -13,7 +13,7 @@
 #'   for [initialize_project()]. The run script gets them as they are given.
 #' @details
 #' `create_project()` writes these files:
-#' - `pbn.yml`, with the line `extends: house_2026_12_12`.
+#' - `pbn.yml`, with the line `extends: pbn_2026_12_22`.
 #' - `v001_run.R`, the run script. Its data steps are `raw`, `clean` and
 #'   `cohort`, and it has one analysis kind, `risk_difference`.
 #' - `v001_functions/`, with `_cfg.R`, the data steps `data_raw.R`,
@@ -28,7 +28,6 @@
 #' - `AGENTS.md`, a copy of
 #'   `system.file("templates", "AGENTS.md", package = "pbn")`.
 #' - `.gitignore`, with the line `*gitexclude*`.
-#' - `check_project.R`, with the line `pbn::check_project()`.
 #'
 #' `CFG$scenarios` has the scenario `real` and the fake scenario `known`.
 #' `known` has 10 rows. The step cohort excludes 1, and the difference of the
@@ -60,7 +59,7 @@
 #' home <- file.path(tempdir(), "pbn_create_example")
 #' dir.create(home)
 #' pbn::create_project(home = home)
-#' pbn::check_project(home)
+#' pbn::check_all(home)
 #'
 #' unlink(home, recursive = TRUE)
 #' @family project setup
@@ -144,7 +143,6 @@ project_template <- function(home, folders) {
     list(
       pbn.yml = starter_line(),
       .gitignore = "*gitexclude*",
-      check_project.R = "pbn::check_project()",
       AGENTS.md = readLines(agents, warn = FALSE, encoding = "UTF-8")
     ),
     files
@@ -194,7 +192,7 @@ write_text <- function(file, lines) {
 #'
 #' `new_version()` freezes the version `from` and copies its run script and
 #' its functions folder to the version `to`. The project then passes the
-#' rule `frozen_versions_unchanged` of [check_project()].
+#' rule `frozen_versions_unchanged` of [check_all()].
 #'
 #' @param from The version to copy, `"v"` and three digits, for example
 #'   `"v001"`.
@@ -203,7 +201,7 @@ write_text <- function(file, lines) {
 #' @param home The project folder.
 #' @details
 #' `new_version()` does these steps in this order:
-#' 1. It freezes `from` with [freeze_version()], when `<from>_frozen.md5`
+#' 1. It freezes `from` with [freeze_version()], when `<from>.frozen.md5`
 #'    does not exist. When it exists and no file of `from` changed after it,
 #'    `new_version()` leaves it as it is.
 #' 2. It copies `<from>_run.R` to `<to>_run.R`, and each file under
@@ -225,7 +223,7 @@ write_text <- function(file, lines) {
 #'    of `<from>_functions/` stays as it is, so each comment stays. The step
 #'    adds no entry that the list has already. It prints each entry that it
 #'    adds. After the edit it reads `pbn.yml` again with the rules of
-#'    [check_project()]. When the entries under `allow:` are not the old
+#'    [check_all()]. When the entries under `allow:` are not the old
 #'    entries and the new entries, it stops. The error gives the entries to
 #'    add by hand. One cause is a flow list on more than one line.
 #' 5. It adds the section `## <to>` above the first section `## ` of
@@ -234,21 +232,21 @@ write_text <- function(file, lines) {
 #'    already, it leaves the file as it is, and its message says so.
 #'
 #' It stops before it writes anything in each of these cases:
-#' - `<to>_run.R`, `<to>_functions/` or `<to>_frozen.md5` exists. The error
+#' - `<to>_run.R`, `<to>_functions/` or `<to>.frozen.md5` exists. The error
 #'   names each one.
 #' - `<from>_run.R` or `<from>_functions/` does not exist.
 #' - `from` is not the newest version of the project. The error names the
 #'   newest.
 #' - `to` is not newer than each version of the project.
-#' - `<from>_frozen.md5` exists, and a file of `from` changed, came or went
+#' - `<from>.frozen.md5` exists, and a file of `from` changed, came or went
 #'   after it. The error names each file. Put the files back, or record the
 #'   change as intended with [freeze_version()].
 #' - `<from>_run.R` has no call `pbn::initialize_project()` whose argument
 #'   `version` is the string `from`.
-#' - `pbn.yml` exists, and [check_project()] cannot read its rules.
+#' - `pbn.yml` exists, and [check_all()] cannot read its rules.
 #'
 #' When a step stops after `new_version()` wrote something, it removes each
-#' file and folder that the call created, also `<from>_frozen.md5`. It
+#' file and folder that the call created, also `<from>.frozen.md5`. It
 #' writes `CHANGELOG.md` and `pbn.yml` back as they were. So a second call can start again.
 #' @return Invisibly, `to`.
 #' @examples
@@ -256,7 +254,7 @@ write_text <- function(file, lines) {
 #' dir.create(home)
 #' pbn::create_project(home = home)
 #' pbn::new_version("v001", home = home)
-#' pbn::check_project(home)
+#' pbn::check_all(home)
 #'
 #' unlink(home, recursive = TRUE)
 #' @family project setup
@@ -267,7 +265,7 @@ new_version <- function(from = "v001", to = NULL, home = ".") {
     to <- next_version(from)
   }
   check_version(to)
-  targets <- paste0(to, c("_run.R", "_functions", "_frozen.md5"))
+  targets <- paste0(to, c("_run.R", "_functions", ".frozen.md5"))
   there <- targets[file.exists(file.path(home, targets))]
   if (length(there) > 0) {
     stop(
@@ -311,7 +309,7 @@ new_version <- function(from = "v001", to = NULL, home = ".") {
   old_yml <- read_bytes(yml)
   created <- new_paths(
     home,
-    c(targets[1:2], paste0(from, "_frozen.md5"), "CHANGELOG.md")
+    c(targets[1:2], paste0(from, ".frozen.md5"), "CHANGELOG.md")
   )
   done <- FALSE
   on.exit(
@@ -333,7 +331,7 @@ new_version <- function(from = "v001", to = NULL, home = ".") {
     from,
     if (freeze) " is now frozen in " else " stays frozen in ",
     from,
-    "_frozen.md5. Wrote ",
+    ".frozen.md5. Wrote ",
     to,
     "_run.R and ",
     to,
@@ -441,24 +439,17 @@ check_newest <- function(home, to) {
 }
 
 # TRUE when the version `from` in `home` needs freeze_version(), FALSE when
-# its vNNN_frozen.md5 exists and holds the md5 of its files now. Stops when
+# its vNNN.frozen.md5 exists and holds the md5 of its files now. Stops when
 # that file exists and a file changed, came or went after it.
 check_frozen_from <- function(home, from) {
-  file <- file.path(home, paste0(from, "_frozen.md5"))
+  file <- file.path(home, paste0(from, ".frozen.md5"))
   if (!file.exists(file)) {
     return(TRUE)
   }
-  old <- read_frozen(file)
-  changes <- frozen_changes(old$md5, frozen_md5(home, from))
-  if (length(old$bad) == 0 && nrow(changes) == 0) {
+  changes <- frozen_rows(home, from)
+  if (nrow(changes) == 0) {
     return(FALSE)
   }
-  what <- c(
-    if (length(old$bad) > 0) {
-      paste0(basename(file), ": line ", old$bad[1], " is not \"<md5>  <path>\"")
-    },
-    paste0(changes$path, ": ", changes$what, recycle0 = TRUE)
-  )
   stop(
     from,
     " is frozen, and ",
@@ -466,7 +457,7 @@ check_frozen_from <- function(home, from) {
     " does not match the files of ",
     from,
     ":\n",
-    paste0("  ", what, collapse = "\n"),
+    frozen_lines(changes),
     "\nPut the files back as they were, or run pbn::freeze_version(\"",
     from,
     "\") to record the change as intended.",
@@ -615,7 +606,7 @@ add_changelog_section <- function(file, from, to) {
 
 # The allow entries of pbn.yml in `home` that new_version() adds when it
 # copies `<from>_functions/` to `<to>_functions/`. A list with `old`, the
-# entries of read_rules() before the edit, and `add`, a data.frame with the
+# entries of allowed_paths() before the edit, and `add`, a data.frame with the
 # columns `rule`, `written` (the old entry as pbn.yml writes it) and `new`.
 # `add` has one row for each entry that starts with `<from>_functions/` and
 # whose new entry the rule does not have yet. No pbn.yml gives no rows.
@@ -628,7 +619,7 @@ allow_to_add <- function(home, from, to) {
   if (!file.exists(file.path(home, rules_file))) {
     return(list(old = NULL, add = none))
   }
-  old <- read_rules(home)$allow
+  old <- allowed_paths(home)
   prefix <- paste0(from, "_functions/")
   hit <- old[startsWith(old$written, prefix), , drop = FALSE]
   add <- data.frame(
@@ -686,7 +677,7 @@ add_allow_entries <- function(home, allow, from) {
 # allow_entry_lines() that names `<from>_functions/`. `inserted` marks the
 # lines that the edit added.
 allow_edit_ok <- function(home, old_lines, inserted, allow, from, eol) {
-  new <- tryCatch(read_rules(home)$allow, error = function(e) return(NULL))
+  new <- tryCatch(allowed_paths(home), error = function(e) return(NULL))
   if (is.null(new)) {
     return(FALSE)
   }
@@ -910,4 +901,16 @@ yaml_quoted <- function(x, quote) {
     x <- gsub("'", "''", x, fixed = TRUE)
   }
   return(paste0(quote, x, quote))
+}
+
+# Every folder above the files, as paths relative to the project folder.
+parent_folders <- function(files) {
+  out <- character(0)
+  folders <- dirname(files)
+  while (length(folders) > 0) {
+    folders <- unique(folders[folders != "."])
+    out <- c(out, folders)
+    folders <- dirname(folders)
+  }
+  return(unique(out))
 }

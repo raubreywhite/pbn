@@ -126,12 +126,12 @@ These are limits of the file:
 \item The comments of the code go into the file as they are written, with
 \verb{<U+XXXX>} for a character that is not ASCII. So a comment with a path
 of this computer reaches the server.
-\item The rule \code{no_absolute_paths} of \code{\link[=check_project]{check_project()}} does not see a path
+\item The rule \code{no_absolute_paths} of \code{\link[=check_all]{check_all()}} does not see a path
 with one name such as \code{"/data"}, or a path that \code{paste0()} or
 \code{sprintf()} builds. Such a path in the code reaches the server too.
 }
 
-Put the file in git. It is what ran on the server. \code{check_project()}
+Put the file in git. It is what ran on the server. \code{check_all()}
 knows its name, and its code rules do not read it, because it holds the
 paths of the server by design.
 }

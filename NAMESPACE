@@ -2,8 +2,8 @@
 
 export(add_analyses)
 export(add_data)
+export(check_all)
 export(check_one_file)
-export(check_project)
 export(cohort_data)
 export(create_project)
 export(expect_biased)

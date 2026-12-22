@@ -56,8 +56,8 @@
 #' - It stops when the file holds other kinds than the manifest names, also
 #'   when the manifest names none.
 #'
-#' A manuscript MUST read the real results only. [check_project()] fails a
-#' call in `manuscript/built/` that gives a `scenario` other than `"real"`.
+#' A manuscript MUST show the real values. [check_all()] fails a draft with fake
+#' values when the version has real ones.
 #' @return The results object, a named list. See [save_results()].
 #' @examples
 #' # See the example of save_results().

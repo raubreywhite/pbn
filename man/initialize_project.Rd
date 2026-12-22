@@ -82,12 +82,12 @@ functions folder. It MUST be the first call in every \code{vNNN_run.R}.
 \details{
 \code{initialize_project()} does these steps in this order:
 \enumerate{
-\item It reads the rules of \code{\link[=check_project]{check_project()}} from \code{home/pbn.yml}. It stops
-on each error of \code{pbn.yml} that stops \code{\link[=check_project]{check_project()}}, also when the
+\item It reads the rules of \code{\link[=check_all]{check_all()}} from \code{home/pbn.yml}. It stops
+on each error of \code{pbn.yml} that stops \code{\link[=check_all]{check_all()}}, also when the
 file is missing. It stops when an \code{.R} file at the top of
 \verb{<version>_functions/} is a FAIL of the rule \code{loc_per_file}. The limit,
 the level and the section \code{allow} of \code{pbn.yml} act as in
-\code{\link[=check_project]{check_project()}}. The error names each file with its count of code
+\code{\link[=check_all]{check_all()}}. The error names each file with its count of code
 lines and the limit.
 \item It computes the md5 of \verb{<version>_run.R} and of each file in
 \verb{<version>_functions/}, before it sources them. \code{\link[=save_results]{save_results()}} stores
@@ -182,7 +182,7 @@ from the manifest of the real results on the disk. So an R session without the a
 such results, and an R session with it never marks results from real
 data.
 \itemize{
-\item The rule \code{real_results_are_fake} of \code{\link[=check_project]{check_project()}} warns while such
+\item The rule \code{real_results_are_fake} of \code{\link[=check_all]{check_all()}} warns while such
 real results are on the disk.
 }
 
@@ -308,7 +308,7 @@ file.
 \examples{
 home <- file.path(tempdir(), "pbn_initialize_example")
 dir.create(file.path(home, "v001_functions"), recursive = TRUE)
-writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
+writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 writeLines(
   "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = c(1, 3)))",
   file.path(home, "v001_functions", "_cfg.R")

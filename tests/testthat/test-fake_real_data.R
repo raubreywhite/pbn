@@ -119,9 +119,10 @@ test_that("run.md says that real ran on fake real data in the sections Run, Data
   expect_identical(md_exclusions(log)[3], "### real")
 })
 
-test_that("check_project warns in real_results_are_fake while the real results come from fake real data, and passes otherwise", {
-  p <- local_project()
-  save_run(p, only = c("real", "known"), fake_real_data = TRUE)
+test_that("check_all() warns in real_results_are_fake while the real results come from fake real data, and passes otherwise", {
+  p <- local_project_with_block()
+  run <- save_run(p, only = c("real", "known"), fake_real_data = TRUE)
+  utils::capture.output(make_outputs(run$scenarios))
   found <- project_findings(p$home)
   row <- found[found$rule == "real_results_are_fake", ]
   expect_identical(row$status, "WARN")

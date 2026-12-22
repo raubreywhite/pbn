@@ -81,7 +81,8 @@ test_that("gitexclude writes its kinds to results_gitexclude.qs2 beside each res
   expect_identical(unsplit(merged_sim), whole_sim)
 
   found <- project_findings(p$home)
-  expect_identical(found$status[found$rule == "results_contract"], "PASS")
+  expect_rule_green("results_contract", found)
+  expect_rule_green("results_pbn", found)
 })
 
 test_that("an unknown name in gitexclude stops save_results before it writes anything", {
@@ -141,17 +142,18 @@ test_that("a kind with one row for each person passes in results_gitexclude.qs2 
   x <- read_results("v001", home = p$home)
   expect_identical(nrow(x$rows), 10L)
   found <- project_findings(p$home)
-  expect_identical(found$status[found$rule == "results_contract"], "PASS")
+  expect_rule_green("results_contract", found)
+  expect_rule_green("results_pbn", found)
 })
 
-test_that("results_contract fails a results_gitexclude.qs2 with other kinds than the manifest names", {
+test_that("results_pbn fails a results_gitexclude.qs2 with other kinds than the manifest names", {
   p <- local_project()
   run <- split_run(p)
   split_save(run, gitexclude = "models")
   file <- file.path(p$home, "results/v001", "known", "results_gitexclude.qs2")
   qs2::qs_save(list(fits = 1), file)
   found <- project_findings(p$home)
-  bad <- found[found$rule == "results_contract", ]
+  bad <- found[found$rule == "results_pbn", ]
   expect_identical(bad$status, "FAIL")
   expect_identical(bad$path, "results/v001/known/results.qs2")
   expect_match(
@@ -250,13 +252,6 @@ test_that("gitexclude_not_tracked fails a tracked path with gitexclude in its na
     ),
     ignore_attr = TRUE
   )
-  local({
-    local_mocked_bindings(git_binary = function() return(""))
-    expect_identical(
-      rule()$detail,
-      "git is not installed, so nothing to check"
-    )
-  })
 
   git_in(p$home, "init", "-q")
   write_lines(p$home, ".gitignore", "*gitexclude*")
@@ -300,7 +295,8 @@ test_that("every kind in gitexclude and no cohort: results.qs2 holds the manifes
     c("manifest", "table1", "models", "models_crude")
   )
   found <- project_findings(p$home)
-  expect_identical(found$status[found$rule == "results_contract"], "PASS")
+  expect_rule_green("results_contract", found)
+  expect_rule_green("results_pbn", found)
 })
 
 test_that("check_gitignored checks 1000 paths in one call of git, and names the first 3 that git does not ignore", {

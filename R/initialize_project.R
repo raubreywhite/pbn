@@ -49,12 +49,12 @@ state <- new.env(parent = emptyenv())
 #'   never gives it, so the server needs each package.
 #' @details
 #' `initialize_project()` does these steps in this order:
-#' 1. It reads the rules of [check_project()] from `home/pbn.yml`. It stops
-#'    on each error of `pbn.yml` that stops [check_project()], also when the
+#' 1. It reads the rules of [check_all()] from `home/pbn.yml`. It stops
+#'    on each error of `pbn.yml` that stops [check_all()], also when the
 #'    file is missing. It stops when an `.R` file at the top of
 #'    `<version>_functions/` is a FAIL of the rule `loc_per_file`. The limit,
 #'    the level and the section `allow` of `pbn.yml` act as in
-#'    [check_project()]. The error names each file with its count of code
+#'    [check_all()]. The error names each file with its count of code
 #'    lines and the limit.
 #' 2. It computes the md5 of `<version>_run.R` and of each file in
 #'    `<version>_functions/`, before it sources them. [save_results()] stores
@@ -139,7 +139,7 @@ state <- new.env(parent = emptyenv())
 #' from the manifest of the real results on the disk. So an R session without the argument still marks
 #' such results, and an R session with it never marks results from real
 #' data.
-#' - The rule `real_results_are_fake` of [check_project()] warns while such
+#' - The rule `real_results_are_fake` of [check_all()] warns while such
 #'   real results are on the disk.
 #'
 #' [read_results()] reads such results as usual. The file of [to_one_file()]
@@ -248,7 +248,7 @@ state <- new.env(parent = emptyenv())
 #' @examples
 #' home <- file.path(tempdir(), "pbn_initialize_example")
 #' dir.create(file.path(home, "v001_functions"), recursive = TRUE)
-#' writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
+#' writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 #' writeLines(
 #'   "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = c(1, 3)))",
 #'   file.path(home, "v001_functions", "_cfg.R")
@@ -393,10 +393,9 @@ functions_folder_code <- function(version, home) {
   if (!dir.exists(folder)) {
     stop("There is no functions folder ", folder, call. = FALSE)
   }
-  # pbn checks the code lines, and not org, so that check_project() and the
-  # start judge a file with one limit and one section allow of pbn.yml.
-  rules <- read_rules(home)
-  stop_on_long_files(home, version, rules)
+  # pbn checks the code lines, and not org, so that check_all() and the start
+  # judge a file with one limit and one section allow of pbn.yml.
+  stop_on_long_files(home, version)
   # Before org sources the functions folder, so the md5 is of the files as
   # the run found them.
   raw_md5 <- source_md5(home, version, raw = TRUE)

@@ -91,6 +91,8 @@ place, with the same modification times, give the same manifest.
 \item \code{pbn_version}, \code{scenario}, \code{sim} and \code{sims}.
 \item \code{fake}, \code{TRUE} for each fake scenario and for real results from fake real
 data, see \code{fake_real_data} of \code{\link[=initialize_project]{initialize_project()}}, and \code{FALSE} otherwise. The stamp of the blocks takes it.
+\item \code{output}, \code{TRUE} when \code{\link[=make_outputs]{make_outputs()}} draws the scenario: \code{real}, and each scenario
+with \code{output} \code{TRUE} in \code{CFG$scenarios}.
 \item \code{run_script_md5}, the md5 of \verb{<version>_run.R} without the paths of the
 server, see \code{\link[=initialize_project]{initialize_project()}}. It is not a part of \code{source_md5},
 because writeit compares the md5 of the bytes. \code{save_results()} stops when
@@ -394,7 +396,7 @@ the section Stacking.
 home <- file.path(tempdir(), "pbn_save_example")
 dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 dir.create(file.path(home, "data"))
-writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
+writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 writeLines("# The run script.", file.path(home, "v001_run.R"))
 writeLines(
   c(

@@ -19,7 +19,6 @@ new_project_files <- c(
   "AGENTS.md",
   "CHANGELOG.md",
   "README.md",
-  "check_project.R",
   "manuscript/blocks.R",
   "manuscript/display.md",
   "manuscript/formatters.R",
@@ -48,25 +47,21 @@ test_that("create_project writes the files of a project that passes every rule w
     new_project_files
   )
   found <- project_findings(home)
-  expect_identical(unique(found$status), "PASS")
+  # A project before its first run has no results and no draft.
+  expect_identical(open_findings(found), character(0))
   expect_rule_green("lower_case_names", found)
   expect_rule_green("version_items_complete", found)
   expect_identical(
     unique(found$rule),
-    names(read_house_set())
+    names(all_rules())
   )
   expect_rule_green("pbn_yml_committed", found)
-  expect_rule_green("draft_manuscript_names", found)
   expect_rule_green("real_folder_from_server", found)
   expect_identical(
     readLines(file.path(home, "pbn.yml")),
     house_line
   )
   expect_identical(readLines(file.path(home, ".gitignore")), "*gitexclude*")
-  expect_identical(
-    readLines(file.path(home, "check_project.R")),
-    "pbn::check_project()"
-  )
   expect_identical(
     readLines(file.path(home, "AGENTS.md")),
     readLines(system.file("templates", "AGENTS.md", package = "pbn"))
@@ -81,11 +76,8 @@ test_that("create_project writes the files of a project that passes every rule w
   expect_identical(readLines(file.path(home, "README.md"))[1], "# my_study")
   expect_true("## v001" %in% readLines(file.path(home, "CHANGELOG.md")))
   for (f in c("v001_run.R", grep("^v001_functions/", written, value = TRUE))) {
-    expect_identical(
-      comment_counts(file.path(home, f))[["comments"]],
-      0L,
-      info = f
-    )
+    tokens <- file_tokens(file.path(home, f))
+    expect_false("COMMENT" %in% tokens$token, info = f)
   }
   bytes <- readBin(file.path(home, "v001_run.R"), "raw", 10000)
   expect_false(as.raw(13) %in% bytes)
@@ -166,7 +158,7 @@ test_that("verify() gives the verdict PASS on a new project without real data, a
       "Scenarios checked: known.",
       "Scenarios missing: none.",
       "Failed assertions: 0.",
-      "check_project(): 0 FAIL, 0 WARN.",
+      "check_all(): 0 FAIL, 0 WARN.",
       paste(
         "Verdict: PASS on the fake scenarios only. The scenario `real` did",
         "not run."
@@ -184,11 +176,11 @@ test_that("verify() gives the verdict PASS on a new project without real data, a
       expect = c(FALSE, TRUE)
     )
   )
-  expect_identical(unique(project_findings(home)$status), "PASS")
+  expect_identical(open_findings(project_findings(home)), character(0))
   writeLines("changed", record)
   found <- project_findings(home)
   expect_identical(found$status[found$rule == "results_current"], "PASS")
-  expect_identical(unique(found$status), "PASS")
+  expect_identical(open_findings(found), character(0))
   check <- utils::read.csv(file.path(
     home,
     "results/v001",
@@ -228,7 +220,7 @@ test_that("new_version freezes the old version, copies it, changes the version o
   expect_message(
     to <- new_version("v001", home = home),
     paste0(
-      "new_version(): v001 is now frozen in v001_frozen.md5. Wrote v002_run.R ",
+      "new_version(): v001 is now frozen in v001.frozen.md5. Wrote v002_run.R ",
       "and v002_functions/. Added the section ## v002 to CHANGELOG.md."
     ),
     fixed = TRUE
@@ -273,24 +265,24 @@ test_that("new_version freezes the old version, copies it, changes the version o
     )
   )
   found <- project_findings(home)
-  expect_identical(unique(found$status), "PASS")
+  expect_identical(open_findings(found), character(0))
 
   # A frozen version without a change stays as it is.
-  md5_v001 <- md5_of(file.path(home, "v001_frozen.md5"))
+  md5_v001 <- md5_of(file.path(home, "v001.frozen.md5"))
   freeze_version("v002", home)
-  md5_v002 <- md5_of(file.path(home, "v002_frozen.md5"))
+  md5_v002 <- md5_of(file.path(home, "v002.frozen.md5"))
   expect_message(
     new_version("v002", home = home),
-    "v002 stays frozen in v002_frozen.md5",
+    "v002 stays frozen in v002.frozen.md5",
     fixed = TRUE
   )
-  expect_identical(md5_of(file.path(home, "v001_frozen.md5")), md5_v001)
-  expect_identical(md5_of(file.path(home, "v002_frozen.md5")), md5_v002)
+  expect_identical(md5_of(file.path(home, "v001.frozen.md5")), md5_v001)
+  expect_identical(md5_of(file.path(home, "v002.frozen.md5")), md5_v002)
   expect_identical(
     readLines(file.path(home, "v003_run.R"))[1],
     sub("\"v001\"", "\"v003\"", old_run[1], fixed = TRUE)
   )
-  expect_identical(unique(project_findings(home)$status), "PASS")
+  expect_identical(open_findings(project_findings(home)), character(0))
   # A new version starts from the newest version only.
   expect_error(
     new_version("v002", "v005", home = home),
@@ -323,13 +315,13 @@ test_that("new_version stops before it writes anything on a target that exists, 
     "These files and folders of v001 exist in ",
     fixed = TRUE
   )
-  write_lines(home, "v002_frozen.md5", "x")
+  write_lines(home, "v002.frozen.md5", "x")
   expect_error(
     new_version("v001", "v002", home = home),
-    ": v002_run.R, v002_functions, v002_frozen.md5. Give",
+    ": v002_run.R, v002_functions, v002.frozen.md5. Give",
     fixed = TRUE
   )
-  unlink(file.path(home, "v002_frozen.md5"))
+  unlink(file.path(home, "v002.frozen.md5"))
   expect_error(
     new_version("v005", home = home),
     paste0(
@@ -368,7 +360,7 @@ test_that("new_version stops before it writes anything on a target that exists, 
   expect_error(
     new_version("v002", home = home),
     paste0(
-      "v002 is frozen, and v002_frozen.md5 does not match the files of v002:\n",
+      "v002 is frozen, and v002.frozen.md5 does not match the files of v002:\n",
       "  v002_functions/new.R: added\n",
       "  v002_run.R: changed\n",
       "Put the files back as they were, or run pbn::freeze_version(\"v002\") ",
@@ -376,7 +368,7 @@ test_that("new_version stops before it writes anything on a target that exists, 
     ),
     fixed = TRUE
   )
-  unlink(file.path(home, c("v002_functions/new.R", "v002_frozen.md5")))
+  unlink(file.path(home, c("v002_functions/new.R", "v002.frozen.md5")))
   writeBin(run_bytes, file.path(home, "v002_run.R"))
 
   write_lines(home, "v005_run.R", "x <- 1")
@@ -527,10 +519,10 @@ test_that("create_project removes each file and folder that it created when a wr
     c("adhoc", "adhoc/notes.txt", "v001_functions")
   )
   suppressMessages(create_project(home = home))
-  expect_identical(unique(project_findings(home)$status), "PASS")
+  expect_identical(open_findings(project_findings(home)), character(0))
 })
 
-test_that("new_version removes each file and folder that it created, also the vNNN_frozen.md5, and puts CHANGELOG.md back when a step stops", {
+test_that("new_version removes each file and folder that it created, also the vNNN.frozen.md5, and puts CHANGELOG.md back when a step stops", {
   home <- local_empty_home()
   suppressMessages(create_project(home = home))
   before <- file_states(home)[, c("file", "md5")]
@@ -563,7 +555,7 @@ test_that("new_version removes each file and folder that it created, also the vN
   )
   expect_identical(file_states(home)[, c("file", "md5")], before)
 
-  # A vNNN_frozen.md5 that was there before the call stays.
+  # A vNNN.frozen.md5 that was there before the call stays.
   freeze_version("v001", home)
   frozen <- file_states(home)[, c("file", "md5")]
   with_mocked_bindings(
@@ -578,10 +570,10 @@ test_that("new_version removes each file and folder that it created, also the vN
 
   expect_message(
     new_version("v001", home = home),
-    "v001 stays frozen in v001_frozen.md5",
+    "v001 stays frozen in v001.frozen.md5",
     fixed = TRUE
   )
-  expect_identical(unique(project_findings(home)$status), "PASS")
+  expect_identical(open_findings(project_findings(home)), character(0))
 })
 
 test_that("new_version says that CHANGELOG.md already has the section of the new version, and leaves the file as it is", {
@@ -593,7 +585,7 @@ test_that("new_version says that CHANGELOG.md already has the section of the new
   expect_message(
     new_version("v001", home = home),
     paste0(
-      "new_version(): v001 is now frozen in v001_frozen.md5. Wrote v002_run.R ",
+      "new_version(): v001 is now frozen in v001.frozen.md5. Wrote v002_run.R ",
       "and v002_functions/. CHANGELOG.md already has the section ## v002."
     ),
     fixed = TRUE

@@ -21,12 +21,12 @@ Invisibly, \code{to}.
 \description{
 \code{new_version()} freezes the version \code{from} and copies its run script and
 its functions folder to the version \code{to}. The project then passes the
-rule \code{frozen_versions_unchanged} of \code{\link[=check_project]{check_project()}}.
+rule \code{frozen_versions_unchanged} of \code{\link[=check_all]{check_all()}}.
 }
 \details{
 \code{new_version()} does these steps in this order:
 \enumerate{
-\item It freezes \code{from} with \code{\link[=freeze_version]{freeze_version()}}, when \verb{<from>_frozen.md5}
+\item It freezes \code{from} with \code{\link[=freeze_version]{freeze_version()}}, when \verb{<from>.frozen.md5}
 does not exist. When it exists and no file of \code{from} changed after it,
 \code{new_version()} leaves it as it is.
 \item It copies \verb{<from>_run.R} to \verb{<to>_run.R}, and each file under
@@ -50,7 +50,7 @@ A new entry has the quotes of the old entry. A line that has no entry
 of \verb{<from>_functions/} stays as it is, so each comment stays. The step
 adds no entry that the list has already. It prints each entry that it
 adds. After the edit it reads \code{pbn.yml} again with the rules of
-\code{\link[=check_project]{check_project()}}. When the entries under \verb{allow:} are not the old
+\code{\link[=check_all]{check_all()}}. When the entries under \verb{allow:} are not the old
 entries and the new entries, it stops. The error gives the entries to
 add by hand. One cause is a flow list on more than one line.
 \item It adds the section \verb{## <to>} above the first section \verb{## } of
@@ -61,22 +61,22 @@ already, it leaves the file as it is, and its message says so.
 
 It stops before it writes anything in each of these cases:
 \itemize{
-\item \verb{<to>_run.R}, \verb{<to>_functions/} or \verb{<to>_frozen.md5} exists. The error
+\item \verb{<to>_run.R}, \verb{<to>_functions/} or \verb{<to>.frozen.md5} exists. The error
 names each one.
 \item \verb{<from>_run.R} or \verb{<from>_functions/} does not exist.
 \item \code{from} is not the newest version of the project. The error names the
 newest.
 \item \code{to} is not newer than each version of the project.
-\item \verb{<from>_frozen.md5} exists, and a file of \code{from} changed, came or went
+\item \verb{<from>.frozen.md5} exists, and a file of \code{from} changed, came or went
 after it. The error names each file. Put the files back, or record the
 change as intended with \code{\link[=freeze_version]{freeze_version()}}.
 \item \verb{<from>_run.R} has no call \code{pbn::initialize_project()} whose argument
 \code{version} is the string \code{from}.
-\item \code{pbn.yml} exists, and \code{\link[=check_project]{check_project()}} cannot read its rules.
+\item \code{pbn.yml} exists, and \code{\link[=check_all]{check_all()}} cannot read its rules.
 }
 
 When a step stops after \code{new_version()} wrote something, it removes each
-file and folder that the call created, also \verb{<from>_frozen.md5}. It
+file and folder that the call created, also \verb{<from>.frozen.md5}. It
 writes \code{CHANGELOG.md} and \code{pbn.yml} back as they were. So a second call can start again.
 }
 \examples{
@@ -84,7 +84,7 @@ home <- file.path(tempdir(), "pbn_new_version_example")
 dir.create(home)
 pbn::create_project(home = home)
 pbn::new_version("v001", home = home)
-pbn::check_project(home)
+pbn::check_all(home)
 
 unlink(home, recursive = TRUE)
 }

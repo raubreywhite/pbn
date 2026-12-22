@@ -1,4 +1,4 @@
-# The rules readme_and_changelog, changelog_with_code and comment_share.
+# The rules readme_and_changelog and changelog_with_code.
 
 # The findings of the rule `rule` in the project in `home`.
 changelog_rows <- function(home, rule) {
@@ -48,11 +48,7 @@ test_that("readme_and_changelog passes README.md and CHANGELOG.md with a section
   expect_identical(failed_rules(found), character(0))
   expect_identical(
     changelog_rows(p$home, "readme_and_changelog")$detail,
-    paste(
-      "README.md and CHANGELOG.md exist, CHANGELOG.md has a section ## vNNN",
-      "for every version, and the section ## vNNN names every",
-      "manuscript/manual/vNNN_mKK_<INITIALS>.docx"
-    )
+    all_rules()$readme_and_changelog$pass_detail
   )
 })
 
@@ -99,27 +95,11 @@ test_that("readme_and_changelog fails a missing README.md, a missing CHANGELOG.m
   )
 })
 
-test_that("changelog_with_code passes outside git and without git, with a detail that says nothing to compare", {
-  p <- local_project()
-  expect_identical(
-    changelog_rows(p$home, "changelog_with_code")$detail,
-    "the project is not a git repository, so nothing to compare"
-  )
-  local_mocked_bindings(git_binary = function() return(""))
-  expect_identical(
-    changelog_rows(p$home, "changelog_with_code")$detail,
-    "git is not installed, so nothing to compare"
-  )
-})
-
 test_that("changelog_with_code passes in git without a change, and with a change to CHANGELOG.md", {
   skip_if_not(nzchar(Sys.which("git")), "git is not installed")
   p <- local_project()
   git_commit_all(p$home)
-  pass <- paste(
-    "every uncommitted change to a vNNN_run.R or a file under",
-    "vNNN_functions/ comes with a change to CHANGELOG.md"
-  )
+  pass <- general_texts()$changelog_with_code$pass_detail
   expect_identical(
     changelog_rows(p$home, "changelog_with_code")$detail,
     pass
@@ -150,14 +130,16 @@ test_that("changelog_with_code warns on each changed, staged, untracked or delet
   git_in(p$home, "add", "v001_functions/_cfg.R")
   write_lines(p$home, "v001_functions/new.R", "n <- function() return(1)")
   unlink(file.path(p$home, "v001_functions", "double_it.R"))
-  # A change outside the versions needs no line in CHANGELOG.md.
+  write_lines(p$home, "manuscript/formatters.R", plain_formatters)
+  # A change outside the versions and manuscript/ needs no line in CHANGELOG.md.
   write_lines(p$home, "adhoc/notes.R", "x <- 1")
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   rows <- found[found$rule == "changelog_with_code", ]
-  expect_identical(rows$status, rep("WARN", 4))
+  expect_identical(rows$status, rep("WARN", 5))
   expect_rule_red("changelog_with_code", found, level = "warn")
   files <- c(
+    "manuscript/formatters.R",
     "v001_functions/_cfg.R",
     "v001_functions/double_it.R",
     "v001_functions/new.R",
@@ -202,156 +184,5 @@ test_that("changelog_with_code reads the project folder only, when it is a folde
   expect_identical(
     changelog_rows(p$home, "changelog_with_code")$status,
     "PASS"
-  )
-})
-
-test_that("comment_share passes a file at the limit, a section marker, a # in a string, and a file outside the versions", {
-  p <- local_project()
-  write_lines(
-    p$home,
-    "v001_functions/notes.R",
-    c(
-      "# PART 1 ====",
-      "# One comment.",
-      "f <- function() {",
-      "  x <- \"# not a comment",
-      "  # still not a comment\"",
-      "",
-      "  # Section two ----------",
-      "  return(x)",
-      "}"
-    )
-  )
-  # 1 comment line of 4 is the limit 25%, and a share above it fails.
-  write_lines(
-    p$home,
-    "v001_functions/limit.R",
-    c("# a", "x <- 1", "y <- 2", "z <- 3")
-  )
-  write_lines(p$home, "adhoc/explained.R", c("# a", "# b", "x <- 1"))
-  found <- project_findings(p$home)
-  expect_identical(failed_rules(found), character(0))
-  expect_identical(
-    found[found$rule == "comment_share", c("status", "detail")],
-    data.frame(
-      status = "PASS",
-      detail = paste(
-        "neither the run script nor an .R file of the functions folder of the newest version has more than",
-        "25% comment lines"
-      )
-    ),
-    ignore_attr = TRUE
-  )
-  expect_rule_green("comment_share", found)
-  expect_identical(
-    comment_counts(file.path(p$home, "v001_functions", "notes.R")),
-    c(comments = 1L, lines = 8L)
-  )
-})
-
-test_that("comment_share warns on a run script and a functions file above the limit, and counts a comment after code", {
-  p <- local_project()
-  write_lines(
-    p$home,
-    "v001_functions/explained.R",
-    c(
-      "# Why this function exists.",
-      "f <- function(x) {",
-      "  y <- x + 1 # one more",
-      "  return(y)",
-      "}"
-    )
-  )
-  cat(
-    "# a\n# b\n# c\n# d\n# e\n# f\n# g\n# h\n# i\n",
-    file = file.path(p$home, "v001_run.R"),
-    append = TRUE
-  )
-  n_run <- sum(nzchar(trimws(readLines(file.path(p$home, "v001_run.R")))))
-  found <- project_findings(p$home)
-  expect_identical(failed_rules(found), character(0))
-  rows <- found[found$rule == "comment_share", ]
-  expect_identical(rows$status, c("WARN", "WARN"))
-  expect_rule_red("comment_share", found, level = "warn")
-  expect_identical(rows$path, c("v001_functions/explained.R", "v001_run.R"))
-  expect_identical(
-    rows$detail,
-    with_fix(
-      "comment_share",
-      c(
-        paste0(
-          "v001_functions/explained.R: 2 of 5 lines that are not blank are ",
-          "comments, 40%, above the limit of 25%"
-        ),
-        paste0(
-          "v001_run.R: 9 of ",
-          n_run,
-          " lines that are not blank are comments, ",
-          format(round(100 * 9 / n_run, 1)),
-          "%, above the limit of 25%"
-        )
-      )
-    )
-  )
-})
-
-test_that("comment_share takes a limit from pbn.yml, and stops on a limit that is not a share", {
-  p <- local_project()
-  write_lines(
-    p$home,
-    "v001_functions/explained.R",
-    c("# Why.", "f <- function() return(1)", "g <- function() return(2)")
-  )
-  write_lines(
-    p$home,
-    "pbn.yml",
-    c(house_line, "rules:", "  comment_share: {limit: 0.5}")
-  )
-  expect_identical(read_rules(p$home)$rules$comment_share$limit, 0.5)
-  expect_identical(
-    changelog_rows(p$home, "comment_share")$detail,
-    paste(
-      "neither the run script nor an .R file of the functions folder of the newest version has more than",
-      "50% comment lines"
-    )
-  )
-  write_lines(
-    p$home,
-    "pbn.yml",
-    c(house_line, "rules:", "  comment_share: {limit: 0.2}")
-  )
-  expect_identical(
-    changelog_rows(p$home, "comment_share")$detail,
-    with_fix(
-      "comment_share",
-      paste0(
-        "v001_functions/explained.R: 1 of 3 lines that are not blank are ",
-        "comments, 33.3%, above the limit of 20%"
-      )
-    )
-  )
-  write_lines(
-    p$home,
-    "pbn.yml",
-    c(house_line, "rules:", "  comment_share: {limit: 2}")
-  )
-  expect_error(
-    read_rules(p$home),
-    paste0(
-      "pbn.yml: rules: comment_share: limit is 2, and it MUST be a number ",
-      "from 0 to 1, such as 0.25."
-    ),
-    fixed = TRUE
-  )
-  # The limit of another rule stays a count.
-  write_lines(
-    p$home,
-    "pbn.yml",
-    c(house_line, "rules:", "  loc_per_file: {limit: 0.5}")
-  )
-  expect_error(
-    read_rules(p$home),
-    "limit is 0.5, and it MUST be a whole number of 1 or more.",
-    fixed = TRUE
   )
 })

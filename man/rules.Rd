@@ -12,28 +12,27 @@ working directory.}
 }
 \value{
 A data.frame, invisibly, with one row for each rule and the
-columns \code{rule}, \code{level}, \code{needs}, \code{fix} and \code{parameters}. \code{parameters}
+columns \code{package}, \code{rule}, \code{level}, \code{needs}, \code{fix} and \code{parameters}. \code{parameters}
 is \code{""} for a rule without parameters.
 }
 \description{
-\code{rules()} prints each rule of the set that \code{pbn.yml} extends, in the order
-of \code{\link[=check_project]{check_project()}}. It runs no check and reads no data or results.
+\code{rules()} prints each rule of \code{\link[=check_all]{check_all()}}, in its order: the rules of pbn, of
+writeit and of checkit. It runs no rule, and it reads only \code{pbn.yml}.
 }
 \details{
-For each rule, it prints the name, the level after the changes of
-\code{pbn.yml}, what the rule needs, and the fix of a finding. A rule with
-parameters, such as \code{loc_per_file}, also prints them. The text is the
-text of the PASS line and of the fix of \code{\link[=check_project]{check_project()}}.
+It prints one line for each rule: the name, the level after the changes of \code{pbn.yml},
+and what the rule needs. Each finding of \code{\link[=check_all]{check_all()}} names its fix.
 }
 \examples{
 home <- tempfile()
 dir.create(home)
-writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
+writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 pbn::rules(home)
 unlink(home, recursive = TRUE)
 }
 \seealso{
-\code{?check_project} for the details of each rule.
+\code{?check_all}, \code{\link[writeit:writeit_rules]{writeit::writeit_rules()}} and \code{\link[checkit:general_rules]{checkit::general_rules()}} for
+the details of each rule.
 
 Other project setup:
 \code{\link[=create_project]{create_project()}},

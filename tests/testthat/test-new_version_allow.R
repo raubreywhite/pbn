@@ -24,7 +24,7 @@ new_version_ok <- function(home) {
 }
 
 allow_of <- function(home) {
-  a <- read_rules(home)$allow
+  a <- allowed_paths(home)
   return(paste(a$rule, a$written, sep = ": "))
 }
 
@@ -283,7 +283,7 @@ test_that("a flow list on more than one line stops, and leaves no v002 and pbn.y
   )
   expect_false(file.exists(file.path(home, "v002_run.R")))
   expect_false(dir.exists(file.path(home, "v002_functions")))
-  expect_false(file.exists(file.path(home, "v001_frozen.md5")))
+  expect_false(file.exists(file.path(home, "v001.frozen.md5")))
   # The undo writes CHANGELOG.md back, so its time changes.
   expect_identical(
     file_states(home)[, c("file", "md5")],
@@ -439,7 +439,7 @@ edit_case <- function(env = parent.frame()) {
   good <- old
   good[7] <- "  loc_per_file: [v001_functions/big.R, v002_functions/big.R]"
   allow <- list(
-    old = pbn:::read_rules(home)$allow,
+    old = allowed_paths(home),
     add = data.frame(
       rule = "loc_per_file",
       written = "v001_functions/big.R",

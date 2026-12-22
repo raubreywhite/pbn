@@ -1,11 +1,10 @@
-# The rules of check_project() on the layout:
-# pbn_yml_committed, draft_manuscript_names and real_folder_from_server.
+# The rules pbn_yml_committed and real_folder_from_server of check_all().
 
 # The rule pbn_yml_committed: in a git repository, pbn.yml has no change
 # that is not committed. `git status --porcelain -- pbn.yml` prints nothing.
 # An untracked pbn.yml counts as a change. Outside git, it has nothing to
 # compare.
-rule_pbn_yml_committed <- function(path) {
+rule_pbn_yml_committed <- function(path, files) {
   rule <- "pbn_yml_committed"
   git <- git_binary()
   if (!nzchar(git)) {
@@ -45,28 +44,14 @@ rule_pbn_yml_committed <- function(path) {
   ))
 }
 
-# The rule draft_manuscript_names: each .docx file at any depth under
-# manuscript/draft/ has a name of manual_pattern, as in manuscript/manual/.
-# The rule is about the Word drafts, and any other file passes.
-rule_draft_manuscript_names <- function(path) {
-  entries <- project_entries(path)
-  docx <- entries[
-    startsWith(entries, "manuscript/draft/") &
-      grepl("\\.docx$", entries, ignore.case = TRUE) &
-      !dir.exists(file.path(path, entries))
-  ]
-  bad <- docx[!grepl(manual_pattern, basename(docx))]
-  return(project_row(
-    "draft_manuscript_names",
-    "FAIL",
-    bad,
-    paste0(
-      bad,
-      ": the name of a Word draft must be vNNN_mKK_<INITIALS>.docx or ",
-      "vNNN_mKK_<INITIALS>_<suffix>.docx",
-      recycle0 = TRUE
-    )
-  ))
+# The lines of the output of git with the arguments `args`. Stops when git
+# ends with a status other than 0.
+git_lines <- function(git, args, path) {
+  out <- suppressWarnings(system2(git, args, stdout = TRUE, stderr = FALSE))
+  if (!is.null(attr(out, "status"))) {
+    stop("git ", args[5], " failed in ", path, call. = FALSE)
+  }
+  return(out)
 }
 
 # The files that results/vNNN/real/ of a one-file version holds: the pages
@@ -87,14 +72,10 @@ real_output_items <- c("output", "output.drawn.tsv")
 # only the files of real_from_server. A folder there is a finding too. The
 # rule reads the disk, because git ignores the results folder. The files of
 # an OS or an editor, and the Word lock files, do not count.
-rule_real_folder_from_server <- function(path) {
+rule_real_folder_from_server <- function(path, files) {
   rule <- "real_folder_from_server"
-  runs <- run_scripts(path)
-  if (length(runs) == 0) {
-    return(project_row(rule, "FAIL", character(0), character(0)))
-  }
-  version <- sprintf("v%03d", max(version_number(runs)))
-  if (!is_one_file_version(version, path)) {
+  version <- files$newest
+  if (length(version) == 0 || !is_one_file_version(version, path)) {
     return(project_row(rule, "FAIL", character(0), character(0)))
   }
   real <- paste0("results/", version, "/real")
@@ -102,8 +83,7 @@ rule_real_folder_from_server <- function(path) {
   is_file <- !dir.exists(file.path(path, real, found))
   ok <- (is_file & found %in% real_from_server) |
     found %in% real_output_items |
-    found %in% dropping_files |
-    startsWith(found, "~$")
+    is_dropping(found)
   bad <- paste0(real, "/", sort(found[!ok], method = "radix"), recycle0 = TRUE)
   return(project_row(
     rule,

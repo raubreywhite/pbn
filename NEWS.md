@@ -1,6 +1,17 @@
 # pbn 2027.1.3
 
-- Breaking change: pbn has one rule set, `house_2026_12_12`. The 12 older sets are gone, and a `pbn.yml` that names one stops with a message that names the one set. A project on an older set needs a conversion, or the pbn that it was written with.
+- Breaking change: pbn has one rule set, `pbn_2026_12_22`. The 13 older sets are gone, and a `pbn.yml` that names one stops with a message that names the one set. A project on an older set needs a conversion, or the pbn that it was written with.
+- Breaking change: `check_all()` replaces `check_project()` and the file `check_project.R`. One run of `checkit::check_folder()` checks a project against the 15 rules of pbn, the 25 rules of `writeit::writeit_rules()` and the 12 rules of `checkit::general_rules()`. `verify()` ends with it, and `rules()` prints all 52 rules, one line each.
+- Breaking change: 22 more rules left pbn. checkit has 11 of them. writeit has the 3 on the text of plots, `results_contract` and `results_current`. Other rules of writeit replace the 6 on `manuscript/`: `built_has_run`, `draft_manuscript_names`, `manual_has_supplement`, `manual_manuscript_names`, `manual_not_ahead` and `manual_si_has_main`.
+- New locked rule `results_pbn`: the checks of pbn on its own parts of the results. It fails results whose run script changed, and results of a functions folder where a file came or went.
+- Behaviour change: each scenario folder of the newest version needs its `results.qs2` and its `blocks.qs2`. So a project with results needs `manuscript/blocks.R`.
+- Behaviour change: the rules on results fail when `run.md` names a run on real data and there are no real results. Results from fake real data do not count as real.
+- `pbn.yml` cannot set the parameters of writeit that pbn decides, such as `blocks_only` and the paths of the results.
+- Behaviour change: the code rules read the newest version and the `.R` files directly in `manuscript/`. They no longer read `adhoc/`. No rule reads `archive/`.
+- Breaking change: `freeze_version()` writes `vNNN.frozen.md5`, in place of `vNNN_frozen.md5`.
+- Behaviour change: `agents_points_to_rules` needs a line with `pbn::rules()` and `pbn::check_all()`. `readme_and_changelog` needs a section `## vNNN_mKK` for each draft. `built_reads_source` fails `read_results` in each draft.
+- Behaviour change: `unknown_path` warns on a folder of `manuscript/` other than `built/` and `manual/`, and on a file of `manuscript/manual/` that is no Word file. `scenario_checks`, `real_results_are_fake`, `no_nonum_outputs` and `fake_data_names` also read results that git ignores.
+- pbn reads no `pbn_allow.txt`, and gives no advice on a file `pbn.yaml`.
 - Breaking change: [writeit](https://www.rwhite.no/writeit/) writes the results and the blocks. `save_results()` writes each `results.qs2` with `writeit::write_results()`, and each `blocks.qs2` with `writeit::make_blocks()`. pbn imports writeit and checkit.
 - Breaking change: a version is `v` and three digits, such as `v001`. A version with two digits stops with one line that gives the new name.
 - Breaking change: the results are in `results/v001/<scenario>/`, in place of `v01_results/<scenario>/`. The output of fake data is in `output/` with the prefix `fake_data_`, and the folder `output_fake_data/` is gone.
@@ -8,15 +19,13 @@
 - Breaking change: `make_outputs(scenarios)` takes no output function. It draws the blocks with `writeit::draw_blocks()`. `make_outputs()` alone draws again after a change in `manuscript/`, without a run.
 - Breaking change: these functions are gone, because writeit has them: `block()`, `figure()`, `table_sheet()`, `bin_counts()`, `txt()`, `read_blocks()`, `check_results()`, `copy_outputs()` (now a part of `writeit::render_built()`), `render_built()`, `make_checklists()`, `plot_dag()`, `plot_path_model()` and `panel_numbers()`.
 - Breaking change: `stamp_fake()`, `make_figures()`, `update_blocks()`, `end_unless_real()` and `render_run()` are gone. `make_outputs()` does the work of the first three.
-- The manifest has the new elements `fake`, on each results file, and `run_script_md5`. `fake` replaces `fake_real_data`. `source_md5` holds the files of `vNNN_functions/` only.
+- The manifest has the new elements `fake`, on each results file, `output` and `run_script_md5`. `output` tells whether `make_outputs()` draws the scenario, and `drawings_current` reads it. `fake` replaces `fake_real_data`. `source_md5` holds the files of `vNNN_functions/` only.
 - The rules `blocks_list`, `built_layout`, `built_outputs_current`, `built_reads_own_version`, `display_numbering`, `figures_drawn`, `figures_from_blocks`, `guidelines_covered`, `guidelines_valid` and `manuscript_reads_real` are gone, because writeit has them.
-- The rules on `manuscript/built/` and `manuscript/manual/` read the names `vNNN_mKK/` and `vNNN_mKK_<INITIALS>.docx`. `manual_not_ahead` passes an edit of the newest run version.
 - `export_blocks()` also prints the stamp of the values, and `import_blocks()` writes it. An export of an older pbn stops `import_blocks()`.
 - The file of `to_one_file()` holds no blocks in this version. So a run on a server writes no `blocks.qs2`, and `check_one_file()` does not compare the blocks.
 - `create_project()` writes the new layout, with one figure and one table in `manuscript/blocks.R`.
-- `create_project()` writes `extends: house_2026_12_12`.
+- `create_project()` writes `extends: pbn_2026_12_22`.
 - `run_plan(workers = )` tries up to 20 other ports when its port is taken. Before, two runs that started at the same moment could collide, and one stopped.
-- `rules()` says that `readme_and_changelog` also needs the name of each manual file, as the PASS line of `check_project()` does.
 
 # pbn 2027.1.2
 

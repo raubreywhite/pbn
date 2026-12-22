@@ -455,7 +455,7 @@ long_file_project <- function(lines, env = parent.frame()) {
   return(p)
 }
 
-# The status of each finding of loc_per_file in check_project().
+# The status of each finding of loc_per_file in check_all().
 loc_status <- function(p) {
   found <- project_findings(p$home)
   found <- found[found$rule == "loc_per_file", ]
@@ -464,7 +464,7 @@ loc_status <- function(p) {
 
 lines_1001 <- paste0("x", seq_len(1001), " <- 1")
 
-test_that("a functions file over the limit stops the start before org sources a file, as check_project() fails it", {
+test_that("a functions file over the limit stops the start before org sources a file, as check_all() fails it", {
   p <- long_file_project(lines_1001)
   expect_identical(loc_status(p), c("v001_functions/long.R" = "FAIL"))
   err <- tryCatch(start_project(p), error = function(e) return(e))
@@ -485,7 +485,7 @@ test_that("a functions file over the limit stops the start before org sources a 
 })
 
 # The start of a project with the long file and the allow entry `entry`:
-# the start sources the functions folder, and check_project() does not fail
+# the start sources the functions folder, and check_all() does not fail
 # the file.
 expect_allowed_start <- function(entry) {
   p <- long_file_project(lines_1001)
@@ -502,7 +502,7 @@ expect_allowed_start <- function(entry) {
   return(invisible(NULL))
 }
 
-test_that("an allow entry on the long file lets the project start, and check_project() does not fail it", {
+test_that("an allow entry on the long file lets the project start, and check_all() does not fail it", {
   expect_allowed_start("v001_functions/long.R")
 })
 

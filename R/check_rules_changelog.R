@@ -1,40 +1,45 @@
-# The rules of check_project() that keep the explanations of a project in
-# README.md and CHANGELOG.md: readme_and_changelog, changelog_with_code and
-# comment_share.
+# The rule readme_and_changelog of check_all().
 
-# The versions of the project in `path`: each vNNN of a vNNN_run.R or a
-# vNNN_functions/ at the top level, sorted.
-project_versions <- function(path) {
-  versions <- unique(substr(
-    c(run_scripts(path), functions_folders(path)),
-    1,
-    4
-  ))
-  return(sort(versions, method = "radix"))
+# The names that need a section in CHANGELOG.md: each version, each version of a file
+# manuscript/manual/vNNN_mKK_<INITIALS>.docx, and each draft manuscript/built/vNNN_mKK/.
+changelog_sections <- function(path, files) {
+  entries <- files$entries
+  manual <- basename(entries[is_manual_file(path, entries)])
+  draft <- entries[
+    grepl("^manuscript/built/v[0-9]{3}_m[0-9]{2}$", entries) &
+      dir.exists(file.path(path, entries))
+  ]
+  out <- c(files$versions, substr(manual, 1, 4), basename(draft))
+  return(sort(unique(out), method = "radix"))
 }
 
-# The newest version of project_versions(), or character(0) when the project
-# has no version.
-newest_version <- function(path) {
-  return(utils::tail(project_versions(path), 1))
+# The line numbers of the headings "## <name>" in the lines `lines`.
+section_start <- function(lines, name) {
+  return(grep(paste0("^## ", name, "([[:space:]]|$)"), lines))
 }
 
-# The versions that need a section "## vNNN" in CHANGELOG.md: those of
-# project_versions() and of manuscript/manual/vNNN_mKK_<INITIALS>.docx.
-changelog_versions <- function(path) {
-  versions <- c(project_versions(path), manual_versions(path))
-  return(sort(unique(versions), method = "radix"))
+# The lines of the first section "## <name>" of `lines`, up to the next heading of
+# level 1 or 2. character(0) without the section.
+section_lines <- function(lines, name) {
+  start <- section_start(lines, name)
+  if (length(start) == 0) {
+    return(character(0))
+  }
+  end <- which(grepl("^#{1,2}[[:space:]]", lines) & seq_along(lines) > start[1])
+  end <- c(end - 1, length(lines))[1]
+  return(lines[seq(start[1], end)])
 }
 
 # The rule readme_and_changelog: README.md and CHANGELOG.md are at the top
-# level, and CHANGELOG.md has a line "## vNNN" for each version of
-# changelog_versions(). The section "## vNNN" also names each manual file of
+# level, and CHANGELOG.md has a line "## vNNN" for each name of
+# changelog_sections(). The section "## vNNN" also names each manual file of
 # vNNN, see changelog_manual_rows().
-rule_readme_and_changelog <- function(path) {
+rule_readme_and_changelog <- function(path, files) {
   rule <- "readme_and_changelog"
-  entries <- project_entries(path)
-  files <- c("README.md", "CHANGELOG.md")
-  missing <- files[!files %in% entries | dir.exists(file.path(path, files))]
+  wanted <- c("README.md", "CHANGELOG.md")
+  missing <- wanted[
+    !wanted %in% files$entries | dir.exists(file.path(path, wanted))
+  ]
   out <- list(project_row(
     rule,
     "FAIL",
@@ -47,34 +52,41 @@ rule_readme_and_changelog <- function(path) {
       warn = FALSE,
       encoding = "UTF-8"
     )
-    versions <- changelog_versions(path)
-    has <- vapply(
-      versions,
-      function(v) {
-        return(any(grepl(paste0("^## ", v, "([[:space:]]|$)"), lines)))
-      },
-      logical(1)
-    )
-    absent <- versions[!has]
+    wanted <- changelog_sections(path, files)
+    absent <- wanted[
+      !vapply(
+        wanted,
+        function(v) return(length(section_start(lines, v)) > 0),
+        logical(1)
+      )
+    ]
     out[[2]] <- project_row(
       rule,
       "FAIL",
       rep("CHANGELOG.md", length(absent)),
       paste0("CHANGELOG.md: no section \"## ", absent, "\"", recycle0 = TRUE)
     )
-    out[[3]] <- changelog_manual_rows(path, lines)
+    out[[3]] <- changelog_manual_rows(path, files, lines)
   }
   return(bind_rows(out))
 }
 
-# The start of the detail of a finding of changelog_manual_rows(). add_fix()
-# gives such a finding the fix of changelog_manual_fix.
+# The start of the detail of a finding of changelog_manual_rows().
 changelog_manual_detail <- "CHANGELOG.md: the section \"## "
 
-changelog_manual_fix <- paste(
-  "name the file in the section ## vNNN of CHANGELOG.md, with what the hand",
-  "edit changed"
-)
+# The fix of a finding of readme_and_changelog with the detail `detail`.
+changelog_fix <- function(detail) {
+  if (startsWith(detail, changelog_manual_detail)) {
+    return(paste(
+      "name the file in the section ## vNNN or ## vNNN_mKK of CHANGELOG.md, with",
+      "what the hand edit changed"
+    ))
+  }
+  return(paste(
+    "create the missing file, or add the missing section ## vNNN or ## vNNN_mKK",
+    "to CHANGELOG.md"
+  ))
+}
 
 # A regular expression that matches the file name `name` as a whole word:
 # not after a letter, a digit, ".", "_" or "-", and not before one of these
@@ -89,34 +101,33 @@ whole_name_pattern <- function(name) {
   ))
 }
 
-# The findings of readme_and_changelog on each file of manual_files() whose
-# name is not in the section "## vNNN" of its version in the lines `lines` of
-# CHANGELOG.md. A section runs from its heading to the next heading of level 1
-# or 2. A version without a section gives no finding here, because the rule
-# already has a finding on it.
-changelog_manual_rows <- function(path, lines) {
-  files <- manual_files(path)
-  versions <- substr(basename(files), 1, 4)
-  heading <- grepl("^#{1,2}[[:space:]]", lines)
+# The findings of readme_and_changelog on each file of manuscript/manual/ whose name is
+# in neither the section "## vNNN" of its version nor the section "## vNNN_mKK" of its
+# draft, in the lines `lines` of CHANGELOG.md. A version without a section gives no
+# finding here, because the rule already has a finding on it.
+changelog_manual_rows <- function(path, files, lines) {
+  manual <- files$entries[is_manual_file(path, files$entries)]
+  version <- substr(basename(manual), 1, 4)
+  draft <- substr(basename(manual), 1, 8)
   named <- vapply(
-    seq_along(files),
+    seq_along(manual),
     function(i) {
-      start <- grep(paste0("^## ", versions[i], "([[:space:]]|$)"), lines)
-      if (length(start) == 0) {
+      if (length(section_start(lines, version[i])) == 0) {
         return(TRUE)
       }
-      ends <- which(heading & seq_along(lines) > start[1])
-      end <- if (length(ends) == 0) length(lines) else ends[1] - 1
-      section <- lines[seq(start[1], end)]
+      text <- c(
+        section_lines(lines, version[i]),
+        section_lines(lines, draft[i])
+      )
       return(any(grepl(
-        whole_name_pattern(basename(files[i])),
-        section,
+        whole_name_pattern(basename(manual[i])),
+        text,
         perl = TRUE
       )))
     },
     logical(1)
   )
-  bad <- files[!named]
+  bad <- manual[!named]
   return(project_row(
     "readme_and_changelog",
     "FAIL",
@@ -128,150 +139,5 @@ changelog_manual_rows <- function(path, lines) {
       bad,
       recycle0 = TRUE
     )
-  ))
-}
-
-# The rule changelog_with_code: in a git repository, a run script or a file
-# under a functions folder with an uncommitted change needs a change to
-# CHANGELOG.md too. Outside git, it has nothing to compare.
-rule_changelog_with_code <- function(path) {
-  rule <- "changelog_with_code"
-  git <- git_binary()
-  if (!nzchar(git)) {
-    return(project_row(
-      rule,
-      "PASS",
-      "",
-      "git is not installed, so nothing to compare"
-    ))
-  }
-  if (!in_git_repository(git, path)) {
-    return(project_row(
-      rule,
-      "PASS",
-      "",
-      "the project is not a git repository, so nothing to compare"
-    ))
-  }
-  changed <- uncommitted_files(git, path)
-  code <- changed[grepl("^v[0-9]{3}_run\\.R$|^v[0-9]{3}_functions/", changed)]
-  if ("CHANGELOG.md" %in% changed) {
-    code <- character(0)
-  }
-  return(project_row(
-    rule,
-    "WARN",
-    code,
-    paste0(
-      code,
-      ": changed since the last commit, and CHANGELOG.md did not change",
-      recycle0 = TRUE
-    )
-  ))
-}
-
-# The files of the project in `path` that differ from the last commit,
-# relative to `path` and sorted: the staged changes, the changes that are not
-# staged, and the untracked files that git does not ignore. A deleted file
-# counts. In a repository without a commit, every staged file counts.
-uncommitted_files <- function(git, path) {
-  args <- c("-c", "core.quotepath=off", "-C", shQuote(path))
-  diff <- c("--name-only", "--relative", "--no-renames", "--", ".")
-  files <- c(
-    git_lines(git, c(args, "diff", "--cached", diff), path),
-    git_lines(git, c(args, "diff", diff), path),
-    git_lines(
-      git,
-      c(args, "ls-files", "--others", "--exclude-standard", "--", "."),
-      path
-    )
-  )
-  return(sort(unique(files), method = "radix"))
-}
-
-# The lines of the output of git with the arguments `args`. Stops when git
-# ends with a status other than 0.
-git_lines <- function(git, args, path) {
-  out <- suppressWarnings(system2(git, args, stdout = TRUE, stderr = FALSE))
-  if (!is.null(attr(out, "status"))) {
-    stop("git ", args[5], " failed in ", path, call. = FALSE)
-  }
-  return(out)
-}
-
-# TRUE for each comment of `text` that is a section marker: text, and then
-# four or more of = or - at the end, as in "# PART 1 ====".
-is_section_marker <- function(text) {
-  marker <- "[=-]{4,}[[:space:]]*$"
-  before <- sub(marker, "", sub("^#+", "", text))
-  return(grepl(marker, text) & grepl("[[:alnum:]]", before))
-}
-
-# The comment lines and the lines that are not blank of the file `file`, or
-# NULL when R cannot parse it. The parse data decides what is a comment, so
-# a "#" in a string does not count. A line with code and a comment counts as
-# a comment line. A section marker does not.
-comment_counts <- function(file) {
-  exprs <- parse_or_null(file, keep_source = TRUE)
-  if (is.null(exprs)) {
-    return(NULL)
-  }
-  tokens <- utils::getParseData(exprs)
-  comments <- tokens[tokens$token == "COMMENT", , drop = FALSE]
-  comments <- comments[!is_section_marker(comments$text), , drop = FALSE]
-  lines <- readLines(file, warn = FALSE, encoding = "UTF-8")
-  return(c(
-    comments = length(unique(comments$line1)),
-    lines = sum(nzchar(trimws(lines)))
-  ))
-}
-
-# A share as a percent for a detail, for example 25 or 26.7.
-percent_text <- function(x) {
-  return(paste0(format(round(100 * x, 1)), "%"))
-}
-
-# The rule comment_share: in a run script or an .R file at the top of a
-# functions folder, the comment lines are at most the share `limit` of the
-# lines that are not blank. A file that R cannot parse fails loc_per_file,
-# so this rule skips it.
-rule_comment_share <- function(path, limit) {
-  rule <- "comment_share"
-  out <- list()
-  for (f in version_files(path)) {
-    n <- comment_counts(file.path(path, f))
-    if (is.null(n) || n[["lines"]] == 0) {
-      next
-    }
-    share <- n[["comments"]] / n[["lines"]]
-    if (share > limit) {
-      out[[f]] <- project_row(
-        rule,
-        "WARN",
-        f,
-        paste0(
-          f,
-          ": ",
-          n[["comments"]],
-          " of ",
-          n[["lines"]],
-          " lines that are not blank are comments, ",
-          percent_text(share),
-          ", above the limit of ",
-          percent_text(limit)
-        )
-      )
-    }
-  }
-  return(bind_rows(out))
-}
-
-# The detail of the PASS line of comment_share, for the entry `entry` of the
-# rules of the project.
-comment_share_pass_detail <- function(entry) {
-  return(paste0(
-    "neither the run script nor an .R file of the functions folder of the newest version has more than ",
-    percent_text(entry$limit),
-    " comment lines"
   ))
 }

@@ -70,6 +70,8 @@
 #' - `pbn_version`, `scenario`, `sim` and `sims`.
 #' - `fake`, `TRUE` for each fake scenario and for real results from fake real
 #'   data, see `fake_real_data` of [initialize_project()], and `FALSE` otherwise. The stamp of the blocks takes it.
+#' - `output`, `TRUE` when [make_outputs()] draws the scenario: `real`, and each scenario
+#'   with `output` `TRUE` in `CFG$scenarios`.
 #' - `run_script_md5`, the md5 of `<version>_run.R` without the paths of the
 #'   server, see [initialize_project()]. It is not a part of `source_md5`,
 #'   because writeit compares the md5 of the bytes. `save_results()` stops when
@@ -352,7 +354,7 @@
 #' home <- file.path(tempdir(), "pbn_save_example")
 #' dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 #' dir.create(file.path(home, "data"))
-#' writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
+#' writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 #' writeLines("# The run script.", file.path(home, "v001_run.R"))
 #' writeLines(
 #'   c(
@@ -770,6 +772,7 @@ build_object <- function(r, index, table, info, s, sim, fake_md5, data_files) {
       sim = sim,
       sims = table$sims[table$scenario == s],
       fake = s != "real" || isTRUE(state$fake_real_data),
+      output = s %in% output_scenarios(table),
       run_script_md5 = state$run_script_md5,
       settings = settings_of(table, s)
     ),

@@ -118,10 +118,7 @@ test_that("a project of create_project() runs from the run script to writeit::re
     expect_true(stamp$fake)
     expect_true("run_script_md5" %in% names(stamp$manifest_extra))
   }
-  expect_identical(
-    unique(project_findings(home)$status),
-    "PASS"
-  )
+  expect_identical(open_findings(project_findings(home)), character(0))
 
   # A draft of writeit from these files.
   skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on the PATH")
@@ -136,15 +133,34 @@ test_that("a project of create_project() runs from the run script to writeit::re
       "format: {docx: default, gfm: default}",
       "---",
       "",
+      "# Methods",
+      "",
+      "We compared two groups.",
+      "",
+      "# Results",
+      "",
       paste0(
         "The table has the difference `r writeit::txt(\"effect_estimate\", ",
         "col = \"Difference\", ",
         "path = \"../../../../results/v001/known_3/blocks.qs2\", ",
-        "blocks_file = \"../../../blocks.R\")`."
+        "blocks_file = \"../../../blocks.R\")`. Figure 1 and Table 1 show it."
       ),
       "",
-      "![Figure 1. The difference.](../fake_data_fig_1_effect.png)"
+      "![Figure 1. The difference.](../fake_data_fig_1_effect.png)",
+      "",
+      "Table 1. The difference.",
+      "",
+      "# Discussion",
+      "",
+      "## Limitations",
+      "",
+      "The data are made up."
     )
+  )
+  cat(
+    "\n## v001_m01\n\n- The first draft.\n",
+    file = file.path(home, "CHANGELOG.md"),
+    append = TRUE
   )
   built <- run_code(
     home,
@@ -170,8 +186,9 @@ test_that("a project of create_project() runs from the run script to writeit::re
     fixed = TRUE
   )))
   expect_true("**FAKE DATA**" %in% md)
+  # check_all() finds only that the numbers of the draft are fake.
   expect_identical(
-    unique(project_findings(home)$status),
-    "PASS"
+    open_findings(project_findings(home)),
+    paste("draft_is_real", draft)
   )
 })

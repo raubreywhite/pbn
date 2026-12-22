@@ -19,11 +19,11 @@ assertions, with the columns \code{file}, \code{assertion}, \code{expected} and
 \code{observed}. \code{scenarios} is a data.frame with the columns \code{scenario},
 \code{result} and \code{detail}. \code{result} is \code{"checked"}, \code{"missing"} or
 \code{"no function"}, and \code{detail} says why a scenario is not checked.
-\code{findings} holds the findings, as \code{check_project()} returns them.
+\code{findings} holds the findings, as \code{check_all()} returns them.
 }
 \description{
 \code{verify()} runs \verb{<version>_run.R} in a new R session, and then checks the
-project with the rules of \code{\link[=check_project]{check_project()}}. It prints a short verdict:
+project with the rules of \code{\link[=check_all]{check_all()}}. It prints a short verdict:
 the exit status of the run, each scenario checked and each one missing,
 each failed assertion of \code{check.csv}, and each FAIL and WARN finding.
 }
@@ -65,7 +65,7 @@ example because it stopped before \code{\link[=save_results]{save_results()}}.
 \item there is no record of this run that \code{verify()} can read, for example
 because the run stopped before \code{\link[=scenarios]{scenarios()}}.
 \item a \code{check.csv} of the run has a failed assertion.
-\item a rule of \code{check_project()} fails.
+\item a rule of \code{check_all()} fails.
 }
 
 Each reason other than the last holds at each level of the rule
@@ -82,7 +82,7 @@ one-file project on its own computer, the last line is
 When R cannot read \code{fake} there, the last line says so. Each of these three is still
 a PASS, and none of them counts as a run on real data. In a
 non-interactive R session, \code{verify()} quits R with status 1 after a
-verdict FAIL, as \code{check_project()} does.
+verdict FAIL, as \code{check_all()} does.
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
@@ -91,7 +91,7 @@ pbn::verify("v001")
 }
 \seealso{
 Other checks:
-\code{\link[=check_project]{check_project()}},
+\code{\link[=check_all]{check_all()}},
 \code{\link[=freeze_version]{freeze_version()}}
 }
 \concept{checks}

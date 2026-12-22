@@ -1,6 +1,5 @@
-# The rules frozen_versions_unchanged, no_cross_version_reads and
-# no_escape_hatches, freeze_version() and verify(). The rules
-# readme_and_changelog, changelog_with_code and comment_share are in
+# The rules frozen_versions_unchanged and no_cross_version_reads, freeze_version() and
+# verify(). The rules readme_and_changelog and changelog_with_code are in
 # test-rules_changelog.R.
 
 # The findings of the rule `rule` in the project in `home`.
@@ -57,8 +56,8 @@ test_that("freeze_version writes the md5 of the run script and of each file unde
   write_lines(p$home, "v001_functions/sub/deep.txt", "x")
   write_lines(p$home, "v001_functions/.hidden", "x")
   write_lines(p$home, "v002_functions/other.R", "x")
-  expect_identical(freeze_version("v001", p$home), "v001_frozen.md5")
-  lines <- readLines(file.path(p$home, "v001_frozen.md5"))
+  expect_identical(freeze_version("v001", p$home), "v001.frozen.md5")
+  lines <- readLines(file.path(p$home, "v001.frozen.md5"))
   paths <- c(
     "v001_functions/.hidden",
     "v001_functions/_cfg.R",
@@ -86,7 +85,7 @@ test_that("freeze_version writes the md5 of the run script and of each file unde
     USE.NAMES = FALSE
   )
   expect_identical(lines, paste0(md5, "  ", paths))
-  bytes <- readBin(file.path(p$home, "v001_frozen.md5"), "raw", 10000)
+  bytes <- readBin(file.path(p$home, "v001.frozen.md5"), "raw", 10000)
   expect_false(as.raw(13) %in% bytes)
   expect_error(
     freeze_version("v002", p$home),
@@ -101,8 +100,8 @@ test_that("frozen_versions_unchanged passes a frozen version without a change, a
   expect_identical(
     rule_rows(p$home, "frozen_versions_unchanged")$detail,
     paste(
-      "every version but the newest has a vNNN_frozen.md5, and no file of a",
-      "frozen version changed after pbn::freeze_version()"
+      "every version but the newest has a vNNN.frozen.md5, and no file of a",
+      "frozen version or draft changed"
     )
   )
   add_v002(p$home)
@@ -119,7 +118,7 @@ test_that("frozen_versions_unchanged passes a frozen version without a change, a
   expect_identical(found[found$rule == "unknown_path", "status"], "PASS")
 })
 
-test_that("frozen_versions_unchanged fails each version but the newest without its vNNN_frozen.md5, also after a delete, with the fix to freeze it", {
+test_that("frozen_versions_unchanged fails each version but the newest without its vNNN.frozen.md5, also after a delete, with the fix to freeze it", {
   p <- local_project()
   add_v002(p$home)
   write_lines(
@@ -133,24 +132,24 @@ test_that("frozen_versions_unchanged fails each version but the newest without i
   write_lines(p$home, "v003_functions/f.R", "f <- function() return(3)")
   cat("\n## v003\n", file = file.path(p$home, "CHANGELOG.md"), append = TRUE)
   # An agent deletes the file of v001 to get rid of a FAIL.
-  unlink(file.path(p$home, "v001_frozen.md5"))
+  unlink(file.path(p$home, "v001.frozen.md5"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "frozen_versions_unchanged")
   expect_rule_red("frozen_versions_unchanged", found)
   rows <- found[found$rule == "frozen_versions_unchanged", ]
-  expect_identical(rows$path, c("v001_frozen.md5", "v002_frozen.md5"))
+  expect_identical(rows$path, c("v001.frozen.md5", "v002.frozen.md5"))
   expect_identical(
     rows$detail,
     c(
       paste0(
-        "v001_frozen.md5: missing, and v001 is older than the newest version ",
+        "v001.frozen.md5: missing, and v001 is older than the newest version ",
         "v003. Fix: run pbn::freeze_version(\"v001\"), or restore ",
-        "v001_frozen.md5 with git if it was deleted."
+        "v001.frozen.md5 with git if it was deleted."
       ),
       paste0(
-        "v002_frozen.md5: missing, and v002 is older than the newest version ",
+        "v002.frozen.md5: missing, and v002 is older than the newest version ",
         "v003. Fix: run pbn::freeze_version(\"v002\"), or restore ",
-        "v002_frozen.md5 with git if it was deleted."
+        "v002.frozen.md5 with git if it was deleted."
       )
     )
   )
@@ -159,7 +158,7 @@ test_that("frozen_versions_unchanged fails each version but the newest without i
   freeze_version("v002", p$home)
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
-  expect_false(file.exists(file.path(p$home, "v003_frozen.md5")))
+  expect_false(file.exists(file.path(p$home, "v003.frozen.md5")))
 })
 
 test_that("frozen_versions_unchanged fails a changed, an added and a removed file of a frozen version, and names each file", {
@@ -185,14 +184,14 @@ test_that("frozen_versions_unchanged fails a changed, an added and a removed fil
           "v001_functions/new.R: added",
           "v001_run.R: changed"
         ),
-        " after pbn::freeze_version() wrote v001_frozen.md5"
+        " after pbn::freeze_version() or writeit::freeze_built() wrote v001.frozen.md5"
       )
     )
   )
   expect_message(
     freeze_version("v001", p$home),
     paste0(
-      "v001_frozen.md5 now records these changes as intended:\n",
+      "v001.frozen.md5 now records these changes as intended:\n",
       "  v001_functions/double_it.R: removed\n",
       "  v001_functions/new.R: added\n",
       "  v001_run.R: changed"
@@ -202,14 +201,14 @@ test_that("frozen_versions_unchanged fails a changed, an added and a removed fil
   expect_identical(failed_rules(project_findings(p$home)), character(0))
 
   writeLines(
-    c(readLines(file.path(p$home, "v001_frozen.md5")), "not a line"),
-    file.path(p$home, "v001_frozen.md5")
+    c(readLines(file.path(p$home, "v001.frozen.md5")), "not a line"),
+    file.path(p$home, "v001.frozen.md5")
   )
   expect_identical(
     rule_rows(p$home, "frozen_versions_unchanged")$detail,
     with_fix(
       "frozen_versions_unchanged",
-      "v001_frozen.md5: line 8 is not \"<md5>  <path>\" of pbn::freeze_version()"
+      "v001.frozen.md5: line 8 is not \"<md5>  <path>\" of pbn::freeze_version() or writeit::freeze_built()"
     )
   )
 })
@@ -228,7 +227,7 @@ test_that("frozen_versions_unchanged passes a frozen .R file with CR LF line end
     write_line_ends(f, "\n")
   }
   freeze_version("v001", p$home)
-  frozen <- readLines(file.path(p$home, "v001_frozen.md5"))
+  frozen <- readLines(file.path(p$home, "v001.frozen.md5"))
   before <- md5_of(files)
   for (f in files) {
     write_line_ends(f, "\r\n")
@@ -241,14 +240,14 @@ test_that("frozen_versions_unchanged passes a frozen .R file with CR LF line end
   )
   # The md5 of a file with CR LF line ends is that of the same text with LF.
   expect_silent(freeze_version("v001", p$home))
-  expect_identical(readLines(file.path(p$home, "v001_frozen.md5")), frozen)
+  expect_identical(readLines(file.path(p$home, "v001.frozen.md5")), frozen)
 
   cat("x <- 2\r\n", file = file.path(p$home, "v001_run.R"), append = TRUE)
   expect_identical(
     rule_rows(p$home, "frozen_versions_unchanged")$detail,
     with_fix(
       "frozen_versions_unchanged",
-      "v001_run.R: changed after pbn::freeze_version() wrote v001_frozen.md5"
+      "v001_run.R: changed after pbn::freeze_version() or writeit::freeze_built() wrote v001.frozen.md5"
     )
   )
 })
@@ -275,103 +274,10 @@ test_that("frozen_versions_unchanged hashes each file that is not .R as its byte
       "frozen_versions_unchanged",
       paste0(
         files,
-        ": changed after pbn::freeze_version() wrote v001_frozen.md5"
+        ": changed after pbn::freeze_version() or writeit::freeze_built() wrote v001.frozen.md5"
       )
     )
   )
-})
-
-test_that("no_escape_hatches warns on each call in a run script and a functions folder, with the file and the line", {
-  p <- local_project()
-  write_lines(
-    p$home,
-    "v001_functions/hatches.R",
-    c(
-      "f <- function(x) {",
-      "  y <- suppressWarnings(as.numeric(x))",
-      "  base::suppressMessages(message(\"a\"))",
-      "  z <- try(log(-1), silent = TRUE)",
-      "  `tryCatch`(stop(\"b\"), error = function(e) return(NULL))",
-      "  withCallingHandlers(warning(\"c\"), warning = function(w) invokeRestart(\"muffleWarning\"))",
-      "  return(y)",
-      "}"
-    )
-  )
-  cat(
-    "r <- tryCatch(1, error = function(e) 2)\n",
-    file = file.path(p$home, "v001_run.R"),
-    append = TRUE
-  )
-  found <- project_findings(p$home)
-  expect_identical(failed_rules(found), character(0))
-  rows <- found[found$rule == "no_escape_hatches", ]
-  expect_identical(rows$status, rep("WARN", 6))
-  expect_rule_red("no_escape_hatches", found, level = "warn")
-  n <- length(readLines(file.path(p$home, "v001_run.R")))
-  expect_identical(
-    rows$detail,
-    with_fix(
-      "no_escape_hatches",
-      c(
-        "v001_functions/hatches.R:2: suppressWarnings()",
-        "v001_functions/hatches.R:3: suppressMessages()",
-        "v001_functions/hatches.R:4: try()",
-        "v001_functions/hatches.R:5: tryCatch()",
-        "v001_functions/hatches.R:6: withCallingHandlers()",
-        paste0("v001_run.R:", n, ": tryCatch()")
-      )
-    )
-  )
-  write_lines(
-    p$home,
-    "pbn.yml",
-    c(
-      house_line,
-      "allow:",
-      "  # The run script needs tryCatch() for a reason that pbn.yml states.",
-      "  no_escape_hatches: [v001_run.R]"
-    )
-  )
-  rows <- rule_rows(p$home, "no_escape_hatches")
-  expect_identical(
-    rows$detail[rows$path == "v001_run.R"],
-    with_fix(
-      "no_escape_hatches",
-      paste0("v001_run.R:", n, ": tryCatch() (allowed)")
-    )
-  )
-})
-
-test_that("no_escape_hatches passes the words in a comment or a string, a variable named try, a call from another package and a file outside the version", {
-  p <- local_project()
-  write_lines(
-    p$home,
-    "v001_functions/words.R",
-    c(
-      "# tryCatch(x) and suppressWarnings(x) in a comment",
-      "f <- function(try = 1) {",
-      "  msg <- \"use tryCatch() or try()\"",
-      "  tries <- try + 1",
-      "  other::try(1)",
-      "  return(tries)",
-      "}"
-    )
-  )
-  write_lines(p$home, "adhoc/explore.R", "x <- try(log(-1))")
-  found <- project_findings(p$home)
-  expect_identical(failed_rules(found), character(0))
-  expect_identical(
-    found[found$rule == "no_escape_hatches", c("status", "detail")],
-    data.frame(
-      status = "PASS",
-      detail = paste(
-        "neither the run script nor the functions folder of the newest version calls suppressWarnings(),",
-        "suppressMessages(), try(), tryCatch() or withCallingHandlers()"
-      )
-    ),
-    ignore_attr = TRUE
-  )
-  expect_rule_green("no_escape_hatches", found)
 })
 
 test_that("no_cross_version_reads fails each string that names another version, an item of one, or adhoc/, with the file and the line", {
@@ -455,7 +361,7 @@ test_that("no_cross_version_reads passes the own version, a comment, a column su
 
 test_that("verify() runs a passing version and gives the verdict PASS, with status 0, no failed assertion and no FAIL", {
   skip_if_pbn_not_installed()
-  p <- local_project()
+  p <- local_project_with_block()
   out <- utils::capture.output(res <- verify_result("v001", p$home))
   expect_identical(res$status, 0L)
   expect_identical(nrow(res$assertions), 0L)
@@ -473,7 +379,7 @@ test_that("verify() runs a passing version and gives the verdict PASS, with stat
       "Scenarios checked: known, null.",
       "Scenarios missing: none.",
       "Failed assertions: 0.",
-      "check_project(): 0 FAIL, 0 WARN.",
+      "check_all(): 0 FAIL, 0 WARN.",
       "Verdict: PASS"
     )
   )
@@ -487,7 +393,7 @@ test_that("verify() runs a passing version and gives the verdict PASS, with stat
 
 test_that("verify() gives the verdict FAIL for a run with a failed assertion, with its status, the assertion and the FAIL of scenario_checks", {
   skip_if_pbn_not_installed()
-  p <- local_project()
+  p <- local_project_with_block()
   write_lines(
     p$home,
     "v001_functions/expect_known.R",
@@ -506,7 +412,8 @@ test_that("verify() gives the verdict FAIL for a run with a failed assertion, wi
   )
   expect_identical(attr(res, "verdict"), "FAIL")
   fail <- res$findings[res$findings$status == "FAIL", ]
-  expect_identical(fail$rule, "scenario_checks")
+  # save_results() stops before the blocks, so each scenario lacks its blocks.qs2.
+  expect_identical(fail$rule, c("scenario_checks", rep("check_blocks", 3)))
   expect_identical(
     attr(res, "lines"),
     c(
@@ -516,11 +423,11 @@ test_that("verify() gives the verdict FAIL for a run with a failed assertion, wi
       "Scenarios missing: none.",
       "Failed assertions: 1.",
       "  results/v001/known/check.csv: events of x in group a: expected 3, observed 4",
-      "check_project(): 1 FAIL, 0 WARN.",
-      paste0("FAIL  scenario_checks  ", fail$detail),
+      "check_all(): 4 FAIL, 0 WARN.",
+      paste0("FAIL  ", fail$rule, "  ", fail$detail),
       paste0(
         "Verdict: FAIL, because the run ended with status 1, an assertion ",
-        "failed and a rule of check_project() failed."
+        "failed and a rule of check_all() failed."
       )
     )
   )
@@ -528,7 +435,7 @@ test_that("verify() gives the verdict FAIL for a run with a failed assertion, wi
 
 test_that("verify() under Rscript prints the verdict and ends with status 1 after a FAIL, and 0 after a PASS", {
   skip_if_pbn_not_installed()
-  p <- local_project()
+  p <- local_project_with_block()
   script <- file.path(p$root, "verify.R")
   writeLines("pbn::verify(\"v001\")", script)
   ok <- callr::rscript(
@@ -563,7 +470,7 @@ test_that("verify() under Rscript prints the verdict and ends with status 1 afte
 # A run script for verify() that starts the project v001, calls scenarios()
 # and then runs the lines `lines`. It needs no plan.
 write_run <- function(home, lines) {
-  return(write_lines(
+  write_lines(
     home,
     "v001_run.R",
     c(
@@ -571,7 +478,12 @@ write_run <- function(home, lines) {
       "pbn::scenarios(CFG)",
       lines
     )
-  ))
+  )
+  # Valid results of this script, so that no rule on results fails.
+  for (scenario in c("known", "null")) {
+    save_scenario(home, scenario, as_scenario(current_results(home), scenario))
+  }
+  return(invisible(home))
 }
 
 # R code that writes the check.csv of the scenario `scenario` with one
@@ -650,6 +562,7 @@ test_that("verify() reads only the check.csv files of this run, and passes a run
     p$home,
     c(check_csv_lines("known", "TRUE"), check_csv_lines("null", "TRUE"))
   )
+  save_scenario(p$home, "old", as_scenario(current_results(p$home), "old"))
   out <- utils::capture.output(res <- verify_result("v001", p$home))
   expect_identical(res$status, 0L)
   expect_identical(nrow(res$assertions), 0L)
@@ -660,7 +573,7 @@ test_that("verify() reads only the check.csv files of this run, and passes a run
     utils::tail(attr(res, "lines"), 1),
     "Verdict: PASS on the fake scenarios only. The scenario `real` did not run."
   )
-  # The old file is still a finding of check_project().
+  # The old file is still a finding of check_all().
   expect_identical(
     res$findings$status[res$findings$rule == "scenario_checks"],
     "WARN"
@@ -686,7 +599,7 @@ test_that("verify() gives FAIL for a run with status 0 that wrote no check.csv",
       "  known: results/v001/known/check.csv: the run did not write it",
       "  null: results/v001/null/check.csv: the run did not write it",
       "Failed assertions: 0.",
-      "check_project(): 0 FAIL, 0 WARN.",
+      "check_all(): 0 FAIL, 0 WARN.",
       paste(
         "Verdict: FAIL, because the run wrote no check.csv and the run wrote",
         "no valid check of the scenarios known and null."

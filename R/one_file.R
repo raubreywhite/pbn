@@ -106,11 +106,11 @@
 #' - The comments of the code go into the file as they are written, with
 #'   `<U+XXXX>` for a character that is not ASCII. So a comment with a path
 #'   of this computer reaches the server.
-#' - The rule `no_absolute_paths` of [check_project()] does not see a path
+#' - The rule `no_absolute_paths` of [check_all()] does not see a path
 #'   with one name such as `"/data"`, or a path that `paste0()` or
 #'   `sprintf()` builds. Such a path in the code reaches the server too.
 #'
-#' Put the file in git. It is what ran on the server. `check_project()`
+#' Put the file in git. It is what ran on the server. `check_all()`
 #' knows its name, and its code rules do not read it, because it holds the
 #' paths of the server by design.
 #' @return Invisibly, the path of the file. It prints the path, the number of
@@ -525,4 +525,31 @@ replace_span <- function(lines, ref, new) {
     middle[length(middle)] <- paste0(middle[length(middle)], after)
   }
   return(c(lines[seq_len(first - 1)], middle, lines[-seq_len(last)]))
+}
+
+# TRUE when `e` assigns to the name `name` with <-, = or <<-.
+is_assignment_to <- function(e, name) {
+  return(
+    is.call(e) &&
+      length(e) == 3 &&
+      is.symbol(e[[1]]) &&
+      as.character(e[[1]]) %in% c("<-", "=", "<<-") &&
+      identical(e[[2]], as.name(name))
+  )
+}
+
+# TRUE when one of the ids `ids` is an ancestor of the token `id`, with the
+# parent of each token in `parents`, named by the id.
+has_ancestor <- function(id, parents, ids) {
+  if (length(ids) == 0) {
+    return(FALSE)
+  }
+  up <- parents[[as.character(id)]]
+  while (up > 0) {
+    if (up %in% ids) {
+      return(TRUE)
+    }
+    up <- parents[[as.character(up)]]
+  }
+  return(FALSE)
 }

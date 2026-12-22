@@ -35,8 +35,8 @@ test_that("a project without nonum_ outputs passes no_nonum_outputs", {
       status = "PASS",
       path = "",
       detail = paste(
-        "no output name of the newest run version, and no sheet name of an",
-        ".xlsx output, starts with nonum_"
+        "no output name of the newest version, and no sheet name of an .xlsx",
+        "output, starts with nonum_"
       )
     )
   )

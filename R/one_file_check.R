@@ -557,3 +557,16 @@ attributes_difference <- function(a, b, path) {
   }
   return(paste0(path, " has other attributes."))
 }
+
+# The md5 of the functions folder and of the run script in the manifest
+# `manifest`, as source_md5() gives them, or NULL without a manifest.
+recorded_md5 <- function(manifest) {
+  if (!is.list(manifest)) {
+    return(NULL)
+  }
+  script <- manifest[["run_script_md5"]]
+  if (length(script) == 1) {
+    names(script) <- paste0(manifest[["version"]], "_run.R")
+  }
+  return(c(manifest[["source_md5"]], script))
+}

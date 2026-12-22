@@ -42,7 +42,7 @@ so the same data in another place gives the same results.
 \examples{
 home <- file.path(tempdir(), "pbn_folder_example")
 dir.create(file.path(home, "v001_functions"), recursive = TRUE)
-writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
+writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 writeLines("CFG <- list()", file.path(home, "v001_functions", "_cfg.R"))
 pbn::initialize_project(
   "v001",

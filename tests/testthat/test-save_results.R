@@ -80,6 +80,7 @@ test_that("the manifest names the run, the data, the rows of the data and the an
       "sim",
       "sims",
       "fake",
+      "output",
       "run_script_md5",
       "settings",
       "failed_fake_checks",
@@ -301,7 +302,7 @@ test_that("a missing expect_ function for a fake scenario stops before anything 
   expect_null(expect_function("real"))
 })
 
-test_that("a failed assertion stops after every scenario, and check_project then fails scenario_checks", {
+test_that("a failed assertion stops after every scenario, and check_all() then fails scenario_checks", {
   p <- local_project()
   write_lines(p$home, "v001_functions/expect_known.R", expect_known_lines(5))
   run <- run_project(p)
@@ -339,7 +340,8 @@ test_that("a failed assertion stops after every scenario, and check_project then
   ))
   expect_identical(known$pass, c(FALSE, TRUE))
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), "scenario_checks")
+  # The project has no blocks, so check_blocks fails too.
+  expect_identical(failed_rules(found), c("scenario_checks", "check_blocks"))
 })
 
 test_that("save_results prints every failed assertion in full, and its error stays below 1000 bytes", {

@@ -1,0 +1,226 @@
+# A complete project: a real scenario, a fake one, a fake one with 3 simulations, blocks,
+# output, a checklist and a rendered draft. Its data are made up.
+
+complete_blocks <- c(
+  "effect <- function(results) {",
+  "  x <- results$risk_difference",
+  "  return(data.frame(",
+  "    term = x$term,",
+  "    est = x$estimate,",
+  "    lo = x$estimate - 1.96 * x$se,",
+  "    hi = x$estimate + 1.96 * x$se",
+  "  ))",
+  "}",
+  "",
+  "draw_effect <- function(x) {",
+  "  return(ggplot2::ggplot(x, ggplot2::aes(x = est, y = term)) + ggplot2::geom_point())",
+  "}",
+  "",
+  "blocks <- list(",
+  "  effect_plot = writeit::block(",
+  "    effect,",
+  "    figure = writeit::figure(\"fig_1_effect\", draw_effect, formats = \"png\")",
+  "  ),",
+  "  effect_estimate = writeit::block(",
+  "    effect,",
+  "    format = \"effect_table\",",
+  "    items = \"guide:1a\",",
+  "    table = writeit::table_sheet(\"tab_1\")",
+  "  ),",
+  "  effect_again = writeit::block(",
+  "    effect,",
+  "    format = \"effect_table\",",
+  "    table = writeit::table_sheet(\"tab_s1\")",
+  "  )",
+  ")"
+)
+
+qmd_header <- c(
+  "---",
+  "title: A made-up paper",
+  "engine: knitr",
+  "format: {docx: default, gfm: default}",
+  "---",
+  ""
+)
+
+# The lines of the paper and of its supplement, on the scenario `scenario`.
+complete_paper <- function(scenario, prefix = "") {
+  return(c(
+    qmd_header,
+    "# Methods",
+    "",
+    "We compared the risks of two groups.",
+    "",
+    "# Results",
+    "",
+    paste0(
+      "The difference was `r writeit::txt(\"effect_estimate\", ",
+      "col = \"Difference\", path = \"../../../../results/v001/",
+      scenario,
+      "/blocks.qs2\", blocks_file = \"../../../blocks.R\")`. ",
+      "Figure 1 shows it. Table 1 gives it."
+    ),
+    "",
+    paste0("![Figure 1. The difference.](../", prefix, "fig_1_effect.png)"),
+    "",
+    "Table 1. The difference.",
+    "",
+    "# Discussion",
+    "",
+    "The groups differ.",
+    "",
+    "## Limitations",
+    "",
+    "The data are made up."
+  ))
+}
+
+complete_supplement <- c(
+  qmd_header,
+  "# Supplement",
+  "",
+  "Table S1 gives the difference again.",
+  "",
+  "Table S1. The difference."
+)
+
+complete_draft <- "manuscript/built/v001_m01"
+
+# Writes the sources of the project in `home`, before its run.
+write_complete_sources <- function(home) {
+  suppressMessages(create_project(home, folders = c(main = "../data")))
+  write_lines(
+    home,
+    "../data/d.csv",
+    c("Group,Outcome", paste0(rep(c("a", "b"), each = 10), ",", c(0, 0, 0, 1)))
+  )
+  write_lines(
+    home,
+    "v001_functions/_cfg.R",
+    c(
+      "CFG <- list(scenarios = data.frame(",
+      "  scenario = c(\"real\", \"known\", \"known_3\"),",
+      "  sims = c(1, 1, 3),",
+      "  output = c(FALSE, TRUE, FALSE)",
+      "))"
+    )
+  )
+  write_lines(
+    home,
+    "v001_functions/data_raw.R",
+    c(
+      "data_raw <- function(scenario, sim) {",
+      "  if (scenario == \"real\") {",
+      "    return(data.table::fread(pbn::folder(\"main\", \"d.csv\")))",
+      "  }",
+      "  return(data.table::data.table(",
+      "    Group = rep(c(\"a\", \"b\"), each = 5),",
+      "    Outcome = c(1, 0, 0, 0, NA, 1, 1, 1, 0, 0)",
+      "  ))",
+      "}"
+    )
+  )
+  write_lines(
+    home,
+    "v001_functions/expect_known_3.R",
+    c(
+      "expect_known_3 <- function(results) {",
+      "  n <- nrow(results$risk_difference)",
+      "  return(data.frame(assertion = \"rows\", expected = 3, observed = n, pass = n == 3))",
+      "}"
+    )
+  )
+  run <- file.path(home, "v001_run.R")
+  lines <- readLines(run)
+  lines[startsWith(lines, "scenarios <-")] <- "scenarios <- pbn::scenarios(CFG)"
+  writeLines(lines, run)
+  write_lines(home, "manuscript/blocks.R", complete_blocks)
+  write_lines(
+    home,
+    "guidelines/guide.yml",
+    c(
+      "id: guide",
+      "title: A guide",
+      "items:",
+      "  - item: \"1a\"",
+      "    section: Results",
+      "    topic: Main results",
+      "    kind: result",
+      "    text: Give the estimate"
+    )
+  )
+  cat(
+    "\n## v001_m01\n\n- The first draft.\n",
+    file = file.path(home, "CHANGELOG.md"),
+    append = TRUE
+  )
+  return(invisible(home))
+}
+
+# Runs the R code `code` in a new R session with the folder `home` as its working
+# directory, and stops when it fails.
+run_in_project <- function(home, code) {
+  file <- withr::local_tempfile(lines = code, fileext = ".R")
+  res <- callr::rscript(
+    file,
+    wd = home,
+    show = FALSE,
+    stderr = "2>&1",
+    fail_on_status = FALSE
+  )
+  if (res$status != 0) {
+    stop("The code failed in ", home, ":\n", res$stdout, call. = FALSE)
+  }
+  return(res$stdout)
+}
+
+# Renders the draft `draft` of `home` on the scenario `scenario`, with Quarto.
+render_draft <- function(home, scenario, draft = complete_draft) {
+  prefix <- if (scenario == "real") "" else "fake_data_"
+  resources <- file.path(draft, "resources")
+  write_lines(
+    home,
+    file.path(resources, "paper.qmd"),
+    complete_paper(scenario, prefix)
+  )
+  write_lines(home, file.path(resources, "supplement.qmd"), complete_supplement)
+  folder <- paste0("results/v001/", scenario)
+  return(run_in_project(
+    home,
+    sprintf(
+      paste0(
+        "writeit::render_built(\"%s\", \"manuscript/blocks.R\", ",
+        "\"%s/blocks.qs2\", \"%s/output\", \"manuscript/formatters.R\")"
+      ),
+      draft,
+      folder,
+      folder
+    )
+  ))
+}
+
+# The complete project in a new folder. It needs pbn in the library, and Quarto.
+complete_project <- function(env = parent.frame()) {
+  skip_if_pbn_not_installed()
+  skip_if_not_installed("cohort")
+  skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on the PATH")
+  root <- normalizePath(
+    withr::local_tempdir(.local_envir = env),
+    winslash = "/"
+  )
+  withr::local_envvar(GIT_CEILING_DIRECTORIES = root, .local_envir = env)
+  home <- file.path(root, "study")
+  dir.create(home)
+  write_complete_sources(home)
+  run_in_project(home, readLines(file.path(home, "v001_run.R")))
+  render_draft(home, "real")
+  return(home)
+}
+
+# A copy of the project in `home`, for one damage. Each file keeps its time.
+copy_project <- function(home, env = parent.frame()) {
+  root <- withr::local_tempdir(.local_envir = env)
+  file.copy(home, root, recursive = TRUE, copy.date = TRUE)
+  return(normalizePath(file.path(root, basename(home)), winslash = "/"))
+}

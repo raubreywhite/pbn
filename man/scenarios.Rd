@@ -55,6 +55,18 @@ plnr finds no value of it for \code{"real"}, and \code{\link[=run_plan]{run_plan
 pbn keeps the value of the last call of \code{scenarios()} in this R session,
 and \code{\link[=initialize_project]{initialize_project()}} removes it. \code{\link[=add_data]{add_data()}} gives it to the plan,
 and \code{\link[=get_data]{get_data()}} reads it there before \code{\link[=add_analyses]{add_analyses()}}.
+
+After \code{\link[=initialize_project]{initialize_project()}}, \code{scenarios()} also writes
+\verb{<version>_results/scenarios.csv}. It has one row for each scenario of
+\code{cfg$scenarios}, also for one that \code{only} leaves out, with these columns:
+\itemize{
+\item \code{scenario}: the name.
+\item \code{selected}: whether the run includes the scenario.
+\item \code{expect}: whether the functions folder has its \verb{expect_<scenario>()}.
+}
+
+After more than one call, the file holds the scenarios of each call since
+\code{\link[=initialize_project]{initialize_project()}}. \code{\link[=verify]{verify()}} reads it.
 }
 \examples{
 CFG <- list(

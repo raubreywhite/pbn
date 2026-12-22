@@ -373,7 +373,7 @@ test_that("in a git repository that does not ignore the errors file, pbn does no
     conditionMessage(err),
     "^1 of 10 analyses failed, and the run stopped early: 4 analyses did not run\\. "
   )
-  expect_identical(results_files(p), "run.md")
+  expect_identical(results_files(p), c("run.md", "scenarios.csv"))
   lines <- run_md(p)
   expect_false(any(grepl("4711", lines, fixed = TRUE)))
   expect_identical(
@@ -580,11 +580,12 @@ test_that("the run log holds no value of a person: a value planted in the data i
   expect_false(any(grepl("7731", run_md(p), fixed = TRUE)))
 })
 
-test_that("unknown_path knows run.md and run.pdf in vNN_results/, and warns on another file there", {
+test_that("unknown_path knows run.md, run.pdf and scenarios.csv in vNN_results/, and warns on another file there", {
   p <- local_project()
   write_lines(p$home, "v01_results/run.md", "# Run log")
   write_lines(p$home, "v01_results/run.pdf", "%PDF")
   write_lines(p$home, "v01_results/run_errors_gitexclude.md", "# Errors")
+  write_lines(p$home, "v01_results/scenarios.csv", "scenario,selected,expect")
   found <- project_findings(p$home)
   expect_identical(found$status[found$rule == "unknown_path"], "PASS")
   write_lines(p$home, "v01_results/notes.txt", "x")

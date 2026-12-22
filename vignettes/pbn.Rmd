@@ -27,6 +27,7 @@ v01_functions/            the config and the functions that the run script sourc
 v01_results/<scenario>/   the results and the output of each scenario
 v01_results/fake/         the scenario real of a one-file project on this computer
 v01_results/run.md        the log of the last run
+v01_results/scenarios.csv the scenarios of CFG$scenarios in the last run
 v01_cache_gitexclude/     the cache of the data, which git ignores
 v01_test/                 optional testthat files for the functions
 v01_check_functions.R     optional checks of the functions
@@ -858,21 +859,25 @@ The fix is to run `v01_run.R` again. The rule reads the manifest only, and never
 
 ```{r}
 out <- utils::capture.output(res <- pbn::verify("v01", home = home))
-cat(utils::tail(out, 5), sep = "\n")
+cat(utils::tail(out, 7), sep = "\n")
 ```
 
 ```{r, include = FALSE}
-stopifnot(res$status == 0, nrow(res$assertions) == 0, !any(res$findings$status == "FAIL"), identical(utils::tail(out, 1), "Verdict: PASS"))
+stopifnot(res$status == 0, all(res$scenarios$result == "checked"), nrow(res$assertions) == 0, !any(res$findings$status == "FAIL"), identical(utils::tail(out, 1), "Verdict: PASS on fake data only. The scenario `real` ran on fake real data."))
 ```
 
 The verdict reads only the `check.csv` files of this run, and lists each failed assertion in them. It also lists each FAIL and WARN finding. The verdict is FAIL in each of these cases:
 
 - the run ends with a status other than 0.
 - the run wrote no `check.csv`.
-- an assertion failed, also when `pbn.yml` turns `scenario_checks` off.
+- a scenario is missing: the run wrote no `check.csv` for it, or R cannot read the file, or the file has no column `pass` or no row. Each fake scenario of `CFG$scenarios` with an `expect_<scenario>()` MUST have one, also when the run script leaves it out with `only`. When the run includes `real`, an `expect_real()` needs one too.
+- the run stopped before `pbn::scenarios()`, which records the scenarios of `CFG$scenarios` in `v01_results/scenarios.csv` for `verify()`.
+- an assertion failed.
 - a rule fails.
 
-A PASS of a run without the scenario `real` covers the fake data only, and its verdict line says so. In a non-interactive R session, `verify()` quits R with status 1 after a FAIL. Its value holds the exit status, the failed assertions and the findings.
+Each case but the last holds also when `pbn.yml` turns `scenario_checks` off. A fake scenario without an `expect_<scenario>()` does not change the verdict, and `verify()` names it on its own line.
+
+A PASS of a run without the scenario `real` covers the fake data only, and so does a run on fake real data. The verdict line says so. In a non-interactive R session, `verify()` quits R with status 1 after a FAIL. Its value holds the exit status, the failed assertions, the result of each scenario and the findings.
 
 ## Creating a project
 

@@ -591,8 +591,8 @@
 #'   folder `guidelines/`. A top-level dotfile and a top-level
 #'   `*.Rproj` file are never unknown. The rule also reads the files
 #'   directly in `vNN_results/`. There it names the run log `run.md`, its PDF
-#'   `run.pdf` and its errors file `run_errors_gitexclude.md`, and no rule
-#'   needs them. It reads no deeper, so it never
+#'   `run.pdf`, its errors file `run_errors_gitexclude.md` and the file
+#'   `scenarios.csv` of [scenarios()], and no rule needs them. It reads no deeper, so it never
 #'   warns on the folders `output/` and `output_fake_data/` that
 #'   [make_outputs()] writes in `vNN_results/<scenario>/`, or on the folder
 #'   `sims_gitexclude/` that [save_results()] writes there.

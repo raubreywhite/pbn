@@ -218,6 +218,8 @@ test_that("verify() gives the verdict PASS on a new project without real data, a
     c(
       "verify(v01): v01_run.R ended with status 0.",
       "check.csv files of this run: 1.",
+      "Scenarios checked: known.",
+      "Scenarios missing: none.",
       "Failed assertions: 0.",
       "check_project(): 0 FAIL, 0 WARN.",
       paste(
@@ -226,6 +228,22 @@ test_that("verify() gives the verdict PASS on a new project without real data, a
       )
     )
   )
+  # No rule has a finding for the record of scenarios(), and results_current
+  # does not depend on it.
+  record <- file.path(home, "v01_results", "scenarios.csv")
+  expect_identical(
+    utils::read.csv(record),
+    data.frame(
+      scenario = c("real", "known"),
+      selected = c(FALSE, TRUE),
+      expect = c(FALSE, TRUE)
+    )
+  )
+  expect_identical(unique(project_findings(home)$status), "PASS")
+  writeLines("changed", record)
+  found <- project_findings(home)
+  expect_identical(found$status[found$rule == "results_current"], "PASS")
+  expect_identical(unique(found$status), "PASS")
   check <- utils::read.csv(file.path(home, "v01_results", "known", "check.csv"))
   expect_identical(check$expected, c(1, 0.35))
   expect_identical(check$pass, c(TRUE, TRUE))

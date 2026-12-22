@@ -37,6 +37,46 @@ test_that("scenarios returns the checked table as a plain data.frame, or the row
   expect_identical(scenarios(dt), out)
 })
 
+test_that("scenarios writes scenarios.csv with each scenario of CFG, also those that only leaves out, and a later call hides none", {
+  p <- local_project()
+  sourced <- init(p)
+  file <- file.path(p$home, "v01_results", "scenarios.csv")
+  scenarios(sourced$CFG, only = "known")
+  expect_identical(
+    utils::read.csv(file),
+    data.frame(
+      scenario = c("real", "known", "null"),
+      selected = c(FALSE, TRUE, FALSE),
+      expect = c(FALSE, TRUE, TRUE)
+    )
+  )
+  fewer <- list(scenarios = data.frame(scenario = c("real", "extra"), sims = 1))
+  scenarios(fewer)
+  expect_identical(
+    utils::read.csv(file),
+    data.frame(
+      scenario = c("real", "known", "null", "extra"),
+      selected = c(TRUE, TRUE, FALSE, TRUE),
+      expect = c(FALSE, TRUE, TRUE, FALSE)
+    )
+  )
+  # A new start of the project starts the record again.
+  sourced <- init(p)
+  scenarios(sourced$CFG)
+  expect_identical(
+    utils::read.csv(file)$scenario,
+    c("real", "known", "null")
+  )
+})
+
+test_that("scenarios writes no file without initialize_project()", {
+  local_clean_state()
+  folder <- withr::local_tempdir()
+  withr::local_dir(folder)
+  scenarios(cfg())
+  expect_identical(list.files(folder, recursive = TRUE), character(0))
+})
+
 test_that("scenarios stops on each broken rule of CFG$scenarios and on an unknown name in only", {
   stops <- list(
     "must be a data.frame with the columns scenario and sims" = list(

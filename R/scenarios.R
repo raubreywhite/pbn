@@ -60,6 +60,16 @@ reserved_fields <- c(
 #' pbn keeps the value of the last call of `scenarios()` in this R session,
 #' and [initialize_project()] removes it. [add_data()] gives it to the plan,
 #' and [get_data()] reads it there before [add_analyses()].
+#'
+#' After [initialize_project()], `scenarios()` also writes
+#' `<version>_results/scenarios.csv`. It has one row for each scenario of
+#' `cfg$scenarios`, also for one that `only` leaves out, with these columns:
+#' - `scenario`: the name.
+#' - `selected`: whether the run includes the scenario.
+#' - `expect`: whether the functions folder has its `expect_<scenario>()`.
+#'
+#' After more than one call, the file holds the scenarios of each call since
+#' [initialize_project()]. [verify()] reads it.
 #' @return A data.frame with the columns `scenario`, `sims`, `output` when
 #'   `cfg$scenarios` has it, and each setting column. It has one row for each
 #'   chosen scenario in the order of `cfg$scenarios`. `sims` is an integer.
@@ -86,6 +96,7 @@ scenarios <- function(cfg, only = NULL) {
   state$all_scenarios <- table$scenario
   if (is.null(only)) {
     state$scenarios <- table
+    record_scenarios(table$scenario, table$scenario)
     return(table)
   }
   if (!is.character(only) || length(only) == 0 || anyNA(only)) {
@@ -107,7 +118,43 @@ scenarios <- function(cfg, only = NULL) {
   out <- table[table$scenario %in% only, , drop = FALSE]
   rownames(out) <- NULL
   state$scenarios <- out
+  record_scenarios(table$scenario, out$scenario)
   return(out)
+}
+
+# The name of the record of record_scenarios() in <version>_results/.
+scenario_record_name <- "scenarios.csv"
+
+# Writes the scenarios `every` of CFG$scenarios to
+# <version>_results/scenarios.csv, with one row for each: `scenario`, its
+# name, `selected`, whether it is in `selected`, and `expect`, whether the
+# functions folder has its expect_<scenario>(). verify() reads it to find a
+# scenario without a check. A run MAY call scenarios() more than once. The
+# record then holds each scenario of each call since initialize_project(), so
+# a later call with fewer scenarios hides none. Without initialize_project()
+# there is no results folder, and it writes nothing.
+record_scenarios <- function(every, selected) {
+  if (is.null(state$results)) {
+    return(invisible(NULL))
+  }
+  before <- state$scenario_record
+  names <- union(before$scenario, every)
+  state$scenario_record <- data.frame(
+    scenario = names,
+    selected = names %in% c(selected, before$scenario[before$selected]),
+    expect = vapply(
+      names,
+      function(s) return(!is.null(expect_function(s))),
+      logical(1),
+      USE.NAMES = FALSE
+    )
+  )
+  create_folder(state$results)
+  write_csv_atomic(
+    state$scenario_record,
+    file.path(state$results, scenario_record_name)
+  )
+  return(invisible(NULL))
 }
 
 # The scenario table `table`, checked, as a plain data.frame with an integer

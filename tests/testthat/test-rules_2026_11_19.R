@@ -560,6 +560,8 @@ test_that("verify() runs a passing version and gives the verdict PASS, with stat
     c(
       "verify(v01): v01_run.R ended with status 0.",
       "check.csv files of this run: 2.",
+      "Scenarios checked: known, null.",
+      "Scenarios missing: none.",
       "Failed assertions: 0.",
       "check_project(): 0 FAIL, 0 WARN.",
       "Verdict: PASS"
@@ -600,6 +602,8 @@ test_that("verify() gives the verdict FAIL for a run with a failed assertion, wi
     c(
       "verify(v01): v01_run.R ended with status 1.",
       "check.csv files of this run: 2.",
+      "Scenarios checked: known, null.",
+      "Scenarios missing: none.",
       "Failed assertions: 1.",
       "  v01_results/known/check.csv: events of x in group a: expected 3, observed 4",
       "check_project(): 1 FAIL, 0 WARN.",
@@ -646,14 +650,15 @@ test_that("verify() under Rscript prints the verdict and ends with status 1 afte
   expect_true("Failed assertions: 1." %in% bad_lines)
 })
 
-# A run script for verify() that starts the project v01 and then runs the
-# lines `lines`. It needs no plan.
+# A run script for verify() that starts the project v01, calls scenarios()
+# and then runs the lines `lines`. It needs no plan.
 write_run <- function(home, lines) {
   return(write_lines(
     home,
     "v01_run.R",
     c(
       "pbn::initialize_project(version = \"v01\", home = \".\", folders = c(main = \"x\"))",
+      "pbn::scenarios(CFG)",
       lines
     )
   ))
@@ -691,7 +696,10 @@ test_that("verify() gives FAIL for a failed assertion of this run also when scen
       "  scenario_checks: off"
     )
   )
-  write_run(p$home, check_csv_lines("known", "FALSE"))
+  write_run(
+    p$home,
+    c(check_csv_lines("known", "FALSE"), check_csv_lines("null", "TRUE"))
+  )
   out <- utils::capture.output(res <- verify_result("v01", p$home))
   expect_identical(res$status, 0L)
   expect_false(any(res$findings$status == "FAIL"))
@@ -715,22 +723,26 @@ test_that("verify() reads only the check.csv files of this run, and passes a run
       "  scenario_checks: warn"
     )
   )
-  # A failed check.csv of an earlier run.
+  # A failed check.csv of an earlier run, of a scenario that CFG no longer
+  # has.
   old <- write_lines(
     p$home,
-    "v01_results/null/check.csv",
+    "v01_results/old/check.csv",
     c(
       "\"assertion\",\"expected\",\"observed\",\"pass\"",
       "\"b\",\"1\",\"2\",FALSE"
     )
   )
   Sys.setFileTime(old, Sys.time() - 3600)
-  write_run(p$home, check_csv_lines("known", "TRUE"))
+  write_run(
+    p$home,
+    c(check_csv_lines("known", "TRUE"), check_csv_lines("null", "TRUE"))
+  )
   out <- utils::capture.output(res <- verify_result("v01", p$home))
   expect_identical(res$status, 0L)
   expect_identical(nrow(res$assertions), 0L)
   expect_identical(attr(res, "verdict"), "PASS")
-  expect_identical(attr(res, "lines")[2], "check.csv files of this run: 1.")
+  expect_identical(attr(res, "lines")[2], "check.csv files of this run: 2.")
   # The run wrote no real results, so the PASS covers the fake data only.
   expect_identical(
     utils::tail(attr(res, "lines"), 1),
@@ -756,9 +768,16 @@ test_that("verify() gives FAIL for a run with status 0 that wrote no check.csv",
     c(
       "verify(v01): v01_run.R ended with status 0.",
       "check.csv files of this run: 0. The run wrote no check of a fake scenario.",
+      "Scenarios checked: none.",
+      "Scenarios missing: known, null.",
+      "  known: v01_results/known/check.csv: the run did not write it",
+      "  null: v01_results/null/check.csv: the run did not write it",
       "Failed assertions: 0.",
       "check_project(): 0 FAIL, 0 WARN.",
-      "Verdict: FAIL, because the run wrote no check.csv."
+      paste(
+        "Verdict: FAIL, because the run wrote no check.csv and the run wrote",
+        "no valid check of the scenarios known and null."
+      )
     )
   )
 })
@@ -796,7 +815,10 @@ test_that("verify() does not count a check.csv of an earlier run in the same sec
   )
   expect_identical(
     utils::tail(attr(res, "lines"), 1),
-    "Verdict: FAIL, because the run wrote no check.csv."
+    paste(
+      "Verdict: FAIL, because the run wrote no check.csv and the run wrote",
+      "no valid check of the scenarios known and null."
+    )
   )
 })
 

@@ -73,7 +73,9 @@ test_that("make_outputs writes real into output/, and each fake scenario with ou
     after$file != "run.md"
   kept <- after[outside, ]
   rownames(kept) <- NULL
-  expect_identical(kept, before[before$file != "run.md", ])
+  earlier <- before[before$file != "run.md", ]
+  rownames(earlier) <- NULL
+  expect_identical(kept, earlier)
   # null gets its 3 simulations stacked, the others their 1 simulation.
   expect_identical(
     as.list(seen)[c("real", "known", "null")],

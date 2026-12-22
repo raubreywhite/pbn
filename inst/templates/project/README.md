@@ -6,7 +6,7 @@ What the project is: the question, the population, the exposure and the outcome.
 
 Open R in this folder, and run `pbn::verify()` with the newest version, for example `pbn::verify("v01")`. It runs the run script of the version and checks the project with `pbn::check_project()`. The verdict is PASS or FAIL. Each finding of a rule names its fix.
 
-The run script runs the fake scenarios only, because `pbn::scenarios()` gets `only = setdiff(CFG$scenarios$scenario, "real")`. The verdict then says that the scenario `real` did not run, and its PASS covers the fake scenarios only. When `data_raw()` reads the real data, remove `only`, so that the run includes the scenario `real`. From then on, `pbn::verify()` needs the real data on the computer.
+The run script runs the fake scenarios only, because `pbn::scenarios()` gets `only = setdiff(CFG$scenarios$scenario, "real")`. The verdict then says that the scenario `real` did not run, and its PASS covers the fake scenarios only. The verdict is FAIL when the run leaves out a fake scenario that has an `expect_<scenario>()`. When `data_raw()` reads the real data, remove `only`, so that the run includes the scenario `real`. From then on, `pbn::verify()` needs the real data on the computer.
 
 ## Manuscripts
 

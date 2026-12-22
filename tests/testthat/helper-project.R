@@ -522,7 +522,7 @@ results_files <- function(p) {
 }
 
 # The files that the run script of local_project() writes for every
-# scenario, and the run log run.md.
+# scenario, the run log run.md and the record scenarios.csv.
 expected_tree <- c(
   "known/check.csv",
   "known/results.qs2",
@@ -533,14 +533,15 @@ expected_tree <- c(
   "null/sims_gitexclude/sim_0003.qs2",
   "real/output.txt",
   "real/results.qs2",
-  "run.md"
+  "run.md",
+  "scenarios.csv"
 )
 
-# The run log and its errors file, which a run writes also when it saves no
-# results file.
-log_files <- c("run.md", "run_errors_gitexclude.md")
+# The run log, its errors file and the record of scenarios(), which a run
+# writes also when it saves no results file.
+log_files <- c("run.md", "run_errors_gitexclude.md", "scenarios.csv")
 
-# The files `files` without the run log and its errors file.
+# The files `files` without those of log_files.
 no_log <- function(files) {
   return(setdiff(files, log_files))
 }

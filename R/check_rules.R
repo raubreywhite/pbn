@@ -813,13 +813,19 @@ rule_unknown_path <- function(path, set = "house_2026_11_17") {
 # The files of `entries` directly in the folder vNN_results/ of the newest
 # version, see newest_only(), that the house layout does not name. It names
 # the scenario folders, and the run log run.md with its PDF run.pdf and its
-# errors file. results_contract fails an old results.qs2 there.
+# errors file, and the record scenarios.csv of scenarios(). results_contract fails an old results.qs2 there.
 unknown_in_results <- function(path, entries) {
   inside <- entries[grepl("^v[0-9]{2}_results/[^/]+$", entries)]
   files <- newest_only(path, inside[!dir.exists(file.path(path, inside))])
   return(files[
     !basename(files) %in%
-      c("run.md", "run.pdf", errors_file_name, "results.qs2")
+      c(
+        "run.md",
+        "run.pdf",
+        errors_file_name,
+        scenario_record_name,
+        "results.qs2"
+      )
   ])
 }
 

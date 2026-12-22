@@ -1,3 +1,12 @@
+# pbn 2027.1.2
+
+- Behaviour change: `verify()` gives FAIL when a fake scenario of `CFG$scenarios` with an `expect_<scenario>()` has no `check.csv` of this run. This holds also when the run script leaves it out with `only`. Before, one `check.csv` of any scenario was enough (#5).
+- Behaviour change: `verify()` gives FAIL for a `check.csv` that R cannot read, that has no column `pass` or that has no row, also when `scenario_checks` is `off`. Before, such a file had 0 failed assertions (#5).
+- `scenarios()` writes `<version>_results/scenarios.csv` after `initialize_project()`. It names each scenario of `CFG$scenarios`, whether the run includes it, and whether it has an `expect_<scenario>()`. `unknown_path` knows the file (#5).
+- Behaviour change: `verify()` also gives FAIL when the run did not reach `pbn::scenarios()`, and when `real` ran and its `expect_real()` left no `check.csv` (#5).
+- Behaviour change: the verdict of a run on fake real data is `PASS on fake data only`, and no longer a plain `PASS`. This holds for each one-file project on its own computer (#5).
+- `verify()` names each scenario checked and each one missing. Its value has the new element `scenarios` (#5).
+
 # pbn 2027.1.1
 
 - New rule set `house_2026_12_12`: the set `house_2026_12_11` with the new locked rule `no_nonum_outputs`. It fails each output file of the newest run version whose name starts with `nonum_`, in any case. It also fails each such sheet of another `.xlsx` output file. A workbook named `nonum_<name>.xlsx` fails as a file, and the rule does not read its sheets. `pbn.yml` cannot allow it, or set it to `warn` or `off`. The line for a new `pbn.yml` names `house_2026_12_12`. `create_project()` still names `house_2026_12_11`, because its output function writes `nonum_risk_difference.csv`. Projects of an older set see no change, and `display_numbering` still allows `nonum_`.

@@ -17,22 +17,9 @@ rule_scenario_checks <- function(path) {
       utils::read.csv(file.path(path, f), stringsAsFactors = FALSE),
       error = function(e) return(NULL)
     )
-    if (!is.data.frame(found) || !"pass" %in% names(found)) {
-      out[[f]] <- project_row(
-        rule,
-        "FAIL",
-        f,
-        paste0(f, ": R cannot read a column pass in it")
-      )
-      next
-    }
-    if (nrow(found) == 0) {
-      out[[f]] <- project_row(
-        rule,
-        "FAIL",
-        f,
-        paste0(f, ": it holds no assertion")
-      )
+    fault <- check_csv_fault(found)
+    if (!is.null(fault)) {
+      out[[f]] <- project_row(rule, "FAIL", f, paste0(f, ": ", fault))
       next
     }
     bad <- !found$pass %in% TRUE
@@ -51,6 +38,20 @@ rule_scenario_checks <- function(path) {
     }
   }
   return(bind_rows(out))
+}
+
+# Why the content `found` of a check.csv checks nothing: R could not read the
+# file, so `found` is not a data.frame, it has no column pass, or it has no
+# row. NULL for a file with assertions. The rule scenario_checks and verify()
+# share it, so verify() finds the fault also with the rule at `off`.
+check_csv_fault <- function(found) {
+  if (!is.data.frame(found) || !"pass" %in% names(found)) {
+    return("R cannot read a column pass in it")
+  }
+  if (nrow(found) == 0) {
+    return("it holds no assertion")
+  }
+  return(NULL)
 }
 
 # The .R, .qmd and .Rmd files in manuscript/built/, relative to `path`,

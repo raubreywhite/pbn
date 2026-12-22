@@ -13,17 +13,19 @@ verify(version, home = ".")
 working directory, as \verb{Rscript v01_run.R} does when you start it there.}
 }
 \value{
-Invisibly, a list with three elements. \code{status} is the exit
+Invisibly, a list with four elements. \code{status} is the exit
 status of the run. \code{assertions} is a data.frame of the failed
 assertions, with the columns \code{file}, \code{assertion}, \code{expected} and
-\code{observed}. \code{findings} holds the findings, as \code{check_project()} returns
-them.
+\code{observed}. \code{scenarios} is a data.frame with the columns \code{scenario},
+\code{result} and \code{detail}. \code{result} is \code{"checked"}, \code{"missing"} or
+\code{"no function"}, and \code{detail} says why a scenario is not checked.
+\code{findings} holds the findings, as \code{check_project()} returns them.
 }
 \description{
 \code{verify()} runs \verb{<version>_run.R} in a new R session, and then checks the
 project with the rules of \code{\link[=check_project]{check_project()}}. It prints a short verdict:
-the exit status of the run, each failed assertion of \code{check.csv}, and
-each FAIL and WARN finding.
+the exit status of the run, each scenario checked and each one missing,
+each failed assertion of \code{check.csv}, and each FAIL and WARN finding.
 }
 \details{
 The new R session is that of \code{callr::rscript()}, with the library paths
@@ -38,22 +40,47 @@ system that keeps the time of a change in whole seconds. The failed
 assertions are the rows of these files with a value of \code{pass} that is not
 \code{TRUE}.
 
+\code{\link[=scenarios]{scenarios()}} records the scenarios of \code{CFG$scenarios} in
+\verb{<version>_results/scenarios.csv} during the run, and \code{verify()} reads the
+record of this run. These scenarios MUST have a check in this run:
+\itemize{
+\item each scenario of \code{CFG$scenarios} other than \code{real} that has a function
+\verb{expect_<scenario>()}. This holds also when the run script leaves it out
+with the argument \code{only} of \code{\link[=scenarios]{scenarios()}}.
+\item \code{real}, when the run wrote its results and there is an \code{expect_real()}.
+}
+
+A scenario is missing when the run wrote no \code{check.csv} for it. It is also
+missing when R cannot read the file, or when the file has no column \code{pass}
+or no row. A fake
+scenario without \verb{expect_<scenario>()} does not change the verdict, and
+\code{verify()} names it on a line of its own.
+
 The verdict is FAIL when one of these is true:
 \itemize{
 \item the run ends with a status other than 0.
 \item the run wrote no \code{check.csv}. Then it checked no fake scenario, for
 example because it stopped before \code{\link[=save_results]{save_results()}}.
-\item a \code{check.csv} of the run has a failed assertion. This holds at each
-level of the rule \code{scenario_checks} in \code{pbn.yml}, also \code{off}.
+\item a scenario is missing.
+\item there is no record of this run that \code{verify()} can read, for example
+because the run stopped before \code{\link[=scenarios]{scenarios()}}.
+\item a \code{check.csv} of the run has a failed assertion.
 \item a rule of \code{check_project()} fails.
 }
+
+Each reason other than the last holds at each level of the rule
+\code{scenario_checks} in \code{pbn.yml}, also \code{off}.
 
 Else the verdict is PASS. The last line names each reason of a FAIL. A
 PASS of a run that did not write \verb{<version>_results/real/results.qs2},
 or \verb{<version>_results/fake/results.qs2} in a one-file project, has the
 last line
 \verb{Verdict: PASS on the fake scenarios only. The scenario `real` did not run.}
-It covers the fake data only. Its verdict is still PASS. In a
+When the manifest of these results has \code{fake_real_data = TRUE}, as in each
+one-file project on its own computer, the last line is
+\verb{Verdict: PASS on fake data only. The scenario `real` ran on fake real data.}
+When R cannot read \code{fake_real_data} there, the last line says so. Each of these three is still
+a PASS, and none of them counts as a run on real data. In a
 non-interactive R session, \code{verify()} quits R with status 1 after a
 verdict FAIL, as \code{check_project()} does.
 }

@@ -110,8 +110,16 @@ test_that("a one-file project run by its run script passes check_one_file() and 
   expect_identical(v$status, 0L)
   expect_false(any(v$findings$status == "FAIL"))
   expect_identical(attr(v, "verdict"), "PASS")
-  # The verdict sees the real results of the run in fake/.
-  expect_identical(utils::tail(attr(v, "lines"), 1), "Verdict: PASS")
+  # The verdict sees the results of real in fake/, and that they are fake.
+  expect_identical(
+    utils::tail(attr(v, "lines"), 1),
+    paste(
+      "Verdict: PASS on fake data only. The scenario `real` ran on fake real",
+      "data."
+    )
+  )
+  # expect_real() has its check in fake/ too.
+  expect_true("Scenarios checked: known, null, real." %in% attr(v, "lines"))
   expect_false(dir.exists(real))
 })
 

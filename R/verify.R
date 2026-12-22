@@ -2,8 +2,8 @@
 #'
 #' `verify()` runs `<version>_run.R` in a new R session, and then checks the
 #' project with the rules of [check_project()]. It prints a short verdict:
-#' the exit status of the run, each failed assertion of `check.csv`, and
-#' each FAIL and WARN finding.
+#' the exit status of the run, each scenario checked and each one missing,
+#' each failed assertion of `check.csv`, and each FAIL and WARN finding.
 #'
 #' @param version The version, `"v"` and two digits, for example `"v01"`.
 #' @param home The project folder. The run script runs with it as the
@@ -21,27 +21,52 @@
 #' assertions are the rows of these files with a value of `pass` that is not
 #' `TRUE`.
 #'
+#' [scenarios()] records the scenarios of `CFG$scenarios` in
+#' `<version>_results/scenarios.csv` during the run, and `verify()` reads the
+#' record of this run. These scenarios MUST have a check in this run:
+#' - each scenario of `CFG$scenarios` other than `real` that has a function
+#'   `expect_<scenario>()`. This holds also when the run script leaves it out
+#'   with the argument `only` of [scenarios()].
+#' - `real`, when the run wrote its results and there is an `expect_real()`.
+#'
+#' A scenario is missing when the run wrote no `check.csv` for it. It is also
+#' missing when R cannot read the file, or when the file has no column `pass`
+#' or no row. A fake
+#' scenario without `expect_<scenario>()` does not change the verdict, and
+#' `verify()` names it on a line of its own.
+#'
 #' The verdict is FAIL when one of these is true:
 #' - the run ends with a status other than 0.
 #' - the run wrote no `check.csv`. Then it checked no fake scenario, for
 #'   example because it stopped before [save_results()].
-#' - a `check.csv` of the run has a failed assertion. This holds at each
-#'   level of the rule `scenario_checks` in `pbn.yml`, also `off`.
+#' - a scenario is missing.
+#' - there is no record of this run that `verify()` can read, for example
+#'   because the run stopped before [scenarios()].
+#' - a `check.csv` of the run has a failed assertion.
 #' - a rule of `check_project()` fails.
+#'
+#' Each reason other than the last holds at each level of the rule
+#' `scenario_checks` in `pbn.yml`, also `off`.
 #'
 #' Else the verdict is PASS. The last line names each reason of a FAIL. A
 #' PASS of a run that did not write `<version>_results/real/results.qs2`,
 #' or `<version>_results/fake/results.qs2` in a one-file project, has the
 #' last line
 #' ``Verdict: PASS on the fake scenarios only. The scenario `real` did not run.``
-#' It covers the fake data only. Its verdict is still PASS. In a
+#' When the manifest of these results has `fake_real_data = TRUE`, as in each
+#' one-file project on its own computer, the last line is
+#' ``Verdict: PASS on fake data only. The scenario `real` ran on fake real data.``
+#' When R cannot read `fake_real_data` there, the last line says so. Each of these three is still
+#' a PASS, and none of them counts as a run on real data. In a
 #' non-interactive R session, `verify()` quits R with status 1 after a
 #' verdict FAIL, as `check_project()` does.
-#' @return Invisibly, a list with three elements. `status` is the exit
+#' @return Invisibly, a list with four elements. `status` is the exit
 #'   status of the run. `assertions` is a data.frame of the failed
 #'   assertions, with the columns `file`, `assertion`, `expected` and
-#'   `observed`. `findings` holds the findings, as `check_project()` returns
-#'   them.
+#'   `observed`. `scenarios` is a data.frame with the columns `scenario`,
+#'   `result` and `detail`. `result` is `"checked"`, `"missing"` or
+#'   `"no function"`, and `detail` says why a scenario is not checked.
+#'   `findings` holds the findings, as `check_project()` returns them.
 #' @examplesIf interactive()
 #' pbn::verify("v01")
 #' @family checks
@@ -84,7 +109,10 @@ verify_result <- function(version, home) {
     fail_on_status = FALSE
   )
   files <- run_check_files(home, version, start)
-  real_ran <- real_results_written(home, version, start)
+  real <- real_run_state(home, version, start)
+  config <- configured_checks(home, version, start)
+  scenarios <- checks_of_scenarios(home, version, files, real, config)
+  missing <- scenarios[scenarios$result == "missing", , drop = FALSE]
   assertions <- failed_assertions(home, files)
   report <- project_report(home, rules)
   findings <- attr(report, "findings")
@@ -93,6 +121,14 @@ verify_result <- function(version, home) {
   reasons <- c(
     if (run$status != 0) paste("the run ended with status", run$status),
     if (length(files) == 0) "the run wrote no check.csv",
+    config$fault,
+    if (nrow(missing) > 0) {
+      paste(
+        "the run wrote no valid check of the",
+        if (nrow(missing) == 1) "scenario" else "scenarios",
+        and_list(missing$scenario)
+      )
+    },
     if (nrow(assertions) > 0) "an assertion failed",
     if (n_fail > 0) "a rule of check_project() failed"
   )
@@ -116,6 +152,7 @@ verify_result <- function(version, home) {
         "."
       }
     ),
+    scenario_lines(scenarios, config),
     paste0("Failed assertions: ", nrow(assertions), "."),
     paste0(
       "  ",
@@ -143,35 +180,190 @@ verify_result <- function(version, home) {
       open$detail,
       recycle0 = TRUE
     )),
-    verdict_line(verdict, reasons, real_ran)
+    verdict_line(verdict, reasons, real)
   )
-  out <- list(status = run$status, assertions = assertions, findings = findings)
+  out <- list(
+    status = run$status,
+    assertions = assertions,
+    scenarios = scenarios,
+    findings = findings
+  )
   attr(out, "lines") <- lines
   attr(out, "verdict") <- verdict
   return(out)
 }
 
 # The last line of verify(): the verdict, the reasons of a FAIL, and for a
-# PASS whether the scenario real ran in this run.
-verdict_line <- function(verdict, reasons, real_ran) {
+# PASS whether the scenario real ran on real data in this run. `real` is the
+# value of real_run_state().
+verdict_line <- function(verdict, reasons, real) {
   if (verdict == "FAIL") {
     return(paste0("Verdict: FAIL, because ", and_list(reasons), "."))
   }
-  if (!real_ran) {
-    return(paste(
+  return(switch(
+    real,
+    real = "Verdict: PASS",
+    fake = paste(
+      "Verdict: PASS on fake data only. The scenario `real` ran on fake real",
+      "data."
+    ),
+    unclear = paste(
+      "Verdict: PASS on the fake scenarios only. The results of the scenario",
+      "`real` do not say whether its data are real."
+    ),
+    none = paste(
       "Verdict: PASS on the fake scenarios only. The scenario `real` did",
       "not run."
-    ))
-  }
-  return("Verdict: PASS")
+    )
+  ))
 }
 
-# TRUE when the run wrote results.qs2 of the scenario real in `home` at or
-# after the time `since`, so the scenario real ran in this run. Its folder
-# is real/, or fake/ in a one-file project, see scenario_dir().
-real_results_written <- function(home, version, since) {
+# What this run says about the scenario real: "none" when it did not write
+# results.qs2 of real in `home` at or after the time `since`, "fake" and
+# "real" when manifest$fake_real_data is TRUE and FALSE, and "unclear" when R
+# cannot read that value. Only "real" counts as a run on real data. The
+# folder is real/, or fake/ in a one-file project, see scenario_dir().
+real_run_state <- function(home, version, since) {
   file <- file.path(scenario_dir(version, "real", home), "results.qs2")
-  return(file.exists(file) && file.mtime(file) >= since)
+  if (!file.exists(file) || file.mtime(file) < since) {
+    return("none")
+  }
+  fake <- tryCatch(
+    qs2::qs_read(file)$manifest$fake_real_data,
+    error = function(e) return(NULL)
+  )
+  if (isTRUE(fake)) {
+    return("fake")
+  }
+  return(if (isFALSE(fake)) "real" else "unclear")
+}
+
+# The scenarios that this run configured, from the record that scenarios()
+# wrote at or after the time `since`, see record_scenarios(). A list: `fake`,
+# a logical vector named by each fake scenario of CFG$scenarios, TRUE when
+# there is an expect_<scenario>(), `real`, whether there is an expect_real(),
+# and `fault`, NULL or why there is no record of this run.
+configured_checks <- function(home, version, since) {
+  rel <- paste0(version, "_results/", scenario_record_name)
+  file <- file.path(home, rel)
+  failed <- function(fault) {
+    return(list(fake = logical(0), real = FALSE, fault = fault))
+  }
+  if (!file.exists(file) || file.mtime(file) < since) {
+    return(failed("the run did not reach pbn::scenarios()"))
+  }
+  found <- tryCatch(
+    utils::read.csv(file, stringsAsFactors = FALSE),
+    error = function(e) return(NULL)
+  )
+  ok <- is.data.frame(found) &&
+    all(c("scenario", "expect") %in% names(found)) &&
+    nrow(found) > 0 &&
+    is.logical(found$expect) &&
+    !anyNA(found$expect)
+  if (!ok) {
+    return(failed(paste("pbn cannot read", rel)))
+  }
+  expect <- stats::setNames(found$expect, found$scenario)
+  return(list(
+    fake = expect[names(expect) != "real"],
+    real = any(expect[names(expect) == "real"]),
+    fault = NULL
+  ))
+}
+
+# One row for each scenario of this run and of `config`, the value of
+# configured_checks(), sorted by name: `scenario`, `result` and `detail`.
+# `result` is "checked" for a valid check.csv among `files`, "no function"
+# for a fake scenario with neither a file nor an expect_<scenario>(), and
+# else "missing". `real` is the value of real_run_state().
+checks_of_scenarios <- function(home, version, files, real, config) {
+  needed <- c(
+    names(config$fake)[config$fake],
+    if (config$real && real != "none") "real"
+  )
+  every <- union(names(config$fake), needed)
+  # relative to `home`, as `files` are.
+  wanted <- file.path(
+    paste0(version, "_results"),
+    basename(scenario_dir(version, every, home)),
+    "check.csv"
+  )
+  names(wanted) <- every
+  other <- setdiff(files, wanted)
+  names(other) <- basename(dirname(other))
+  # In a one-file project the folder fake/ is the scenario real.
+  own <- basename(scenario_dir(version, "real", home))
+  names(other)[names(other) == own] <- "real"
+  all <- c(wanted, other)
+  out <- list(data.frame(
+    scenario = character(0),
+    result = character(0),
+    detail = character(0)
+  ))
+  for (i in seq_along(all)) {
+    s <- names(all)[i]
+    f <- all[[i]]
+    fault <- if (f %in% files) {
+      check_csv_fault(read_check_csv(file.path(home, f)))
+    } else {
+      "the run did not write it"
+    }
+    result <- if (is.null(fault)) {
+      "checked"
+    } else if (f %in% files || s %in% needed) {
+      "missing"
+    } else {
+      "no function"
+    }
+    out[[i + 1]] <- data.frame(
+      scenario = s,
+      result = result,
+      detail = switch(
+        result,
+        checked = "",
+        missing = paste0(f, ": ", fault),
+        "no function" = paste0("there is no expect_", s, "()")
+      )
+    )
+  }
+  out <- do.call(rbind, out)
+  out <- out[order(out$scenario, method = "radix"), , drop = FALSE]
+  rownames(out) <- NULL
+  return(out)
+}
+
+# The lines of verify() that name each scenario checked and each one
+# missing. `scenarios` is the value of checks_of_scenarios(), and `config`
+# that of configured_checks().
+scenario_lines <- function(scenarios, config) {
+  of <- function(result) {
+    return(scenarios[scenarios$result == result, , drop = FALSE])
+  }
+  names_or_none <- function(x) {
+    return(if (nrow(x) == 0) "none" else paste(x$scenario, collapse = ", "))
+  }
+  missing <- of("missing")
+  no_function <- of("no function")
+  return(c(
+    paste0("Scenarios checked: ", names_or_none(of("checked")), "."),
+    paste0("Scenarios missing: ", names_or_none(missing), "."),
+    paste0("  ", missing$scenario, ": ", missing$detail, recycle0 = TRUE),
+    if (!is.null(config$fault)) {
+      paste0(
+        "  pbn does not know each scenario of CFG$scenarios, because ",
+        config$fault,
+        "."
+      )
+    },
+    if (nrow(no_function) > 0) {
+      paste0(
+        "Scenarios without expect_<scenario>(), so without a check: ",
+        names_or_none(no_function),
+        "."
+      )
+    }
+  ))
 }
 
 # The files <version>_results/<scenario>/check.csv in `home` that changed at
@@ -193,8 +385,8 @@ run_check_files <- function(home, version, since) {
 
 # The rows of the check.csv files `files`, relative to `home`, with a value
 # of pass that is not TRUE, as a data.frame with `file`, `assertion`,
-# `expected` and `observed`, all text. A file that R cannot read, or that
-# has no column pass, gives no row.
+# `expected` and `observed`, all text. A file with a check_csv_fault() gives
+# no row here: checks_of_scenarios() makes its scenario missing.
 failed_assertions <- function(home, files) {
   out <- list(data.frame(
     file = character(0),
@@ -204,6 +396,9 @@ failed_assertions <- function(home, files) {
   ))
   for (f in files) {
     found <- read_check_csv(file.path(home, f))
+    if (!is.null(check_csv_fault(found))) {
+      next
+    }
     bad <- !found$pass %in% TRUE
     out[[f]] <- data.frame(
       file = rep(f, sum(bad)),
@@ -215,17 +410,17 @@ failed_assertions <- function(home, files) {
   return(do.call(rbind, unname(out)))
 }
 
-# The check.csv `file` as a data.frame of text, or a data.frame with no row
-# when R cannot read it or it has no column pass.
+# The check.csv `file` as a data.frame of text with `pass` as TRUE or FALSE,
+# or NULL when R cannot read it. See check_csv_fault() for a file that
+# checks nothing.
 read_check_csv <- function(file) {
   found <- tryCatch(
     utils::read.csv(file, stringsAsFactors = FALSE, colClasses = "character"),
     error = function(e) return(NULL)
   )
-  if (!is.data.frame(found) || !"pass" %in% names(found)) {
-    return(data.frame(pass = character(0)))
+  if ("pass" %in% names(found)) {
+    found$pass <- found$pass == "TRUE"
   }
-  found$pass <- found$pass == "TRUE"
   return(found)
 }
 

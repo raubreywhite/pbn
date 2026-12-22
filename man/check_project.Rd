@@ -627,8 +627,8 @@ the set \code{house_2026_11_19}, it also names \code{vNN_frozen.md5} of
 folder \verb{guidelines/}. A top-level dotfile and a top-level
 \verb{*.Rproj} file are never unknown. The rule also reads the files
 directly in \verb{vNN_results/}. There it names the run log \code{run.md}, its PDF
-\code{run.pdf} and its errors file \code{run_errors_gitexclude.md}, and no rule
-needs them. It reads no deeper, so it never
+\code{run.pdf}, its errors file \code{run_errors_gitexclude.md} and the file
+\code{scenarios.csv} of \code{\link[=scenarios]{scenarios()}}, and no rule needs them. It reads no deeper, so it never
 warns on the folders \verb{output/} and \verb{output_fake_data/} that
 \code{\link[=make_outputs]{make_outputs()}} writes in \verb{vNN_results/<scenario>/}, or on the folder
 \verb{sims_gitexclude/} that \code{\link[=save_results]{save_results()}} writes there.

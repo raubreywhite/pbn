@@ -126,8 +126,8 @@ also a table in a list.</p>
 <p>The text of block <code>k</code> is the output of base R <code><a href="https://rdrr.io/r/base/dput.html" class="external-link">dput()</a></code> for a list. The
 list holds one element: the raw value, with the name of the block. The
 <code>control</code> of
-<code><a href="https://rdrr.io/r/base/dput.html" class="external-link">dput()</a></code> is <code>c("keepNA", "keepInteger", "niceNames", "showAttributes", "digits17")</code>. With <code>"digits17"</code>, each number has 17 significant digits,
-so the number after the import is the same double.</p>
+<code><a href="https://rdrr.io/r/base/dput.html" class="external-link">dput()</a></code> is <code>c("keepNA", "keepInteger", "niceNames", "showAttributes", "digits17")</code>. With <code>"digits17"</code>, each number has up to 17 significant digits,
+which name one double.</p>
 <p>Each page has at most 35 lines: a header line and at most 34 lines of
 text. The header line is
 <code>pbn-blocks &lt;version&gt; run &lt;run date&gt; export &lt;e&gt; block &lt;k&gt;/&lt;n&gt; page &lt;p&gt;/&lt;P&gt; md5 &lt;m&gt;</code>.
@@ -222,9 +222,10 @@ the session information and the blocks differ in the run date, the export or
 the token fake.</p>
 <p>It rebuilds each value with <code>eval(parse(text = text), envir = baseenv())</code>.
 So import only the pages that <code>export_blocks()</code> printed, because
-<code>import_blocks()</code> runs the file as R code. It writes the named list of
-the values to <code>results/&lt;version&gt;/real/blocks.qs2</code> and overwrites that
-file. It writes there in a one-file project too, where the scenario
+<code>import_blocks()</code> runs the file as R code. On a Mac with an Apple processor,
+R can read a number of either route with another last bit, because both hold
+decimal text. <code>import_blocks()</code> writes the named list of the values to
+<code>results/&lt;version&gt;/real/blocks.qs2</code> and overwrites that file. It writes there in a one-file project too, where the scenario
 <code>real</code> of this computer is in <code>fake/</code>, see <code><a href="initialize_project.html">initialize_project()</a></code>.
 <code><a href="https://www.rwhite.no/writeit/reference/write_blocks.html" class="external-link">writeit::write_blocks()</a></code> writes the file with the stamp of the pages. So
 <code><a href="https://www.rwhite.no/writeit/reference/read_blocks.html" class="external-link">writeit::read_blocks()</a></code> with <code>blocks_only = TRUE</code> finds a change of the code

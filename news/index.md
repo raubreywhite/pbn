@@ -46,6 +46,10 @@ set `pbn_2026_12_22`.
   `manuscript/blocks.R`.
   [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
   stops without it or without `manuscript/formatters.R`.
+- The help of
+  [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  says that a Mac with an Apple processor can read a number with another
+  last bit. The tests of the hex route accept that.
 - New article [The
   packages](https://www.rwhite.no/pbn/articles/stack.html) says what
   checkit, writeit, pbn and swereg each do.

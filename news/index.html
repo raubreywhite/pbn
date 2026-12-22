@@ -62,6 +62,7 @@
 <code><a href="../reference/export_blocks.html">import_blocks()</a></code> gives each data.table back as a data.table, also in a list. Before, it gave a data.frame.</li>
 <li>Behaviour change: the <code>.gitignore</code> of <code><a href="../reference/create_project.html">create_project()</a></code> leaves out the results of the fake scenarios and of <code>fake/</code>, in each <code>results/&lt;version&gt;/&lt;scenario&gt;/</code> but <code>real/</code>. git tracks <code>run.md</code> and <code>scenarios.csv</code>.</li>
 <li>Behaviour change: <code><a href="../reference/save_results.html">save_results()</a></code> stops after it wrote the results when the project has no <code>manuscript/blocks.R</code>. <code><a href="../reference/to_one_file.html">to_one_file()</a></code> stops without it or without <code>manuscript/formatters.R</code>.</li>
+<li>The help of <code><a href="../reference/export_blocks.html">import_blocks()</a></code> says that a Mac with an Apple processor can read a number with another last bit. The tests of the hex route accept that.</li>
 <li>New article <a href="https://www.rwhite.no/pbn/articles/stack.html">The packages</a> says what checkit, writeit, pbn and swereg each do.</li>
 <li>pbn needs writeit 2026.12.25, for <code><a href="https://www.rwhite.no/writeit/reference/read_rendered.html" class="external-link">writeit::read_rendered()</a></code> and for a draft that stays current after a run with the same values.</li>
 <li>

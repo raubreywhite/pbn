@@ -430,11 +430,11 @@ p <- pbn::initialize_project(
   env = env
 )
 #> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/RtmpPAMXG5/pbn_initialize_example/v001_functions into 
+#> Sourcing all code inside /tmp/Rtmpps8azf/pbn_initialize_example/v001_functions into 
 p$results
-#> [1] "/tmp/RtmpPAMXG5/pbn_initialize_example/results/v001"
+#> [1] "/tmp/Rtmpps8azf/pbn_initialize_example/results/v001"
 pbn::folder("main")
-#> [1] "/tmp/RtmpPAMXG5/pbn_initialize_example/data"
+#> [1] "/tmp/Rtmpps8azf/pbn_initialize_example/data"
 env$CFG$scenarios
 #>   scenario sims
 #> 1     real    1

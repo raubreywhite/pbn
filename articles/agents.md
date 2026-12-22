@@ -238,10 +238,10 @@ failed assertion:
 ``` r
 pbn::read_results("v001", scenario = "confounded", home = home)
 #> Error:
-#> ! /tmp/RtmpKifi3C/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpKifi3C/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpKifi3C/pbn_agents/project/results/v001/confounded/results.qs2").
+#> ! /tmp/RtmpYzH5xt/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpYzH5xt/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpYzH5xt/pbn_agents/project/results/v001/confounded/results.qs2").
 pbn::read_results("v001", home = home)
 #> Error:
-#> ! manifest$failed_fake_checks of /tmp/RtmpKifi3C/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpKifi3C/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpKifi3C/pbn_agents/project/results/v001/real/results.qs2").
+#> ! manifest$failed_fake_checks of /tmp/RtmpYzH5xt/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpYzH5xt/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpYzH5xt/pbn_agents/project/results/v001/real/results.qs2").
 ```
 
 [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) also

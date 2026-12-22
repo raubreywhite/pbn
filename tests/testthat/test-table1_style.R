@@ -174,11 +174,11 @@ test_that("with style = NULL, each column of pbn 2026.11.30 is identical", {
     names(t1),
     c(names(small), "level", "median", "q1", "q3", "label")
   )
-  expect_identical(as.list(t1)[names(small)], small)
+  expect_same_values(as.list(t1)[names(small)], small)
   t1 <- table1(d20f, by = "g", vars = vars20, style = NULL)
-  expect_identical(as.list(t1)[names(small)], small)
+  expect_same_values(as.list(t1)[names(small)], small)
   t1 <- table1(dbig, by = "g", vars = varsbig, style = NULL)
-  expect_identical(as.list(t1)[names(big)], big)
+  expect_same_values(as.list(t1)[names(big)], big)
 })
 
 test_that("for bin and cont, each column of pbn 2026.12.2 is identical, with style = NULL and with the fixture style", {
@@ -199,7 +199,7 @@ test_that("for bin and cont, each column of pbn 2026.12.2 is identical, with sty
   expect_identical(names(now), names(frozen))
   for (k in names(frozen)) {
     old <- frozen[[k]]
-    expect_identical(
+    expect_same_values(
       columns(now[[k]], names(old)),
       columns(old, names(old)),
       label = k
@@ -213,7 +213,7 @@ test_that("for bin and cont, each column of pbn 2026.12.2 is identical, with sty
   expect_identical(t1$level, rep(NA_character_, 8))
   expect_identical(t1$row, rep("value", 8))
   expect_identical(t1$median[1:4], rep(NA_real_, 4))
-  expect_equal(t1$median[5:8], c((10 / 3 + 11) / 2, 15.5, 5.5 / 3, NA))
+  expect_same_values(t1$median[5:8], c((10 / 3 + 11) / 2, 15.5, 5.5 / 3, NA))
 })
 
 test_that("a style adds value_pretty and p_pretty and changes no other column", {

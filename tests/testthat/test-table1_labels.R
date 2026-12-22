@@ -48,7 +48,7 @@ test_that("each column and row of pbn 2026.12.3 is identical, and label is the o
   expect_identical(names(now), names(frozen))
   for (k in names(frozen)) {
     expect_identical(names(now[[k]]), append(names(frozen[[k]]), "label", 14))
-    expect_identical(without_label(now[[k]]), frozen[[k]], label = k)
+    expect_same_values(without_label(now[[k]]), frozen[[k]], label = k)
   }
 })
 

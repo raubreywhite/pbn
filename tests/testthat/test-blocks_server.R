@@ -160,9 +160,59 @@ test_that("read_blocks() after import_blocks() of the pages of export_blocks() i
   expect_true(data.table::is.data.table(run$Table))
   expect_identical(class(run$Text), "character")
   got <- round_trip(p, utils::capture.output(export_blocks()))
-  expect_identical(as_frames(got), as_frames(run))
-  expect_identical(got$Numbers$z[1:3], c(0.1234567890123, 1e-17, 1 / 3))
+  expect_same_values(as_frames(got), as_frames(run))
+  expect_same_values(got$Numbers$z[1:3], c(0.1234567890123, 1e-17, 1 / 3))
   expect_null(attr(got, "pbn_fake"))
+})
+
+# `x` with each plain double times 1 + `by`: the last digits of another
+# platform.
+shifted <- function(x, by) {
+  return(rapply(x, function(v) return(v * (1 + by)), "numeric", how = "replace"))
+}
+
+test_that("expect_same_values() accepts imported numbers that differ by 1e-15 relative, and fails for 1e-9 and for any other change", {
+  p <- server_project()
+  run <- as_frames(real_blocks(p))
+  got <- as_frames(round_trip(p, utils::capture.output(export_blocks())))
+  near <- shifted(got, 1e-15)
+  expect_false(identical(near$Long$x, got$Long$x))
+  expect_same_values(near, run)
+  expect_failure(expect_same_values(shifted(got, 1e-9), run))
+  # The tolerance is relative, so it also holds for the number 1e-17.
+  small <- got
+  small$Numbers$z[2] <- 1e-17 * (1 + 1e-9)
+  expect_failure(expect_same_values(small, run))
+  # Each change below is in one place, and all numbers are near.
+  changes <- list(
+    integer = function(x) {
+      x$Numbers$a[1] <- 2L
+      return(x)
+    },
+    text = function(x) {
+      x$Text[1] <- "Line 1"
+      return(x)
+    },
+    name = function(x) {
+      names(x$Long)[2] <- "y"
+      return(x)
+    },
+    attribute = function(x) {
+      attr(x$Long, "unit") <- "a"
+      return(x)
+    },
+    class_of_column = function(x) {
+      x$Long$i <- as.numeric(x$Long$i)
+      return(x)
+    },
+    missing = function(x) {
+      x$Numbers$z[1] <- NA
+      return(x)
+    }
+  )
+  for (k in names(changes)) {
+    expect_failure(expect_same_values(changes[[k]](near), run, label = k), k)
+  }
 })
 
 test_that("export_blocks() prints every block, the character vector too", {
@@ -235,7 +285,7 @@ test_that("import_blocks() of fake pages keeps the values and gives the list the
   got <- real_blocks(p)
   expect_identical(attr(got, "pbn_fake"), TRUE)
   attr(got, "pbn_fake") <- NULL
-  expect_identical(as_frames(got), as_frames(run))
+  expect_same_values(as_frames(got), as_frames(run))
 })
 
 test_that("a file whose header lines disagree on the token fake stops import_blocks()", {
@@ -310,7 +360,7 @@ test_that("a page twice with the same text counts once, and a page twice with ot
   heads <- header_at(lines)
   page <- c(heads[1], page_text_at(lines, heads[1]))
   got <- round_trip(p, c(lines, lines[page]))
-  expect_identical(as_frames(got), as_frames(run))
+  expect_same_values(as_frames(got), as_frames(run))
   # The same page from another export: other text, and its own right md5.
   other <- lines[page]
   other[2] <- sub("0.1234567890123", "0.2234567890123", other[2], fixed = TRUE)
@@ -335,7 +385,7 @@ test_that("import_blocks() ignores trailing white space, empty lines and the lin
   pages <- pages_of(c(0.1, 1 / 3))
   write_export(p, c("> pbn::export_blocks()", "", paste0(pages, "  \t"), "", ""))
   import_error(p)
-  expect_identical(real_blocks(p), list(a = c(0.1, 1 / 3)))
+  expect_same_values(real_blocks(p), list(a = c(0.1, 1 / 3)))
 })
 
 test_that("import_blocks() evaluates the text in baseenv(), so it does not see an object of the global environment", {
@@ -358,7 +408,7 @@ test_that("import_blocks() of a one-file project writes real/blocks.qs2 and not 
   expect_identical(basename(scenario_dir("v01", "real", p$home)), "fake")
   write_export(p, pages_of(c(1.5, 2)))
   import_error(p)
-  expect_identical(real_blocks(p), list(a = c(1.5, 2)))
+  expect_same_values(real_blocks(p), list(a = c(1.5, 2)))
   expect_false(file.exists(results_path(p, "fake", "blocks.qs2")))
   write_export(p, pages_of("b"))
   import_error(p)
@@ -669,7 +719,7 @@ test_that("import_blocks() of export_blocks(hex = TRUE) writes the same blocks.q
   expect_gt(length(lines), 4)
   got <- round_trip(p, lines)
   expect_identical(got, plain)
-  expect_identical(as_frames(got), as_frames(run))
+  expect_same_values(as_frames(got), as_frames(run))
 })
 
 test_that("each hex line of export_blocks(hex = TRUE) fits the width of the console, and import_blocks() reads it", {
@@ -805,7 +855,7 @@ test_that("an export without the session information still imports, and writes n
   dir.create(results_path(p, "real"), recursive = TRUE, showWarnings = FALSE)
   writeLines("list(old = 1)", results_path(p, "real", "session_info.txt"))
   got <- round_trip(p, without_session(utils::capture.output(export_blocks())))
-  expect_identical(as_frames(got), as_frames(run))
+  expect_same_values(as_frames(got), as_frames(run))
   expect_null(real_session(p))
 })
 

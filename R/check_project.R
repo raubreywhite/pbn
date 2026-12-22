@@ -539,7 +539,7 @@
 #'   tables. In each series, the first citations MUST come in the order 1,
 #'   2, 3, with no gap. A paragraph that starts with "Figure 2." or "Table
 #'   S1:" is a caption. So is "**Figure 2.**" in Markdown emphasis, and
-#'   "![Figure 2. The gap](fig.png)", the text of an image. An Extended Data
+#'   `![Figure 2. The gap](fig.png)`, the text of an image. An Extended Data
 #'   caption also accepts "Fig." and the delimiter "|", as in "**Extended
 #'   Data Fig. 4 |** The gap". The
 #'   text MUST cite each captioned item outside its own caption.

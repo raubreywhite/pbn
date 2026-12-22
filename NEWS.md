@@ -6,6 +6,8 @@
 - Behaviour change: `verify()` also gives FAIL when the run did not reach `pbn::scenarios()`, and when `real` ran and its `expect_real()` left no `check.csv` (#5).
 - Behaviour change: the verdict of a run on fake real data is `PASS on fake data only`, and no longer a plain `PASS`. This holds for each one-file project on its own computer (#5).
 - `verify()` names each scenario checked and each one missing. Its value has the new element `scenarios` (#5).
+- The PDF manual builds again. The help page of `check_project()` turned its example of an image caption into a figure, and LaTeX found no file for it.
+- The tests run in parallel. They compare the numbers of an export and of `table1()` with a relative tolerance of 1e-12, because the last digits differ between platforms.
 
 # pbn 2027.1.1
 

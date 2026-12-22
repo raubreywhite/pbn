@@ -63,5 +63,6 @@ Remotes:
     raubreywhite/org,
     raubreywhite/plnr
 Config/testthat/edition: 3
+Config/testthat/parallel: true
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.1

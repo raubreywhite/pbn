@@ -385,12 +385,35 @@ test_that("a style with no reference folder, or a folder that lacks a file, fail
       unlisted
     ))
   )
-  f <- proof_copy(function(dir) {
-    return(file.copy(
-      file.path(dir, "fake_2.csv"),
-      file.path(dir, "fake_2.CSV")
-    ))
-  })
+})
+
+# TRUE when the disk of the folder `dir`, which holds fake_2.csv, finds that
+# file under the name fake_2.CSV too. Such a disk ignores the case of a name.
+ignores_case <- function(dir) {
+  return(file.exists(file.path(dir, "fake_2.CSV")))
+}
+
+test_that("ignores_case() is FALSE on a disk that sees the case of a name, and TRUE where both spellings give a file", {
+  # A second folder shows which disk this is: a disk that ignores case keeps
+  # one file of the two names.
+  names <- c("fake_2.csv", "fake_2.CSV")
+  both <- withr::local_tempdir()
+  file.create(file.path(both, names))
+  one_file <- length(list.files(both)) == 1
+  lower <- withr::local_tempdir()
+  file.create(file.path(lower, names[1]))
+  expect_identical(ignores_case(lower), one_file)
+  # A folder with both spellings answers as a disk that ignores case does.
+  expect_true(ignores_case(both))
+})
+
+test_that("a file whose name has other capitals than a file of a proof fails", {
+  f <- proof_copy()
+  dir <- sub("\\.yml$", "", f)
+  # On a disk that ignores case, fake_2.CSV is fake_2.csv, so the folder cannot
+  # hold both.
+  skip_if(ignores_case(dir), "the disk ignores the case of a file name")
+  file.copy(file.path(dir, "fake_2.csv"), file.path(dir, "fake_2.CSV"))
   expect_identical(
     style_proof(f),
     with_name(paste0(

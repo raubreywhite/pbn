@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -20,6 +20,7 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/agents.html">pbn with AI agents</a></li>
+    <li><a class="dropdown-item" href="../articles/stack.html">The packages: checkit, writeit, pbn and swereg</a></li>
     <li><a class="dropdown-item" href="../articles/table1.html">Table 1 styles</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -107,13 +108,6 @@
 
         </dt>
         <dd>Choose the scenarios of a run</dd>
-
-        <dt>
-
-          <code><a href="end_unless_real.html">end_unless_real()</a></code>
-
-        </dt>
-        <dd>End the run script here unless the real data ran</dd>
       </dl></div><div class="section level2">
       <h2 id="the-plan">The plan<a class="anchor" aria-label="anchor" href="#the-plan"></a></h2>
 
@@ -188,27 +182,6 @@
 
         </dt>
         <dd>Read the results object of a project version</dd>
-
-        <dt>
-
-          <code><a href="check_results.html">check_results()</a></code>
-
-        </dt>
-        <dd>Check a results object against the contract</dd>
-
-        <dt>
-
-          <code><a href="render_run.html">render_run()</a></code>
-
-        </dt>
-        <dd>Render the run log to a PDF</dd>
-
-        <dt>
-
-          <code><a href="update_blocks.html">update_blocks()</a></code>
-
-        </dt>
-        <dd>Write blocks.qs2 again from the saved results</dd>
       </dl></div><div class="section level2">
       <h2 id="checks-of-fake-scenarios">Checks of fake scenarios<a class="anchor" aria-label="anchor" href="#checks-of-fake-scenarios"></a></h2>
 
@@ -247,98 +220,7 @@
           <code><a href="make_outputs.html">make_outputs()</a></code>
 
         </dt>
-        <dd>Write the output of the real data and of chosen fake scenarios</dd>
-
-        <dt>
-
-          <code><a href="stamp_fake.html">stamp_fake()</a></code>
-
-        </dt>
-        <dd>Mark a figure of fake data</dd>
-
-        <dt>
-
-          <code><a href="copy_outputs.html">copy_outputs()</a></code>
-
-        </dt>
-        <dd>Copy the real output of a version into its built manuscript folder</dd>
-
-        <dt>
-
-          <code><a href="render_built.html">render_built()</a></code>
-
-        </dt>
-        <dd>Render the built manuscript of a version</dd>
-
-        <dt>
-
-          <code><a href="panel_numbers.html">panel_numbers()</a></code>
-
-        </dt>
-        <dd>Draw a table of numbers under a figure with the same x scale</dd>
-
-        <dt>
-
-          <code><a href="plot_dag.html">plot_dag()</a></code>
-
-        </dt>
-        <dd>Draw a causal diagram (DAG) as rounded boxes and arrows</dd>
-
-        <dt>
-
-          <code><a href="plot_path_model.html">plot_path_model()</a></code>
-
-        </dt>
-        <dd>Draw a fitted path diagram as rounded boxes and labelled arrows</dd>
-
-        <dt>
-
-          <code><a href="block.html">block()</a></code>
-
-        </dt>
-        <dd>Declare one block of the manuscript, with its formatter and its items</dd>
-
-        <dt>
-
-          <code><a href="figure.html">figure()</a></code>
-
-        </dt>
-        <dd>Declare the figure of a block</dd>
-
-        <dt>
-
-          <code><a href="table_sheet.html">table_sheet()</a></code>
-
-        </dt>
-        <dd>Declare the table of a block</dd>
-
-        <dt>
-
-          <code><a href="make_figures.html">make_figures()</a></code>
-
-        </dt>
-        <dd>Draw the block figures of a version from its blocks</dd>
-
-        <dt>
-
-          <code><a href="bin_counts.html">bin_counts()</a></code>
-
-        </dt>
-        <dd>Count the values of each bin, for a block figure of the data of each person</dd>
-
-        <dt>
-
-          <code><a href="txt.html">txt()</a></code>
-
-        </dt>
-        <dd>The formatted string of one block, for the manuscript</dd>
-
-        <dt>
-
-          <code><a href="make_checklists.html">make_checklists()</a></code>
-
-        </dt>
-        <dd>Write the filled-in checklist of each reporting guideline</dd>
+        <dd>Draw the figures and the tables of the blocks</dd>
       </dl></div><div class="section level2">
       <h2 id="running-on-an-air-gapped-server">Running on an air-gapped server<a class="anchor" aria-label="anchor" href="#running-on-an-air-gapped-server"></a></h2>
 
@@ -372,7 +254,7 @@
 
         <dt>
 
-          <code><a href="export_blocks.html">export_blocks()</a></code> <code><a href="export_blocks.html">import_blocks()</a></code> <code><a href="export_blocks.html">read_blocks()</a></code>
+          <code><a href="export_blocks.html">export_blocks()</a></code> <code><a href="export_blocks.html">import_blocks()</a></code>
 
         </dt>
         <dd>Take the blocks off a server as text, and read them back</dd>
@@ -388,10 +270,10 @@
 
       <dl><dt>
 
-          <code><a href="check_project.html">check_project()</a></code>
+          <code><a href="check_all.html">check_all()</a></code>
 
         </dt>
-        <dd>Check a project against the house layout</dd>
+        <dd>Check a project against the rules of pbn, writeit and checkit</dd>
 
         <dt>
 

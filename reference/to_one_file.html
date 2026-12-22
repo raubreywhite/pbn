@@ -11,7 +11,7 @@ there and runs it from the top to the end."><meta property="og:image" content="h
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,6 +24,7 @@ there and runs it from the top to the end."><meta property="og:image" content="h
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/agents.html">pbn with AI agents</a></li>
+    <li><a class="dropdown-item" href="../articles/stack.html">The packages: checkit, writeit, pbn and swereg</a></li>
     <li><a class="dropdown-item" href="../articles/table1.html">Table 1 styles</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -88,7 +89,7 @@ call. Without the paths, it stops and prints the two arguments to add. It
 stops when the run script or a file of the functions folder changed after
 that call. It needs no results. So you MAY generate and read the file
 before the first full run. The results on the server go to
-<code>&lt;one_file_home&gt;/&lt;version&gt;_results/</code>.</p>
+<code>&lt;one_file_home&gt;/results/&lt;version&gt;/</code>.</p>
 <p>The file holds these parts, in this order:</p><ol><li><p>A header with the version of pbn, the date, the project folder and the
 version. It also gives the md5 of each file in it and the workers.</p></li>
 <li><p><code>setwd(home)</code>, so that the run script runs in its project folder, as
@@ -103,18 +104,27 @@ package. The call <code>pbn::scenarios(CFG)</code> becomes
 <code>pbn::scenarios(CFG, only = "real")</code>. A line with only a comment such
 as <code># pbn::to_one_file()</code> is not in the file. The section The md5 of
 the run script of <code><a href="initialize_project.html">initialize_project()</a></code> gives the rule.</p></li>
-<li><p>A comment that says what to type next, for example
-<code><a href="show_blocks.html">pbn::show_blocks()</a></code>.</p></li>
-</ol><p>The section One file of <code><a href="initialize_project.html">initialize_project()</a></code> gives the rules of
+<li><p>A comment that says where the results are.</p></li>
+</ol><p><code>generated</code> also holds a copy of each file of the functions folder,
+<code>manuscript/blocks.R</code> and <code>manuscript/formatters.R</code>, byte by byte. The run
+on the server writes the copies into a temporary folder and compares their
+md5. A copy that changed on the clipboard stops the run before it reads
+data. Then <code><a href="save_results.html">save_results()</a></code> writes <code>blocks.qs2</code>, and <code><a href="make_outputs.html">make_outputs()</a></code> draws
+the blocks, with the same code and the same digests as here. A project
+without one of the two files in <code>manuscript/</code> stops <code>to_one_file()</code>.</p>
+<p>In a copy, <code>%</code> and each byte that is not printable ASCII is <code>%</code> and 2 hex
+digits. A tab and a line end are escapes such as <code>\n</code>. The copy of a line
+of code stays readable.</p>
+<p>The section One file of <code><a href="initialize_project.html">initialize_project()</a></code> gives the rules of
 <code>generated</code>. On the server, the run needs no <code>pbn.yml</code> and no functions
 folder. pbn writes the results and the run log under <code>one_file_home</code>, and, for a
 data function with <code>cache = TRUE</code>, the cache there too. The manifest holds
 the md5 of the files of this computer. On this computer,
 <code><a href="check_one_file.html">check_one_file()</a></code> checks that the file gives the real results of the
 project.</p>
-<p>The functions <code>expect_&lt;scenario&gt;()</code> of the fake scenarios of
-<code>CFG$scenarios</code> are not in the file, because the run has the real data
-only. The comment lines directly above such a function go with it, up to
+<p>The code of the run has no function <code>expect_&lt;scenario&gt;()</code> of the fake
+scenarios of <code>CFG$scenarios</code>, because the run has the real data only. The
+copies of the files still hold them, because the md5 covers the whole file. The comment lines directly above such a function go with it, up to
 a blank line or a line with code. <code>expect_real()</code> stays. The fake data
 code stays, because it is inside the data functions.</p>
 <p>The run script MAY give <code>fake_real_data = TRUE</code> for this computer. The
@@ -143,7 +153,12 @@ because R reads a name only as it is written.</p></li>
 <li><p>a file in the file holds a name that is not ASCII, a NUL, or a line
 that is not UTF-8. It also stops on a string that is not valid UTF-8
 after its escapes. The error names the file and the line.</p></li>
-<li><p>a path of the server or the name of the project folder is not ASCII.</p></li>
+<li><p>a path of the server, the name of the project folder or the name of a file
+in it is not ASCII.</p></li>
+<li><p>a file in it holds the path of the project folder or of a folder of
+<code>folders</code> on this computer, also in a comment. The error names the file and
+the line. The call of <code><a href="initialize_project.html">pbn::initialize_project()</a></code> MAY hold them, because
+the file gives the paths of the server there.</p></li>
 <li><p>code that stays in the file uses a name of an <code>expect_&lt;scenario&gt;()</code> that
 the file leaves out. The file would stop on the server. The error names
 the file and the line.</p></li>
@@ -161,13 +176,14 @@ how to change it. The paths go into the file as they are given, without a final 
 <p>The file is always <code>&lt;version&gt;_one_file.R</code> in the folder of the project of
 the last <code><a href="initialize_project.html">initialize_project()</a></code> of this R session. The printed line names
 that folder.</p>
-<p>These are limits of the file:</p><ul><li><p>The comments of the code go into the file as they are written, with
-<code>&lt;U+XXXX&gt;</code> for a character that is not ASCII. So a comment with a path
-of this computer reaches the server.</p></li>
-<li><p>The rule <code>no_absolute_paths</code> of <code><a href="check_project.html">check_project()</a></code> does not see a path
+<p>These are limits of the file:</p><ul><li><p>Another path of this computer in a comment reaches the server, such as the
+home folder of the user.</p></li>
+<li><p>The rule <code>no_absolute_paths</code> of <code><a href="check_all.html">check_all()</a></code> does not see a path
 with one name such as <code>"/data"</code>, or a path that <code><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0()</a></code> or
 <code><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf()</a></code> builds. Such a path in the code reaches the server too.</p></li>
-</ul><p>Put the file in git. It is what ran on the server. <code><a href="check_project.html">check_project()</a></code>
+<li><p>Each file of the functions folder reaches the server, also one that is no
+R code.</p></li>
+</ul><p>Put the file in git. It is what ran on the server. <code><a href="check_all.html">check_all()</a></code>
 knows its name, and its code rules do not read it, because it holds the
 paths of the server by design.</p>
     </div>

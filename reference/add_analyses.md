@@ -172,11 +172,9 @@ data step too. A data function that changes such an object fails each
 analysis that gets its data. The error names the first top-level element
 that changed, for example `CFG$table`. It also says how: a new attribute
 such as the index of a data.table, a new or a gone element, or another
-value. The output function of
-[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
-and each `expect_` function of
+value. Each `expect_` function of
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
-get the same check in this R session.
+gets the same check in this R session.
 
 While [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md)
 runs, two more parts of the state of an R session cannot pass from one

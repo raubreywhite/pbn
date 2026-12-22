@@ -59,7 +59,6 @@ builds and runs a small fake project.
 
 Other project setup:
 [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md),
-[`end_unless_real()`](https://www.rwhite.no/pbn/reference/end_unless_real.md),
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
 [`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md),
 [`real_data_is_fake()`](https://www.rwhite.no/pbn/reference/real_data_is_fake.md),
@@ -70,21 +69,21 @@ Other project setup:
 
 ``` r
 home <- file.path(tempdir(), "pbn_folder_example")
-dir.create(file.path(home, "v01_functions"), recursive = TRUE)
-writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
-writeLines("CFG <- list()", file.path(home, "v01_functions", "_cfg.R"))
+dir.create(file.path(home, "v001_functions"), recursive = TRUE)
+writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
+writeLines("CFG <- list()", file.path(home, "v001_functions", "_cfg.R"))
 pbn::initialize_project(
-  "v01",
+  "v001",
   home,
   folders = c(main = file.path(home, "data"), lookup = file.path(home, "codes")),
   env = new.env()
 )
 #> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/Rtmpxit1KT/pbn_folder_example/v01_functions into 
+#> Sourcing all code inside /tmp/RtmpPAMXG5/pbn_folder_example/v001_functions into 
 pbn::folder("lookup")
-#> [1] "/tmp/Rtmpxit1KT/pbn_folder_example/codes"
+#> [1] "/tmp/RtmpPAMXG5/pbn_folder_example/codes"
 pbn::folder("main", "sub", "d.csv")
-#> [1] "/tmp/Rtmpxit1KT/pbn_folder_example/data/sub/d.csv"
+#> [1] "/tmp/RtmpPAMXG5/pbn_folder_example/data/sub/d.csv"
 
 unlink(home, recursive = TRUE)
 ```

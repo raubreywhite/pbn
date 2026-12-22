@@ -1,7 +1,7 @@
 # Start a project version
 
 `initialize_project()` sets the paths of a project version and sources
-its functions folder. It MUST be the first call in every `vNN_run.R`.
+its functions folder. It MUST be the first call in every `vNNN_run.R`.
 
 ## Usage
 
@@ -25,7 +25,7 @@ initialize_project(
 
 - version:
 
-  The version, written as `"v"` and two digits, for example `"v01"`.
+  The version, written as `"v"` and three digits, for example `"v001"`.
 
 - home:
 
@@ -116,26 +116,23 @@ folders.
 `initialize_project()` does these steps in this order:
 
 1.  It reads the rules of
-    [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
+    [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md)
     from `home/pbn.yml`. It stops on each error of `pbn.yml` that stops
-    [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md),
+    [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md),
     also when the file is missing. It stops when an `.R` file at the top
     of `<version>_functions/` is a FAIL of the rule `loc_per_file`. The
     limit, the level and the section `allow` of `pbn.yml` act as in
-    [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md).
+    [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md).
     The error names each file with its count of code lines and the
     limit.
 
 2.  It computes the md5 of `<version>_run.R` and of each file in
     `<version>_functions/`, before it sources them.
     [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
-    stores them in `manifest$source_md5`, without
-    `<version>_functions/blocks.R`. From the rule set
-    `house_2026_11_26`, it also leaves out
-    `<version>_functions/formatters.R`, see `source_md5` of
-    [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md).
-    The section The md5 of the run script gives the text of the run
-    script that the md5 leaves out.
+    stores those of the functions folder in `manifest$source_md5`, and
+    that of the run script in `manifest$run_script_md5`. The section The
+    md5 of the run script gives the text of the run script that the md5
+    leaves out.
 
 3.  It lists each file under each folder of `folders` that exists, at
     any depth, with its size and its modification time. This is the
@@ -170,7 +167,7 @@ path of `folders`, `one_file_home` and `one_file_folders`. So
 builds from it never holds `//`. A root keeps its separator: `"N:/"` and
 `"/"` stay as they are.
 
-The results folder is `<home>/<version>_results`.
+The results folder is `<home>/results/<version>`.
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
 creates it. `initialize_project()` creates no folder, also no folder
 with today's date. It stops when `<version>_functions/` does not exist.
@@ -203,7 +200,7 @@ target, and [`list.files()`](https://rdrr.io/r/base/list.files.html)
 follows a link to a folder. A broken link stops `initialize_project()`.
 It also stops when a folder of `folders` is inside another or is the
 same folder. It stops when a folder holds or is inside
-`<version>_results/` or `<version>_cache_gitexclude/`, because pbn
+`results/<version>/` or `<version>_cache_gitexclude/`, because pbn
 writes there in each run. A folder elsewhere inside `home` is allowed.
 
 A file that changed in place, and kept its size and the second of its
@@ -222,18 +219,16 @@ has results to compare. In a project that is not one-file, give
 project gets the same labels without it, see the section The folder
 fake/. It is about the scenario `"real"` only:
 
-- The manifest of the real results gets `fake_real_data = TRUE`. It is
-  `FALSE` without the flag. A fake scenario has no such field.
+- The manifest of the real results gets `fake = TRUE`. It is `FALSE`
+  without the flag. A fake scenario always has `fake = TRUE`.
 
 - The run log says that the scenario `real` ran on fake real data, in
   the sections Run and History. The sections Data and Exclusions name
   the scenario `real (fake real data)`.
 
 - [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
-  writes the output of `"real"` as fake output, into `output_fake_data/`
-  of its folder with the prefix `fake_data_`, and
-  [`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md)
-  marks its figures. It deletes an old `output/` there.
+  starts the name of each file of `"real"` with `fake_data_`, and puts
+  the label "FAKE DATA" on each figure.
 
 - [`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
   and
@@ -244,15 +239,14 @@ The argument decides only what
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
 writes into the manifest.
 [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md),
-[`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md),
 [`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
 and [`show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
-read `fake_real_data` from the manifest of the real results on the disk.
-So an R session without the argument still marks such results, and an R
-session with it never marks results from real data.
+read `fake` from the manifest of the real results on the disk. So an R
+session without the argument still marks such results, and an R session
+with it never marks results from real data.
 
 - The rule `real_results_are_fake` of
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
+  [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md)
   warns while such real results are on the disk.
 
 [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
@@ -269,14 +263,12 @@ A one-file project is a project whose run script `<version>_run.R` gives
 `one_file_home` in a top-level call `pbn::initialize_project()`. pbn
 finds this from the parse of the run script, and evaluates nothing. In a
 one-file project on this computer, the scenario `"real"` is in
-`<version>_results/fake/`, and not in `<version>_results/real/`:
+`results/<version>/fake/`, and not in `results/<version>/real/`:
 
 - [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md),
   [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md),
   [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md),
   [`show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md),
-  [`txt()`](https://www.rwhite.no/pbn/reference/txt.md),
-  [`update_blocks()`](https://www.rwhite.no/pbn/reference/update_blocks.md),
   [`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)
   and [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) read
   and write the scenario `"real"` in `fake/`. No function of pbn creates
@@ -285,8 +277,8 @@ one-file project on this computer, the scenario `"real"` is in
 - `real/` holds only the real results that come back from the server.
 
 - `one_file_home` says that the data on this computer are fake. So pbn
-  writes `fake_real_data = TRUE` into the manifest of `fake/`, and the
-  labels of the section Fake real data apply. The call MUST NOT give
+  writes `fake = TRUE` into the manifest of `fake/`, and the labels of
+  the section Fake real data apply. The call MUST NOT give
   `fake_real_data = TRUE`, and it stops.
 
 `fake/` stands in for the real results. It is not one of the fake
@@ -308,7 +300,7 @@ project that never goes to a server gives neither. The run script holds
 the paths, and a commented line `# pbn::to_one_file()` follows the call:
 
     pbn::initialize_project(
-      version = "v01",
+      version = "v001",
       home = ".",
       folders = c(main = "../data"),
       one_file_home = "N:/durable/project",
@@ -340,7 +332,7 @@ the manifest, a cache key or the run log.
 
 ## The md5 of the run script
 
-`manifest$source_md5` holds the md5 of `<version>_run.R` without the
+`manifest$run_script_md5` holds the md5 of `<version>_run.R` without the
 text that cannot change the results and that a project adds for the
 server:
 
@@ -383,16 +375,28 @@ elements:
   the file. The run log names the project with it.
 
 - `source_md5`, the md5 of the run script and of each file of the
-  functions folder on that computer. The manifest stores it.
+  functions folder on that computer. The manifest stores them.
 
 - `code`, the code of the functions folder as one quoted block, in the
   order that org sources the files.
 
+- `files`, a list with the md5 and the text of each file of the
+  functions folder, of `manuscript/blocks.R` and of
+  `manuscript/formatters.R`. A list without one of them stops.
+
 With `generated`, `initialize_project()` reads no `pbn.yml`, needs no
 functions folder, and checks no code lines. It evaluates `code` in `env`
-in the place of the source of the functions folder. A use of the cache
-then does not check the `data_*.R` files on the disk, because the code
-is in the file.
+in the place of the source of the functions folder. It writes `files`
+byte by byte into a new temporary folder. It stops when an md5 is not
+that of the project.
+[`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md),
+[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md),
+[`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
+and
+[`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+read the code of the blocks there. R deletes the folder at the end of
+the R session. A use of the cache then does not check the `data_*.R`
+files on the disk, because the code is in the file.
 
 ## See also
 
@@ -401,7 +405,6 @@ builds and runs a small fake project.
 
 Other project setup:
 [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md),
-[`end_unless_real()`](https://www.rwhite.no/pbn/reference/end_unless_real.md),
 [`folder()`](https://www.rwhite.no/pbn/reference/folder.md),
 [`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md),
 [`real_data_is_fake()`](https://www.rwhite.no/pbn/reference/real_data_is_fake.md),
@@ -412,26 +415,26 @@ Other project setup:
 
 ``` r
 home <- file.path(tempdir(), "pbn_initialize_example")
-dir.create(file.path(home, "v01_functions"), recursive = TRUE)
-writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
+dir.create(file.path(home, "v001_functions"), recursive = TRUE)
+writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 writeLines(
   "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = c(1, 3)))",
-  file.path(home, "v01_functions", "_cfg.R")
+  file.path(home, "v001_functions", "_cfg.R")
 )
 
 env <- new.env()
 p <- pbn::initialize_project(
-  version = "v01",
+  version = "v001",
   home = home,
   folders = c(main = file.path(home, "data")),
   env = env
 )
 #> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/Rtmpxit1KT/pbn_initialize_example/v01_functions into 
+#> Sourcing all code inside /tmp/RtmpPAMXG5/pbn_initialize_example/v001_functions into 
 p$results
-#> [1] "/tmp/Rtmpxit1KT/pbn_initialize_example/v01_results"
+#> [1] "/tmp/RtmpPAMXG5/pbn_initialize_example/results/v001"
 pbn::folder("main")
-#> [1] "/tmp/Rtmpxit1KT/pbn_initialize_example/data"
+#> [1] "/tmp/RtmpPAMXG5/pbn_initialize_example/data"
 env$CFG$scenarios
 #>   scenario sims
 #> 1     real    1

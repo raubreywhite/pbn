@@ -4,7 +4,7 @@
 simulation of a run, and stacks the simulations. It checks the fake
 scenarios with their `expect_` functions, and writes no results file
 when an object fails
-[`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md).
+[`writeit::check_results()`](https://www.rwhite.no/writeit/reference/check_results.html).
 
 ## Usage
 
@@ -48,8 +48,9 @@ Invisibly, a data.frame of every assertion, with the columns `scenario`,
 Call
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
 first. For each scenario and simulation, `save_results()` builds one
-results object, a named list. Its first element is `manifest`. When a
-data function returned a
+results object, a named list.
+[`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
+gives its element `manifest` first. When a data function returned a
 [`cohort::CohortPipeline`](https://www.rwhite.no/cohort/reference/CohortPipeline.html),
 the next element is `exclusions`, the exclusion tables of the cohorts
 row-bound in the order of
@@ -86,65 +87,27 @@ the order of the plan:
   [`add_analyses()`](https://www.rwhite.no/pbn/reference/add_analyses.md)
   gives the order of `<i>`.
 
-The `manifest` is a list with these elements:
+[`writeit::write_results()`](https://www.rwhite.no/writeit/reference/write_results.html)
+writes each results file with its `manifest`. Its help page gives the
+elements `writer`, `r_version`, `packages`, `run_date`, `version`,
+`source_md5` and `data_files`. `save_results()` adds these rules:
 
-- `pbn_version` and `r_version`.
+- `packages` also holds the packages loaded on a worker of
+  [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md) at the
+  end of the run. An example is the package of a model. With 2 or more
+  workers, this R session also loads doFuture and the packages that it
+  imports, such as future, so the list then holds these too.
 
-- `packages`, a named character vector. The names are the attached and
-  loaded packages of this R session that are not base packages, and the
-  values are their versions. `qs2` is always in the list, because it
-  writes the file. With 2 or more workers of
-  [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md), the
-  list also holds the packages loaded on a worker at the end of the run.
-  An example is the package of a model. With 2 or more workers, this R
-  session also loads doFuture and the packages that it imports, such as
-  future, so the list then holds these too.
-
-- `run_date`, the date of the call as `YYYY-MM-DD`. It has no time, so
-  two runs on one day with the same inputs and packages write the same
-  bytes.
-
-- `version`, `scenario`, `sim` and `sims`.
-
-- `settings`, the named list of the setting columns of the scenario. It
-  is an empty list when there are none.
-
-- `source_md5`, the md5 of `<version>_run.R` and of each file in
-  `<version>_functions/` at any depth, also a file that is not an `.R`
-  file, named by the path relative to `home`. The one file that it MAY
-  leave out is `<version>_functions/blocks.R`, the blocks of
-  [`show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md).
+- `source_md5` has the md5 of each file in `<version>_functions/` at any
+  depth, also a file that is not an `.R` file. The names are the paths
+  relative to `home`.
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
-  leaves it out only when it cannot change the results, which is when
-  each of these holds:
+  computes the md5 before it sources the files. No file of `manuscript/`
+  is in it, so a change of a block or a figure keeps the results
+  current.
 
-  - it parses.
-
-  - each top-level expression assigns with `<-` or `=` a name to
-    `function(...)`, or `blocks` to `list(...)`.
-
-  - no other file of the folder assigns one of its names.
-
-  - no other file and no run script uses one of its names.
-
-  Otherwise `source_md5` holds it, also when the rule `blocks_list` of
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  is `warn` or `off`. From the rule set `house_2026_11_26`,
-  [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
-  also leaves out `<version>_functions/formatters.R`, the formatters of
-  [`block()`](https://www.rwhite.no/pbn/reference/block.md), under the
-  same conditions. Its only shape is a name assigned to `function(...)`,
-  and only `blocks.R` MAY use its names. A change of a blocks file of
-  that shape thus keeps the results current.
-  [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
-  computes the md5 before it sources the files. The cache key of
-  [`add_data()`](https://www.rwhite.no/pbn/reference/add_data.md) holds
-  the md5 of the files `data_*.R` only, so it never held `blocks.R`. The
-  rule `manifest_source` needs the run script in `source_md5`, so
-  `save_results()` stops when `<version>_run.R` did not exist.
-
-- For the scenario `"real"` only, `data_files`, the fingerprint of the
-  files under the folders of `folders` of
+- `data_files` is there for the scenario `"real"` only. It is the
+  fingerprint of the files under the folders of `folders` of
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   when [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md)
   started. It is a data.frame with the columns `file`, `size` and
@@ -161,9 +124,29 @@ The `manifest` is a list with these elements:
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   ran.
 
-- For the scenario `"real"` only, `fake_real_data`, `TRUE` or `FALSE`:
-  the argument `fake_real_data` of
+`save_results()` gives these elements as `manifest_extra`:
+
+- `pbn_version`, `scenario`, `sim` and `sims`.
+
+- `fake`, `TRUE` for each fake scenario and for real results from fake
+  real data, see `fake_real_data` of
+  [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
+  and `FALSE` otherwise. The stamp of the blocks takes it.
+
+- `output`, `TRUE` when
+  [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+  draws the scenario: `real`, and each scenario with `output` `TRUE` in
+  `CFG$scenarios`.
+
+- `run_script_md5`, the md5 of `<version>_run.R` without the paths of
+  the server, see
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
+  It is not a part of `source_md5`, because writeit compares the md5 of
+  the bytes. `save_results()` stops when `<version>_run.R` did not
+  exist.
+
+- `settings`, the named list of the setting columns of the scenario. It
+  is an empty list when there are none.
 
 - For the scenario `"real"` only, `failed_fake_checks`, a character
   vector. It holds each fake scenario of the same call of
@@ -236,9 +219,10 @@ step that fails:
     the run log with its error.
 
 2.  It builds every results object, and the stacked object of each
-    scenario with more than 1 simulation, and checks each with
-    [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md).
-    On a failure, it prints each failed rule with
+    scenario with more than 1 simulation. It checks each with
+    [`writeit::check_results()`](https://www.rwhite.no/writeit/reference/check_results.html).
+    It also checks the manifest and the exclusion table with rules of
+    pbn. On a failure, it prints each failed rule with
     [`cat()`](https://rdrr.io/r/base/cat.html), writes no results file
     and stops.
 
@@ -253,11 +237,16 @@ step that fails:
     them. For each scenario, it replaces `check.csv` with one failed
     assertion, `not checked yet`, so that
     [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
-    refuses the new results until step 4 checks them. It deletes the
-    folders `output/` and `output_fake_data/` of each scenario that it
-    writes, with one printed line. That output belongs to the results of
-    an earlier run. The section Output of the run log then says that
-    this run made no output, until
+    refuses the new results until step 4 checks them. It leaves the
+    folder `output/` of an earlier run as it is.
+    [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+    then writes only the files whose values or code changed, so a run
+    with the same values leaves a draft current. Without
+    [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md),
+    the rule `drawings_current` of
+    [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md)
+    fails each old file. The section Output of the run log then says
+    that this run made no output, until
     [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
     runs. Then it writes the files of the section The files. The files
     of the scenarios that are not in `scenarios` stay as they are.
@@ -267,7 +256,7 @@ step that fails:
     optional. The function MUST return a data.frame with at least one
     row and the columns `assertion`, `expected`, `observed` and `pass`.
     `save_results()` writes it to
-    `<version>_results/<scenario>/check.csv` and prints it. For `"real"`
+    `results/<version>/<scenario>/check.csv` and prints it. For `"real"`
     without `expect_real()`, it deletes `check.csv`. An error, zero rows
     or another shape is one failed assertion. A change of an object of
     the functions folder in place, for example `CFG`, adds one failed
@@ -279,7 +268,7 @@ step that fails:
     temporary file in the same folder and renames it, so a reader never
     sees a part of it.
 
-5.  It writes the run log `<version>_results/run.md`, also after a stop
+5.  It writes the run log `results/<version>/run.md`, also after a stop
     in step 2, 3 or 4. The section The run log gives its content.
 
 6.  After every scenario, it stops when a value of `pass` is not `TRUE`.
@@ -291,28 +280,18 @@ step that fails:
     [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
     stops on them until the assertions pass.
 
-7.  When the functions folder defines `blocks`, see
-    [`show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md),
-    it calls each block function on the results of each scenario of
-    `scenarios`. It reads them with
-    [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
-    and `sim = 1`. So for a scenario with 2 or more simulations, a block
-    gets simulation 1, and not the stacked results. It writes the values
-    of a scenario to `<version>_results/<scenario>/blocks.qs2`, a named
-    list with one value for each block, in the order of `blocks`. It
-    calls every block on every scenario before it writes a file. A block
-    fails on an error of its function, or on a value that is not a
-    data.frame or a character vector. A
-    [`block()`](https://www.rwhite.no/pbn/reference/block.md) fails on a
-    raw value that breaks the rule of
-    [`block()`](https://www.rwhite.no/pbn/reference/block.md), and
-    `blocks.qs2` holds its raw value. This step does not call the
-    formatter. At the first failure, it stops and writes no
-    `blocks.qs2`. The error is
-    `block <k> "<name>" failed on scenario <s>: <error>`. So a block
-    MUST work on the results of each fake scenario too. Without
-    `blocks`, this step writes nothing. The run log of step 5 does not
-    record this step.
+7.  It writes `results/<version>/<scenario>/blocks.qs2` of each scenario
+    of `scenarios` with
+    [`writeit::make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.html).
+    It stops when the project has no `manuscript/blocks.R`. The results
+    files of step 3 then stay. The results file of simulation 1 serves
+    to make, to check and to draw the blocks. That file is `results.qs2`
+    for a scenario with 1 simulation, and `sims_gitexclude/sim_0001.qs2`
+    for more. A block does not get the kinds of `gitexclude`. When a
+    block fails on one scenario, it stops with the name of the block and
+    of the scenario. No scenario of the call then keeps a `blocks.qs2`.
+    So a block MUST work on the results of each fake scenario too. The
+    run log of step 5 does not record this step.
 
 ## The run log
 
@@ -338,7 +317,7 @@ Markdown in ASCII, with these sections in this order:
 - `Failures`, only after a failure: the failed analyses with their
   errors, the number of analyses that did not run after the stop of the
   run, the failed assertions, and the failed rules of
-  [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md).
+  [`writeit::check_results()`](https://www.rwhite.no/writeit/reference/check_results.html).
 
 - `Scenarios`: the simulations and the analyses of each scenario.
 
@@ -352,8 +331,8 @@ Markdown in ASCII, with these sections in this order:
 
 - `Output` and `Files`: the files of
   [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
-  and the number of warnings of the output function for each scenario,
-  without their text. Then the results files, with their sizes.
+  and the number of warnings for each scenario, without their text. Then
+  the results files, with their sizes.
 
 - `Timings`: seconds on the clock. The wall seconds of each step of the
   main session, and of each scenario. Then the calls of each data step
@@ -379,16 +358,16 @@ value of the data. These errors get a number in the log:
 - the error of an `expect_` function that stopped,
 
 - the detail of each failed rule of
-  [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md),
+  [`writeit::check_results()`](https://www.rwhite.no/writeit/reference/check_results.html),
   which can quote a name of the project,
 
 - the error of `save_results()` itself, also in the checks of its
   arguments,
 
-- the error of the output function of
+- the error of
   [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md).
 
-The file `<version>_results/run_errors_gitexclude.md` holds the full
+The file `results/<version>/run_errors_gitexclude.md` holds the full
 text of each error under its number. In a git repository, pbn writes it
 only when git ignores it, as the line `*gitexclude*` of `.gitignore`
 does. Otherwise the log says that the file is missing. Each run deletes
@@ -403,8 +382,6 @@ Only the sections `When`, `Timings` and `History` change in every run.
 Two runs of the same code on one day, with the same data and cache, give
 the same other lines. So put `run.md` in git, and `git diff` shows the
 real changes of a run.
-[`render_run()`](https://www.rwhite.no/pbn/reference/render_run.md)
-renders the log to a PDF.
 
 pbn measures each time with
 [`proc.time()`](https://rdrr.io/r/base/proc.time.html) in the R session
@@ -431,10 +408,12 @@ history again.
 
 ## The files
 
-git gets the results of each scenario as one file, `results.qs2`, and
-never the results of each simulation. These are the files of
-`<version>_results/<scenario>/`. In a one-file project, the folder of
-`"real"` is `<version>_results/fake/`, see the section The folder fake/
+With the `.gitignore` of
+[`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md),
+git tracks the folder `real/`, and no result of a fake scenario. It
+never tracks the results of each simulation. These are the files of
+`results/<version>/<scenario>/`. In a one-file project, the folder of
+`"real"` is `results/<version>/fake/`, see the section The folder fake/
 of
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md):
 
@@ -463,19 +442,11 @@ folder.
 
 Before it writes a scenario, `save_results()` also deletes its
 `blocks.qs2`. So a call that stops before step 7 leaves no values of the
-blocks of an earlier run beside the new results. A block gets the
-results with the kinds of `gitexclude`. So a block that shows rows for
-each person writes them into `blocks.qs2`. The line `*gitexclude*` of
-`.gitignore` does not keep that file out of git.
+blocks of an earlier run beside the new results.
 
 `save_results()` stops when a file or a folder that it deletes is still
 there afterwards, for example because another program holds it open on
 Windows. The error names the file.
-
-pbn 2026.11.22 and older wrote the results of each simulation to
-`sim_<kkkk>/results.qs2`, and git tracked them. When `save_results()`
-writes a scenario with more than 1 simulation, it deletes each folder
-`sim_<kkkk>/` of that scenario, and prints one line.
 
 ## Stacking
 
@@ -507,9 +478,7 @@ each simulation and data element. Its columns are `sim`, `data`,
 `n_rows_data`, `n_rows_before_exclusions` and `n_rows_after_exclusions`.
 Each data.frame of an entry of `n_rows_lists` adds a row with the `data`
 `<element>[[i]]` and its rows in `n_rows_data`. The rule
-`no_row_per_person` of
-[`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md)
-reads it.
+`no_row_per_person` reads it.
 
 ## Two files
 
@@ -532,9 +501,8 @@ These rules apply:
 - In a git repository, it also stops when git does not ignore
   `results_gitexclude.qs2`.
 
-- [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md)
-  checks `results.qs2` and `sim_<kkkk>.qs2`, and not the files of
-  `gitexclude`.
+- The checks of the contract read `results.qs2` and `sim_<kkkk>.qs2`,
+  and not the files of `gitexclude`.
 
 - The simulations of the two files are stacked apart, with the rules of
   the section Stacking.
@@ -550,18 +518,16 @@ These rules apply:
 builds and runs a small fake project.
 
 Other results:
-[`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md),
-[`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md),
-[`render_run()`](https://www.rwhite.no/pbn/reference/render_run.md)
+[`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
 
 ## Examples
 
 ``` r
 home <- file.path(tempdir(), "pbn_save_example")
-dir.create(file.path(home, "v01_functions"), recursive = TRUE)
+dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 dir.create(file.path(home, "data"))
-writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
-writeLines("# The run script.", file.path(home, "v01_run.R"))
+writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
+writeLines("# The run script.", file.path(home, "v001_run.R"))
 writeLines(
   c(
     "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = 1))",
@@ -570,12 +536,24 @@ writeLines(
     "    observed = nrow(results$means), pass = nrow(results$means) == 1)",
     "}"
   ),
-  file.path(home, "v01_functions", "_cfg.R")
+  file.path(home, "v001_functions", "_cfg.R")
+)
+dir.create(file.path(home, "manuscript"))
+writeLines(
+  c(
+    "blocks <- list(",
+    "  means = writeit::block(",
+    "    function(results) return(results$means[1, c('mean', 'sd')]),",
+    "    format = 'mean_sd'",
+    "  )",
+    ")"
+  ),
+  file.path(home, "manuscript", "blocks.R")
 )
 env <- new.env()
-pbn::initialize_project("v01", home, c(main = file.path(home, "data")), env = env)
+pbn::initialize_project("v001", home, c(main = file.path(home, "data")), env = env)
 #> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/Rtmpxit1KT/pbn_save_example/v01_functions into 
+#> Sourcing all code inside /tmp/RtmpPAMXG5/pbn_save_example/v001_functions into 
 
 scenarios <- pbn::scenarios(env$CFG)
 p <- plnr::Plan$new()
@@ -583,15 +561,15 @@ pbn::add_data(p, "d", fn = function(scenario, sim) {
   return(data.frame(x = stats::rnorm(5)))
 })
 pbn::add_analyses(p, scenarios, name = "means", fn = function(data, argset) {
-  return(data.frame(mean_x = mean(data$d$x)))
+  return(data.frame(mean = mean(data$d$x), sd = stats::sd(data$d$x)))
 })
 r <- pbn::run_plan(p)
 pbn::save_results(r, p, scenarios)
 #> Assertions of the scenario "null":
 #>  assertion expected observed pass
 #>    one row        1        1 TRUE
-#> pbn: wrote the run log v01_results/run.md.
-names(pbn::read_results("v01", home = home))
+#> pbn: wrote the run log results/v001/run.md.
+names(pbn::read_results("v001", home = home))
 #> [1] "manifest" "means"   
 
 unlink(home, recursive = TRUE)

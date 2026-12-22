@@ -34,7 +34,7 @@ stops and prints the two arguments to add. It stops when the run script
 or a file of the functions folder changed after that call. It needs no
 results. So you MAY generate and read the file before the first full
 run. The results on the server go to
-`<one_file_home>/<version>_results/`.
+`<one_file_home>/results/<version>/`.
 
 The file holds these parts, in this order:
 
@@ -58,8 +58,23 @@ The file holds these parts, in this order:
     [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
     gives the rule.
 
-4.  A comment that says what to type next, for example
-    [`pbn::show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md).
+4.  A comment that says where the results are.
+
+`generated` also holds a copy of each file of the functions folder,
+`manuscript/blocks.R` and `manuscript/formatters.R`, byte by byte. The
+run on the server writes the copies into a temporary folder and compares
+their md5. A copy that changed on the clipboard stops the run before it
+reads data. Then
+[`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
+writes `blocks.qs2`, and
+[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+draws the blocks, with the same code and the same digests as here. A
+project without one of the two files in `manuscript/` stops
+`to_one_file()`.
+
+In a copy, `%` and each byte that is not printable ASCII is `%` and 2
+hex digits. A tab and a line end are escapes such as `\n`. The copy of a
+line of code stays readable.
 
 The section One file of
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
@@ -71,11 +86,12 @@ computer. On this computer,
 [`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)
 checks that the file gives the real results of the project.
 
-The functions `expect_<scenario>()` of the fake scenarios of
-`CFG$scenarios` are not in the file, because the run has the real data
-only. The comment lines directly above such a function go with it, up to
-a blank line or a line with code. `expect_real()` stays. The fake data
-code stays, because it is inside the data functions.
+The code of the run has no function `expect_<scenario>()` of the fake
+scenarios of `CFG$scenarios`, because the run has the real data only.
+The copies of the files still hold them, because the md5 covers the
+whole file. The comment lines directly above such a function go with it,
+up to a blank line or a line with code. `expect_real()` stays. The fake
+data code stays, because it is inside the data functions.
 
 The run script MAY give `fake_real_data = TRUE` for this computer. The
 file never does, because the server holds the real data.
@@ -116,7 +132,14 @@ token. The files of the project stay as they are:
   that is not UTF-8. It also stops on a string that is not valid UTF-8
   after its escapes. The error names the file and the line.
 
-- a path of the server or the name of the project folder is not ASCII.
+- a path of the server, the name of the project folder or the name of a
+  file in it is not ASCII.
+
+- a file in it holds the path of the project folder or of a folder of
+  `folders` on this computer, also in a comment. The error names the
+  file and the line. The call of
+  [`pbn::initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
+  MAY hold them, because the file gives the paths of the server there.
 
 - code that stays in the file uses a name of an `expect_<scenario>()`
   that the file leaves out. The file would stop on the server. The error
@@ -144,21 +167,23 @@ of this R session. The printed line names that folder.
 
 These are limits of the file:
 
-- The comments of the code go into the file as they are written, with
-  `<U+XXXX>` for a character that is not ASCII. So a comment with a path
-  of this computer reaches the server.
+- Another path of this computer in a comment reaches the server, such as
+  the home folder of the user.
 
 - The rule `no_absolute_paths` of
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  does not see a path with one name such as `"/data"`, or a path that
+  [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) does
+  not see a path with one name such as `"/data"`, or a path that
   [`paste0()`](https://rdrr.io/r/base/paste.html) or
   [`sprintf()`](https://rdrr.io/r/base/sprintf.html) builds. Such a path
   in the code reaches the server too.
 
+- Each file of the functions folder reaches the server, also one that is
+  no R code.
+
 Put the file in git. It is what ran on the server.
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-knows its name, and its code rules do not read it, because it holds the
-paths of the server by design.
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) knows
+its name, and its code rules do not read it, because it holds the paths
+of the server by design.
 
 ## See also
 

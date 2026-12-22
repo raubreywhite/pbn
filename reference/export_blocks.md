@@ -2,8 +2,7 @@
 
 `export_blocks()` prints the raw value of each block as R code, in pages
 with a checksum. `import_blocks()` reads the captured pages into
-`<version>_results/real/blocks.qs2`, and `read_blocks()` returns those
-values for a manuscript.
+`results/<version>/real/blocks.qs2`, with the stamp of writeit.
 
 ## Usage
 
@@ -16,15 +15,13 @@ export_blocks(
 )
 
 import_blocks(version, home = ".")
-
-read_blocks(version, home = ".")
 ```
 
 ## Arguments
 
 - version:
 
-  The version, for example `"v01"`. For `export_blocks()`, the default
+  The version, for example `"v001"`. For `export_blocks()`, the default
   `NULL` is the version of the last
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   in this R session.
@@ -55,8 +52,7 @@ read_blocks(version, home = ".")
 ## Value
 
 `export_blocks()`: invisibly, the printed lines. `import_blocks()`:
-invisibly, the path of the `blocks.qs2` that it wrote. `read_blocks()`:
-a named list with the raw value of each block.
+invisibly, the path of the `blocks.qs2` that it wrote.
 
 ## Details
 
@@ -68,13 +64,10 @@ It needs
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
 in this R session, and it reads the blocks and the real results as
 [`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
-does. For each block, it keeps the raw value, the value that
-[`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
-writes to `blocks.qs2`. It does not call the formatter of a
-[`block()`](https://www.rwhite.no/pbn/reference/block.md). It turns a
-data.table into a data.frame, because R cannot read the pointer of a
-data.table back. It stops on a block that stops, and the error names the
-block.
+does. For each block, it prints the raw value of `blocks.qs2`, without
+its formatter. It leaves out the pointer of a data.table, because R
+cannot write one as text. `import_blocks()` makes the pointer again, so
+each table comes back as it was, also a table in a list.
 
 The text of block `k` is the output of base R
 [`dput()`](https://rdrr.io/r/base/dput.html) for a list. The list holds
@@ -86,28 +79,41 @@ after the import is the same double.
 
 Each page has at most 35 lines: a header line and at most 34 lines of
 text. The header line is
-`pbn-blocks <version> run <run date> block <k>/<n> page <p>/<P> md5 <m>`.
+`pbn-blocks <version> run <run date> export <e> block <k>/<n> page <p>/<P> md5 <m>`.
 The run date is that of
 [`show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md).
-`<m>` is the first 8 hex characters of
+`<e>` is the first 8 hex characters of the md5 of the text of all pages,
+with the session information. So the pages of two exports of one day
+have other header lines, unless all their text is the same. `<m>` is the
+first 8 hex characters of
 [`tools::md5sum()`](https://rdrr.io/r/tools/md5sum.html) of the text
 lines of the page. pbn takes them without trailing white space, joined
 by `"\n"`, with no final newline. An empty line follows each page.
 
-When the real results have `fake_real_data` `TRUE` in their manifest,
-each header line ends with the token ` fake`. Examples are a run of a
-one-file project on this computer, see
+When the real results have `fake` `TRUE` in their manifest, each header
+line ends with the token ` fake`. Examples are a run of a one-file
+project on this computer, see
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
 The pages of real data have no token.
 
-After the blocks come the pages of the session information, with the
-header line `pbn-session <version> run <run date> page <p>/<P> md5 <m>`,
-and the token ` fake` as above. Its text is the output of
-[`dput()`](https://rdrr.io/r/base/dput.html) of a list: the fields
-`pbn_version`, `r_version`, `run_date`, `version`, `scenario`,
-`source_md5` and `packages` of the manifest of the real results, see
-[`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md),
-and `platform`, `sysname` and `running` of the R session of the export.
+After the blocks come the pages of the session information. Their header
+line is
+`pbn-session <version> run <run date> export <e> page <p>/<P> md5 <m>`,
+and the token ` fake` as above. The text is the output of
+[`dput()`](https://rdrr.io/r/base/dput.html) of a list with these
+elements:
+
+- `pbn_version`, `r_version`, `run_date`, `version`, `scenario`,
+  `source_md5`, `run_script_md5` and `packages` of the manifest of the
+  real results, see
+  [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md).
+
+- `stamp`, the stamp of the values, see
+  [`writeit::blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.html).
+
+- `values_md5`, the md5 of the text of all blocks.
+
+- `platform`, `sysname` and `running` of the R session of the export.
 
 Before the first page, `export_blocks()` prints a line that starts with
 `Warning:` for each block whose raw value holds more than `max_numbers`
@@ -139,7 +145,7 @@ OCR confuses the letter O with 0 and B with 8.
 ### import_blocks()
 
 Copy or type the pages from the screen of the server into
-`<version>_results/real/export_blocks.txt`. `import_blocks()` reads that
+`results/<version>/real/export_blocks.txt`. `import_blocks()` reads that
 file. It removes the trailing white space of each line and each empty
 line, and it ignores the lines before the first header line. The lines
 after a header line, up to the next header line, are the text of that
@@ -149,8 +155,9 @@ page.
 
 - the file has no header line,
 
-- a header line names another version, or the pages name more than one
-  run date or more than one count of blocks,
+- a header line names another version,
+
+- the pages name more than one run date, export or count of blocks,
 
 - some header lines end with the token ` fake` and some do not,
 
@@ -178,48 +185,30 @@ Read only those lines again. It then stops on a wrong md5 of all the
 hex. Else it decompresses the pages and checks them as above.
 
 It checks the pages of the session information as it checks a page of a
-block, and writes their text to
-`<version>_results/real/session_info.txt`. Read it with
-`eval(parse("session_info.txt"))`. A file of an older pbn has no such
-pages: `import_blocks()` then writes no `session_info.txt`, and it
-deletes the `session_info.txt` of an earlier import. It stops when the
-session information and the blocks differ in the run date or the token
-fake.
+block. It stops when the md5 of the text of all pages is not the export
+of the header lines. It also stops when the md5 of the text of all
+blocks is not `values_md5`. It writes the text of these pages to
+`results/<version>/real/session_info.txt`. Read it with
+`eval(parse("session_info.txt"))`. It stops when the file has no such
+pages, or when they hold no stamp or no `values_md5`. It also stops when
+the session information and the blocks differ in the run date, the
+export or the token fake.
 
 It rebuilds each value with
 `eval(parse(text = text), envir = baseenv())`. So import only the pages
 that `export_blocks()` printed, because `import_blocks()` runs the file
 as R code. It writes the named list of the values to
-`<version>_results/real/blocks.qs2` and overwrites that file. It writes
+`results/<version>/real/blocks.qs2` and overwrites that file. It writes
 there in a one-file project too, where the scenario `real` of this
 computer is in `fake/`, see
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
-When the pages end with the token ` fake`, the list has the attribute
-`pbn_fake = TRUE`.
-
-### read_blocks()
-
-`read_blocks()` returns `<version>_results/real/blocks.qs2` when it
-exists. Else it returns the `blocks.qs2` of the scenario `real` of this
-computer, and it gives a warning that the numbers are fake. In a
-one-file project that file is `<version>_results/fake/blocks.qs2`. In a
-project that is not one-file it is `real/blocks.qs2` itself, so
-`read_blocks()` stops.
-[`txt()`](https://www.rwhite.no/pbn/reference/txt.md) and
-[`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-read the blocks in the same way. The rule `built_reads_source` of
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-says which functions a manuscript in `manuscript/built/` MUST use.
-
-The values are fake when they come from another file than
-`real/blocks.qs2`, or when `real/blocks.qs2` has `pbn_fake = TRUE`. For
-fake values in a document that knitr renders, such as a `.qmd` or an
-`.Rmd`, `read_blocks()`,
-[`txt()`](https://www.rwhite.no/pbn/reference/txt.md) and
-[`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-add a knitr document hook. The hook puts the line `**FAKE DATA**` once
-at the top of the output, after the YAML header. A document that reads
-only real values gets no such line.
+[`writeit::write_blocks()`](https://www.rwhite.no/writeit/reference/write_blocks.html)
+writes the file with the stamp of the pages. So
+[`writeit::read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.html)
+with `blocks_only = TRUE` finds a change of the code of the values after
+the export. Run
+[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+to draw the blocks.
 
 ## See also
 

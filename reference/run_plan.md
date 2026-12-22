@@ -146,7 +146,7 @@ message below 900 bytes. When 2 or more analyses fail and all have the
 same error, the message says so. The results files of an earlier run
 stay as they are. After
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
-`run_plan()` writes the run log `<version>_results/run.md` with the
+`run_plan()` writes the run log `results/<version>/run.md` with the
 failures before it stops. The section The run log of
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
 describes it.
@@ -155,7 +155,7 @@ After
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
 `run_plan()` first replaces the run log with one that says that the run
 has not finished, and deletes the errors file
-`<version>_results/run_errors_gitexclude.md`. A call of `run_plan()`
+`results/<version>/run_errors_gitexclude.md`. A call of `run_plan()`
 without
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
 after it leaves this log.

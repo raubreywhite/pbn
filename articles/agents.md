@@ -19,7 +19,7 @@ pbn applies these rules to a statistical analysis project, in four
 layers. This article shows each layer, and three mistakes of an agent
 that pbn stops.
 
-![](data:image/svg+xml;base64,PHN2ZyB2aWV3Ym94PSIwIDAgNjQwIDMwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InB5ci10aXRsZSIgc3R5bGU9IndpZHRoOiAxMDAlOyBtYXgtd2lkdGg6IDY0MHB4OyBoZWlnaHQ6IGF1dG87IGRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsgZm9udC1mYW1pbHk6IGluaGVyaXQ7Ij48dGl0bGUgaWQ9InB5ci10aXRsZSI+CkZvdXIgbGF5ZXJzLiBUaGUgd2lkZXN0LCBhdCB0aGUgdG9wLCBpcyB0aGUgbGF5b3V0IGFuZCB0aGUgQVBJIG9mIHBibi4KQmVsb3cgaXQgYXJlIHRoZSBjaGVja3MsIHRoZW4gdmVyaWZpY2F0aW9uIG9uIGZha2UgZGF0YS4gVGhlIG5hcnJvd2VzdCwKYXQgdGhlIGJvdHRvbSwgaXMgcHJvc2UgZm9yIHRoZSBhZ2VudC4KPC90aXRsZT4KPGcgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMSIgZmlsbC1vcGFjaXR5PSIwLjE4Ij48cG9seWdvbiBwb2ludHM9IjEwLDEwIDYzMCwxMCA1OTAsNzUgNTAsNzUiIGZpbGw9IiMyMTY2YWMiPjwvcG9seWdvbj48cG9seWdvbiBwb2ludHM9IjUwLDgwIDU5MCw4MCA1NTAsMTQ1IDkwLDE0NSIgZmlsbD0iIzIxNjZhYyIgZmlsbC1vcGFjaXR5PSIwLjEzIj48L3BvbHlnb24+PHBvbHlnb24gcG9pbnRzPSI5MCwxNTAgNTUwLDE1MCA1MTAsMjE1IDEzMCwyMTUiIGZpbGw9IiM0ZDkyMjEiPjwvcG9seWdvbj48cG9seWdvbiBwb2ludHM9IjEzMCwyMjAgNTEwLDIyMCA0NzAsMjg1IDE3MCwyODUiIGZpbGw9IiM5OTk5OTkiPjwvcG9seWdvbj48L2c+PGcgZmlsbD0iY3VycmVudENvbG9yIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjE1Ij48dGV4dCB4PSIzMjAiIHk9IjM4IiBmb250LXdlaWdodD0iYm9sZCI+MS7CoExheW91dMKgYW5kwqBBUEk6wqBvbmXCoHdhecKgdG/CoGRvwqBlYWNowqB0aGluZzwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjYwIiBmb250LXNpemU9IjEzIj5vbmXCoHJ1bsKgc2NyaXB0LMKgZm91csKgZGF0YcKgc3RlcHMswqBwYm46OmZvbGRlcigpLMKgbm/CoGFzc2lnbigpPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMTA4IiBmb250LXdlaWdodD0iYm9sZCI+Mi7CoENoZWNrczrCoGHCoGNvcnJlY3Rpb27CoHRoYXTCoGNvZGXCoGNhbsKgY2hlY2vCoGJlY29tZXPCoGHCoGNoZWNrPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMTMwIiBmb250LXNpemU9IjEzIj5jaGVja19wcm9qZWN0KCkswqB0aGXCoGNoZWNrc8KgYmV0d2VlbsKgdGhlwqBkYXRhwqBzdGVwczwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjE3OCIgZm9udC13ZWlnaHQ9ImJvbGQiPjMuwqBWZXJpZmljYXRpb27CoG9uwqBmYWtlwqBkYXRhPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMjAwIiBmb250LXNpemU9IjEzIj5zY2VuYXJpb3PCoHdpdGjCoGV4cGVjdGVkwqB2YWx1ZXMswqBjaGVjay5jc3YswqBydW4ubWQ8L3RleHQ+PHRleHQgeD0iMzIwIiB5PSIyNDgiIGZvbnQtd2VpZ2h0PSJib2xkIj40LsKgUHJvc2U8L3RleHQ+PHRleHQgeD0iMzIwIiB5PSIyNzAiIGZvbnQtc2l6ZT0iMTMiPkFHRU5UUy5tZCzCoHBibi5tZDwvdGV4dD48L2c+PC9zdmc+)
+![](data:image/svg+xml;base64,PHN2ZyB2aWV3Ym94PSIwIDAgNjQwIDMwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InB5ci10aXRsZSIgc3R5bGU9IndpZHRoOiAxMDAlOyBtYXgtd2lkdGg6IDY0MHB4OyBoZWlnaHQ6IGF1dG87IGRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsgZm9udC1mYW1pbHk6IGluaGVyaXQ7Ij48dGl0bGUgaWQ9InB5ci10aXRsZSI+CkZvdXIgbGF5ZXJzLiBUaGUgd2lkZXN0LCBhdCB0aGUgdG9wLCBpcyB0aGUgbGF5b3V0IGFuZCB0aGUgQVBJIG9mIHBibi4KQmVsb3cgaXQgYXJlIHRoZSBjaGVja3MsIHRoZW4gdmVyaWZpY2F0aW9uIG9uIGZha2UgZGF0YS4gVGhlIG5hcnJvd2VzdCwKYXQgdGhlIGJvdHRvbSwgaXMgcHJvc2UgZm9yIHRoZSBhZ2VudC4KPC90aXRsZT4KPGcgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMSIgZmlsbC1vcGFjaXR5PSIwLjE4Ij48cG9seWdvbiBwb2ludHM9IjEwLDEwIDYzMCwxMCA1OTAsNzUgNTAsNzUiIGZpbGw9IiMyMTY2YWMiPjwvcG9seWdvbj48cG9seWdvbiBwb2ludHM9IjUwLDgwIDU5MCw4MCA1NTAsMTQ1IDkwLDE0NSIgZmlsbD0iIzIxNjZhYyIgZmlsbC1vcGFjaXR5PSIwLjEzIj48L3BvbHlnb24+PHBvbHlnb24gcG9pbnRzPSI5MCwxNTAgNTUwLDE1MCA1MTAsMjE1IDEzMCwyMTUiIGZpbGw9IiM0ZDkyMjEiPjwvcG9seWdvbj48cG9seWdvbiBwb2ludHM9IjEzMCwyMjAgNTEwLDIyMCA0NzAsMjg1IDE3MCwyODUiIGZpbGw9IiM5OTk5OTkiPjwvcG9seWdvbj48L2c+PGcgZmlsbD0iY3VycmVudENvbG9yIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjE1Ij48dGV4dCB4PSIzMjAiIHk9IjM4IiBmb250LXdlaWdodD0iYm9sZCI+MS7CoExheW91dMKgYW5kwqBBUEk6wqBvbmXCoHdhecKgdG/CoGRvwqBlYWNowqB0aGluZzwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjYwIiBmb250LXNpemU9IjEzIj5vbmXCoHJ1bsKgc2NyaXB0LMKgZm91csKgZGF0YcKgc3RlcHMswqBwYm46OmZvbGRlcigpLMKgbm/CoGFzc2lnbigpPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMTA4IiBmb250LXdlaWdodD0iYm9sZCI+Mi7CoENoZWNrczrCoGHCoGNvcnJlY3Rpb27CoHRoYXTCoGNvZGXCoGNhbsKgY2hlY2vCoGJlY29tZXPCoGHCoGNoZWNrPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMTMwIiBmb250LXNpemU9IjEzIj5jaGVja19hbGwoKSzCoHRoZcKgY2hlY2tzwqBiZXR3ZWVuwqB0aGXCoGRhdGHCoHN0ZXBzPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMTc4IiBmb250LXdlaWdodD0iYm9sZCI+My7CoFZlcmlmaWNhdGlvbsKgb27CoGZha2XCoGRhdGE8L3RleHQ+PHRleHQgeD0iMzIwIiB5PSIyMDAiIGZvbnQtc2l6ZT0iMTMiPnNjZW5hcmlvc8Kgd2l0aMKgZXhwZWN0ZWTCoHZhbHVlcyzCoGNoZWNrLmNzdizCoHJ1bi5tZDwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjI0OCIgZm9udC13ZWlnaHQ9ImJvbGQiPjQuwqBQcm9zZTwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjI3MCIgZm9udC1zaXplPSIxMyI+QUdFTlRTLm1kLMKgcGJuLm1kPC90ZXh0PjwvZz48L3N2Zz4=)
 
 The layers of pbn, after Tan. pbn puts most of its code into layers 1
 and 2. Code enforces them. A project can turn a rule down to warn or off
@@ -62,18 +62,18 @@ fit_models <- function(data, argset) {
 }
 ```
 
-`run()` runs `v01_run.R` as `Rscript v01_run.R` does. It returns the
+`run()` runs `v001_run.R` as `Rscript v001_run.R` does. It returns the
 exit status and the lines of output:
 
 ``` r
 run <- function() {
-  out <- callr::rscript(file.path(home, "v01_run.R"), wd = home, show = FALSE, fail_on_status = FALSE)
+  out <- callr::rscript(file.path(home, "v001_run.R"), wd = home, show = FALSE, fail_on_status = FALSE)
   list(status = out$status, lines = strsplit(paste(out$stdout, out$stderr), "\r?\n")[[1]])
 }
 green <- run()
 green$status
 #> [1] 0
-correct <- pbn::read_results("v01", home = home)$models
+correct <- pbn::read_results("v001", home = home)$models
 ```
 
 ## Layer 1: one way to do each thing
@@ -84,11 +84,12 @@ choice. pbn removes the choice:
 
 | An agent would otherwise choose | What pbn sets |
 |----|----|
-| where a file goes | one layout, and [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md) warns about a path that the layout does not name |
+| where a file goes | one layout, and [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) warns about a path that the layout does not name |
 | where an exclusion happens | the step `cohort` only, through `$exclude_and_track()`, so that the exclusion table counts it |
 | how code reaches the data | [`pbn::folder()`](https://www.rwhite.no/pbn/reference/folder.md) only. No absolute path and no environment variable. |
 | where an analysis keeps state | nowhere. No [`assign()`](https://rdrr.io/r/base/assign.html) or `<<-`, and an analysis that changes `CFG` fails. |
-| how fake output looks | its own folder `output_fake_data/`, the name prefix `fake_data_`, and the label “FAKE DATA” that [`pbn::stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md) puts on a figure |
+| how a figure or a table is made | a block of `manuscript/blocks.R`, which [`pbn::make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md) draws |
+| how fake output looks | the name prefix `fake_data_`, and the label “FAKE DATA” on each figure |
 | what a run reports | one run log, `run.md`, in one format |
 
 pbn makes each of these decisions once, so a review does not need to
@@ -101,7 +102,7 @@ check. Here the agent drops the rows with a missing outcome in
 not count them:
 
 ``` r
-clean_file <- file.path(home, "v01_functions", "data_clean.R")
+clean_file <- file.path(home, "v001_functions", "data_clean.R")
 clean_code <- readLines(clean_file)
 writeLines(sub("^  d$", "  d[!is.na(outcome)]", clean_code), clean_file)
 dropped <- run()
@@ -119,37 +120,46 @@ Each correction goes into code where it can. A check holds for every
 later agent. An agent can ignore a line of instructions.
 
 pbn contains the checks for the corrections that apply to every project.
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-checks the project folder against the rules that `pbn.yml` names, and
-`check_project.R` runs it in one line. Here an agent makes two changes.
-It writes the path of the data as an absolute path. It also adds its own
-version of
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) checks
+the project folder against the rules that `pbn.yml` names. They are the
+rules of pbn, of writeit and of checkit, see [The
+packages](https://www.rwhite.no/pbn/articles/stack.md). Here an agent
+makes two changes. It writes the path of the data as an absolute path.
+It also adds its own version of
 [`pbn::folder()`](https://www.rwhite.no/pbn/reference/folder.md) that
 reads an environment variable:
 
 ``` r
-raw_file <- file.path(home, "v01_functions", "data_raw.R")
+raw_file <- file.path(home, "v001_functions", "data_raw.R")
 raw_code <- readLines(raw_file)
 writeLines(sub('pbn::folder("main", "d.csv")', '"/home/ana/project/data/d.csv"', raw_code, fixed = TRUE), raw_file)
 writeLines(c(
   "folder <- function(name, file) {",
   '  file.path(Sys.getenv("DATA_DIR"), file)',
   "}"
-), file.path(home, "v01_functions", "data_folder.R"))
-checked <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
+), file.path(home, "v001_functions", "data_folder.R"))
+checked <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
 checked$status
 #> [1] 1
 cat(grep("^FAIL|PASS, ", strsplit(checked$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
-#> FAIL  no_local_copy_of_pbn_function  v01_functions/data_folder.R: defines folder, a pbn export. Fix: rename the function, or use the pbn export and correct any fault in pbn.
-#> FAIL  no_environment_variables  v01_functions/data_folder.R: Sys.getenv on line 2. Fix: put the value in CFG, and the folder of data in the argument folders of pbn::initialize_project().
-#> FAIL  no_absolute_paths  v01_functions/data_raw.R:3: "/home/ana/project/data/d.csv". Fix: start a path to data from pbn::folder(), and a path for output from the argument dir of the output function of pbn::make_outputs().
-#> 27 PASS, 0 WARN, 3 FAIL, 0 OFF
+#> FAIL  no_local_copy_of_pbn_function  v001_functions/data_folder.R: defines folder, a pbn export. Fix: rename the function, or use the pbn export and correct any fault in pbn.
+#> FAIL  results_pbn  results/v001/confounded/results.qs2: it comes from other code than the files on the disk now: v001_functions/data_folder.R is new. Fix: run vNNN_run.R again, or delete the scenario folder when CFG$scenarios has no such scenario.
+#> FAIL  results_pbn  results/v001/known/results.qs2: it comes from other code than the files on the disk now: v001_functions/data_folder.R is new. Fix: run vNNN_run.R again, or delete the scenario folder when CFG$scenarios has no such scenario.
+#> FAIL  results_pbn  results/v001/real/results.qs2: it comes from other code than the files on the disk now: v001_functions/data_folder.R is new. Fix: run vNNN_run.R again, or delete the scenario folder when CFG$scenarios has no such scenario.
+#> FAIL  results_current  results/v001/confounded/results.qs2: these files differ from their md5 in the manifest: v001_functions/data_raw.R. Fix: run vNNN_run.R again.
+#> FAIL  results_current  results/v001/known/results.qs2: these files differ from their md5 in the manifest: v001_functions/data_raw.R. Fix: run vNNN_run.R again.
+#> FAIL  results_current  results/v001/real/results.qs2: these files differ from their md5 in the manifest: v001_functions/data_raw.R. Fix: run vNNN_run.R again.
+#> FAIL  no_environment_variables  v001_functions/data_folder.R: Sys.getenv on line 2. Fix: put the value in CFG, and the folder of data in the argument folders of pbn::initialize_project().
+#> FAIL  no_absolute_paths  v001_functions/data_raw.R:3: "/home/ana/project/data/d.csv". Fix: start a path to data from pbn::folder(), and draw each output with a block of manuscript/blocks.R.
+#> 30 PASS, 0 WARN, 9 FAIL, 17 SKIP, 0 OFF
 writeLines(raw_code, raw_file)
-unlink(file.path(home, "v01_functions", "data_folder.R"))
+unlink(file.path(home, "v001_functions", "data_folder.R"))
 ```
 
 Each finding names the rule, the file, the line where one applies, and
-the fix. Tan also notes that an agent copies a workaround as if it were
+the fix. The rules `results_current` and `results_pbn` also fail the
+results of each scenario, because a file changed and another came after
+the run. Tan also notes that an agent copies a workaround as if it were
 the pattern of the code. The rule `no_local_copy_of_pbn_function` stops
 one such workaround: a local copy that patches a pbn function. The fix
 belongs in pbn, where every project gets it.
@@ -157,8 +167,8 @@ belongs in pbn, where every project gets it.
 A project MAY set a rule to warn or off in `pbn.yml`. The finding then
 shows as WARN or OFF. A person who reads `pbn.yml` thus sees every
 exception of the project.
-[`?check_project`](https://www.rwhite.no/pbn/reference/check_project.md)
-lists the locked rules, which `pbn.yml` cannot change.
+[`?check_all`](https://www.rwhite.no/pbn/reference/check_all.md) lists
+the locked rules, which `pbn.yml` cannot change.
 
 Some requirements apply to one project only, for example a variable that
 MUST NOT be in a model. Put such a requirement in a check in a data
@@ -177,7 +187,7 @@ Here the agent simplifies `fit_models()`. It removes the adjustment for
 error:
 
 ``` r
-fit_file <- file.path(home, "v01_functions", "fit_models.R")
+fit_file <- file.path(home, "v001_functions", "fit_models.R")
 fit_code <- readLines(fit_file)
 writeLines(sub('if (argset$adjust == "x") "group + x" else "group"', '"group"', fit_code, fixed = TRUE), fit_file)
 grep("rhs <-", readLines(fit_file), value = TRUE)
@@ -193,7 +203,7 @@ group. To look at the real results of a failed run for debugging, read
 them with [`qs2::qs_read()`](https://rdrr.io/pkg/qs2/man/qs_read.html):
 
 ``` r
-simplified_real <- qs2::qs_read(file.path(home, "v01_results", "real", "results.qs2"))$models
+simplified_real <- qs2::qs_read(file.path(home, "results/v001", "real", "results.qs2"))$models
 rbind(correct = correct, simplified = simplified_real)[, c("estimate", "lower", "upper")]
 #>             estimate     lower     upper
 #> correct    0.5568597 0.1839498 0.9297696
@@ -204,7 +214,7 @@ The scenario `confounded` has the true log odds ratio 0.5. Two of its
 four assertions fail:
 
 ``` r
-check <- utils::read.csv(file.path(home, "v01_results", "confounded", "check.csv"))
+check <- utils::read.csv(file.path(home, "results/v001", "confounded", "check.csv"))
 check[, c("assertion", "observed", "pass")]
 #>                                              assertion
 #> 1         adjusted model: bias of estimate against 0.5
@@ -226,21 +236,25 @@ does not read the real results of a run with a fake scenario with a
 failed assertion:
 
 ``` r
-pbn::read_results("v01", scenario = "confounded", home = home)
+pbn::read_results("v001", scenario = "confounded", home = home)
 #> Error:
-#> ! /tmp/RtmpMsnN7A/pbn_agents/project/v01_results/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpMsnN7A/pbn_agents/project/v01_results/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpMsnN7A/pbn_agents/project/v01_results/confounded/results.qs2").
-pbn::read_results("v01", home = home)
+#> ! /tmp/RtmpKifi3C/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpKifi3C/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpKifi3C/pbn_agents/project/results/v001/confounded/results.qs2").
+pbn::read_results("v001", home = home)
 #> Error:
-#> ! manifest$failed_fake_checks of /tmp/RtmpMsnN7A/pbn_agents/project/v01_results/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpMsnN7A/pbn_agents/project/v01_results/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpMsnN7A/pbn_agents/project/v01_results/real/results.qs2").
+#> ! manifest$failed_fake_checks of /tmp/RtmpKifi3C/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpKifi3C/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpKifi3C/pbn_agents/project/results/v001/real/results.qs2").
 ```
 
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-also fails the project:
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) also
+fails the project. The run stopped before it wrote the blocks, so
+`check_blocks` fails too:
 
 ``` r
-checked <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
+checked <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
 cat(grep("^FAIL", strsplit(checked$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
-#> FAIL  scenario_checks  v01_results/confounded/check.csv: these assertions failed: adjusted model: bias of estimate against 0.5; adjusted model: coverage of 0.5 by the 90% interval. Fix: correct the analysis, and run the scenario again with pbn::run_plan() and pbn::save_results().
+#> FAIL  scenario_checks  results/v001/confounded/check.csv: these assertions failed: adjusted model: bias of estimate against 0.5; adjusted model: coverage of 0.5 by the 90% interval. Fix: correct the analysis, and run the scenario again with pbn::run_plan() and pbn::save_results().
+#> FAIL  check_blocks  results/v001/confounded/blocks.qs2: there is no such file, and each scenario folder with results needs it. Fix: declare the blocks in manuscript/blocks.R, and run vNNN_run.R again.
+#> FAIL  check_blocks  results/v001/known/blocks.qs2: there is no such file, and each scenario folder with results needs it. Fix: declare the blocks in manuscript/blocks.R, and run vNNN_run.R again.
+#> FAIL  check_blocks  results/v001/real/blocks.qs2: there is no such file, and each scenario folder with results needs it. Fix: declare the blocks in manuscript/blocks.R, and run vNNN_run.R again.
 ```
 
 Put the code back, and the run succeeds:
@@ -254,16 +268,15 @@ run()$status
 A person does not need to read every changed line to trust a run. These
 outputs show what the run did:
 
-- `v01_results/<scenario>/check.csv`: each assertion, what was expected
+- `results/v001/<scenario>/check.csv`: each assertion, what was expected
   and what was observed.
-- `v01_results/run.md`: the rows before and after the exclusions, the
+- `results/v001/run.md`: the rows before and after the exclusions, the
   exclusion tables, the assertions and the timings. It holds no text of
   an error, because an error can hold a value of the data. That text
   goes to `run_errors_gitexclude.md`, which git ignores.
 - the manifest in each results file: the md5 of the run script and of
-  each file of the functions folder that can change the results. For the
-  scenario `real`, it also holds the size and the modification time of
-  each data file.
+  each file of the functions folder. For the scenario `real`, it also
+  holds the size and the modification time of each data file.
 
 An assertion on fake data is correct only when its expected value is
 correct. A person chooses the fake scenarios and their expected values.
@@ -281,11 +294,11 @@ writes it from this template of pbn:
 cat(readLines(system.file("templates", "AGENTS.md", package = "pbn")), sep = "\n")
 # AGENTS.md
 
-Before you write code, run `Rscript -e 'pbn::rules()'`. It prints the rules this project is checked against.
+Before you write code, run `Rscript -e 'pbn::rules()'`, and before you report, run `Rscript -e 'pbn::check_all()'`. The first prints the rules, and the second checks them. Each finding names its fix.
 
 This project uses the R package pbn. Read its manual before you change code: https://www.rwhite.no/pbn/articles/pbn.md.
 
-Run `pbn::verify("vNN")` on the newest version before you change anything, so you know which findings were there before you. Run it again before you report, until the verdict is PASS. Each finding names its fix.
+Run `pbn::verify("vNNN")` on the newest version before you change anything, so you know which findings were there before you. Run it again after a change of the analysis, until the verdict is PASS. `pbn::verify()` ends with the check of `pbn::check_all()`.
 
 ## What a person decides
 
@@ -293,15 +306,18 @@ Run `pbn::verify("vNN")` on the newest version before you change anything, so yo
 - A change to `pbn.yml`.
 - When to freeze a version, and when to start a new one.
 - Whether a PASS without the scenario `real` is enough. Such a PASS covers the fake scenarios only.
-- The content of `vNN_results/real/`: the real results that come back from the server, and nothing else. In a one-file project, that is `export_blocks.txt`, which a person saves, and the `blocks.qs2` and `session_info.txt` that `pbn::import_blocks()` writes from it.
-- A change to a file that is already in `manuscript/manual/`. A hand edit is a new file `manuscript/manual/v(NN+1)_<INITIALS>.docx`, where NN is the version it starts from and INITIALS are those of the person responsible.
+- The content of `results/vNNN/real/`: the real results that come back from the server, and nothing else. In a one-file project, that is `export_blocks.txt`, which a person saves, and the `blocks.qs2` and `session_info.txt` that `pbn::import_blocks()` writes from it.
+- A change to `manuscript/display.md`, the display plan.
+- A change to a file that is already in `manuscript/manual/`. An edit of the draft `manuscript/built/vNNN_mKK/` is a new file `manuscript/manual/vNNN_mKK_<INITIALS>.docx`, where INITIALS are those of the person who edited it.
 
 ## Notes
 
-- In a one-file project, the run on this computer writes the scenario `real` to `vNN_results/fake/`. A one-file project is one whose `vNN_run.R` gives `one_file_home` to `pbn::initialize_project()`.
+- In a one-file project, the run on this computer writes the scenario `real` to `results/vNNN/fake/`. A one-file project is one whose `vNNN_run.R` gives `one_file_home` to `pbn::initialize_project()`.
 - `fake/` stands in for the real results, and its numbers are fake. It is not one of the fake scenarios, which have planted effects.
-- An agent saves its own draft as `manuscript/draft/vNN_<INITIALS>.docx`, and its supporting information as `manuscript/draft/vNN_<INITIALS>_si.docx`. NN is the version it starts from. A draft is outside the version counter.
-- `manuscript/built/vNN/` holds the `.docx` files and the copies of `pbn::copy_outputs()` at its top, and the sources that `pbn::render_built()` renders in `resources/`.
+- `vNNN_functions/` holds the analysis only. `manuscript/blocks.R` holds each figure and each table of the paper, and `manuscript/formatters.R` the formatters. In `blocks.R`, a definition that only the drawings use has a name that starts with `draw_`.
+- After a change in `manuscript/`, run `pbn::make_outputs()`. After a change in `vNNN_functions/` or `vNNN_run.R`, run `vNNN_run.R`.
+- Each draft and each version has a section in `CHANGELOG.md`: `## vNNN_mKK` and `## vNNN`. An old version goes to `archive/`.
+- `manuscript/built/vNNN_mKK/` is one draft. Put its `.qmd` files in `resources/`, and build it with `writeit::render_built()`. The article of writeit tells how: https://www.rwhite.no/writeit/articles/writing-a-manuscript.html.
 ```
 
 The template points the agent to
@@ -328,14 +344,13 @@ pbn supports two more practices:
 
 Two folders keep the work of an agent apart from the numbers that count:
 
-- **`manuscript/draft/`** holds the drafts of an agent,
-  `vNN_<INITIALS>.docx` and `vNN_<INITIALS>_si.docx`. A draft is outside
-  the version counter, so a rebuild overwrites it and costs no manual
-  version.
-- **`vNN_results/fake/`** holds the scenario `real` of a one-file
+- **`manuscript/built/vNNN_mKK/`** holds the drafts that code builds
+  from the blocks. An edit of a person is a new file in
+  `manuscript/manual/`, so no rebuild overwrites it.
+- **`results/vNNN/fake/`** holds the scenario `real` of a one-file
   project on this computer. A one-file project is one whose run script
   gives `one_file_home`, and its data on this computer are fake.
-  `vNN_results/real/` then holds only the real results that come back
+  `results/vNNN/real/` then holds only the real results that come back
   from the server, so they can stay beside the local run. `fake/` stands
   in for the real results. It is not one of the fake scenarios, which
   have planted effects and an `expect_` function.
@@ -345,7 +360,7 @@ Two folders keep the work of an agent apart from the numbers that count:
 The checks find only the mistakes that they name. [What pbn does not do
 yet](https://www.rwhite.no/pbn/articles/pbn.html#what-pbn-does-not-do-yet)
 lists the gaps. One of them applies to code that an agent writes. The
-cache key holds the code of each function of `v01_functions/` that the
+cache key holds the code of each function of `v001_functions/` that the
 data code names, also in a string. A function whose name the code builds
 when it runs, for example `get(paste0("f", 1))`, can change, and the run
 then uses the old data.

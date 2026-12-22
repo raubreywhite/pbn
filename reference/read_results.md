@@ -15,7 +15,7 @@ read_results(version, scenario = "real", sim = NULL, home = ".")
 
 - version:
 
-  The version, for example `"v01"`.
+  The version, for example `"v001"`.
 
 - scenario:
 
@@ -37,11 +37,11 @@ The results object, a named list. See
 ## Details
 
 With `sim = NULL`, `read_results()` reads
-`<home>/<version>_results/<scenario>/results.qs2`. That is the results
+`<home>/results/<version>/<scenario>/results.qs2`. That is the results
 of a scenario with 1 simulation, or the simulations that
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
 stacked. With a number `k`, it reads
-`<home>/<version>_results/<scenario>/sims_gitexclude/sim_<kkkk>.qs2`,
+`<home>/results/<version>/<scenario>/sims_gitexclude/sim_<kkkk>.qs2`,
 where `<kkkk>` is `k` with four digits. git ignores that folder, so a
 clone of the repository has no such file. Then `read_results()` stops,
 and the error says to run the scenario with
@@ -53,13 +53,13 @@ results of that simulation. The section The files of
 shows each file.
 
 In a one-file project, `<scenario>` is `fake` for the scenario `"real"`.
-So `read_results(version)` there reads `<version>_results/fake/`. The
+So `read_results(version)` there reads `results/<version>/fake/`. The
 section The folder fake/ of
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
 gives the rule.
 
 `read_results()` stops when
-`<home>/<version>_results/<scenario>/check.csv` exists and holds a value
+`<home>/results/<version>/<scenario>/check.csv` exists and holds a value
 of `pass` that is not `TRUE`, also when it reads one simulation. It also
 stops when that file holds no assertion, or has no column `pass` that R
 can read.
@@ -97,16 +97,13 @@ simulation:
 - It stops when the file holds other kinds than the manifest names, also
   when the manifest names none.
 
-A manuscript MUST read the real results only.
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-fails a call in `manuscript/built/` that gives a `scenario` other than
-`"real"`.
+A manuscript MUST show the real values.
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) fails
+a draft with fake values when the version has real ones.
 
 ## See also
 
 Other results:
-[`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md),
-[`render_run()`](https://www.rwhite.no/pbn/reference/render_run.md),
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
 
 ## Examples

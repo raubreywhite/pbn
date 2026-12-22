@@ -11,7 +11,7 @@ and then it prints each failed analysis with its error."><meta property="og:imag
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,6 +24,7 @@ and then it prints each failed analysis with its error."><meta property="og:imag
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/agents.html">pbn with AI agents</a></li>
+    <li><a class="dropdown-item" href="../articles/stack.html">The packages: checkit, writeit, pbn and swereg</a></li>
     <li><a class="dropdown-item" href="../articles/table1.html">Table 1 styles</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -164,11 +165,11 @@ holds its error. pbn cuts that error to keep the message below 900 bytes.
 When 2 or more analyses fail and all have the same error, the message says
 so. The results files of an earlier run stay as they are. After
 <code><a href="initialize_project.html">initialize_project()</a></code>, <code>run_plan()</code> writes the run log
-<code>&lt;version&gt;_results/run.md</code> with the failures before it stops. The section
+<code>results/&lt;version&gt;/run.md</code> with the failures before it stops. The section
 The run log of <code><a href="save_results.html">save_results()</a></code> describes it.</p>
 <p>After <code><a href="initialize_project.html">initialize_project()</a></code>, <code>run_plan()</code> first replaces the run log with
 one that says that the run has not finished, and deletes the errors file
-<code>&lt;version&gt;_results/run_errors_gitexclude.md</code>. A call of <code>run_plan()</code>
+<code>results/&lt;version&gt;/run_errors_gitexclude.md</code>. A call of <code>run_plan()</code>
 without <code><a href="save_results.html">save_results()</a></code> after it leaves this log.</p>
 <p><code>run_plan()</code> measures the elapsed time of each data step and of each
 analysis where it runs, also on a worker, and the time of the clock of the

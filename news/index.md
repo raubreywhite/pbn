@@ -1,5 +1,170 @@
 # Changelog
 
+## pbn 2027.1.3
+
+**A project from an older pbn needs pbn 2027.1.2 until its conversion.**
+To keep that version, run `pak::pak("raubreywhite/pbn@e6b8650")`.
+
+This version reads the new layout only: versions such as `v001`, results
+in `results/v001/`, blocks in `manuscript/blocks.R`, and the one rule
+set `pbn_2026_12_22`.
+
+- The file of
+  [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+  holds a copy of each file of the functions folder, of
+  `manuscript/blocks.R` and of `manuscript/formatters.R`. The run on the
+  server writes the copies byte by byte into a temporary folder, and
+  stops when an md5 differs. It then writes `blocks.qs2` and draws the
+  output, with the digests of this computer.
+- [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+  stops when a file for the server holds the path of the project folder
+  or of a data folder of this computer. A path in a comment counts too.
+- Behaviour change:
+  [`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)
+  also compares the names, the raw values and the stamps of the blocks.
+  It stops with an error on each difference, on each earlier fault and
+  without `manuscript/blocks.R`. Raw values MUST be identical when the
+  results are identical. Before, it printed FAIL and returned `FALSE`.
+- Breaking change: each header line of
+  [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  names the export, an md5 of the text of all pages. The session
+  information holds a digest of all values.
+  [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  compares both, so pages of two exports of one day do not mix. It stops
+  on an export without a stamp or a digest.
+- [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  gives each data.table back as a data.table, also in a list. Before, it
+  gave a data.frame.
+- Behaviour change: the `.gitignore` of
+  [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  leaves out the results of the fake scenarios and of `fake/`, in each
+  `results/<version>/<scenario>/` but `real/`. git tracks `run.md` and
+  `scenarios.csv`.
+- Behaviour change:
+  [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
+  stops after it wrote the results when the project has no
+  `manuscript/blocks.R`.
+  [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+  stops without it or without `manuscript/formatters.R`.
+- New article [The
+  packages](https://www.rwhite.no/pbn/articles/stack.html) says what
+  checkit, writeit, pbn and swereg each do.
+- pbn needs writeit 2026.12.25, for
+  [`writeit::read_rendered()`](https://www.rwhite.no/writeit/reference/read_rendered.html)
+  and for a draft that stays current after a run with the same values.
+- [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
+  no longer deletes `output/` before it writes. So
+  [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) passes on
+  a project with a draft when the run gives the same values.
+  `drawings_current` also reads the old output of a scenario that
+  [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+  does not draw.
+- Breaking change: pbn has one rule set, `pbn_2026_12_22`. The 13 older
+  sets are gone, and a `pbn.yml` that names one stops with a message
+  that names the one set. A project on an older set needs a conversion,
+  or the pbn that it was written with.
+- Breaking change:
+  [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md)
+  replaces `check_project()` and the file `check_project.R`. One run of
+  [`checkit::check_folder()`](https://www.rwhite.no/checkit/reference/check_folder.html)
+  checks a project against the 15 rules of pbn, the 25 rules of
+  [`writeit::writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.html)
+  and the 12 rules of
+  [`checkit::general_rules()`](https://www.rwhite.no/checkit/reference/general_rules.html).
+  [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) ends with
+  it, and [`rules()`](https://www.rwhite.no/pbn/reference/rules.md)
+  prints all 52 rules, one line each.
+- Breaking change: 22 more rules left pbn. checkit has 11 of them.
+  writeit has the 3 on the text of plots, `results_contract` and
+  `results_current`. Other rules of writeit replace the 6 on
+  `manuscript/`: `built_has_run`, `draft_manuscript_names`,
+  `manual_has_supplement`, `manual_manuscript_names`, `manual_not_ahead`
+  and `manual_si_has_main`.
+- New locked rule `results_pbn`: the checks of pbn on its own parts of
+  the results. It fails results whose run script changed, and results of
+  a functions folder where a file came or went.
+- Behaviour change: each scenario folder of the newest version needs its
+  `results.qs2` and its `blocks.qs2`. So a project with results needs
+  `manuscript/blocks.R`.
+- Behaviour change: the rules on results fail when `run.md` names a run
+  on real data and there are no real results. Results from fake real
+  data do not count as real.
+- `pbn.yml` cannot set the parameters of writeit that pbn decides, such
+  as `blocks_only` and the paths of the results.
+- Behaviour change: the code rules read the newest version and the `.R`
+  files directly in `manuscript/`. They no longer read `adhoc/`. No rule
+  reads `archive/`.
+- Breaking change:
+  [`freeze_version()`](https://www.rwhite.no/pbn/reference/freeze_version.md)
+  writes `vNNN.frozen.md5`, in place of `vNNN_frozen.md5`.
+- Behaviour change: `agents_points_to_rules` needs a line with
+  [`pbn::rules()`](https://www.rwhite.no/pbn/reference/rules.md) and
+  [`pbn::check_all()`](https://www.rwhite.no/pbn/reference/check_all.md).
+  `readme_and_changelog` needs a section `## vNNN_mKK` for each draft.
+  `built_reads_source` fails `read_results` in each draft.
+- Behaviour change: `unknown_path` warns on a folder of `manuscript/`
+  other than `built/` and `manual/`, and on a file of
+  `manuscript/manual/` that is no Word file. `scenario_checks`,
+  `real_results_are_fake`, `no_nonum_outputs` and `fake_data_names` also
+  read results that git ignores.
+- pbn reads no `pbn_allow.txt`, and gives no advice on a file
+  `pbn.yaml`.
+- Breaking change: [writeit](https://www.rwhite.no/writeit/) writes the
+  results and the blocks.
+  [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
+  writes each `results.qs2` with
+  [`writeit::write_results()`](https://www.rwhite.no/writeit/reference/write_results.html),
+  and each `blocks.qs2` with
+  [`writeit::make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.html).
+  pbn imports writeit and checkit.
+- Breaking change: a version is `v` and three digits, such as `v001`. A
+  version with two digits stops with one line that gives the new name.
+- Breaking change: the results are in `results/v001/<scenario>/`, in
+  place of `v01_results/<scenario>/`. The output of fake data is in
+  `output/` with the prefix `fake_data_`, and the folder
+  `output_fake_data/` is gone.
+- Breaking change: the blocks and their formatters are in
+  `manuscript/blocks.R` and `manuscript/formatters.R`. A block is a
+  [`writeit::block()`](https://www.rwhite.no/writeit/reference/block.html).
+  It reads `results.qs2` only, and no kind of `gitexclude`.
+- Breaking change: `make_outputs(scenarios)` takes no output function.
+  It draws the blocks with
+  [`writeit::draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.html).
+  [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+  alone draws again after a change in `manuscript/`, without a run.
+- Breaking change: these functions are gone, because writeit has them:
+  `block()`, `figure()`, `table_sheet()`, `bin_counts()`, `txt()`,
+  `read_blocks()`, `check_results()`, `copy_outputs()` (now a part of
+  [`writeit::render_built()`](https://www.rwhite.no/writeit/reference/render_built.html)),
+  `render_built()`, `make_checklists()`, `plot_dag()`,
+  `plot_path_model()` and `panel_numbers()`.
+- Breaking change: `stamp_fake()`, `make_figures()`, `update_blocks()`,
+  `end_unless_real()` and `render_run()` are gone.
+  [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+  does the work of the first three.
+- The manifest has the new elements `fake`, on each results file,
+  `output` and `run_script_md5`. `output` tells whether
+  [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+  draws the scenario, and `drawings_current` reads it. `fake` replaces
+  `fake_real_data`. `source_md5` holds the files of `vNNN_functions/`
+  only.
+- The rules `blocks_list`, `built_layout`, `built_outputs_current`,
+  `built_reads_own_version`, `display_numbering`, `figures_drawn`,
+  `figures_from_blocks`, `guidelines_covered`, `guidelines_valid` and
+  `manuscript_reads_real` are gone, because writeit has them.
+- [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  also prints the stamp of the values, and
+  [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+  writes it.
+- [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  writes the new layout, with one figure and one table in
+  `manuscript/blocks.R`.
+- [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  writes `extends: pbn_2026_12_22`.
+- `run_plan(workers = )` tries up to 20 other ports when its port is
+  taken. Before, two runs that started at the same moment could collide,
+  and one stopped.
+
 ## pbn 2027.1.2
 
 - Behaviour change:
@@ -33,20 +198,19 @@
 - [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) names each
   scenario checked and each one missing. Its value has the new element
   `scenarios` ([\#5](https://github.com/raubreywhite/pbn/issues/5)).
-- The PDF manual builds again. The help page of
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  turned its example of an image caption into a figure, and LaTeX found
-  no file for it.
+- The PDF manual builds again. The help page of `check_project()` turned
+  its example of an image caption into a figure, and LaTeX found no file
+  for it.
 - The tests run in parallel. They compare the numbers of an export and
   of [`table1()`](https://www.rwhite.no/pbn/reference/table1.md) with a
   relative tolerance of 1e-12, because the last digits differ between
   platforms.
-- [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  and [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) list
-  the files of the project once for each check, and no longer once for
-  each question of a rule. A check with `house_2026_12_12` starts git 2
-  times and not 109 times on a project that is no git repository. The
-  findings do not change.
+- `check_project()` and
+  [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) list the
+  files of the project once for each check, and no longer once for each
+  question of a rule. A check with `house_2026_12_12` starts git 2 times
+  and not 109 times on a project that is no git repository. The findings
+  do not change.
 
 ## pbn 2027.1.1
 
@@ -117,55 +281,43 @@
 
 ## pbn 2026.12.28
 
-- [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
-  in a one-file version without `<version>_results/real/output/` no
-  longer stops. It prints the steps to run,
+- `copy_outputs()` in a one-file version without
+  `<version>_results/real/output/` no longer stops. It prints the steps
+  to run,
   [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md),
-  [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
-  and
-  [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md),
-  and returns `character(0)` invisibly. In a one-file version only
-  [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
-  writes that folder, so a run script that calls
-  [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md),
-  as `built_outputs_current` asks, stopped on every run on fake data.
-  Other projects see no change.
+  `make_figures()` and `copy_outputs()`, and returns `character(0)`
+  invisibly. In a one-file version only `make_figures()` writes that
+  folder, so a run script that calls `copy_outputs()`, as
+  `built_outputs_current` asks, stopped on every run on fake data. Other
+  projects see no change.
 
 ## pbn 2026.12.27
 
-- New
-  [`table_sheet()`](https://www.rwhite.no/pbn/reference/table_sheet.md)
-  declares the table of a block. Give it as the new argument `table` of
-  [`block()`](https://www.rwhite.no/pbn/reference/block.md), for example
+- New `table_sheet()` declares the table of a block. Give it as the new
+  argument `table` of `block()`, for example
   `table = pbn::table_sheet("tab_1")`.
   [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
-  and
-  [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
-  write the formatted value of the block, which MUST be a data.frame, as
-  the sheet `tab_1` of `tables.xlsx` in the output folder. So a one-file
-  version gets its tables into `real/output/` from the imported blocks,
-  and `display_numbering` finds them. A project without a block table
-  sees no change.
-- [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
-  prints the block figures and the block tables that it drew, and
+  and `make_figures()` write the formatted value of the block, which
+  MUST be a data.frame, as the sheet `tab_1` of `tables.xlsx` in the
+  output folder. So a one-file version gets its tables into
+  `real/output/` from the imported blocks, and `display_numbering` finds
+  them. A project without a block table sees no change.
+- `make_figures()` prints the block figures and the block tables that it
+  drew, and
   [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
   names both in its next step.
 
 ## pbn 2026.12.26
 
-- [`figure()`](https://www.rwhite.no/pbn/reference/figure.md) has the
-  argument `formats`, `"pdf"` by default. With
+- `figure()` has the argument `formats`, `"pdf"` by default. With
   `formats = c("pdf", "png")`,
   [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
-  and
-  [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
-  also write `<name>.png` at 300 dots per inch, for a Word manuscript
-  that cannot hold a PDF.
-- [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
-  without
+  and `make_figures()` also write `<name>.png` at 300 dots per inch, for
+  a Word manuscript that cannot hold a PDF.
+- `make_figures()` without
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   now says what to run: the first call of `<version>_run.R`, then
-  [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md).
+  `make_figures()`.
 - [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
   stops with a clear error when `version` is a file path. The error says
   where to save the pages of
@@ -198,31 +350,25 @@
 
 ## pbn 2026.12.24
 
-- New [`figure()`](https://www.rwhite.no/pbn/reference/figure.md)
-  declares a figure that is drawn from the raw value of one block only.
-  Give it as the new argument `figure` of
-  [`block()`](https://www.rwhite.no/pbn/reference/block.md). Its name is
-  an output name such as `fig_2_<name>`, with at most 31 characters.
+- New `figure()` declares a figure that is drawn from the raw value of
+  one block only. Give it as the new argument `figure` of `block()`. Its
+  name is an output name such as `fig_2_<name>`, with at most 31
+  characters.
 - [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
   draws each block figure after the output function, from the
   `blocks.qs2` of the scenario. It writes `<name>.pdf` and the raw value
   as the sheet `<name>` of `data_behind_figures.xlsx` in the output
   folder. It adds the sheets to the workbook of the output function when
   there is one. A project without a block figure sees no change.
-- New
-  [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
-  draws the block figures again on this computer from the blocks that
-  [`read_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-  returns, for example after
+- New `make_figures()` draws the block figures again on this computer
+  from the blocks that `read_blocks()` returns, for example after
   [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md).
-  In a one-file version it writes `real/output/`, and
-  [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
+  In a one-file version it writes `real/output/`, and `copy_outputs()`
   copies it as before. So a figure from an air-gapped server needs no
   screenshot.
-- [`block()`](https://www.rwhite.no/pbn/reference/block.md) has the
-  argument `digits`. It rounds each double column of the raw value to
-  that many significant digits before pbn saves, prints, exports or
-  draws it. The default `NULL` keeps each number.
+- `block()` has the argument `digits`. It rounds each double column of
+  the raw value to that many significant digits before pbn saves,
+  prints, exports or draws it. The default `NULL` keeps each number.
 - [`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
   and
   [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
@@ -232,10 +378,8 @@
   prints it before the first page, where
   [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
   ignores it.
-- New
-  [`bin_counts()`](https://www.rwhite.no/pbn/reference/bin_counts.md)
-  counts a numeric vector by bin, so that a figure of the data of each
-  person can be a block figure.
+- New `bin_counts()` counts a numeric vector by bin, so that a figure of
+  the data of each person can be a block figure.
 - New rule set `house_2026_12_03`: the set `house_2026_12_02` with the
   new rule `figures_from_blocks` at `warn`. It warns on each figure file
   of an output folder that is not a block figure. `allow:` of `pbn.yml`
@@ -306,35 +450,29 @@
 
 - From `house_2026_12_02`, a prose or an author item of
   `guidelines/<x>.yml` MAY have the key `reported_in`, one string with
-  its location.
-  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-  writes it in Reported in, with the status `reported`.
-  `guidelines_valid` fails the key on a result item, with
-  `not_applicable`, or under an older set.
+  its location. `make_checklists()` writes it in Reported in, with the
+  status `reported`. `guidelines_valid` fails the key on a result item,
+  with `not_applicable`, or under an older set.
 - From `house_2026_12_02`, with `manuscript/built/vNN/resources/`,
-  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-  and `display_numbering` read only each `resources/<stem>.md` with a
-  `resources/<stem>.qmd`. The other `.md` files there are notes, such as
-  `DISPLAY.md`, and do not count.
+  `make_checklists()` and `display_numbering` read only each
+  `resources/<stem>.md` with a `resources/<stem>.qmd`. The other `.md`
+  files there are notes, such as `DISPLAY.md`, and do not count.
 
 ## pbn 2026.12.19
 
-- New [`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md)
-  draws a causal diagram with no estimates, and a legend of the kinds of
-  box. New
-  [`plot_path_model()`](https://www.rwhite.no/pbn/reference/plot_path_model.md)
-  draws a fitted path diagram with an estimate on each arrow. An
-  optional `title` column puts a bold title above each estimate. Both
-  draw rounded boxes and arrows from box edge to box edge.
+- New `plot_dag()` draws a causal diagram with no estimates, and a
+  legend of the kinds of box. New `plot_path_model()` draws a fitted
+  path diagram with an estimate on each arrow. An optional `title`
+  column puts a bold title above each estimate. Both draw rounded boxes
+  and arrows from box edge to box edge.
 - New `render_built("vNN")` renders each `.qmd` file of
   `manuscript/built/vNN/resources/` with Quarto. After each render of
   `<stem>.qmd`, it moves `<stem>.docx` to `manuscript/built/vNN/`, and a
   failed render stops.
-- From `house_2026_12_02`,
-  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-  reads the `.md` files of `manuscript/built/vNN/resources/` when that
-  folder exists. It then writes `resources/checklist_<id>.md`, and with
-  Pandoc `checklist_<id>.docx` at the top, with the styles of
+- From `house_2026_12_02`, `make_checklists()` reads the `.md` files of
+  `manuscript/built/vNN/resources/` when that folder exists. It then
+  writes `resources/checklist_<id>.md`, and with Pandoc
+  `checklist_<id>.docx` at the top, with the styles of
   `resources/reference.docx`. Without `resources/`, or under an older
   set, it does as before.
 - New rule set `house_2026_12_02`: the set `house_2026_12_01` with four
@@ -344,9 +482,8 @@
   now name `house_2026_12_02`.
 - New rule `built_layout` reads the top of `manuscript/built/vNN/` of
   the newest run version. It fails a file that is not a `.docx` file, a
-  copy of
-  [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
-  or the folder `resources/`, and `reference.docx`.
+  copy of `copy_outputs()` or the folder `resources/`, and
+  `reference.docx`.
 - New rule `pbn_yml_committed` warns when `pbn.yml` has a change that
   git did not commit.
 - New rule `real_folder_from_server` fails a file in `vNN_results/real/`
@@ -394,16 +531,14 @@
   that rule. The other lines moved to the sections “What a person
   decides” and “Notes”, and the line that points to
   [`pbn::rules()`](https://www.rwhite.no/pbn/reference/rules.md) stays
-  first. The tests of pbn now fail when a rule of
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  has no fixture that makes it fail, or none that makes it pass.
+  first. The tests of pbn now fail when a rule of `check_project()` has
+  no fixture that makes it fail, or none that makes it pass.
 
 ## pbn 2026.12.16
 
-- New
-  [`panel_numbers()`](https://www.rwhite.no/pbn/reference/panel_numbers.md)
-  draws a table of numbers as a ggplot, with an outline on each cell. It
-  goes under a figure with the same x scale, with patchwork.
+- New `panel_numbers()` draws a table of numbers as a ggplot, with an
+  outline on each cell. It goes under a figure with the same x scale,
+  with patchwork.
 - New `copy_outputs("vNN")` copies `vNN_results/real/output/` into
   `manuscript/built/vNN/`, and deletes a stale output name there. Call
   it in `vNN_run.R` after
@@ -432,13 +567,11 @@
   starts with that line, and tells an agent to run
   [`pbn::verify()`](https://www.rwhite.no/pbn/reference/verify.md)
   before it changes anything. Its section on manuscripts names
-  [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md).
+  `copy_outputs()`.
 - Behaviour change: in each set, a file with an output name at the top
   of `manuscript/built/vNN/`, such as `nonum_notes.md`, is not a
   manuscript or code. The rules that read a manuscript or an `.R` file
-  skip it, and
-  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-  skips it too.
+  skip it, and `make_checklists()` skips it too.
 
 ## pbn 2026.12.15
 
@@ -476,12 +609,10 @@
   `guidelines_valid` fails a value that is not one non-empty string.
   `guidelines_covered` gives no WARN for such a result item, and one
   WARN for a block that names it.
-- From `house_2026_11_28`,
-  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-  gives an entry with the key `not_applicable` the status
-  `not applicable: <reason>`, for each kind, and reads no block of that
-  item. Under an older set it still stops on the key, now with an error
-  that names `guidelines_valid`.
+- From `house_2026_11_28`, `make_checklists()` gives an entry with the
+  key `not_applicable` the status `not applicable: <reason>`, for each
+  kind, and reads no block of that item. Under an older set it still
+  stops on the key, now with an error that names `guidelines_valid`.
 
 ## pbn 2026.12.13
 
@@ -503,25 +634,21 @@
   “Figures 1, 2, and 3”. `display_numbering` fails “Figures 1, 2 and 3”,
   and a comma after one item ends the citation, so “Figures 1 and 2, 25
   and 30 persons” cites two figures.
-- `docx_lines()`, which
-  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-  and `display_numbering` use, no longer reads the text of a tracked
-  deletion `<w:del>` or of moved text `<w:moveFrom>` of a `.docx` file.
-  Before, such text in `<w:t>` counted.
+- `docx_lines()`, which `make_checklists()` and `display_numbering` use,
+  no longer reads the text of a tracked deletion `<w:del>` or of moved
+  text `<w:moveFrom>` of a `.docx` file. Before, such text in `<w:t>`
+  counted.
 - The output function of
   [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
   writes `nonum_risk_difference.csv`, so that a new project passes
   `display_numbering`.
-- Behaviour change: the rules of
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  that read the code or the results of a version read only the newest
-  version, in every rule set.
-  [`?check_project`](https://www.rwhite.no/pbn/reference/check_project.md)
-  names the 17 rules, and `unknown_path` reads only the `vNN_results/`
-  of the newest version. A frozen version cannot change, so its files no
-  longer fail them. An `.R` file outside the version items, such as
-  `adhoc/x.R`, is still read. The PASS lines of these rules name the
-  newest version.
+- Behaviour change: the rules of `check_project()` that read the code or
+  the results of a version read only the newest version, in every rule
+  set. `?check_project` names the 17 rules, and `unknown_path` reads
+  only the `vNN_results/` of the newest version. A frozen version cannot
+  change, so its files no longer fail them. An `.R` file outside the
+  version items, such as `adhoc/x.R`, is still read. The PASS lines of
+  these rules name the newest version.
 
 ## pbn 2026.12.12
 
@@ -548,11 +675,9 @@
 - [`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md)
   adds `<to>_functions/<path>` to each list under `allow:` of `pbn.yml`
   that has `<from>_functions/<path>`, and prints each entry it adds.
-  Before, the new version failed
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  until a person added the entries by hand. It keeps each comment, and
-  stops on a form it cannot edit, such as a flow list on more than one
-  line.
+  Before, the new version failed `check_project()` until a person added
+  the entries by hand. It keeps each comment, and stops on a form it
+  cannot edit, such as a flow list on more than one line.
 - Behaviour change: after the assertions pass,
   [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
   calls each block of `blocks` on simulation 1 of each scenario and
@@ -591,15 +716,12 @@
   supplement sets `rules: manual_has_supplement: off`.
 - New rule `guidelines_valid` fails each file `guidelines/<x>.yml` that
   breaks the checklist schema of the methods repository, also a file
-  that does not parse.
-  [`?check_project`](https://www.rwhite.no/pbn/reference/check_project.md)
-  lists the schema. A project copy MAY set `design: cohort` to keep the
-  entries of that design.
+  that does not parse. `?check_project` lists the schema. A project copy
+  MAY set `design: cohort` to keep the entries of that design.
 - New rule `guidelines_covered` warns about each result item of
-  `guidelines/*.yml` that no
-  [`block()`](https://www.rwhite.no/pbn/reference/block.md) names, and
-  about each item of a block that no checklist has. It reads the literal
-  `items` of the newest `vNN_functions/blocks.R` without running code.
+  `guidelines/*.yml` that no `block()` names, and about each item of a
+  block that no checklist has. It reads the literal `items` of the
+  newest `vNN_functions/blocks.R` without running code.
 - New `make_checklists(version, manuscript)` writes
   `manuscript/built/<version>/checklist_<id>.md` for each checklist. A
   result item is `numbers found` only when the `.md` or `.docx`
@@ -617,8 +739,7 @@
   [`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
   print the formatted value.
 - New `txt(name, row, col, version)` returns one formatted string from
-  the real `blocks.qs2`, for the manuscript. New
-  [`update_blocks()`](https://www.rwhite.no/pbn/reference/update_blocks.md)
+  the real `blocks.qs2`, for the manuscript. New `update_blocks()`
   writes `blocks.qs2` again from the saved results, without a run.
 - New
   [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
@@ -634,28 +755,20 @@
 - New `read_blocks(version)` returns `vNN_results/real/blocks.qs2`.
   Without it, it returns the `blocks.qs2` of the scenario `real` of this
   computer with a warning that the numbers are fake. In a one-file
-  project that file is in `fake/`. Behaviour change:
-  [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) and
-  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-  read the blocks in the same way, so a one-file project gets the
-  imported numbers of `real/`.
+  project that file is in `fake/`. Behaviour change: `txt()` and
+  `make_checklists()` read the blocks in the same way, so a one-file
+  project gets the imported numbers of `real/`.
 - A document that knitr renders and that reads fake values with
-  [`read_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md),
-  [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) or
-  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-  starts with the line **FAKE DATA**.
+  `read_blocks()`, `txt()` or `make_checklists()` starts with the line
+  **FAKE DATA**.
 - New rule `built_reads_source` in `house_2026_11_26`, at `fail`. In a
   one-file version, a file in `manuscript/built/vNN/` fails without a
-  [`read_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-  or [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) call, and on
-  a
+  `read_blocks()` or `txt()` call, and on a
   [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
   call. It also fails while `vNN_results/real/blocks.qs2` is missing or
   has `pbn_fake = TRUE`. In another version, it fails on a
-  [`read_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-  call. `built_reads_own_version` also reads each
-  [`read_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-  call.
+  `read_blocks()` call. `built_reads_own_version` also reads each
+  `read_blocks()` call.
 - Each page of
   [`show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
   has the line `<version>, run <run date>` under the page line, so a
@@ -663,28 +776,21 @@
   wider than 270 characters ends with a warning that names the block and
   the width of the widest line.
 - [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md),
-  [`update_blocks()`](https://www.rwhite.no/pbn/reference/update_blocks.md),
+  `update_blocks()`,
   [`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md),
   [`show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
-  and [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) stop on a
-  raw value of a
-  [`block()`](https://www.rwhite.no/pbn/reference/block.md) with a
-  formatted number in a label cell. Examples are `0.80` and `n = 3`. A
-  comparison in a label, such as `Education < 16 years`, passes. The
-  error names the block, the column and the cell. `blocks.qs2` holds the
-  raw values.
+  and `txt()` stop on a raw value of a `block()` with a formatted number
+  in a label cell. Examples are `0.80` and `n = 3`. A comparison in a
+  label, such as `Education < 16 years`, passes. The error names the
+  block, the column and the cell. `blocks.qs2` holds the raw values.
 - For `house_2026_11_26`,
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   leaves `formatters.R` out of `manifest$source_md5` under the
   conditions of `blocks.R`. The rule `blocks_list` fails a plain
-  function and a
-  [`block()`](https://www.rwhite.no/pbn/reference/block.md) whose format
-  or items are not literal. It also fails a use of the names of
-  `formatters.R` outside `blocks.R`.
+  function and a `block()` whose format or items are not literal. It
+  also fails a use of the names of `formatters.R` outside `blocks.R`.
 - For `house_2026_11_26`, `built_reads_own_version` and
-  `manuscript_reads_real` also read each
-  [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) call of a
-  manuscript.
+  `manuscript_reads_real` also read each `txt()` call of a manuscript.
 - Fix:
   [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
   stops when it cannot create the output folder that it emptied. Before,
@@ -743,30 +849,23 @@
 - Behaviour change: a project formatter sees `CFG` and the functions of
   the functions folder in
   [`show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md),
-  [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) and
-  [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md),
-  as in the file of
+  `txt()` and `make_checklists()`, as in the file of
   [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md).
   Before, only that file gave it more than the base environment. Without
-  a session, [`txt()`](https://www.rwhite.no/pbn/reference/txt.md)
-  evaluates the top-level assignments of the functions folder and runs
-  no other top-level call.
+  a session, `txt()` evaluates the top-level assignments of the
+  functions folder and runs no other top-level call.
 - Fix:
   [`show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
   and
   [`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
-  read `formatters.R` only when a block is a
-  [`pbn::block()`](https://www.rwhite.no/pbn/reference/block.md).
-  Before, a project on an older set with plain blocks stopped when its
+  read `formatters.R` only when a block is a `pbn::block()`. Before, a
+  project on an older set with plain blocks stopped when its
   `formatters.R` held other top-level code.
 - Fix: in a project that is not one-file, a run with
   `fake_real_data = TRUE` gives `real/blocks.qs2` the attribute
-  `pbn_fake = TRUE`, also through
-  [`update_blocks()`](https://www.rwhite.no/pbn/reference/update_blocks.md).
-  So
-  [`read_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-  and [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) treat its
-  values as fake, and a rendered document gets the line **FAKE DATA**.
+  `pbn_fake = TRUE`, also through `update_blocks()`. So `read_blocks()`
+  and `txt()` treat its values as fake, and a rendered document gets the
+  line **FAKE DATA**.
 
 ## pbn 2026.12.11
 
@@ -782,9 +881,8 @@
   give no finding and no WARN. The locked rules `results_contract`,
   `gitexclude_not_tracked` and `fake_data_names` still read them. An
   entry MUST be one folder at the top level that the house layout does
-  not name. The first line of
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  counts the ignored folders.
+  not name. The first line of `check_project()` counts the ignored
+  folders.
 
 ## pbn 2026.12.9
 
@@ -951,9 +1049,8 @@
 
 - New
   [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
-  writes a new project at version v01 that passes
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md).
-  It stops, and writes nothing, when one of its files exists. Its run
+  writes a new project at version v01 that passes `check_project()`. It
+  stops, and writes nothing, when one of its files exists. Its run
   script runs the fake scenarios only, so `verify("v01")` gives a PASS
   on the fake scenarios before code reads the real data. It stops before
   it writes anything when the package cohort is not installed.
@@ -1057,21 +1154,18 @@
   stop on such real results too.
   [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
   then skips `"real"` and prints one line.
-- The rule `manifest_data` of
-  [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md)
-  checks `failed_fake_checks` of `"real"`. It needs it when
+- The rule `manifest_data` of `check_results()` checks
+  `failed_fake_checks` of `"real"`. It needs it when
   `manifest$pbn_version` is 2026.11.25 or newer.
-- Each WARN and FAIL of
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  ends with `Fix:` and the change that removes it. The rules, their
-  levels, each status and the columns of the value stay the same.
+- Each WARN and FAIL of `check_project()` ends with `Fix:` and the
+  change that removes it. The rules, their levels, each status and the
+  columns of the value stay the same.
 
 ## pbn 2026.11.24
 
 - [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
-  now applies the rule `loc_per_file` as
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  does, also the section `allow` of `pbn.yml`. Before, a file under
+  now applies the rule `loc_per_file` as `check_project()` does, also
+  the section `allow` of `pbn.yml`. Before, a file under
   `allow: loc_per_file:` stopped the start of the project.
 
 ## pbn 2026.11.23
@@ -1095,7 +1189,7 @@ each scenario. To move a project, change these items:
   [`add_data()`](https://www.rwhite.no/pbn/reference/add_data.md),
   [`add_analyses()`](https://www.rwhite.no/pbn/reference/add_analyses.md),
   [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md) and
-  [`end_unless_real()`](https://www.rwhite.no/pbn/reference/end_unless_real.md).
+  `end_unless_real()`.
 - [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   sets no seed and reads no command line. It creates no folder, and it
   stops when `vNN_functions/` is missing. A folder of the project MAY be
@@ -1147,8 +1241,7 @@ each scenario. To move a project, change these items:
   manifest no longer holds `data_raw`.
 - `no_row_per_person` checks each count of `n_rows_data` of 2 or more. A
   results file with one count works as before.
-- [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  no longer has the rules `no_active_use_scenario` and
+- `check_project()` no longer has the rules `no_active_use_scenario` and
   `use_scenario_lines`, and it no longer starts an R session.
   `unknown_path` no longer knows `run_scenarios.R`.
 - pbn imports `plnr` (\>= 2026.11.17) again. `callr` moves to Suggests.
@@ -1204,11 +1297,9 @@ each scenario. To move a project, change these items:
   `no_row_per_person` checks too.
 - `element_names` passes a `results.qs2` with `manifest` only when the
   manifest puts kinds in `results_gitexclude.qs2`.
-- New
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  rule `gitexclude_not_tracked`. `results_contract` also checks each
-  `results_gitexclude.qs2`, and `unknown_path` knows
-  `vNN_cache_gitexclude/`.
+- New `check_project()` rule `gitexclude_not_tracked`.
+  `results_contract` also checks each `results_gitexclude.qs2`, and
+  `unknown_path` knows `vNN_cache_gitexclude/`.
 - New
   [`expect_recovers()`](https://www.rwhite.no/pbn/reference/expect_recovers.md)
   checks the bias, the standard error and the coverage of an estimate
@@ -1229,16 +1320,12 @@ each scenario. To move a project, change these items:
   pbn empties each folder first. It stops when the call for a fake
   scenario changes a file outside its folder. It deletes the output of a
   scenario whose checks failed.
-- New
-  [`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md),
-  which puts the label “FAKE DATA” on a ggplot of a fake scenario.
-  ggplot2 is in Suggests, and grid in Imports.
+- New `stamp_fake()`, which puts the label “FAKE DATA” on a ggplot of a
+  fake scenario. ggplot2 is in Suggests, and grid in Imports.
 - `CFG$scenarios` MAY have the column `output`, `TRUE` or `FALSE`, and
   `FALSE` for `"real"`. It is not a setting. Before, a column `output`
   was a setting of any atomic type.
-- New
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  rule `fake_data_names`.
+- New `check_project()` rule `fake_data_names`.
 - The article Get started has the scenarios `null` and `confounded`,
   with 140 simulations each and recovery checks, and an output part with
   [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md).
@@ -1331,8 +1418,7 @@ each scenario. To move a project, change these items:
   writes the run log `vNN_results/run.md`. It holds the result, the
   failures first, the scenarios, the data, the exclusions, the
   assertions, the files and the timings. It also writes it when it stops
-  on a failed assertion or a failed rule of
-  [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md).
+  on a failed assertion or a failed rule of `check_results()`.
 - Only the sections When and Timings of the run log change in every run.
   So the log goes to git, and `git diff` shows the real changes of a
   run.
@@ -1356,11 +1442,9 @@ each scenario. To move a project, change these items:
   adds its files and its seconds to the run log of
   [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
   in the same R session.
-- New
-  [`render_run()`](https://www.rwhite.no/pbn/reference/render_run.md)
-  renders the run log to `run.pdf` with Quarto and its Typst format,
-  without LaTeX. A run never calls it. It writes the PDF to a temporary
-  file and renames it.
+- New `render_run()` renders the run log to `run.pdf` with Quarto and
+  its Typst format, without LaTeX. A run never calls it. It writes the
+  PDF to a temporary file and renames it.
 - `unknown_path` reads the files directly in `vNN_results/`, and knows
   `run.md`, `run.pdf` and `run_errors_gitexclude.md` there.
 - `get_data(p, scenario, sim)` works directly after
@@ -1457,38 +1541,32 @@ each scenario. To move a project, change these items:
   without an exclusion step gets one sentence. The section Output gives
   the number of warnings of the output function. The row of dashes of a
   table is as wide as its column.
-- New
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  rule `cyclomatic_complexity`: a function of the project MUST score at
-  most 15 in cyclocomp. pbn imports cyclocomp.
-- New
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  rule `no_local_assign`: an `.R` file of the project MUST NOT call
-  [`local()`](https://rdrr.io/r/base/eval.html),
+- New `check_project()` rule `cyclomatic_complexity`: a function of the
+  project MUST score at most 15 in cyclocomp. pbn imports cyclocomp.
+- New `check_project()` rule `no_local_assign`: an `.R` file of the
+  project MUST NOT call [`local()`](https://rdrr.io/r/base/eval.html),
   [`assign()`](https://rdrr.io/r/base/assign.html),
   [`delayedAssign()`](https://rdrr.io/r/base/delayedAssign.html),
   [`assignInNamespace()`](https://rdrr.io/r/utils/getFromNamespace.html)
   or
   [`assignInMyNamespace()`](https://rdrr.io/r/utils/getFromNamespace.html),
   or use `<<-` or `->>`.
-- [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  reads its rules from the file `pbn.yml` in the project folder, and
-  each project MUST have it. Its one line `extends: house_2026_11_17`
-  names a dated house rule set, which pbn never changes after its
-  release. So a new pbn does not change the rules of a project.
+- `check_project()` reads its rules from the file `pbn.yml` in the
+  project folder, and each project MUST have it. Its one line
+  `extends: house_2026_11_17` names a dated house rule set, which pbn
+  never changes after its release. So a new pbn does not change the
+  rules of a project.
 - `pbn.yml` MAY set the level of a rule to `fail`, `warn` or `off`, and
   MAY change `limit` of `loc_per_file` and `cyclomatic_complexity` and
   `forbid` of `no_local_assign`. It lists exceptions under `allow:`. It
   cannot weaken `results_contract`, `gitexclude_not_tracked` or
   `fake_data_names`.
-- [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  prints the rule set on its first line, OFF for a rule that is off, and
-  the count of OFF on its last line.
+- `check_project()` prints the rule set on its first line, OFF for a
+  rule that is off, and the count of OFF on its last line.
 - pbn reads no `pbn_allow.txt`, a change from the earlier builds of this
-  version.
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  stops on the file and prints its lines as the YAML of `allow:`. Paste
-  them into `pbn.yml`, and delete `pbn_allow.txt`.
+  version. `check_project()` stops on the file and prints its lines as
+  the YAML of `allow:`. Paste them into `pbn.yml`, and delete
+  `pbn_allow.txt`.
 - [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   stops without `pbn.yml`. It gives org the `limit` of `loc_per_file`,
   or `Inf` when the rule is `warn` or `off`. pbn imports `yaml`.
@@ -1512,27 +1590,23 @@ each scenario. To move a project, change these items:
   another place, copied with their modification times, give the same key
   and the same results. A changed, new or removed file gives the cache
   line “the raw data in the folder lookup changed”.
-- The rule `manifest_data` of
-  [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md)
-  needs `data_files` for `"real"`, and fails a manifest with `data_md5`.
+- The rule `manifest_data` of `check_results()` needs `data_files` for
+  `"real"`, and fails a manifest with `data_md5`.
 - [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   stops on a folder inside another, on a folder that holds or is inside
   the results or the cache folder, and on a broken link.
 - The run log names the folders of the scenario `real` with their number
   of files. It holds no absolute path.
-- New
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  rule `no_absolute_paths`: no string of an `.R` file is an absolute
-  path, and no [`file.path()`](https://rdrr.io/r/base/file.path.html) or
+- New `check_project()` rule `no_absolute_paths`: no string of an `.R`
+  file is an absolute path, and no
+  [`file.path()`](https://rdrr.io/r/base/file.path.html) or
   [`fs::path()`](https://fs.r-lib.org/reference/path.html) starts from a
   string, outside the arguments of
   [`pbn::initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   and
   [`pbn::to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md).
-- New
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  rule `blocks_list`: the object `blocks` of the functions folder is a
-  list of named functions.
+- New `check_project()` rule `blocks_list`: the object `blocks` of the
+  functions folder is a list of named functions.
 - The set `house_2026_11_17` gets both new rules, and its md5 changes.
   It had no release yet. After the first release of pbn, a new rule
   needs a new dated set.
@@ -1615,9 +1689,8 @@ each scenario. To move a project, change these items:
 - In a log, each line of the display gives the time of its event, for
   example the end of a scenario. The lines come in that order. Before,
   each line had the time of the first line after 60 seconds.
-- [`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md)
-  puts one label over the whole figure of a patchwork. Before, the label
-  was on its last panel. patchwork is in Suggests.
+- `stamp_fake()` puts one label over the whole figure of a patchwork.
+  Before, the label was on its last panel. patchwork is in Suggests.
 - A setting column of `CFG$scenarios` MAY have `NA` for `"real"`.
   `"real"` then has no such setting in its argsets, its cache key and
   its manifest.
@@ -1630,21 +1703,18 @@ each scenario. To move a project, change these items:
   real manifest gains `fake_real_data`, and `manifest_data` fails a real
   manifest without it. The run log,
   [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md),
-  [`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md)
-  and the blocks label such results. All but the run log read the flag
-  from the manifest of the real results, never from the R session. The
-  file of
+  `stamp_fake()` and the blocks label such results. All but the run log
+  read the flag from the manifest of the real results, never from the R
+  session. The file of
   [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
   never has the argument.
-- New
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  rule `real_results_are_fake`, a warning while the real results on the
-  disk come from fake real data. The set `house_2026_11_17` gets it and
-  the new `blocks_list`, and its md5 changes before the first release.
-- [`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md)
-  keeps every panel of a patchwork. Before, the label covered the last
-  plot with an opaque background, so a figure `a / b` lost `b`. It now
-  wraps the whole patchwork with
+- New `check_project()` rule `real_results_are_fake`, a warning while
+  the real results on the disk come from fake real data. The set
+  `house_2026_11_17` gets it and the new `blocks_list`, and its md5
+  changes before the first release.
+- `stamp_fake()` keeps every panel of a patchwork. Before, the label
+  covered the last plot with an opaque background, so a figure `a / b`
+  lost `b`. It now wraps the whole patchwork with
   [`patchwork::wrap_elements()`](https://patchwork.data-imaginist.com/reference/wrap_elements.html)
   and puts the label on it without a background.
 - [`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)
@@ -1661,10 +1731,10 @@ each scenario. To move a project, change these items:
   again from its value, so a multi-line string became one long line. A
   raw string, and a string with an escape `\x` or an octal escape, still
   come from the value.
-- [`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md)
-  puts one label over the whole figure of a ggplot too, also with
-  facets. Before, each panel of a faceted figure clipped its own copy of
-  the label. ggplot2 and patchwork move from Suggests to Imports.
+- `stamp_fake()` puts one label over the whole figure of a ggplot too,
+  also with facets. Before, each panel of a faceted figure clipped its
+  own copy of the label. ggplot2 and patchwork move from Suggests to
+  Imports.
 - The FAIL of
   [`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)
   for an old one file cuts each quoted line to 80 characters, with ”
@@ -1772,16 +1842,12 @@ each scenario. To move a project, change these items:
   a scenario with 1 simulation and no `expect_` function could pass with
   an invalid file.
 - `run.log` and `run.ok` are run artefacts: list both in the
-  `.gitignore` of a project.
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  does not read them.
+  `.gitignore` of a project. `check_project()` does not read them.
 - The manifest gains `source_md5`, the md5 of the run script and of each
   file of the functions folder, for every scenario. New
-  [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md)
-  rule `manifest_source`.
+  `check_results()` rule `manifest_source`.
 - A `results.qs2` that pbn 2026.11.20 or older wrote has no
-  `source_md5`. It fails `manifest_source` and the
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
+  `source_md5`. It fails `manifest_source` and the `check_project()`
   rule `results_contract`: run the scenarios again to write it.
 - Each column of `CFG$scenarios` other than `scenario` and `sims` is a
   setting of the scenario.
@@ -1808,23 +1874,20 @@ each scenario. To move a project, change these items:
   of `fake_<scenario>()`, in the place of `data_md5`. A writer such as
   `haven::write_sav()` stamps the time into a file, so `data_md5`
   changed on every run. This changes the format of `results.qs2`. The
-  new
-  [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md)
-  rule `manifest_data` fails the results file of a fake scenario that an
-  older pbn wrote: run the scenarios again to write it. The rule also
-  fails a `data_md5` or `fake_md5` that is not in the form of an md5.
+  new `check_results()` rule `manifest_data` fails the results file of a
+  fake scenario that an older pbn wrote: run the scenarios again to
+  write it. The rule also fails a `data_md5` or `fake_md5` that is not
+  in the form of an md5.
 - `run_scenarios()` keeps the class of each stacked table, so a
   data.table in simulation 1 gives a stacked data.table. Before, every
   stacked table was a data.frame.
-- New
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  rule `use_scenario_lines`. A `vNN_run.R` MUST have exactly one
-  top-level comment `# pbn::use_scenario("<name>", sim = 1)` above
+- New `check_project()` rule `use_scenario_lines`. A `vNN_run.R` MUST
+  have exactly one top-level comment
+  `# pbn::use_scenario("<name>", sim = 1)` above
   [`pbn::initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   for each scenario of `CFG$scenarios`. A comment for another scenario
-  fails too. To read them,
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  sources `vNN_functions/` in a new R session, so it runs project code.
+  fails too. To read them, `check_project()` sources `vNN_functions/` in
+  a new R session, so it runs project code.
 
 ## pbn 2026.11.18
 
@@ -1847,11 +1910,9 @@ each scenario. To move a project, change these items:
   for a fake scenario, so the output part runs for the real data only.
   It quits with status 0 under `Rscript`, and `run_scenarios()` counts
   that as a success.
-- New
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  rule `no_active_use_scenario`. It fails an active call or the
-  reference `pbn::use_scenario`, also in a function body or an `if`.
-  `run_script_initialises` names each argument that
+- New `check_project()` rule `no_active_use_scenario`. It fails an
+  active call or the reference `pbn::use_scenario`, also in a function
+  body or an `if`. `run_script_initialises` names each argument that
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   does not have.
 - `unknown_path` knows `run_scenarios.R`. It no longer knows
@@ -1882,14 +1943,11 @@ each scenario. To move a project, change these items:
   never stacked or checked.
 - [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
   takes `scenario` (default `"real"`) and `sim`.
-- The manifest gains `scenario`, `sim` and `sims`. New
-  [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md)
+- The manifest gains `scenario`, `sim` and `sims`. New `check_results()`
   rule `manifest_scenario`.
-- New
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  rules `scenario_checks` and `manuscript_reads_real`.
-  `results_contract` fails a `results.qs2` directly in `vNN_results/`.
-  `unknown_path` knows `vNN_output.R`.
+- New `check_project()` rules `scenario_checks` and
+  `manuscript_reads_real`. `results_contract` fails a `results.qs2`
+  directly in `vNN_results/`. `unknown_path` knows `vNN_output.R`.
 - Removed: `run_version()`, the command-line argument `data_raw=<path>`,
   the folder `vNN_results/scenario/<name>/`, `manifest$data_raw_source`,
   the stops of a `data_raw=` run, and `vNN_check_scenarios.R` from the
@@ -1897,11 +1955,9 @@ each scenario. To move a project, change these items:
 
 The entries below describe the first push of this version.
 
-- First trial version: the house layout,
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md),
-  the results contract,
-  [`table1()`](https://www.rwhite.no/pbn/reference/table1.md), and
-  `run_version()`.
+- First trial version: the house layout, `check_project()`, the results
+  contract, [`table1()`](https://www.rwhite.no/pbn/reference/table1.md),
+  and `run_version()`.
 - A run with `data_raw=<path>` writes its results to
   `<version>_results/scenario/<basename of the normalised path>/`, so it
   never overwrites the real `results.qs2`.
@@ -1921,11 +1977,9 @@ The entries below describe the first push of this version.
   level of `by` named `"All"`. A level with no non-missing value is left
   out of the test. With fewer than two groups left, `p` and `test` are
   `NA`.
-- In a git repository,
-  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  reads only the files that git does not ignore. It never reads
-  `.DS_Store`, `.Rhistory`, `.RData`, `~$*` or `.Rproj.user/`.
-- [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  checks the `results.qs2` of every scenario folder, and `unknown_path`
-  knows `vNN_check_functions.R`, `vNN_check_scenarios.R`, top-level
-  dotfiles and `*.Rproj`.
+- In a git repository, `check_project()` reads only the files that git
+  does not ignore. It never reads `.DS_Store`, `.Rhistory`, `.RData`,
+  `~$*` or `.Rproj.user/`.
+- `check_project()` checks the `results.qs2` of every scenario folder,
+  and `unknown_path` knows `vNN_check_functions.R`,
+  `vNN_check_scenarios.R`, top-level dotfiles and `*.Rproj`.

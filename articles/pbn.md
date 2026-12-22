@@ -17,34 +17,36 @@ ones.
 ## The layout
 
 Names are lower case, with a few exceptions such as `README.md` and the
-initials in a manuscript file name.
-[`?check_project`](https://www.rwhite.no/pbn/reference/check_project.md)
-lists every exception. Each version of the analysis has a prefix, here
-`v01_`. A project holds these items at the top level:
+initials in a manuscript file name. Each version of the analysis has a
+prefix, here `v001_`. A project holds these items at the top level:
 
 ``` text
-v01_run.R                 the run script of version v01
-v01_functions/            the config and the functions that the run script sources
-v01_results/<scenario>/   the results and the output of each scenario
-v01_results/fake/         the scenario real of a one-file project on this computer
-v01_results/run.md        the log of the last run
-v01_results/scenarios.csv the scenarios of CFG$scenarios in the last run
-v01_cache_gitexclude/     the cache of the data, which git ignores
-v01_test/                 optional testthat files for the functions
-v01_check_functions.R     optional checks of the functions
-v01_frozen.md5            optional md5 of the files of a frozen version
-check_project.R           one line: pbn::check_project()
-pbn.yml                   the rules of check_project()
-manuscript/manual/        manuscripts that a person edits
-manuscript/draft/         drafts of an agent, outside the version counter
-manuscript/built/vNN/     manuscripts that code builds from the results
-background/               documents from outside the project, with names that pbn does not check
-adhoc/                    work outside the run script
-data_describe/            descriptions of the data
-README.md                 what the project is and how to run it
-CHANGELOG.md              the changes of each version
-AGENTS.md                 the pointer to pbn::rules(), and what a person decides
-.gitignore                the files that git leaves out
+v001_run.R                 the run script of version v001
+v001_functions/            the config and the functions of the analysis
+results/v001/<scenario>/   the results, the blocks and the output of each scenario
+results/v001/fake/         the scenario real of a one-file project on this computer
+results/v001/run.md        the log of the last run
+results/v001/scenarios.csv the scenarios of CFG$scenarios in the last run
+v001_cache_gitexclude/     the cache of the data, which git ignores
+v001_test/                 optional testthat files for the functions
+v001_check_functions.R     optional checks of the functions
+v001_one_file.R            optional run of the real data as one file for a server
+v001.frozen.md5            optional md5 of the files of a frozen version
+manuscript/blocks.R        the figures and the tables of the paper
+manuscript/formatters.R    the formatters of the tables
+manuscript/display.md      the display plan
+manuscript/built/v001_m01/ the draft m01 of version v001
+manuscript/manual/         the drafts that a person edited
+guidelines/                the checklists of the reporting guidelines
+pbn.yml                    the rules of pbn::check_all()
+background/                documents from outside the project, with names that pbn does not check
+adhoc/                     work outside the run script
+archive/                   old versions and old work, which no rule reads
+data_describe/             descriptions of the data
+README.md                  what the project is and how to run it
+CHANGELOG.md               the changes of each version
+AGENTS.md                  the pointer to pbn::rules(), and what a person decides
+.gitignore                 the files that git leaves out
 ```
 
 The rest of this article builds a small fake project in a temporary
@@ -54,32 +56,42 @@ between two groups, `a` and `b`, adjusted for a covariate `x`.
 ``` r
 root <- file.path(tempdir(), "pbn_get_started")
 home <- file.path(root, "project")
-dir.create(file.path(home, "v01_functions"), recursive = TRUE)
+dir.create(file.path(home, "v001_functions"), recursive = TRUE)
+dir.create(file.path(home, "manuscript"))
 ```
 
 Each project MUST have the file `pbn.yml`. It names the set of house
 rules that
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-and
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) and
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
 use. This project uses the set as it is:
 
 ``` yaml
-extends: house_2026_11_25
+extends: pbn_2026_12_22
 ```
 
-`CHANGELOG.md` has a section `## vNN` for each version, with what
-changed and why. The rule `readme_and_changelog` of
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-fails a project without `CHANGELOG.md`, without `README.md`, or without
-the section of a version:
+`CHANGELOG.md` has a section `## vNNN` for each version and
+`## vNNN_mKK` for each draft, with what changed and why. The rule
+`readme_and_changelog` of
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) fails
+a project without `CHANGELOG.md`, without `README.md`, or without one of
+these sections:
 
 ``` markdown
 # Changelog
 
-## v01
+## v001
 
 - Compared the outcome between the groups a and b, adjusted for x.
+```
+
+`AGENTS.md` points an agent to the rules of the project.
+[`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+writes it from a template of pbn, and this project has the same file:
+
+``` r
+file.copy(system.file("templates", "AGENTS.md", package = "pbn"), home)
+#> [1] TRUE
 ```
 
 The real data of this fake project is a small csv file in the folder
@@ -101,12 +113,12 @@ data.table::fwrite(d, file.path(data_dir, "d.csv"))
 
 ## The run script
 
-`v01_run.R` runs every scenario as one `plnr` plan. This is the whole
-script, and the sections below write each file that it sources:
+`v001_run.R` runs every scenario as one `plnr` plan. This is the whole
+script, and the sections below write each file that it reads:
 
 ``` r
 pbn::initialize_project(
-  version = "v01",
+  version = "v001",
   home = ".",
   folders = c(main = "../data"),
   one_file_home = "N:/durable/project",
@@ -129,15 +141,14 @@ pbn::add_analyses(p, scenarios, name = "crude", fn = fit_models, adjust = "none"
 pbn::add_analyses(p, scenarios, name = "predicted", fn = predict_risk)
 r <- pbn::run_plan(p, workers = 2)
 pbn::save_results(r, p, scenarios, gitexclude = "predicted")
-
-pbn::make_outputs(make_output, scenarios)
+pbn::make_outputs(scenarios)
 # pbn::check_one_file()
 ```
 
 1.  [`pbn::initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
-    sources `v01_functions/`, and declares the folder `main` of the real
-    data. It also declares the paths on a server without a network, see
-    “Running on an air-gapped server”.
+    sources `v001_functions/`, and declares the folder `main` of the
+    real data. It also declares the paths on a server without a network,
+    see “Running on an air-gapped server”.
 2.  [`pbn::scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md)
     checks `CFG$scenarios` and chooses the scenarios of the run.
 3.  [`pbn::add_data()`](https://www.rwhite.no/pbn/reference/add_data.md)
@@ -149,7 +160,7 @@ pbn::make_outputs(make_output, scenarios)
 5.  [`pbn::save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
     saves the results, and checks each fake scenario.
 6.  [`pbn::make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
-    writes the figures and the tables.
+    draws the figures and the tables of `manuscript/blocks.R`.
 
 To look at the data at the console, run the script up to
 [`pbn::add_data()`](https://www.rwhite.no/pbn/reference/add_data.md).
@@ -161,7 +172,7 @@ d <- pbn::get_data(p, "real")$d
 ```
 
 The path of `main` is relative to the project folder, because the script
-runs there. In a real project, run it with `Rscript v01_run.R` from the
+runs there. In a real project, run it with `Rscript v001_run.R` from the
 project folder.
 
 Three items have `gitexclude` in their names: the cache, a results file
@@ -169,17 +180,24 @@ with data for each person, and the results of each simulation. In a git
 repository,
 [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md) and
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
-stop until git ignores them. So `.gitignore` MUST hold this line:
+stop until git ignores them. So `.gitignore` MUST hold the line
+`*gitexclude*`. The two lines before it leave out the results of each
+fake scenario, and those of `fake/`. A clone then has the real results
+only. Fake data in the folder `real/`, from `fake_real_data = TRUE`, are
+the one case that `.gitignore` cannot leave out:
 
 ``` text
+**/results/v[0-9][0-9][0-9]/*/
+!**/results/v[0-9][0-9][0-9]/real/
 *gitexclude*
 ```
 
 ## The config and the scenarios
 
-`v01_functions/_cfg.R` holds the config of version v01. `CFG$scenarios`
-names each scenario and its number of simulations. The scenario `real`
-MUST be there, and it uses the real data. Each other scenario is fake:
+`v001_functions/_cfg.R` holds the config of version v001.
+`CFG$scenarios` names each scenario and its number of simulations. The
+scenario `real` MUST be there, and it uses the real data. Each other
+scenario is fake:
 
 - `known` has 22 rows, with an odds ratio that a person computed by
   hand.
@@ -188,9 +206,10 @@ MUST be there, and it uses the real data. Each other scenario is fake:
 - `confounded` has 140 simulations where `x` raises the chance of group
   `b` and of the outcome.
 
-The column `output` chooses the fake scenarios that get the figures of
-[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md).
-Each other column of `CFG$scenarios` is a setting of the scenario, and
+The column `output` chooses the fake scenarios whose figures and tables
+[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+draws. Each other column of `CFG$scenarios` is a setting of the
+scenario, and
 [`?scenarios`](https://www.rwhite.no/pbn/reference/scenarios.md) gives
 the rules. `CFG$data` holds the config that the data code reads, and
 `CFG$level` is the level of the confidence intervals.
@@ -218,7 +237,7 @@ time. The section The checks gives the rule.
 ## The data steps
 
 The data has four steps, and each step has its own file in
-`v01_functions/`.
+`v001_functions/`.
 [`pbn::add_data()`](https://www.rwhite.no/pbn/reference/add_data.md)
 gets each step as an argument, and runs the steps in this order:
 
@@ -278,15 +297,13 @@ data_raw <- function(scenario, sim) {
 
 `README.md` holds the arithmetic of `known` and the truth of
 `confounded`, so a reader can check each expected value without R. The
-code holds no such explanation. The rule `comment_share` of
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-warns on a file where more than 25% of the lines that are not blank are
-comments.
+code holds no such explanation. The rule `comment_share` warns on a file
+where more than 25% of the lines that are not blank are comments.
 
 ``` markdown
 # A fake project
 
-This project compares a 0/1 outcome between two groups, a and b, adjusted for a covariate x. To run it, run `pbn::verify("v01")` in this folder.
+This project compares a 0/1 outcome between two groups, a and b, adjusted for a covariate x. To run it, run `pbn::verify("v001")` in this folder.
 
 ## The fake scenarios
 
@@ -396,7 +413,7 @@ only and never appears in the real results. It is a control: in
 confounder of the scenario is too weak for a check of the adjusted
 model.
 
-## The checks and the output function
+## The checks of the fake scenarios
 
 Each fake scenario needs a function `expect_<scenario>(results)`. It
 gets the results of the scenario, with one element for each analysis
@@ -431,29 +448,105 @@ expect_confounded <- function(results) {
 }
 ```
 
-The output function `make_output(results, dir)` writes the figures and
-the tables of one scenario into the folder `dir`. The section The output
-explains it.
+## The figures and the tables
+
+`manuscript/blocks.R` declares each figure and each table of the paper,
+and each number of its text. It assigns one list `blocks`. Each element
+is a
+[`writeit::block()`](https://www.rwhite.no/writeit/reference/block.html),
+from the package [writeit](https://www.rwhite.no/writeit/). Its first
+argument is a function of the results that returns a data.frame of raw
+numbers:
 
 ``` r
-make_output <- function(results, dir) {
-  pd <- results$table1[var == "outcome" & grp != "All"]
-  q <- ggplot2::ggplot(pd, ggplot2::aes(x = grp, y = pct))
-  q <- q + ggplot2::geom_col(width = 0.6, fill = "grey40")
-  q <- q + ggplot2::expand_limits(y = 0)
-  q <- q + ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.01)))
-  q <- q + ggplot2::labs(x = "Group", y = "With the outcome (%)")
-  q <- q + ggplot2::theme_minimal(base_size = 13)
-  q <- q + ggplot2::theme(
-    axis.line = ggplot2::element_line(colour = "black", linewidth = 0.6),
-    axis.ticks = ggplot2::element_line(colour = "black", linewidth = 0.6),
-    axis.text = ggplot2::element_text(colour = "black"),
-    axis.title = ggplot2::element_text(colour = "black")
+draw_outcome <- function(x) {
+  return(
+    ggplot2::ggplot(x, ggplot2::aes(x = group, y = pct)) +
+      ggplot2::geom_col(width = 0.6, fill = "grey40") +
+      ggplot2::expand_limits(y = 0) +
+      ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.01))) +
+      ggplot2::labs(x = "Group", y = "With the outcome (%)") +
+      ggplot2::theme_classic(base_size = 13)
   )
-  q <- pbn::stamp_fake(q)
-  ggplot2::ggsave(file.path(dir, "outcome_by_group.png"), q, width = 5, height = 4, dpi = 96)
+}
+
+blocks <- list(
+  outcome = writeit::block(
+    function(results) {
+      t1 <- results$table1
+      t1 <- t1[t1$var == "outcome" & t1$grp != "All", ]
+      return(data.frame(group = t1$grp, pct = t1$pct))
+    },
+    figure = writeit::figure("fig_1_outcome", draw_outcome, width = 5, height = 4, formats = "png")
+  ),
+  characteristics = writeit::block(
+    function(results) {
+      t1 <- results$table1
+      return(data.frame(
+        variable = t1$var, group = t1$grp, n = t1$n,
+        events = t1$events, pct = t1$pct, mean = t1$mean, sd = t1$sd
+      ))
+    },
+    format = "table1_cells",
+    table = writeit::table_sheet("tab_1")
+  ),
+  exclusions = writeit::block(
+    function(results) {
+      e <- results$exclusions
+      return(data.frame(n = e$n_after[nrow(e)], total = e$n_before[1]))
+    },
+    format = "n_pct"
+  ),
+  odds_ratio = writeit::block(
+    function(results) {
+      m <- results$models
+      return(data.frame(est = exp(m$estimate), lo = exp(m$lower), hi = exp(m$upper)))
+    },
+    format = "or_90"
+  )
+)
+```
+
+`format` names the function that turns the numbers into text. writeit
+has house formatters such as `n_pct`. A project formatter goes in
+`manuscript/formatters.R`. This project needs two, because the house
+formatter `ci` prints a 95% interval and `CFG$level` is 0.9:
+
+``` r
+table1_cells <- function(x) {
+  value <- ifelse(
+    is.na(x$events),
+    sprintf("%.1f (%.1f)", x$mean, x$sd),
+    sprintf("%.0f (%.1f%%)", x$events, x$pct)
+  )
+  return(data.frame(variable = x$variable, group = x$group, n = x$n, value = value))
+}
+
+or_90 <- function(x) {
+  return(sprintf(
+    "Odds ratio of group b against a, adjusted for x: %.2f (90%% CI %.2f to %.2f)",
+    x$est, x$lo, x$hi
+  ))
 }
 ```
+
+These rules apply to `blocks.R`:
+
+- A definition that only the drawings use MUST have a name that starts
+  with `draw_`. A change of it makes the figures old and no number.
+- A block function MUST name the package of each function that it calls.
+  It MAY call the functions and the constants of `v001_functions/`, such
+  as `CFG`.
+- A block reads one results file, `results.qs2`, and never the kinds of
+  `gitexclude`. A block of a scenario with more than 1 simulation reads
+  simulation 1.
+- A block MUST work on the results of each fake scenario too, because
+  each run makes the blocks of each scenario.
+
+[`?writeit::block`](https://www.rwhite.no/writeit/reference/block.html)
+and
+[`?writeit::blocks_stamp`](https://www.rwhite.no/writeit/reference/blocks_stamp.html)
+give the whole shape of the file.
 
 ## Running the plan
 
@@ -465,8 +558,8 @@ one line for each scenario and simulation, and
 prints the assertions. This chunk counts the lines of the data:
 
 ``` r
-out <- utils::capture.output(source(file.path(home, "v01_run.R"), chdir = TRUE))
-#> Sourcing all code inside /tmp/RtmpYbTyel/pbn_get_started/project/v01_functions into R_GlobalEnv
+out <- utils::capture.output(source(file.path(home, "v001_run.R"), chdir = TRUE))
+#> Sourcing all code inside /tmp/RtmpE3AT2B/pbn_get_started/project/v001_functions into R_GlobalEnv
 data_lines <- grep("^pbn: data", out, value = TRUE)
 table(sub("^pbn: data d, [a-z]+ sim_[0-9]{4}: ", "", data_lines))
 #> 
@@ -492,20 +585,20 @@ head(names(p$analyses), 5)
 
 `workers = 2` runs the analyses on 2 new R sessions, in a PSOCK cluster,
 through the packages future and doFuture. pbn gives each worker the
-objects that `v01_functions/` defines and the attached packages, so the
+objects that `v001_functions/` defines and the attached packages, so the
 functions find `CFG` and each other. The data and each analysis set
 their own seed. So one analysis by hand in this R session gives the
 value of the worker:
 
 ``` r
 by_hand <- p$run_one("confounded__sim_0003__models__1")
-#> pbn: data d, confounded sim_0003: reused the cache of 2026-12-22 07:05.
+#> pbn: data d, confounded sim_0003: reused the cache of 2026-12-22 19:45.
 identical(by_hand, r[["confounded__sim_0003__models__1"]])
 #> [1] TRUE
 ```
 
 This holds for functions that depend only on their arguments, the
-functions and `CFG` of `v01_functions/`, the attached packages and the
+functions and `CFG` of `v001_functions/`, the attached packages and the
 seed. pbn does not copy the R options to the workers.
 
 Each worker runs with 1 thread. Without this, packages such as
@@ -527,9 +620,9 @@ the same data object.
 such an analysis and names the changed columns. Copy the data first with
 [`data.table::copy()`](https://rdrr.io/pkg/data.table/man/copy.html).
 
-An analysis MUST NOT change `CFG` or another object of `v01_functions/`.
-A later analysis in the same R session would see the change, so its
-result would depend on the analyses before it.
+An analysis MUST NOT change `CFG` or another object of
+`v001_functions/`. A later analysis in the same R session would see the
+change, so its result would depend on the analyses before it.
 [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md) fails
 such an analysis, also for the index that a data.table subset such as
 `CFG$vars[var == "x"]` adds in place.
@@ -602,45 +695,58 @@ for (chunk in split(seq_len(2000), ceiling(seq_len(2000) / 100))) {
 ## The results
 
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
-wrote one results object for each scenario and simulation. git gets one
-`results.qs2` for each scenario, and `check.csv`, the table of the
-assertions of a fake scenario. For more than 1 simulation, `results.qs2`
-holds the simulations stacked. The results of each simulation are in
-`sims_gitexclude/`, which git ignores. Here `sim_<kkkk>` stands for the
-140 simulations:
+wrote one results object for each scenario and simulation. Each scenario
+has one `results.qs2`, and `blocks.qs2` with the raw values of the
+blocks. A fake scenario also has `check.csv`, the table of its
+assertions. For more than 1 simulation, `results.qs2` holds the
+simulations stacked. The results of each simulation are in
+`sims_gitexclude/`. git tracks `real/`, `run.md` and `scenarios.csv`,
+and no result of a fake scenario. `run.md` shows the assertions of the
+last run in a clone too. Here `sim_<kkkk>` stands for the 140
+simulations:
 
 ``` r
-files <- list.files(file.path(home, "v01_results"), recursive = TRUE)
+files <- list.files(file.path(home, "results/v001"), recursive = TRUE)
 unique(sub("sim_[0-9]{4}", "sim_<kkkk>", files))
-#>  [1] "confounded/check.csv"                                 
-#>  [2] "confounded/results_gitexclude.qs2"                    
-#>  [3] "confounded/results.qs2"                               
-#>  [4] "confounded/sims_gitexclude/sim_<kkkk>_gitexclude.qs2" 
-#>  [5] "confounded/sims_gitexclude/sim_<kkkk>.qs2"            
-#>  [6] "fake/output_fake_data/fake_data_outcome_by_group.png" 
-#>  [7] "fake/results_gitexclude.qs2"                          
-#>  [8] "fake/results.qs2"                                     
-#>  [9] "known/check.csv"                                      
-#> [10] "known/output_fake_data/fake_data_outcome_by_group.png"
-#> [11] "known/results_gitexclude.qs2"                         
-#> [12] "known/results.qs2"                                    
-#> [13] "null/check.csv"                                       
-#> [14] "null/results_gitexclude.qs2"                          
-#> [15] "null/results.qs2"                                     
-#> [16] "null/sims_gitexclude/sim_<kkkk>_gitexclude.qs2"       
-#> [17] "null/sims_gitexclude/sim_<kkkk>.qs2"                  
-#> [18] "run.md"                                               
-#> [19] "scenarios.csv"
+#>  [1] "confounded/blocks.qs2"                               
+#>  [2] "confounded/check.csv"                                
+#>  [3] "confounded/results_gitexclude.qs2"                   
+#>  [4] "confounded/results.qs2"                              
+#>  [5] "confounded/sims_gitexclude/sim_<kkkk>_gitexclude.qs2"
+#>  [6] "confounded/sims_gitexclude/sim_<kkkk>.qs2"           
+#>  [7] "fake/blocks.qs2"                                     
+#>  [8] "fake/output.drawn.tsv"                               
+#>  [9] "fake/output/fake_data_data_behind_figures.xlsx"      
+#> [10] "fake/output/fake_data_fig_1_outcome.png"             
+#> [11] "fake/output/fake_data_tables.xlsx"                   
+#> [12] "fake/results_gitexclude.qs2"                         
+#> [13] "fake/results.qs2"                                    
+#> [14] "known/blocks.qs2"                                    
+#> [15] "known/check.csv"                                     
+#> [16] "known/output.drawn.tsv"                              
+#> [17] "known/output/fake_data_data_behind_figures.xlsx"     
+#> [18] "known/output/fake_data_fig_1_outcome.png"            
+#> [19] "known/output/fake_data_tables.xlsx"                  
+#> [20] "known/results_gitexclude.qs2"                        
+#> [21] "known/results.qs2"                                   
+#> [22] "null/blocks.qs2"                                     
+#> [23] "null/check.csv"                                      
+#> [24] "null/results_gitexclude.qs2"                         
+#> [25] "null/results.qs2"                                    
+#> [26] "null/sims_gitexclude/sim_<kkkk>_gitexclude.qs2"      
+#> [27] "null/sims_gitexclude/sim_<kkkk>.qs2"                 
+#> [28] "run.md"                                              
+#> [29] "scenarios.csv"
 ```
 
-This project is a one-file project: `v01_run.R` gives `one_file_home`,
+This project is a one-file project: `v001_run.R` gives `one_file_home`,
 see “Running on an air-gapped server”. So the scenario `real` of this
-computer is in `v01_results/fake/`, and its manifest has
-`fake_real_data = TRUE`. `v01_results/real/` holds only the real results
-that come back from the server. Only
+computer is in `results/v001/fake/`, and its manifest has `fake = TRUE`.
+`results/v001/real/` holds only the real results that come back from the
+server. Only
 [`pbn::import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
 writes there, see “Running on an air-gapped server”. In a project that
-is not one-file, `real` is in `v01_results/real/`.
+is not one-file, `real` is in `results/v001/real/`.
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md),
 [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
 and
@@ -660,7 +766,7 @@ are row-bound, with the extra dimension `adjust` as the first column.
 gives the rules.
 
 ``` r
-res <- pbn::read_results("v01", home = home)
+res <- pbn::read_results("v001", home = home)
 names(res)
 #> [1] "manifest"   "exclusions" "table1"     "models"     "predicted"
 res$exclusions
@@ -680,7 +786,7 @@ with `sim` then stops and says how to make the file. The stacked results
 of `confounded` have a first column `sim`:
 
 ``` r
-confounded <- pbn::read_results("v01", scenario = "confounded", home = home)
+confounded <- pbn::read_results("v001", scenario = "confounded", home = home)
 head(confounded$models, 3)
 #>   sim adjust    term  estimate        se      lower     upper
 #> 1   1      x group b 0.6138863 0.2640282  0.1795986 1.0481741
@@ -688,12 +794,17 @@ head(confounded$models, 3)
 #> 3   3      x group b 0.6156965 0.2775615  0.1591484 1.0722446
 ```
 
-The manifest records where the results come from. It holds the versions
-of R, pbn and the packages of this R session and of the workers, the
-date, the scenario and the simulation. `source_md5` holds the md5 of
-`v01_run.R` and of each file in `v01_functions/` but `blocks.R`. The md5
-of `v01_run.R` leaves out the paths of the server and the two commented
-lines. So a run script that gains them keeps its results current.
+[`writeit::write_results()`](https://www.rwhite.no/writeit/reference/write_results.html)
+writes each results file with its manifest, which records where the
+results come from. It holds the date, the scenario and the simulation.
+It also holds the versions of R and of the packages of this R session
+and of the workers. `fake` is `TRUE` for each fake scenario, and for
+real results from fake real data. `source_md5` holds the md5 of each
+file in `v001_functions/`. No file of `manuscript/` is there, so a
+change of a figure keeps the results current. `run_script_md5` holds the
+md5 of `v001_run.R` without the paths of the server and the two
+commented lines. So a run script that gains them keeps its results
+current.
 [`?initialize_project`](https://www.rwhite.no/pbn/reference/initialize_project.md)
 gives the rule. For the real data, `data_files` holds the name, the size
 and the modification time of each data file. The name is
@@ -702,7 +813,7 @@ holds the path of a folder. So the same files in another place give the
 same results, when the copy keeps the modification times. A copy with
 new times looks like changed data, and the cache computes the data
 again. For a fake scenario, `fake_md5` holds the md5 of the code of the
-data steps and of each function of `v01_functions/` that they call.
+data steps and of each function of `v001_functions/` that they call.
 `n_rows_data` holds the number of rows of the data after the exclusions.
 
 ``` r
@@ -727,26 +838,29 @@ str(res$manifest[c("scenario", "sim", "sims", "data_files", "n_rows_data", "n_ro
 
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
 checks each results object with
-[`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md)
-before it writes anything. It stops on a fitted model or a function in
-the results. It also stops on a table with one row for each row of the
-data, before or after the exclusions. That check compares sizes only, so
-check the small groups by hand.
+[`writeit::check_results()`](https://www.rwhite.no/writeit/reference/check_results.html)
+and with the rules of pbn on the manifest before it writes anything. It
+stops on a fitted model or a function in the results. It also stops on a
+table with one row for each row of the data, before or after the
+exclusions. That check compares sizes only, so check the small groups by
+hand.
 
 ### Results with data for each person
 
-A results file goes to git, so it MUST NOT hold one row for each person.
-Some results do: fitted models, the imputations, or the predicted risk
-of `predict_risk()`. `save_results(gitexclude = "predicted")` writes
-that kind to `results_gitexclude.qs2`, beside `results.qs2`, and to
+The real results file goes to git, so it MUST NOT hold one row for each
+person. Some results do: fitted models, the imputations, or the
+predicted risk of `predict_risk()`.
+`save_results(gitexclude = "predicted")` writes that kind to
+`results_gitexclude.qs2`, beside `results.qs2`, and to
 `sim_<kkkk>_gitexclude.qs2` for each simulation. The line `*gitexclude*`
 of `.gitignore` keeps that file out of git.
 [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
 reads both files and returns one list:
 
 ``` r
-list.files(file.path(home, "v01_results", "fake"))
-#> [1] "output_fake_data"       "results_gitexclude.qs2" "results.qs2"
+list.files(file.path(home, "results/v001", "fake"))
+#> [1] "blocks.qs2"             "output"                 "output.drawn.tsv"      
+#> [4] "results_gitexclude.qs2" "results.qs2"
 nrow(res$predicted)
 #> [1] 388
 ```
@@ -756,12 +870,12 @@ A coauthor who clones the repository has no `results_gitexclude.qs2`.
 then returns the other elements, with one warning:
 
 ``` r
-private <- file.path(home, "v01_results", "fake", "results_gitexclude.qs2")
+private <- file.path(home, "results/v001", "fake", "results_gitexclude.qs2")
 file.rename(private, file.path(root, "kept.qs2"))
 #> [1] TRUE
-names(pbn::read_results("v01", home = home))
+names(pbn::read_results("v001", home = home))
 #> Warning: The manifest names the analysis kinds predicted in
-#> /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/fake/results_gitexclude.qs2,
+#> /tmp/RtmpE3AT2B/pbn_get_started/project/results/v001/fake/results_gitexclude.qs2,
 #> and that file is missing, for example in a clone of the repository.
 #> read_results() returns the other elements.
 #> [1] "manifest"   "exclusions" "table1"     "models"
@@ -769,19 +883,16 @@ file.rename(file.path(root, "kept.qs2"), private)
 #> [1] TRUE
 ```
 
-[`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md)
-and
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-do not check what the kinds in `gitexclude` hold, so `predicted` passes
-the check of the rows of the data. The
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-rule `gitexclude_not_tracked` fails when git tracks a path with
-`gitexclude` in its name.
+[`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
+and [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) do
+not check what the kinds in `gitexclude` hold, so `predicted` passes the
+check of the rows of the data. The rule `gitexclude_not_tracked` fails
+when git tracks a path with `gitexclude` in its name.
 
 ## The run log
 
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
-writes the log of the run to `v01_results/run.md`, and
+writes the log of the run to `results/v001/run.md`, and
 [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
 adds its files to it. Each run replaces the file. The log holds these
 items:
@@ -796,21 +907,21 @@ items:
 It holds counts and assertions only, as `check.csv` does. It never holds
 the text of an error, because an error message can hold a value of the
 data. It gives each error a number, and
-`v01_results/run_errors_gitexclude.md` holds the text, out of git.
+`results/v001/run_errors_gitexclude.md` holds the text, out of git.
 [`?save_results`](https://www.rwhite.no/pbn/reference/save_results.md)
 lists the errors. These are the first sections of the log of the run
 above:
 
 ``` r
-log <- readLines(file.path(home, "v01_results", "run.md"))
+log <- readLines(file.path(home, "results/v001", "run.md"))
 cat(log[seq_len(grep("^## Exclusions", log) - 1)], sep = "\n")
 ```
 
-    #> # Run log of `project`, version v01
+    #> # Run log of `project`, version v001
     #> 
     #> ## When
     #> 
-    #> The run started 2026-12-22 07:05:13 +0000. This section and the sections Timings and History change in every run. The other sections change when the code, the data, the cache, the packages or the files on the disk change.
+    #> The run started 2026-12-22 19:45:09 +0000. This section and the sections Timings and History change in every run. The other sections change when the code, the data, the cache, the packages or the files on the disk change.
     #> 
     #> ## Run
     #> 
@@ -818,7 +929,7 @@ cat(log[seq_len(grep("^## Exclusions", log) - 1)], sep = "\n")
     #> - Scenarios of this run: real, known, null and confounded.
     #> - The scenario `real` ran on fake real data: the folders of this computer hold fake files in the formats of the real data.
     #> - R version 4.6.2 (2026-10-29).
-    #> - Packages: pbn 2027.1.2, plnr 2026.11.19 and cohort 2026.11.18, and 58 other packages, listed in the manifest of each results file.
+    #> - Packages: pbn 2027.1.3, plnr 2026.11.19 and cohort 2026.12.23, and 60 other packages, listed in the manifest of each results file.
     #> - Workers: 2.
     #> 
     #> ## Scenarios
@@ -874,13 +985,13 @@ cat(log[seq(grep("^## Timings", log), grep("^## History", log) - 1)], sep = "\n"
 #> 
 #> | Step                                               | Wall seconds |
 #> |----------------------------------------------------|-------------:|
-#> | run_plan()                                         |         6.85 |
-#> | save_results(): build, write and stack the results |         1.29 |
-#> | save_results(): the checks of check_results()      |         0.72 |
-#> | save_results(): the expect_ functions              |         0.01 |
-#> | save_results() in total                            |         2.10 |
-#> | make_outputs(): real                               |         0.76 |
-#> | make_outputs(): known                              |         0.27 |
+#> | run_plan()                                         |         9.65 |
+#> | save_results(): build, write and stack the results |         2.36 |
+#> | save_results(): the checks of the results          |         1.26 |
+#> | save_results(): the expect_ functions              |         0.02 |
+#> | save_results() in total                            |         3.75 |
+#> | make_outputs(): real                               |         1.13 |
+#> | make_outputs(): known                              |         0.26 |
 #> 
 #> ### Scenarios
 #> 
@@ -888,51 +999,51 @@ cat(log[seq(grep("^## Timings", log), grep("^## History", log) - 1)], sep = "\n"
 #> 
 #> | Scenario   | Wall seconds |
 #> |------------|-------------:|
-#> | real       |         0.39 |
-#> | known      |         0.08 |
-#> | null       |         3.15 |
-#> | confounded |         3.24 |
+#> | real       |         0.43 |
+#> | known      |         0.13 |
+#> | null       |         4.57 |
+#> | confounded |         4.79 |
 #> 
 #> ### Data steps
 #> 
 #> | Data | Scenario   | Step         | Calls | Median | Maximum | Share |
 #> |------|------------|--------------|------:|-------:|--------:|------:|
-#> | d    | real       | raw          |     1 |   0.01 |    0.01 |  0.2% |
-#> | d    | real       | clean        |     1 |   0.27 |    0.27 |  4.0% |
-#> | d    | real       | cohort       |     1 |   0.01 |    0.01 |  0.1% |
-#> | d    | real       | after_cohort |     1 |   0.01 |    0.01 |  0.2% |
+#> | d    | real       | raw          |     1 |   0.02 |    0.02 |  0.2% |
+#> | d    | real       | clean        |     1 |   0.25 |    0.25 |  2.5% |
+#> | d    | real       | cohort       |     1 |   0.08 |    0.08 |  0.8% |
+#> | d    | real       | after_cohort |     1 |   0.02 |    0.02 |  0.2% |
 #> | d    | known      | raw          |     1 |   0.00 |    0.00 |  0.0% |
 #> | d    | known      | clean        |     1 |   0.01 |    0.01 |  0.1% |
 #> | d    | known      | cohort       |     1 |   0.00 |    0.00 |  0.0% |
 #> | d    | known      | after_cohort |     1 |   0.00 |    0.00 |  0.0% |
-#> | d    | null       | raw          |   140 |   0.00 |    0.01 |  0.7% |
-#> | d    | null       | clean        |   140 |   0.00 |    0.20 |   14% |
-#> | d    | null       | cohort       |   140 |   0.00 |    0.01 |  1.9% |
-#> | d    | null       | after_cohort |   140 |   0.00 |    0.01 |  6.5% |
-#> | d    | confounded | raw          |   140 |   0.00 |    0.00 |  0.4% |
-#> | d    | confounded | clean        |   140 |   0.00 |    0.01 |   11% |
-#> | d    | confounded | cohort       |   140 |   0.00 |    0.01 |  1.6% |
-#> | d    | confounded | after_cohort |   140 |   0.00 |    0.01 |  6.0% |
+#> | d    | null       | raw          |   140 |   0.00 |    0.02 |  0.6% |
+#> | d    | null       | clean        |   140 |   0.01 |    0.19 |   13% |
+#> | d    | null       | cohort       |   140 |   0.00 |    0.08 |  2.3% |
+#> | d    | null       | after_cohort |   140 |   0.00 |    0.04 |  7.1% |
+#> | d    | confounded | raw          |   140 |   0.00 |    0.00 |  0.5% |
+#> | d    | confounded | clean        |   140 |   0.01 |    0.01 |   10% |
+#> | d    | confounded | cohort       |   140 |   0.00 |    0.01 |  1.5% |
+#> | d    | confounded | after_cohort |   140 |   0.00 |    0.02 |  6.5% |
 #> 
 #> ### Analysis kinds
 #> 
 #> | Scenario   | Kind      | Analyses | Median | Maximum | Share |
 #> |------------|-----------|---------:|-------:|--------:|------:|
-#> | real       | table1    |        1 |   0.00 |    0.00 |  0.0% |
-#> | real       | models    |        1 |   0.02 |    0.02 |  0.3% |
+#> | real       | table1    |        1 |   0.01 |    0.01 |  0.1% |
+#> | real       | models    |        1 |   0.03 |    0.03 |  0.3% |
 #> | real       | predicted |        1 |   0.00 |    0.00 |  0.0% |
-#> | known      | table1    |        1 |   0.00 |    0.00 |  0.1% |
-#> | known      | models    |        1 |   0.00 |    0.00 |  0.1% |
-#> | known      | crude     |        1 |   0.00 |    0.00 |  0.0% |
+#> | known      | table1    |        1 |   0.01 |    0.01 |  0.1% |
+#> | known      | models    |        1 |   0.01 |    0.01 |  0.1% |
+#> | known      | crude     |        1 |   0.01 |    0.01 |  0.1% |
 #> | known      | predicted |        1 |   0.00 |    0.00 |  0.0% |
-#> | null       | table1    |      140 |   0.00 |    0.01 |  5.1% |
-#> | null       | models    |      140 |   0.00 |    0.02 |   11% |
-#> | null       | crude     |      140 |   0.00 |    0.04 |  9.2% |
-#> | null       | predicted |      140 |   0.00 |    0.00 |  2.7% |
-#> | confounded | table1    |      140 |   0.00 |    0.01 |  4.7% |
-#> | confounded | models    |      140 |   0.00 |    0.01 |  9.9% |
-#> | confounded | crude     |      140 |   0.00 |    0.01 |  8.1% |
-#> | confounded | predicted |      140 |   0.00 |    0.01 |  2.9% |
+#> | null       | table1    |      140 |   0.00 |    0.01 |  4.7% |
+#> | null       | models    |      140 |   0.01 |    0.04 |   11% |
+#> | null       | crude     |      140 |   0.01 |    0.01 |  9.2% |
+#> | null       | predicted |      140 |   0.00 |    0.01 |  2.9% |
+#> | confounded | table1    |      140 |   0.00 |    0.01 |  4.5% |
+#> | confounded | models    |      140 |   0.01 |    0.03 |   11% |
+#> | confounded | crude     |      140 |   0.01 |    0.01 |  8.8% |
+#> | confounded | predicted |      140 |   0.00 |    0.00 |  2.8% |
 #> 
 #> Median and Maximum are the seconds of one call. Share is the part of the seconds of all data steps and analyses of the run.
 ```
@@ -944,15 +1055,6 @@ line “did not finish”, and the full log replaces it. A run that R stops
 thus keeps that line. The history is in `run.md` only, so a deleted
 `run.md` starts it again. The section A check that goes red below adds
 lines to it.
-
-`pbn::render_run("v01")` renders the log to `v01_results/run.pdf`. It
-needs Quarto, and no LaTeX. The PDF is made from `run.md`, so keep it
-out of git, for example with the line `run.pdf` in `.gitignore`:
-
-``` r
-pdf <- withr::with_dir(home, pbn::render_run("v01"))
-file.exists(file.path(home, pdf))
-```
 
 ## The checks
 
@@ -974,7 +1076,7 @@ checks that the control is biased. These are the assertions of
 `confounded`:
 
 ``` r
-knitr::kable(utils::read.csv(file.path(home, "v01_results", "confounded", "check.csv")))
+knitr::kable(utils::read.csv(file.path(home, "results/v001", "confounded", "check.csv")))
 ```
 
 | assertion | expected | observed | pass |
@@ -1019,10 +1121,10 @@ pbn::expect_recovers(confounded$crude, truth = 0.5, level = CFG$level, label = "
 The runs below need the scenarios `real` and `known` only. Change the
 line of
 [`pbn::scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md)
-in `v01_run.R`, so that each run takes a few seconds:
+in `v001_run.R`, so that each run takes a few seconds:
 
 ``` r
-run_file <- file.path(home, "v01_run.R")
+run_file <- file.path(home, "v001_run.R")
 script <- readLines(run_file)
 script <- sub("pbn::scenarios(CFG)", 'pbn::scenarios(CFG, only = c("real", "known"))', script, fixed = TRUE)
 writeLines(script, run_file)
@@ -1048,7 +1150,7 @@ in `fit_models()`. The crude model is then adjusted for `x`, and the
 adjusted model is crude. Keep a copy of the file first.
 
 ``` r
-file <- file.path(home, "v01_functions", "fit_models.R")
+file <- file.path(home, "v001_functions", "fit_models.R")
 file.copy(file, file.path(root, "fit_models_copy.R"))
 #> [1] TRUE
 code <- readLines(file)
@@ -1057,9 +1159,9 @@ writeLines(code, file)
 grep("rhs <-", readLines(file), value = TRUE)
 #> [1] "    rhs <- if (argset$adjust == \"none\") paste0(\"group + x_\", k) else \"group\""
 red <- run_lines(status = 1)
-#> pbn: data d, real sim_0001: reused the cache of 2026-12-22 07:05.
-#> pbn: data d, known sim_0001: reused the cache of 2026-12-22 07:05.
-cat(readLines(file.path(home, "v01_results", "known", "check.csv")), sep = "\n")
+#> pbn: data d, real sim_0001: reused the cache of 2026-12-22 19:45.
+#> pbn: data d, known sim_0001: reused the cache of 2026-12-22 19:45.
+cat(readLines(file.path(home, "results/v001", "known", "check.csv")), sep = "\n")
 #> "assertion","expected","observed","pass"
 #> "outcome events in group b",6,6,TRUE
 #> "crude odds ratio of b against a",6,7.0369269141867,FALSE
@@ -1074,9 +1176,9 @@ results files stay, so that you can find the fault, but
 stops on them:
 
 ``` r
-pbn::read_results("v01", scenario = "known", home = home)
+pbn::read_results("v001", scenario = "known", home = home)
 #> Error:
-#> ! /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/known/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/known/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpYbTyel/pbn_get_started/project/v01_results/known/results.qs2").
+#> ! /tmp/RtmpE3AT2B/pbn_get_started/project/results/v001/known/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpE3AT2B/pbn_get_started/project/results/v001/known/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpE3AT2B/pbn_get_started/project/results/v001/known/results.qs2").
 ```
 
 The same code gave the real results of this run, so
@@ -1087,9 +1189,9 @@ records each fake scenario with a failed assertion in
 `manifest$failed_fake_checks` of the real results:
 
 ``` r
-pbn::read_results("v01", home = home)
+pbn::read_results("v001", home = home)
 #> Error:
-#> ! manifest$failed_fake_checks of /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/fake/results.qs2 names a fake scenario with a failed assertion: "known". Its assertions are in /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/known/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpYbTyel/pbn_get_started/project/v01_results/fake/results.qs2").
+#> ! manifest$failed_fake_checks of /tmp/RtmpE3AT2B/pbn_get_started/project/results/v001/fake/results.qs2 names a fake scenario with a failed assertion: "known". Its assertions are in /tmp/RtmpE3AT2B/pbn_get_started/project/results/v001/known/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpE3AT2B/pbn_get_started/project/results/v001/fake/results.qs2").
 ```
 
 Put the copy back, and run the script again. Its assertions pass.
@@ -1098,8 +1200,8 @@ Put the copy back, and run the script again. Its assertions pass.
 file.copy(file.path(root, "fit_models_copy.R"), file, overwrite = TRUE)
 #> [1] TRUE
 green <- run_lines()
-#> pbn: data d, real sim_0001: reused the cache of 2026-12-22 07:05.
-#> pbn: data d, known sim_0001: reused the cache of 2026-12-22 07:05.
+#> pbn: data d, real sim_0001: reused the cache of 2026-12-22 19:45.
+#> pbn: data d, known sim_0001: reused the cache of 2026-12-22 19:45.
 ```
 
 ### A cleaning step that drops a row
@@ -1109,7 +1211,7 @@ exclusion, and it belongs in `data_cohort()`, where it is already. Keep
 a copy of the file first, and show the first failed analysis:
 
 ``` r
-clean_file <- file.path(home, "v01_functions", "data_clean.R")
+clean_file <- file.path(home, "v001_functions", "data_clean.R")
 file.copy(clean_file, file.path(root, "data_clean_copy.R"))
 #> [1] TRUE
 code <- sub("^  d$", "  d[!is.na(outcome)]", readLines(clean_file))
@@ -1141,8 +1243,8 @@ result. So it belongs in the data, as the step `after_cohort`. With
 [`add_data()`](https://www.rwhite.no/pbn/reference/add_data.md),
 [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md) saves
 the data on disk for each scenario and simulation, in
-`v01_cache_gitexclude/`. The next run reads it again while the cache key
-is the same. A change of an analysis then runs the analyses only.
+`v001_cache_gitexclude/`. The next run reads it again while the cache
+key is the same. A change of an analysis then runs the analyses only.
 
 `data_impute()` is the step after the cohort, so the imputation model
 uses the people of the cohort only. It draws `CFG$data$n_imp` values for
@@ -1161,9 +1263,9 @@ code <- readLines(file)
 code <- sub("upper = mean(est) + z * se)", "upper = mean(est) + z * se, n_imp = length(est))", code, fixed = TRUE)
 writeLines(code, file)
 third <- run_lines()
-#> pbn: data d, real sim_0001: reused the cache of 2026-12-22 07:05.
-#> pbn: data d, known sim_0001: reused the cache of 2026-12-22 07:05.
-pbn::read_results("v01", home = home)$models
+#> pbn: data d, real sim_0001: reused the cache of 2026-12-22 19:45.
+#> pbn: data d, known sim_0001: reused the cache of 2026-12-22 19:45.
+pbn::read_results("v001", home = home)$models
 #>   adjust    term estimate        se     lower     upper n_imp
 #> 1      x group b 0.560694 0.2267864 0.1876635 0.9337245     3
 ```
@@ -1173,43 +1275,45 @@ pbn computes the data again, and names the changed file and the changed
 step:
 
 ``` r
-code <- readLines(file.path(home, "v01_functions", "data_impute.R"))
+code <- readLines(file.path(home, "v001_functions", "data_impute.R"))
 code <- sub("round(mu + ", "round(digits = 1, mu + ", code, fixed = TRUE)
-writeLines(code, file.path(home, "v01_functions", "data_impute.R"))
+writeLines(code, file.path(home, "v001_functions", "data_impute.R"))
 fourth <- run_lines()
-#> pbn: data d, real sim_0001: computed, because v01_functions/data_impute.R, the function given as `after_cohort` changed.
-#> pbn: data d, known sim_0001: computed, because v01_functions/data_impute.R, the function given as `after_cohort` changed.
+#> pbn: data d, real sim_0001: computed, because v001_functions/data_impute.R, the function given as `after_cohort` changed.
+#> pbn: data d, known sim_0001: computed, because v001_functions/data_impute.R, the function given as `after_cohort` changed.
 ```
 
 The section History of the run log now has one line for each run of this
 article. The runs with `only = c("real", "known")` name their scenarios:
 
 ``` r
-log <- readLines(file.path(home, "v01_results", "run.md"))
+log <- readLines(file.path(home, "results/v001", "run.md"))
 cat(log[seq(grep("^## History", log) + 4, length(log))], sep = "\n")
 #> | Started             | Result                                   | Scenarios   |   Workers | run_plan() | save_results() | make_outputs() | pbn       |
 #> |---------------------|------------------------------------------|-------------|----------:|-----------:|---------------:|---------------:|-----------|
-#> | 2026-12-22 07:05:13 | All 9 assertions passed, fake real data  | 4           |         2 |       6.85 |           2.10 |           1.02 | 2027.1.2  |
-#> | 2026-12-22 07:05:24 | 1 of 2 assertions failed, fake real data | real, known |         2 |       0.99 |           0.03 |                | 2027.1.2  |
-#> | 2026-12-22 07:05:26 | All 2 assertions passed, fake real data  | real, known |         2 |       0.97 |           0.03 |           1.04 | 2027.1.2  |
-#> | 2026-12-22 07:05:29 | 9 of 9 analyses failed, fake real data   | real, known |         2 |       1.07 |                |                | 2027.1.2  |
-#> | 2026-12-22 07:05:30 | All 2 assertions passed, fake real data  | real, known |         2 |       0.98 |           0.03 |           1.00 | 2027.1.2  |
-#> | 2026-12-22 07:05:33 | All 2 assertions passed, fake real data  | real, known |         2 |       1.13 |           0.03 |           1.00 | 2027.1.2  |
+#> | 2026-12-22 19:45:09 | All 9 assertions passed, fake real data  | 4           |         2 |       9.65 |           3.75 |           1.40 | 2027.1.3  |
+#> | 2026-12-22 19:45:26 | 1 of 2 assertions failed, fake real data | real, known |         2 |       1.10 |           0.05 |                | 2027.1.3  |
+#> | 2026-12-22 19:45:28 | All 2 assertions passed, fake real data  | real, known |         2 |       1.12 |           0.06 |           0.03 | 2027.1.3  |
+#> | 2026-12-22 19:45:30 | 9 of 9 analyses failed, fake real data   | real, known |         2 |       1.26 |                |                | 2027.1.3  |
+#> | 2026-12-22 19:45:32 | All 2 assertions passed, fake real data  | real, known |         2 |       1.11 |           0.05 |           1.47 | 2027.1.3  |
+#> | 2026-12-22 19:45:36 | All 2 assertions passed, fake real data  | real, known |         2 |       1.33 |           0.05 |           1.52 | 2027.1.3  |
 ```
 
-The cache key holds the md5 of each `data_*.R` file of `v01_functions/`,
-`CFG$data`, and each other element of `CFG` that the data code reads,
-such as `CFG$ncc`. A use of `CFG` in another form, such as `cfg = CFG`,
-puts every element of `CFG` in the key. It also holds the code of each
-step, and of each function of `v01_functions/` that a step calls, also
-through other functions. So a helper in `utils.R` counts. A function
-that only an analysis calls does not change the key. The key also holds
-the fingerprint of the raw data, the settings, the versions of R and
-pbn, and [`RNGkind()`](https://rdrr.io/r/base/Random.html). Beside the
-key, pbn records the version of each package loaded when the data was
-computed. A new version of one of them computes the data again.
+The cache key holds the md5 of each `data_*.R` file of
+`v001_functions/`, `CFG$data`, and each other element of `CFG` that the
+data code reads, such as `CFG$ncc`. A use of `CFG` in another form, such
+as `cfg = CFG`, puts every element of `CFG` in the key. It also holds
+the code of each step, and of each function of `v001_functions/` that a
+step calls, also through other functions. So a helper in `utils.R`
+counts. A function that only an analysis calls does not change the key.
+The key also holds the fingerprint of the raw data, the settings, the
+versions of R and pbn, and
+[`RNGkind()`](https://rdrr.io/r/base/Random.html). Beside the key, pbn
+records the version of each package loaded when the data was computed. A
+new version of one of them computes the data again.
 [`?add_data`](https://www.rwhite.no/pbn/reference/add_data.md) gives the
-full rule. To compute every value again, delete `v01_cache_gitexclude/`.
+full rule. To compute every value again, delete
+`v001_cache_gitexclude/`.
 
 ## Stepping through one analysis by hand
 
@@ -1221,7 +1325,7 @@ The names of the analyses are `<scenario>__sim_<kkkk>__<name>__<i>`.
 [`get_argset()`](https://www.rwhite.no/pbn/reference/get_data.md),
 `<i>`, is 1 by default. Put back the line of
 [`pbn::scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md)
-in `v01_run.R`, so that the plan has every scenario:
+in `v001_run.R`, so that the plan has every scenario:
 
 ``` r
 script <- sub('pbn::scenarios(CFG, only = c("real", "known"))', "pbn::scenarios(CFG)", readLines(run_file), fixed = TRUE)
@@ -1239,10 +1343,10 @@ is `TRUE`, so the first lines load that analysis:
 ``` r
 upto <- script[seq_len(grep("run_plan", script) - 1)]
 withr::with_dir(home, eval(parse(text = upto)))
-#> Sourcing all code inside /tmp/RtmpYbTyel/pbn_get_started/project/v01_functions into R_GlobalEnv
+#> Sourcing all code inside /tmp/RtmpE3AT2B/pbn_get_started/project/v001_functions into R_GlobalEnv
 argset <- pbn::get_argset(p, "confounded", 3, "models")
 data <- pbn::get_data(p, "confounded", 3)
-#> pbn: data d, confounded sim_0003: computed, because v01_functions/data_impute.R, the function given as `after_cohort` changed.
+#> pbn: data d, confounded sim_0003: computed, because v001_functions/data_impute.R, the function given as `after_cohort` changed.
 argset$adjust
 #> [1] "x"
 nrow(data$d)
@@ -1263,151 +1367,175 @@ simulation.
 
 ## The output
 
-`pbn::make_outputs(make_output, scenarios)` calls the output function
-for `real` and for each fake scenario with `output = TRUE`. The folder
-of a fake scenario is `v01_results/<scenario>/output_fake_data/`, and
-pbn renames each file there so that its name starts with `fake_data_`.
-The folder of `real` is `v01_results/real/output/` on real data. This
-project is one-file, so on this computer `real` is fake real data, and
-its output goes to `v01_results/fake/output_fake_data/` with the same
-prefix. Before each call, it empties the folder, so no file of an
-earlier run stays.
+`pbn::make_outputs(scenarios)` draws the blocks of `real` and of each
+fake scenario with `output = TRUE`, with
+[`writeit::draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.html).
+The files go to `results/v001/<scenario>/output/`:
+
+- `fig_1_outcome.png`, the figure of the block `outcome`.
+- `data_behind_figures.xlsx`, with the raw numbers of each figure as one
+  sheet.
+- `tables.xlsx`, with the formatted value of each
+  [`writeit::table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.html)
+  as one sheet.
+
+The name of each file of fake values starts with `fake_data_`, and each
+such figure has the label “FAKE DATA”. This project is one-file, so on
+this computer `real` is fake real data, and its files have the prefix
+too:
 
 ``` r
-files <- list.files(file.path(home, "v01_results"), recursive = TRUE)
-grep("output", files, value = TRUE)
-#> [1] "fake/output_fake_data/fake_data_outcome_by_group.png" 
-#> [2] "known/output_fake_data/fake_data_outcome_by_group.png"
+files <- list.files(file.path(home, "results/v001"), recursive = TRUE)
+grep("output/", files, value = TRUE)
+#> [1] "fake/output/fake_data_data_behind_figures.xlsx" 
+#> [2] "fake/output/fake_data_fig_1_outcome.png"        
+#> [3] "fake/output/fake_data_tables.xlsx"              
+#> [4] "known/output/fake_data_data_behind_figures.xlsx"
+#> [5] "known/output/fake_data_fig_1_outcome.png"       
+#> [6] "known/output/fake_data_tables.xlsx"
 ```
 
-`q <- pbn::stamp_fake(q)` in `make_output()` puts the label “FAKE DATA”
-on the figure of a fake scenario, and of `real` from fake real data. It
-returns the figure as it is for `real` on real data. This is the figure
-of `known`:
+This is the figure of `known`:
 
-![](pbn_files/figure-html/fake_data_outcome_by_group.png)
+![](pbn_files/figure-html/fake_data_fig_1_outcome.png)
 
-A table or a text file of fake data has the name prefix and the folder
-name only, and no label. The
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-rule `fake_data_names` fails a file in `output_fake_data/` without the
-prefix, and a file with the prefix in another folder.
+After a change in `manuscript/`, call
+[`pbn::make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+without an argument in the project folder. It sources `v001_functions/`
+again and draws again, without a run of the analysis. Here the bars get
+another colour:
 
-A script with output code after the run that is not in a function MAY
-use `pbn::end_unless_real(scenarios)` after
-[`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md).
-It ends the script when the run had no real data.
+``` r
+blocks_file <- file.path(home, "manuscript", "blocks.R")
+results_file <- file.path(home, "results/v001", "fake", "results.qs2")
+before <- tools::md5sum(c(results_file, png))
+writeLines(sub("grey40", "steelblue", readLines(blocks_file), fixed = TRUE), blocks_file)
+drawn <- withr::with_dir(home, pbn::make_outputs())
+#> pbn: the output of the scenario "real" is in results/v001/fake/output/: 3 files.
+#> pbn: the output of the scenario "known" is in results/v001/known/output/: 3 files.
+tools::md5sum(c(results_file, png)) == before
+#>                         /tmp/RtmpE3AT2B/pbn_get_started/project/results/v001/fake/results.qs2 
+#>                                                                                          TRUE 
+#> /tmp/RtmpE3AT2B/pbn_get_started/project/results/v001/known/output/fake_data_fig_1_outcome.png 
+#>                                                                                         FALSE
+```
 
-### The names of the output
+The results file is the same, and the figure is new.
+[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+also makes the raw values again when the code of a block changed. It
+stops when a file of `v001_functions/` changed after the run, because
+the results are then old.
 
-From the set `house_2026_11_27`, the rule `display_numbering` of
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-reads each output name without the prefix `fake_data_`. Each name MUST
-be one of these:
-
-- `fig_N_<name>` for Figure N, `fig_sN_<name>` for Figure SN, and
-  `fig_edN_<name>` for Extended Data Figure N. Its plotted data goes in
-  a sheet of the same key in `data_behind_figures.xlsx`, such as
-  `fig_ed4_<name>`.
-- `tables.xlsx`, with one sheet `tab_N`, `tab_sN` or `tab_edN` for each
-  numbered table. A file `tab_N_<name>.csv` fails.
-- `fig_N_<name>_external.txt` or `tab_sN_<name>_external.txt` for an
-  item that the output function does not make, such as a flow chart.
-- `nonum_<name>` for an output without a number. From the set
-  `house_2026_12_12`, the locked rule `no_nonum_outputs` fails each such
-  name, in any case. It also fails each such sheet of another `.xlsx`
-  output. A workbook `nonum_<name>.xlsx` fails as a file, and the rule
-  does not read its sheets. Give the output the number of its display in
-  the manuscript, or remove it. `pbn.yml` cannot allow it.
-
-When the project has a manuscript, the rule also checks it. In each
-series, the first citations MUST come in the order 1, 2, 3. The six
-series are the figures, the tables, the supplementary figures, the
-supplementary tables, the Extended Data figures and the Extended Data
-tables. Nature journals number Extended Data apart from the
-supplementary items, and “Extended Data Fig. 4” is Extended Data Figure
-4, not Figure 4. A list of three or more citations MUST use the Oxford
-comma, as in “Figures 1, 2, and 3”. The numbered items of the outputs
-MUST be the items of the manuscript.
-[`?check_project`](https://www.rwhite.no/pbn/reference/check_project.md)
-gives the details. This project is on the set `house_2026_11_25`, so its
-figure `outcome_by_group.png` passes. On `house_2026_11_27` it would be
-`fig_1_outcome_by_group.png`.
+The rule `fake_data_names` fails a file of fake values without the
+prefix, and a file with the prefix in another folder. The locked rule
+`no_nonum_outputs` fails each output name and each sheet name that
+starts with `nonum_`.
 
 ## Checking the project
 
-`check_project.R` holds one line.
+The sections above changed the code after the last run, so run it again
+first:
 
 ``` r
-pbn::check_project()
+out <- callr::rscript(run_file, wd = home, show = FALSE, fail_on_status = FALSE)
+out$status
+#> [1] 0
 ```
 
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-checks a project folder against the rules of `pbn.yml`. It prints the
-name of the set, one line for each rule that passes, one line for each
-finding, and a count. Each WARN and FAIL line ends with the fix. The
-rule `cyclomatic_complexity` fails a function that scores above 15 in
+[`pbn::check_all()`](https://www.rwhite.no/pbn/reference/check_all.md)
+checks a project folder against the rules of `pbn.yml`. The set
+`pbn_2026_12_22` holds the rules of pbn, of writeit and of checkit, and
+[`pbn::rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints
+each one.
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) prints
+one line for each rule that passes, one line for each finding, and a
+count. Each WARN and FAIL line ends with the fix. The rule
+`cyclomatic_complexity` fails a function that scores above 15 in
 `cyclocomp`, as the lint gate of the house packages does. The rule
 `no_local_assign` fails [`local()`](https://rdrr.io/r/base/eval.html),
-[`assign()`](https://rdrr.io/r/base/assign.html), `<<-` and the other
-constructs of
-[`?check_project`](https://www.rwhite.no/pbn/reference/check_project.md).
-Each object then gets its value on the line that names it. The rules
-`no_plot_title`, `no_plot_subtitle` and `no_plot_caption` fail a figure
-with a title, a subtitle or a caption, such as
+[`assign()`](https://rdrr.io/r/base/assign.html), `<<-` and similar
+constructs. Each object then gets its value on the line that names it.
+The rules `no_plot_title`, `no_plot_subtitle` and `no_plot_caption` fail
+a figure with a title, a subtitle or a caption, such as
 `ggplot2::labs(title = "Risk")`, because the legend of a figure belongs
 in the manuscript.
 
 ``` r
-pbn::check_project(home)
-#> Rules: house_2026_11_25, 0 overrides, 0 allowed paths (pbn.yml)
-#> PASS  lower_case_names  no capital letter in a name
-#> PASS  run_script_initialises  the newest vNN_run.R calls pbn::initialize_project() with its own version
-#> PASS  version_items_complete  every vNN_run.R has a vNN_functions/, and the reverse
-#> PASS  frozen_versions_unchanged  every version but the newest has a vNN_frozen.md5, and no file of a frozen version changed after pbn::freeze_version()
-#> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNN for every version
-#> PASS  changelog_with_code  the project is not a git repository, so nothing to compare
-#> PASS  results_contract  in the newest version, every vNN_results/<scenario>/results.qs2 and each vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()
-#> PASS  gitexclude_not_tracked  the project is not a git repository, so nothing to check
-#> PASS  scenario_checks  every vNN_results/<scenario>/check.csv of the newest version passes
-#> PASS  manual_manuscript_names  every file in manuscript/manual/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx
-#> PASS  manuscript_reads_real  manuscript/built/ reads only the real results
-#> PASS  built_reads_own_version  every read_results() call in manuscript/built/vNN/ reads the version vNN
-#> PASS  built_has_run  every folder manuscript/built/vNN/ has a vNN_run.R
-#> PASS  manual_not_ahead  every manuscript/manual/vNN_<INITIALS>.docx is older than the newest run version
-#> PASS  fake_data_names  every file in an output_fake_data/ folder, and no file elsewhere, has a name that starts with fake_data_
-#> PASS  no_local_copy_of_pbn_function  no file of the newest vNN_functions/ defines a pbn export
-#> PASS  loc_per_file  no .R file outside the older versions has more than 1000 code lines
-#> PASS  cyclomatic_complexity  no function of an .R file outside the older versions has a cyclomatic complexity above 15
-#> PASS  comment_share  neither the run script nor an .R file of the functions folder of the newest version has more than 25% comment lines
-#> PASS  no_environment_variables  no Sys.getenv or Sys.setenv in the run script or the functions folder of the newest version
+pbn::check_all(home)
+#> Rules: pbn_2026_12_22, 0 overrides, 0 allowed paths (pbn.yml)
+#> PASS  run_script_initialises  the newest vNNN_run.R calls pbn::initialize_project() with its own version
+#> PASS  version_items_complete  every vNNN_run.R has a vNNN_functions/, and the reverse
+#> PASS  unknown_path  the house layout names every path at the top level, in results/ and in manuscript/
 #> PASS  no_cross_version_reads  no string in the run script or the functions folder of the newest version names another version or adhoc/
-#> PASS  no_local_assign  no .R file outside the older versions calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
-#> PASS  no_escape_hatches  neither the run script nor the functions folder of the newest version calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
-#> PASS  no_absolute_paths  no .R file outside the older versions has an absolute path or a file.path() from a string, outside the arguments of pbn::initialize_project()
-#> PASS  no_plot_title  no .R file outside the older versions gives a figure a title
-#> PASS  no_plot_subtitle  no .R file outside the older versions gives a figure a subtitle
-#> PASS  no_plot_caption  no .R file outside the older versions gives a figure a caption
-#> PASS  blocks_list  blocks, when the newest functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file
+#> PASS  no_local_copy_of_pbn_function  no file of the newest vNNN_functions/ defines a pbn export
+#> PASS  agents_points_to_rules  AGENTS.md tells an agent to run pbn::rules() before it writes code, and pbn::check_all() before it reports
+#> PASS  pbn_yml_committed  the project is not a git repository, so nothing to compare
+#> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNNN for every version, a section ## vNNN_mKK for every draft, and the name of every manuscript/manual/vNNN_mKK_<INITIALS>.docx in one of the two
+#> PASS  results_pbn  in every results/vNNN/<scenario>/ of the newest version, the results files pass the checks of pbn, and come from the run script and the files of the functions folder that are there now
+#> PASS  scenario_checks  every results/vNNN/<scenario>/check.csv of the newest version passes
+#> PASS  fake_data_names  every output file of a scenario with fake data, and no file elsewhere, has a name that starts with fake_data_
 #> PASS  real_results_are_fake  no real results of the newest version come from fake real data
-#> PASS  unknown_path  the house layout names every top-level path
-#> 30 PASS, 0 WARN, 0 FAIL, 0 OFF
+#> PASS  real_folder_from_server  in a one-file version, results/vNNN/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 and session_info.txt of pbn::import_blocks()
+#> PASS  built_reads_source  the newest draft does not name read_results(). In a one-file version with an imported results/vNNN/real/blocks.qs2, it reads that file and no other .qs2 file
+#> PASS  no_nonum_outputs  no output name of the newest version, and no sheet name of an .xlsx output, starts with nonum_
+#> PASS  results_contract  every results.qs2 and sim_NNNN.qs2 in results/vNNN/<scenario>/ of the newest version passes writeit::check_results()
+#> PASS  results_current  every results/vNNN/<scenario>/results.qs2 of the newest version comes from the functions folder on the disk now
+#> PASS  blocks_list  manuscript/blocks.R assigns blocks, a list of blocks, and no other code uses a name of that file
+#> PASS  check_blocks  every results/vNNN/<scenario>/blocks.qs2 of the newest version comes from the results and the blocks of manuscript/blocks.R as they are now
+#> SKIP  built_layout  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
+#> SKIP  built_outputs_current  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
+#> SKIP  draft_current  there is no draft
+#> PASS  drawings_current  every figure and table in results/vNNN/<scenario>/output/ of the newest version is one of a block, and is not older than its values and its code
+#> SKIP  image_paths  there is no draft
+#> SKIP  real_values_used  there is no draft
+#> SKIP  draft_is_real  there is no draft
+#> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
+#> SKIP  draft_names  there is no draft, because there is no folder in manuscript/built/ and no .docx file in manuscript/manual/
+#> PASS  display_numbering  every output name and sheet name has a number or nonum_, and there is no manuscript to match
+#> SKIP  guidelines_valid  there is no checklist file guidelines/*.yml
+#> SKIP  guidelines_covered  there is no checklist file guidelines/*.yml
+#> SKIP  methods_no_results  there is no draft and no manuscript file, so there is no text to check
+#> SKIP  limitations_heading  there is no draft and no manuscript file, so there is no text to check
+#> PASS  no_plot_title  no .R file gives a figure a title
+#> PASS  no_plot_subtitle  no .R file gives a figure a subtitle
+#> PASS  no_plot_caption  no .R file gives a figure a caption
+#> SKIP  no_em_dash  there is no .md file of the newest draft, so there is no text to check
+#> SKIP  no_list_lines  there is no .md file of the newest draft, so there is no text to check
+#> SKIP  no_internal_names  there is no .md file of the newest draft, so there is no text to check
+#> SKIP  cross_references_found  there is no .md file of the newest draft, so there is no cross-reference to check
+#> PASS  rule_set_pinned  each package of the rule set is installed at its minimum version or newer
+#> PASS  lower_case_names  no capital letter in a name
+#> PASS  frozen_versions_unchanged  every version but the newest has a vNNN.frozen.md5, and no file of a frozen version or draft changed
+#> PASS  changelog_with_code  the project is not a git repository, so nothing to compare
+#> PASS  gitexclude_not_tracked  the project is not a git repository, so nothing to check
+#> PASS  loc_per_file  no .R file has more than 1000 code lines, other than manuscript/blocks.R
+#> PASS  cyclomatic_complexity  no function of an .R file has a cyclomatic complexity above 15
+#> PASS  comment_share  no .R file has more than 25% comment lines
+#> PASS  no_environment_variables  no .R file calls Sys.getenv or Sys.setenv
+#> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
+#> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
+#> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
+#> 36 PASS, 0 WARN, 0 FAIL, 16 SKIP, 0 OFF
 ```
 
 In a non-interactive R session,
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-quits R with status 1 when a rule fails. Add a file with a capital
-letter in its name, and run `check_project.R` in a new R session:
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) quits
+R with status 1 when a rule fails. Add a file with a capital letter in
+its name, and run
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) in a
+new R session, as `Rscript -e 'pbn::check_all()'` does:
 
 ``` r
+check_file <- file.path(root, "check.R")
+writeLines("pbn::check_all()", check_file)
 dir.create(file.path(home, "adhoc"))
 writeLines("notes", file.path(home, "adhoc", "Notes.txt"))
-out <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
+out <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
 out$status
 #> [1] 1
 cat(grep("FAIL", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
 #> FAIL  lower_case_names  adhoc/Notes.txt: the name has a capital letter. Fix: rename it in lower case.
-#> 29 PASS, 0 WARN, 1 FAIL, 0 OFF
+#> 35 PASS, 0 WARN, 1 FAIL, 16 SKIP, 0 OFF
 unlink(file.path(home, "adhoc"), recursive = TRUE)
 ```
 
@@ -1417,7 +1545,7 @@ allows. This file raises the limit of `cyclomatic_complexity` to 25,
 turns `unknown_path` off, and allows one name with a capital letter:
 
 ``` yaml
-extends: house_2026_11_25
+extends: pbn_2026_12_22
 rules:
   cyclomatic_complexity: {limit: 25}
   unknown_path: off
@@ -1428,52 +1556,74 @@ allow:
 ``` r
 dir.create(file.path(home, "adhoc"))
 writeLines("notes", file.path(home, "adhoc", "Notes.txt"))
-pbn::check_project(home)
-#> Rules: house_2026_11_25, 2 overrides, 1 allowed path (pbn.yml)
-#> WARN  lower_case_names  adhoc/Notes.txt: the name has a capital letter (allowed). Fix: rename it in lower case.
-#> PASS  run_script_initialises  the newest vNN_run.R calls pbn::initialize_project() with its own version
-#> PASS  version_items_complete  every vNN_run.R has a vNN_functions/, and the reverse
-#> PASS  frozen_versions_unchanged  every version but the newest has a vNN_frozen.md5, and no file of a frozen version changed after pbn::freeze_version()
-#> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNN for every version
-#> PASS  changelog_with_code  the project is not a git repository, so nothing to compare
-#> PASS  results_contract  in the newest version, every vNN_results/<scenario>/results.qs2 and each vNN_results/<scenario>/sims_gitexclude/sim_NNNN.qs2 on the disk passes check_results()
-#> PASS  gitexclude_not_tracked  the project is not a git repository, so nothing to check
-#> PASS  scenario_checks  every vNN_results/<scenario>/check.csv of the newest version passes
-#> PASS  manual_manuscript_names  every file in manuscript/manual/ is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx
-#> PASS  manuscript_reads_real  manuscript/built/ reads only the real results
-#> PASS  built_reads_own_version  every read_results() call in manuscript/built/vNN/ reads the version vNN
-#> PASS  built_has_run  every folder manuscript/built/vNN/ has a vNN_run.R
-#> PASS  manual_not_ahead  every manuscript/manual/vNN_<INITIALS>.docx is older than the newest run version
-#> PASS  fake_data_names  every file in an output_fake_data/ folder, and no file elsewhere, has a name that starts with fake_data_
-#> PASS  no_local_copy_of_pbn_function  no file of the newest vNN_functions/ defines a pbn export
-#> PASS  loc_per_file  no .R file outside the older versions has more than 1000 code lines
-#> PASS  cyclomatic_complexity  no function of an .R file outside the older versions has a cyclomatic complexity above 25
-#> PASS  comment_share  neither the run script nor an .R file of the functions folder of the newest version has more than 25% comment lines
-#> PASS  no_environment_variables  no Sys.getenv or Sys.setenv in the run script or the functions folder of the newest version
-#> PASS  no_cross_version_reads  no string in the run script or the functions folder of the newest version names another version or adhoc/
-#> PASS  no_local_assign  no .R file outside the older versions calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
-#> PASS  no_escape_hatches  neither the run script nor the functions folder of the newest version calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
-#> PASS  no_absolute_paths  no .R file outside the older versions has an absolute path or a file.path() from a string, outside the arguments of pbn::initialize_project()
-#> PASS  no_plot_title  no .R file outside the older versions gives a figure a title
-#> PASS  no_plot_subtitle  no .R file outside the older versions gives a figure a subtitle
-#> PASS  no_plot_caption  no .R file outside the older versions gives a figure a caption
-#> PASS  blocks_list  blocks, when the newest functions folder has it, is a list of named functions in vNN_functions/blocks.R, and no other code uses a name of that file
-#> PASS  real_results_are_fake  no real results of the newest version come from fake real data
+pbn::check_all(home)
+#> Rules: pbn_2026_12_22, 2 overrides, 1 allowed path (pbn.yml)
+#> PASS  run_script_initialises  the newest vNNN_run.R calls pbn::initialize_project() with its own version
+#> PASS  version_items_complete  every vNNN_run.R has a vNNN_functions/, and the reverse
 #> OFF  unknown_path  off in pbn.yml
-#> 28 PASS, 1 WARN, 0 FAIL, 1 OFF
+#> PASS  no_cross_version_reads  no string in the run script or the functions folder of the newest version names another version or adhoc/
+#> PASS  no_local_copy_of_pbn_function  no file of the newest vNNN_functions/ defines a pbn export
+#> PASS  agents_points_to_rules  AGENTS.md tells an agent to run pbn::rules() before it writes code, and pbn::check_all() before it reports
+#> PASS  pbn_yml_committed  the project is not a git repository, so nothing to compare
+#> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNNN for every version, a section ## vNNN_mKK for every draft, and the name of every manuscript/manual/vNNN_mKK_<INITIALS>.docx in one of the two
+#> PASS  results_pbn  in every results/vNNN/<scenario>/ of the newest version, the results files pass the checks of pbn, and come from the run script and the files of the functions folder that are there now
+#> PASS  scenario_checks  every results/vNNN/<scenario>/check.csv of the newest version passes
+#> PASS  fake_data_names  every output file of a scenario with fake data, and no file elsewhere, has a name that starts with fake_data_
+#> PASS  real_results_are_fake  no real results of the newest version come from fake real data
+#> PASS  real_folder_from_server  in a one-file version, results/vNNN/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 and session_info.txt of pbn::import_blocks()
+#> PASS  built_reads_source  the newest draft does not name read_results(). In a one-file version with an imported results/vNNN/real/blocks.qs2, it reads that file and no other .qs2 file
+#> PASS  no_nonum_outputs  no output name of the newest version, and no sheet name of an .xlsx output, starts with nonum_
+#> PASS  results_contract  every results.qs2 and sim_NNNN.qs2 in results/vNNN/<scenario>/ of the newest version passes writeit::check_results()
+#> PASS  results_current  every results/vNNN/<scenario>/results.qs2 of the newest version comes from the functions folder on the disk now
+#> PASS  blocks_list  manuscript/blocks.R assigns blocks, a list of blocks, and no other code uses a name of that file
+#> PASS  check_blocks  every results/vNNN/<scenario>/blocks.qs2 of the newest version comes from the results and the blocks of manuscript/blocks.R as they are now
+#> SKIP  built_layout  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
+#> SKIP  built_outputs_current  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
+#> SKIP  draft_current  there is no draft
+#> PASS  drawings_current  every figure and table in results/vNNN/<scenario>/output/ of the newest version is one of a block, and is not older than its values and its code
+#> SKIP  image_paths  there is no draft
+#> SKIP  real_values_used  there is no draft
+#> SKIP  draft_is_real  there is no draft
+#> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
+#> SKIP  draft_names  there is no draft, because there is no folder in manuscript/built/ and no .docx file in manuscript/manual/
+#> PASS  display_numbering  every output name and sheet name has a number or nonum_, and there is no manuscript to match
+#> SKIP  guidelines_valid  there is no checklist file guidelines/*.yml
+#> SKIP  guidelines_covered  there is no checklist file guidelines/*.yml
+#> SKIP  methods_no_results  there is no draft and no manuscript file, so there is no text to check
+#> SKIP  limitations_heading  there is no draft and no manuscript file, so there is no text to check
+#> PASS  no_plot_title  no .R file gives a figure a title
+#> PASS  no_plot_subtitle  no .R file gives a figure a subtitle
+#> PASS  no_plot_caption  no .R file gives a figure a caption
+#> SKIP  no_em_dash  there is no .md file of the newest draft, so there is no text to check
+#> SKIP  no_list_lines  there is no .md file of the newest draft, so there is no text to check
+#> SKIP  no_internal_names  there is no .md file of the newest draft, so there is no text to check
+#> SKIP  cross_references_found  there is no .md file of the newest draft, so there is no cross-reference to check
+#> PASS  rule_set_pinned  each package of the rule set is installed at its minimum version or newer
+#> WARN  lower_case_names  adhoc/Notes.txt: the name has a capital letter (allowed). Fix: rename it in lower case.
+#> PASS  frozen_versions_unchanged  every version but the newest has a vNNN.frozen.md5, and no file of a frozen version or draft changed
+#> PASS  changelog_with_code  the project is not a git repository, so nothing to compare
+#> PASS  gitexclude_not_tracked  the project is not a git repository, so nothing to check
+#> PASS  loc_per_file  no .R file has more than 1000 code lines, other than manuscript/blocks.R
+#> PASS  cyclomatic_complexity  no function of an .R file has a cyclomatic complexity above 25
+#> PASS  comment_share  no .R file has more than 25% comment lines
+#> PASS  no_environment_variables  no .R file calls Sys.getenv or Sys.setenv
+#> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
+#> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
+#> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
+#> 34 PASS, 1 WARN, 0 FAIL, 16 SKIP, 1 OFF
 ```
 
 The allowed file is now a WARN, and `unknown_path` is OFF. An entry
 covers its path and each path under it, with or without a final `/`. So
-`lower_case_names: [archive]` allows each finding in `archive/` at any
-depth, and no finding in `archive2/`.
+`lower_case_names: [adhoc]` allows each finding in `adhoc/` at any
+depth, and no finding in `adhoc2/`.
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
 applies `loc_per_file` in the same way to each `.R` file at the top of
-`v01_functions/`. It stops on a FAIL, so an allowed long file does not
+`v001_functions/`. It stops on a FAIL, so an allowed long file does not
 stop it.
-[`?check_project`](https://www.rwhite.no/pbn/reference/check_project.md)
-lists the levels, the parameters, and the locked rules that `pbn.yml`
-cannot change.
+[`?check_all`](https://www.rwhite.no/pbn/reference/check_all.md) lists
+the levels, the parameters, and the locked rules that `pbn.yml` cannot
+change.
 
 `pbn.yml` and its set hold every rule of a project. In the tests of pbn,
 each rule has a fixture that makes it fail and a fixture that makes it
@@ -1481,53 +1631,48 @@ pass. `AGENTS.md` holds no rule. It holds the line that points to
 [`pbn::rules()`](https://www.rwhite.no/pbn/reference/rules.md), what a
 person decides, and notes on the project.
 
-Old work that nothing runs, such as the scripts of a project from before
-pbn, goes in a folder at the top level that `pbn.yml` ignores:
-`ignore: [archive/]`. No rule reads that folder, so it gives no finding
-and no WARN. The locked rules still read it, so a tracked file with
-`gitexclude` in its name fails there too. An entry MUST NOT be a name of
-the house layout, such as `adhoc/` or `manuscript/`.
+Old versions, and old work that nothing runs, go in the folder
+`archive/`. No rule reads it, except that `gitexclude_not_tracked` still
+fails a tracked file with `gitexclude` in its name there.
 
-From the set `house_2026_11_28`, the rule `results_current` fails each
-`results.qs2` of the newest version whose `manifest$source_md5` differs
-from the code on the disk now. Here a comment goes into `analyses.R`
-after the run, and `check_project.R` runs in a new R session:
+The rule `results_current` fails each `results.qs2` of the newest
+version whose manifest names other code than the files on the disk now.
+Here a comment goes into `analyses.R` after the run:
 
 ``` r
-writeLines("extends: house_2026_11_28", file.path(home, "pbn.yml"))
-fit_file <- file.path(home, "v01_functions", "analyses.R")
+fit_file <- file.path(home, "v001_functions", "analyses.R")
 fit_bytes <- readBin(fit_file, "raw", file.size(fit_file))
 cat("# A new comment\n", file = fit_file, append = TRUE)
-out <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
-stale <- grep("results_current", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE)
+out <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
+stale <- grep("^FAIL", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE)
 cat(stale, sep = "\n")
-#> FAIL  results_current  v01_results/confounded/results.qs2: the results of the scenario confounded come from other code than the files on the disk now. The first file that differs is v01_functions/analyses.R. Fix: run vNN_run.R again.
-#> FAIL  results_current  v01_results/fake/results.qs2: the results of the scenario fake come from other code than the files on the disk now. The first file that differs is v01_functions/analyses.R. Fix: run vNN_run.R again.
-#> FAIL  results_current  v01_results/known/results.qs2: the results of the scenario known come from other code than the files on the disk now. The first file that differs is v01_functions/analyses.R. Fix: run vNN_run.R again.
-#> FAIL  results_current  v01_results/null/results.qs2: the results of the scenario null come from other code than the files on the disk now. The first file that differs is v01_functions/analyses.R. Fix: run vNN_run.R again.
+#> FAIL  results_current  results/v001/confounded/results.qs2: these files differ from their md5 in the manifest: v001_functions/analyses.R. Fix: run vNNN_run.R again.
+#> FAIL  results_current  results/v001/fake/results.qs2: these files differ from their md5 in the manifest: v001_functions/analyses.R. Fix: run vNNN_run.R again.
+#> FAIL  results_current  results/v001/known/results.qs2: these files differ from their md5 in the manifest: v001_functions/analyses.R. Fix: run vNNN_run.R again.
+#> FAIL  results_current  results/v001/null/results.qs2: these files differ from their md5 in the manifest: v001_functions/analyses.R. Fix: run vNNN_run.R again.
 ```
 
-The fix is to run `v01_run.R` again. The rule reads the manifest only,
+The fix is to run `v001_run.R` again. The rule reads the manifest only,
 and never `results_gitexclude.qs2`.
 
 ## Verifying a version
 
-`pbn::verify("v01")` runs `v01_run.R` in a new R session, as
-`Rscript v01_run.R` does from the project folder. Then it checks the
-project with the rules of
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md).
+`pbn::verify("v001")` runs `v001_run.R` in a new R session, as
+`Rscript v001_run.R` does from the project folder. Then it checks the
+project as
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) does.
 It prints the output of the run, and then a short verdict. These are the
 last lines:
 
 ``` r
-out <- utils::capture.output(res <- pbn::verify("v01", home = home))
+out <- utils::capture.output(res <- pbn::verify("v001", home = home))
 cat(utils::tail(out, 7), sep = "\n")
-#> verify(v01): v01_run.R ended with status 0.
+#> verify(v001): v001_run.R ended with status 0.
 #> check.csv files of this run: 3.
 #> Scenarios checked: confounded, known, null.
 #> Scenarios missing: none.
 #> Failed assertions: 0.
-#> check_project(): 0 FAIL, 0 WARN.
+#> check_all(): 0 FAIL, 0 WARN.
 #> Verdict: PASS on fake data only. The scenario `real` ran on fake real data.
 ```
 
@@ -1545,7 +1690,7 @@ verdict is FAIL in each of these cases:
 - the run stopped before
   [`pbn::scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md),
   which records the scenarios of `CFG$scenarios` in
-  `v01_results/scenarios.csv` for
+  `results/v001/scenarios.csv` for
   [`verify()`](https://www.rwhite.no/pbn/reference/verify.md).
 - an assertion failed.
 - a rule fails.
@@ -1566,9 +1711,9 @@ assertions, the result of each scenario and the findings.
 ## Creating a project
 
 [`pbn::create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
-writes a new project at version v01 into a folder that exists. It writes
-no file that is already there. Its run script runs each fake scenario
-and not `real`. So
+writes a new project at version v001 into a folder that exists. It
+writes no file that is already there. Its run script runs each fake
+scenario and not `real`. So
 [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) gives a PASS
 before code reads the real data, and the verdict says that it covers the
 fake scenarios only:
@@ -1577,16 +1722,24 @@ fake scenarios only:
 new_home <- file.path(root, "new_project")
 dir.create(new_home)
 pbn::create_project(home = new_home, folders = c(main = "../data"))
-#> create_project(): wrote 14 files in /tmp/RtmpYbTyel/pbn_get_started/new_project. The project is at version v01. Run pbn::verify("v01") in that folder.
+#> create_project(): wrote 15 files in /tmp/RtmpE3AT2B/pbn_get_started/new_project. The project is at version v001. Run pbn::verify("v001") in that folder.
 list.files(new_home, recursive = TRUE, all.files = TRUE)
-#>  [1] ".gitignore"                          "AGENTS.md"                          
-#>  [3] "CHANGELOG.md"                        "check_project.R"                    
-#>  [5] "pbn.yml"                             "README.md"                          
-#>  [7] "v01_functions/_cfg.R"                "v01_functions/data_clean.R"         
-#>  [9] "v01_functions/data_cohort.R"         "v01_functions/data_raw.R"           
-#> [11] "v01_functions/expect_known.R"        "v01_functions/fit_risk_difference.R"
-#> [13] "v01_functions/output.R"              "v01_run.R"
-out <- utils::capture.output(res <- pbn::verify("v01", home = new_home))
+#>  [1] ".gitignore"                          
+#>  [2] "AGENTS.md"                           
+#>  [3] "CHANGELOG.md"                        
+#>  [4] "manuscript/blocks.R"                 
+#>  [5] "manuscript/display.md"               
+#>  [6] "manuscript/formatters.R"             
+#>  [7] "pbn.yml"                             
+#>  [8] "README.md"                           
+#>  [9] "v001_functions/_cfg.R"               
+#> [10] "v001_functions/data_clean.R"         
+#> [11] "v001_functions/data_cohort.R"        
+#> [12] "v001_functions/data_raw.R"           
+#> [13] "v001_functions/expect_known.R"       
+#> [14] "v001_functions/fit_risk_difference.R"
+#> [15] "v001_run.R"
+out <- utils::capture.output(res <- pbn::verify("v001", home = new_home))
 utils::tail(out, 1)
 #> [1] "Verdict: PASS on the fake scenarios only. The scenario `real` did not run."
 ```
@@ -1595,73 +1748,73 @@ utils::tail(out, 1)
 the [`stop()`](https://rdrr.io/r/base/stop.html) with code that reads
 the real data. When that code is there, remove the argument `only` of
 [`pbn::scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md)
-in `v01_run.R`.
+in `v001_run.R`.
 [`?create_project`](https://www.rwhite.no/pbn/reference/create_project.md)
 lists each file.
 
 ## Freezing a version
 
 Freeze a version when its results go into a manuscript.
-`pbn::freeze_version("v01")` writes `v01_frozen.md5`, with the md5 of
-`v01_run.R` and of each file under `v01_functions/`:
+`pbn::freeze_version("v001")` calls
+[`checkit::freeze()`](https://www.rwhite.no/checkit/reference/freeze.html),
+which writes `v001.frozen.md5`, with the md5 of `v001_run.R` and of each
+file under `v001_functions/`:
 
 ``` r
-pbn::freeze_version("v01", home = home)
-cat(readLines(file.path(home, "v01_frozen.md5"))[1:3], sep = "\n")
-#> 58b5572c834365fe2b79bb90201b69b9  v01_functions/_cfg.R
-#> 5326dbb9f8aae1cf418c61686b57d737  v01_functions/analyses.R
-#> 05702c83dc7972393f11275792fcd099  v01_functions/data_clean.R
+pbn::freeze_version("v001", home = home)
+cat(readLines(file.path(home, "v001.frozen.md5"))[1:3], sep = "\n")
+#> 58b5572c834365fe2b79bb90201b69b9  v001_functions/_cfg.R
+#> 5326dbb9f8aae1cf418c61686b57d737  v001_functions/analyses.R
+#> 05702c83dc7972393f11275792fcd099  v001_functions/data_clean.R
 ```
 
-The rule `frozen_versions_unchanged` of
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-then fails when one of these files changes, comes or goes. It also fails
-each version older than the newest without its `vNN_frozen.md5`. So when
-`v02_run.R` exists, `v01` MUST be frozen. Change a file of the frozen
-version, and run `check_project.R` in a new R session:
+The rule `frozen_versions_unchanged` then fails when one of these files
+changes, comes or goes. It also fails each version older than the newest
+without its `vNNN.frozen.md5`. So when `v002_run.R` exists, `v001` MUST
+be frozen. Change a file of the frozen version:
 
 ``` r
-cfg_file <- file.path(home, "v01_functions", "_cfg.R")
+cfg_file <- file.path(home, "v001_functions", "_cfg.R")
 file.copy(cfg_file, file.path(root, "cfg_copy.R"))
 #> [1] TRUE
 cat("# a late change\n", file = cfg_file, append = TRUE)
-out <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
-cat(grep("^FAIL", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
-#> FAIL  frozen_versions_unchanged  v01_functions/_cfg.R: changed after pbn::freeze_version() wrote v01_frozen.md5. Fix: put the files of the version back as they were and make the change in a new version, or run pbn::freeze_version() again to record the change as intended.
+out <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
+cat(grep("^FAIL  frozen", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
+#> FAIL  frozen_versions_unchanged  v001_functions/_cfg.R: changed after pbn::freeze_version() or writeit::freeze_built() wrote v001.frozen.md5. Fix: put the files back as they were and make the change in a new version or a new draft, or run pbn::freeze_version() again to record a change of a version as intended.
 file.copy(file.path(root, "cfg_copy.R"), cfg_file, overwrite = TRUE)
 #> [1] TRUE
 ```
 
-Make a change to a frozen version in a new version, such as `v02`. Run
+Make a change to a frozen version in a new version, such as `v002`. Run
 [`freeze_version()`](https://www.rwhite.no/pbn/reference/freeze_version.md)
 again only to record a change as intended. It then prints each file
 whose md5 it changes.
 
 ## Starting a new version
 
-`pbn::new_version("v01")` freezes v01, and copies `v01_run.R` and
-`v01_functions/` to v02. It changes the version in the call
+`pbn::new_version("v001")` freezes v001, and copies `v001_run.R` and
+`v001_functions/` to v002. It changes the version in the call
 [`pbn::initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
-of `v02_run.R`, and adds the section `## v02` to `CHANGELOG.md`. Here it
-starts v02 of the project of the section Creating a project:
+of `v002_run.R`, and adds the section `## v002` to `CHANGELOG.md`. Here
+it starts v002 of the project of the section Creating a project:
 
 ``` r
-pbn::new_version("v01", home = new_home)
-#> new_version(): v01 is now frozen in v01_frozen.md5. Wrote v02_run.R and v02_functions/. Added the section ## v02 to CHANGELOG.md.
-readLines(file.path(new_home, "v02_run.R"))[1]
-#> [1] "pbn::initialize_project(version = \"v02\", home = \".\", folders = c(main = \"../data\"))"
+pbn::new_version("v001", home = new_home)
+#> new_version(): v001 is now frozen in v001.frozen.md5. Wrote v002_run.R and v002_functions/. Added the section ## v002 to CHANGELOG.md.
+readLines(file.path(new_home, "v002_run.R"))[1]
+#> [1] "pbn::initialize_project(version = \"v002\", home = \".\", folders = c(main = \"../data\"))"
 cat(readLines(file.path(new_home, "CHANGELOG.md")), sep = "\n")
 #> # Changelog
 #> 
-#> ## v02
+#> ## v002
 #> 
-#> - Started from v01 with `pbn::new_version()`.
+#> - Started from v001 with `pbn::new_version()`.
 #> 
-#> ## v01
+#> ## v001
 #> 
 #> - Created the project with `pbn::create_project()`.
-utils::tail(utils::capture.output(found <- pbn::check_project(new_home)), 1)
-#> [1] "45 PASS, 0 WARN, 0 FAIL, 0 OFF"
+utils::tail(utils::capture.output(found <- pbn::check_all(new_home)), 1)
+#> [1] "31 PASS, 0 WARN, 0 FAIL, 21 SKIP, 0 OFF"
 ```
 
 [`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md)
@@ -1669,8 +1822,8 @@ writes no file that is already there, and it stops when a file of the
 frozen version changed after
 [`freeze_version()`](https://www.rwhite.no/pbn/reference/freeze_version.md).
 
-A path of `v01_functions/` under `allow:` in `pbn.yml` gets a copy for
-`v02_functions/`, so the copied file stays allowed.
+A path of `v001_functions/` under `allow:` in `pbn.yml` gets a copy for
+`v002_functions/`, so the copied file stays allowed.
 [`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md)
 prints each entry that it adds. It changes no other line of `pbn.yml`,
 so each comment stays. When it cannot edit the list, it stops and gives
@@ -1678,468 +1831,85 @@ the entries to add by hand.
 
 ## Manuscripts
 
-`manuscript/built/vNN/` holds the manuscripts that code builds from the
-results of version vNN. A built manuscript MUST read the real results of
-its own version only.
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-fails a
-[`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
-call there with another scenario or another version. A call without
-`scenario` reads the real results:
+pbn gives the results and the blocks, and
+[writeit](https://www.rwhite.no/writeit/) builds the paper from them.
+The article [Writing a
+manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.html)
+tells how.
+
+A draft is the folder `manuscript/built/vNNN_mKK/`: the version of the
+analysis, and the number of the draft. Its `.qmd` files go in
+`resources/`. They take each number from the blocks, for example in
+inline R code.
+[`writeit::txt()`](https://www.rwhite.no/writeit/reference/txt.html)
+formats one cell of a block:
 
 ``` r
-r <- pbn::read_results("v01")
+writeit::txt(
+  "exclusions",
+  path = file.path(home, "results/v001", "fake", "blocks.qs2"),
+  blocks_file = file.path(home, "manuscript", "blocks.R")
+)
+#> [1] "388 (97.0%)"
 ```
 
-The default `home = "."` is the working directory, so this file MUST run
-with the project folder as the working directory.
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-also fails a folder `manuscript/built/vNN/` without its run script
-`vNN_run.R`.
+A document that reads fake values starts with the line **FAKE DATA**.
+This vignette starts with it, because the chunk above reads fake values.
 
-A built manuscript reads its figures and tables from its own folder.
-`pbn::copy_outputs("v01")` copies each file of
-`v01_results/real/output/` into `manuscript/built/v01/`, and deletes a
-figure there that the output no longer has. Call it in `v01_run.R` after
-[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md):
+[`writeit::render_built()`](https://www.rwhite.no/writeit/reference/render_built.html)
+copies the output into the draft, and renders each `.qmd` file:
 
 ``` r
-pbn::make_outputs(make_output, scenarios)
-pbn::end_unless_real(scenarios)
-pbn::copy_outputs("v01")
+writeit::render_built(
+  "manuscript/built/v001_m01",
+  blocks_file = "manuscript/blocks.R",
+  blocks_values = "results/v001/real/blocks.qs2",
+  output = "results/v001/real/output"
+)
 ```
 
-The `.qmd` file in `manuscript/built/v01/` then gives the figure without
-a folder:
+A coauthor returns the edited draft as
+`manuscript/manual/v001_m01_<INITIALS>.docx`, with the initials in upper
+case. A second file of the same edit, such as the supporting
+information, adds one word: `v001_m01_<INITIALS>_si.docx`. These rules
+read the two folders, and
+[`pbn::rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints
+the others:
 
-``` markdown
-![](fig_1_outcome_by_group.png)
-```
-
-From the set `house_2026_12_01`, the rule `built_outputs_current` fails
-the newest run script without the call after
-[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md).
-It also fails a copy that is missing or differs from the output, and a
-stale figure.
-
-`manuscript/manual/` holds the Word files that a person edits. Each name
-MUST match `vNN_<INITIALS>.docx`, with the initials in upper case. A
-second file of the same version, such as the supporting information,
-adds one word of lower-case letters and digits:
-`vNN_<INITIALS>_si.docx`. The run scripts and the manuscripts share one
-version counter. So a hand edit of the built v01 is the version v02, and
-the next run version is v03. `CHANGELOG.md` needs a section for the
-manual version too. Here an empty file stands in for the Word file
-`v02_AB.docx`:
-
-``` r
-changelog <- readLines(file.path(home, "CHANGELOG.md"))
-dir.create(file.path(home, "manuscript", "manual"))
-file.create(file.path(home, "manuscript", "manual", "v02_AB.docx"))
-#> [1] TRUE
-writeLines(c(changelog, "", "## v02", "", "- v02_AB.docx: AB edited the text of v01."), file.path(home, "CHANGELOG.md"))
-out <- callr::rscript(file.path(home, "check_project.R"), wd = home, show = FALSE, fail_on_status = FALSE)
-cat(grep("^FAIL", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
-#> FAIL  manual_not_ahead  manual v02 is ahead of the newest run v01: freeze v01 and start v03 with pbn::new_version("v01", to = "v03"). Fix: start the next run version with the call of pbn::new_version() in the detail.
-```
-
-The rule `manual_not_ahead` fails each manual version at or above the
-newest run version. Its message names the call of
-[`pbn::new_version()`](https://www.rwhite.no/pbn/reference/new_version.md)
-that freezes the newest run version and starts the next one. A person
-decides when to make that call.
-
-`manuscript/draft/` holds the drafts of an agent: `vNN_<INITIALS>.docx`,
-and `vNN_<INITIALS>_si.docx` for the supporting information. NN is the
-version that the draft starts from. A draft is outside the version
-counter, so `manual_not_ahead` does not count it, and a new draft MAY
-overwrite an old one. Its name follows the rule of `manuscript/manual/`,
-so `lower_case_names` passes the initials in upper case.
-
-The set `house_2026_11_26` needs a supplement in `manuscript/manual/`.
-The rule `manual_has_supplement` fails a main file `vNN_<INITIALS>.docx`
-when no `vMM_<INITIALS>_si.docx` of any initials has MM at or below NN.
-The rule `manual_si_has_main` fails a `_si` file without the main file
-of its version and initials. A paper without a supplement sets
-`manual_has_supplement: off` under `rules:` in `pbn.yml`.
-
-### The layout of a built folder
-
-From the set `house_2026_12_02`, the top of `manuscript/built/vNN/`
-holds only what a reader opens or sends. These are the `.docx` files,
-the copies of
-[`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
-and the folder `resources/`. Everything else goes in `resources/`, such
-as the `.qmd` and `.md` files, `_setup.R`, `references.bib`,
-`reference.docx` and notes. The rule `built_layout` fails any other file
-at the top of the newest built folder:
-
-    manuscript/built/v01/
-      manuscript.docx
-      checklist_strobe.docx
-      fig_1_outcome_by_group.png
-      tables.xlsx
-      resources/
-        manuscript.qmd
-        manuscript.md
-        _setup.R
-        references.bib
-        reference.docx
-        checklist_strobe.md
-        DISPLAY.md
-
-`pbn::render_built("v01")` renders each `.qmd` file of `resources/` with
-Quarto, with `resources/` as the working directory. After the render of
-`<stem>.qmd`, it moves `<stem>.docx` to the top of the folder. A `.docx`
-file without a `.qmd` file of its stem, such as `reference.docx`, stays
-in `resources/`. A `.qmd` file in `resources/` gives a figure from the
-folder above, where
-[`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
-writes it:
-
-``` markdown
-![](../fig_1_outcome_by_group.png)
-```
-
-From the same set, when `resources/` exists,
-[`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-and `display_numbering` read only the rendered `.md` files there. A
-rendered file is a file `<stem>.md` with a file `<stem>.qmd`, such as
-`manuscript.md` above. Each other `.md` file is a note, such as
-`DISPLAY.md`. A heading of a note is never a location in a checklist,
-and a citation in a note does not count.
-[`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-writes `resources/checklist_<id>.md`. Pandoc then writes
-`checklist_<id>.docx` at the top, with the styles of
-`resources/reference.docx`. The rules that read the code of a built
-manuscript, such as `built_reads_own_version`, read the files in
-`resources/` too.
+- `draft_names` fails a Word file in `manuscript/manual/` with another
+  name.
+- `draft_current` fails the newest draft when the values, the code of
+  the blocks or a file of the draft changed after its render.
+- `real_values_used` fails a draft with fake values when the real values
+  of its version are there.
+- `display_numbering` fails a figure or a table of the output that the
+  manuscript does not name, and the reverse.
+- `readme_and_changelog` fails a draft without its section `## vNNN_mKK`
+  in `CHANGELOG.md`, and a file in `manuscript/manual/` that neither
+  `README.md` nor `CHANGELOG.md` names.
 
 ## Running on an air-gapped server
 
 Some real data stays on a server without a network, and the numbers
 leave it only as screenshots. pbn runs the scenario `real` there from
-one file that you paste into R. Then it shows the numbers of the
-manuscript one page at a time.
-
-### Blocks
-
-The functions folder declares the numbers of the manuscript as one
-object `blocks`. It is a named list in the order of the manuscript. The
-name of each block is its place in the manuscript. Each block is a
-[`pbn::block()`](https://www.rwhite.no/pbn/reference/block.md) with
-three parts:
-
-- `fn`, a function of the real results that returns numbers, as a
-  data.frame or a data.table,
-- `format`, the name of the formatter that turns the numbers into text,
-- `items`, the checklist items that the block answers, as
-  `"<id>:<item>"` strings.
-
-The set `house_2026_11_26` needs a
-[`pbn::block()`](https://www.rwhite.no/pbn/reference/block.md) for each
-block. An older set also accepts a plain function that formats the
-numbers itself.
-
-``` r
-blocks <- list(
-  "Table 1" = pbn::block(
-    function(results) {
-      t1 <- results$table1
-      data.frame(
-        variable = t1$var, group = t1$grp, n = t1$n,
-        events = t1$events, pct = t1$pct, mean = t1$mean, sd = t1$sd
-      )
-    },
-    format = "table1_cells",
-    items = c("strobe:14a")
-  ),
-  "Results para 1: exclusions" = pbn::block(
-    function(results) {
-      e <- results$exclusions
-      data.frame(n = e$n_after[nrow(e)], total = e$n_before[1])
-    },
-    format = "n_pct",
-    items = c("strobe:13a")
-  ),
-  "Results para 2: adjusted odds ratio" = pbn::block(
-    function(results) {
-      m <- results$models
-      data.frame(est = exp(m$estimate), lo = exp(m$lower), hi = exp(m$upper))
-    },
-    format = "or_90",
-    items = c("strobe:16a")
-  )
-)
-```
-
-pbn has five house formatters: `ci`, `p`, `effect`, `n_pct` and
-`mean_sd`. [`?pbn::block`](https://www.rwhite.no/pbn/reference/block.md)
-gives the columns and the text of each. A project formatter goes in
-`v01_functions/formatters.R`, and it wins over a house formatter of the
-same name. This project needs two, because `ci` prints a 95% interval
-and `CFG$level` is 0.9:
-
-``` r
-table1_cells <- function(x) {
-  value <- ifelse(
-    is.na(x$events),
-    sprintf("%.1f (%.1f)", x$mean, x$sd),
-    sprintf("%.0f (%.1f%%)", x$events, x$pct)
-  )
-  data.frame(variable = x$variable, group = x$group, n = x$n, value = value)
-}
-
-or_90 <- function(x) {
-  sprintf(
-    "Odds ratio of group b against a, adjusted for x: %.2f (90%% CI %.2f to %.2f)",
-    x$est, x$lo, x$hi
-  )
-}
-```
-
-The value of the function of a block MUST hold numbers as numbers. A
-text column holds labels only. A cell such as `0.80`, `68.7%` or `n = 3`
-stops the run and
-[`pbn::show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md).
-The error names the block, the column and the cell.
-
-Write `blocks` in `v01_functions/blocks.R` only. pbn leaves that file
-out of `manifest$source_md5`, so a change of a block needs no new run.
-From the set `house_2026_11_26`, pbn leaves `formatters.R` out too, and
-only `blocks.R` MAY use its names. The rule `blocks_list` of
-[`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-fails each of these:
-
-- a `blocks` in another file,
-- a `blocks` that is not a list of named functions,
-- other code at the top level of `blocks.R`, such as
-  [`library()`](https://rdrr.io/r/base/library.html) or
-  [`options()`](https://rdrr.io/r/base/options.html),
-- a name of `blocks.R` that another file assigns too, or that other code
-  uses.
-
-When `blocks.R` breaks one of the last two,
-[`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
-puts it back into `manifest$source_md5`.
-
-Each run also calls every block on each scenario, after the assertions
-pass. A block gets simulation 1 of a scenario with more simulations, and
-never the stacked results.
-[`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
-writes the raw values to `v01_results/<scenario>/blocks.qs2`, a named
-list with one value for each block.
-[`pbn::show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
-and [`pbn::txt()`](https://www.rwhite.no/pbn/reference/txt.md) call the
-formatter at each call, so a change of a formatter needs no new run.
-After a change of the function of a block,
-[`pbn::update_blocks()`](https://www.rwhite.no/pbn/reference/update_blocks.md)
-writes `blocks.qs2` again from the saved results, without a run. A block
-that fails stops the run, and the error names the block and the
-scenario. So a block MUST also work on the results of each fake
-scenario.
-
-Each page of
-[`pbn::show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
-has the line `v01, run <run date>` under the page line, so a screenshot
-shows its version and its run date. The run date has no time, so two
-runs of one day print the same line. The option `width` is 270 during
-the call. The screen wraps a printed line wider than 270 characters. So
-a page with such a line ends with a warning that names the block and the
-width of the widest line.
-
-A block runs at the console, where the packages of the run script MAY be
-missing. So a block function names the package of each call, for example
-[`data.table::data.table()`](https://rdrr.io/pkg/data.table/man/data.table.html).
-The sections above changed other code of the project, so run it again
-here. Then start the project in this R session with the first call of
-`v01_run.R`, as you do at the console in the project folder:
-
-``` r
-out <- callr::rscript(run_file, wd = home, show = FALSE, fail_on_status = FALSE)
-out$status
-#> [1] 0
-withr::with_dir(home, pbn::initialize_project(
-  version = "v01",
-  home = ".",
-  folders = c(main = "../data"),
-  one_file_home = "N:/durable/project",
-  one_file_folders = c(main = "N:/durable/data")
-))
-#> Sourcing all code inside /tmp/RtmpYbTyel/pbn_get_started/project/v01_functions into R_GlobalEnv
-```
-
-The run wrote a `blocks.qs2` for each scenario. The scenario `real` of
-this one-file project has its file in `fake/`. These are the names of
-its values:
-
-``` r
-list.files(file.path(home, "v01_results"), "^blocks[.]qs2$", recursive = TRUE)
-#> [1] "confounded/blocks.qs2" "fake/blocks.qs2"       "known/blocks.qs2"     
-#> [4] "null/blocks.qs2"
-names(qs2::qs_read(file.path(home, "v01_results", "fake", "blocks.qs2")))
-#> [1] "Table 1"                             "Results para 1: exclusions"         
-#> [3] "Results para 2: adjusted odds ratio"
-```
-
-A manuscript takes one formatted string with
-[`pbn::txt()`](https://www.rwhite.no/pbn/reference/txt.md), for example
-in inline R code of a `.qmd` file in `manuscript/built/v01/`. It reads
-the raw value from the real `blocks.qs2` and formats it:
-
-``` r
-pbn::txt("Results para 1: exclusions", version = "v01", home = home)
-#> Warning: The numbers of v01 are fake: there is no
-#> /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/real/blocks.qs2, because
-#> pbn::import_blocks() has not run. pbn returns
-#> /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/fake/blocks.qs2.
-#> [1] "388 (97.0%)"
-```
-
-### Checklists
-
-A project declares its reporting checklists as files
-`guidelines/<id>.yml`, in the checklist schema of
-[`?check_project`](https://www.rwhite.no/pbn/reference/check_project.md).
-This file holds 3 items of STROBE:
-
-``` yaml
-id: strobe
-title: STROBE
-items:
-  - item: "4"
-    section: "Methods"
-    topic: "Study design"
-    kind: prose
-    text: "Present key elements of study design early in the paper"
-  - item: "13a"
-    section: "Results"
-    topic: "Participants"
-    kind: result
-    text: "(a) Report numbers of individuals at each stage of study\u2014eg numbers potentially eligible, examined for eligibility, confirmed eligible, included in the study, completing follow-up, and analysed"
-  - item: "16a"
-    section: "Results"
-    topic: "Main results"
-    kind: result
-    text: "(a) Give unadjusted estimates and, if applicable, confounder-adjusted estimates and their precision (eg, 95% confidence interval). Make clear which confounders were adjusted for and why they were included"
-```
-
-Here the built manuscript prints the string of the block for item 13a,
-and it leaves out the odds ratio of item 16a. In a project, Quarto
-writes this file from a `.qmd`.
-[`pbn::make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-then compares each item with the text:
-
-``` r
-writeLines(c(
-  "## Results",
-  "",
-  paste("Of the people,", pbn::txt("Results para 1: exclusions", version = "v01", home = home), "stayed in the analysis.")
-), file.path(home, "manuscript", "built", "v01", "paper.md"))
-#> Warning: The numbers of v01 are fake: there is no
-#> /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/real/blocks.qs2, because
-#> pbn::import_blocks() has not run. pbn returns
-#> /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/fake/blocks.qs2.
-checklist <- pbn::make_checklists("v01", home = home)
-#> Warning: The numbers of v01 are fake: there is no
-#> /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/real/blocks.qs2, because
-#> pbn::import_blocks() has not run. pbn returns
-#> /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/fake/blocks.qs2.
-checklist[, c("Item", "Reported in", "Status")]
-#>   Item Reported in
-#> 1    4            
-#> 2  13a     Results
-#> 3  16a            
-#>                                                                                         Status
-#> 1                                                                                      to fill
-#> 2                                                                                numbers found
-#> 3 numbers missing: Odds ratio of group b against a, adjusted for x: 1.75 (90% CI 1.21 to 2.54)
-```
-
-It wrote the same table, with the full text of each item, to
-`manuscript/built/v01/checklist_strobe.md`. Item 13a is `numbers found`,
-because the text holds each formatted string of its blocks. Reported in
-names the heading of each string. `numbers found` does not prove that
-the text answers the item, so a reader confirms each item. Item 16a
-gives the first string that the text does not hold. Item 4 is prose, so
-the authors fill it in.
-
-The set `house_2026_11_26` also checks the items of the blocks. Its rule
-`guidelines_covered` warns about each result item that no block names,
-and about each item of a block that no checklist has.
-
-An item can be outside the scope of a study. From the set
-`house_2026_11_28`, the project copy of the checklist MAY give its entry
-the key `not_applicable`, one string with the reason.
-`guidelines_covered` then needs no block for it. The methods repository
-does not have the key. Here item 16a gets it, on the set
-`house_2026_11_28`:
-
-``` r
-writeLines("extends: house_2026_11_28", file.path(home, "pbn.yml"))
-strobe_file <- file.path(home, "guidelines", "strobe.yml")
-strobe <- readLines(strobe_file)
-at <- grep("topic: \"Main results\"", strobe, fixed = TRUE)
-writeLines(append(strobe, "    not_applicable: \"The study reports no adjusted estimate\"", after = at), strobe_file)
-checklist <- pbn::make_checklists("v01", home = home)
-#> Warning: The numbers of v01 are fake: there is no
-#> /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/real/blocks.qs2, because
-#> pbn::import_blocks() has not run. pbn returns
-#> /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/fake/blocks.qs2.
-checklist[, c("Item", "Status")]
-#>   Item                                                 Status
-#> 1    4                                                to fill
-#> 2  13a                                          numbers found
-#> 3  16a not applicable: The study reports no adjusted estimate
-```
-
-A prose or an author item has no block, so
-[`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-cannot find its location. From the set `house_2026_12_02`, the project
-copy MAY give the entry the key `reported_in`, one string with the
-location that the authors give.
-[`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-writes it in Reported in, with the status `reported`. A result item
-cannot have the key, because its blocks give its location. Here item 4
-gets it:
-
-``` r
-writeLines("extends: house_2026_12_02", file.path(home, "pbn.yml"))
-strobe <- readLines(strobe_file)
-at <- grep("topic: \"Study design\"", strobe, fixed = TRUE)
-writeLines(append(strobe, "    reported_in: \"Methods, Study design; Figure S1\"", after = at), strobe_file)
-checklist <- pbn::make_checklists("v01", home = home)
-#> Warning: The numbers of v01 are fake: there is no
-#> /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/real/blocks.qs2, because
-#> pbn::import_blocks() has not run. pbn returns
-#> /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/fake/blocks.qs2.
-checklist[, c("Item", "Reported in", "Status")]
-#>   Item                      Reported in
-#> 1    4 Methods, Study design; Figure S1
-#> 2  13a                          Results
-#> 3  16a                                 
-#>                                                   Status
-#> 1                                               reported
-#> 2                                          numbers found
-#> 3 not applicable: The study reports no adjusted estimate
-```
+one file that you paste into R.
 
 ### The one file
 
 The arguments `one_file_home` and `one_file_folders` of
 [`pbn::initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
-in `v01_run.R` declare the paths on the server. `# pbn::to_one_file()`
+in `v001_run.R` declare the paths on the server. `# pbn::to_one_file()`
 and `# pbn::check_one_file()` are comments, so a normal run of
-`v01_run.R` does not write or check the file. To write the file, run the
-first call of the script and then
+`v001_run.R` does not write or check the file. To write the file, run
+the first call of the script and then
 [`pbn::to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
-at the console. It takes no argument, and it writes `v01_one_file.R` in
+at the console. It takes no argument, and it writes `v001_one_file.R` in
 the project folder. It needs no results, so you MAY write and read the
 file before the first full run:
 
 ``` r
 withr::with_dir(home, pbn::to_one_file())
-#> pbn: wrote v01_one_file.R in the project folder /tmp/RtmpYbTyel/pbn_get_started/project: 239 lines, 8835 bytes, the longest line 138 characters.
+#> pbn: wrote v001_one_file.R in the project folder /tmp/RtmpE3AT2B/pbn_get_started/project: 392 lines, 16045 bytes, the longest line 155 characters.
 ```
 
 The file starts with a header and the call of
@@ -2147,30 +1917,29 @@ The file starts with a header and the call of
 with the paths of the server:
 
 ``` r
-one <- readLines(file.path(home, "v01_one_file.R"))
+one <- readLines(file.path(home, "v001_one_file.R"))
 cat(one[seq_len(grep("^pbn::initialize_project\\(", one) + 9)], sep = "\n")
-#> # v01_one_file.R: the run of the real data of the project project, version v01,
+#> # v001_one_file.R: the run of the real data of the project project, version v001,
 #> # as one file for a computer without the project folder.
 #> #
-#> # pbn 2027.1.2 generated it on 2026-12-22 from the project folder project.
+#> # pbn 2027.1.3 generated it on 2026-12-22 from the project folder project.
 #> # Do not edit: change the project and generate again with pbn::to_one_file().
 #> #
 #> # The md5 of each file in this file, as pbn computes it for the manifest:
-#> #   v01_run.R                    b2b9bd022cbedf57373e875738416a2e
-#> #   v01_functions/_cfg.R         58b5572c834365fe2b79bb90201b69b9
-#> #   v01_functions/analyses.R     5326dbb9f8aae1cf418c61686b57d737
-#> #   v01_functions/blocks.R       ebd04b20b6995d9cade68858b0c5dd47
-#> #   v01_functions/data_clean.R   05702c83dc7972393f11275792fcd099
-#> #   v01_functions/data_cohort.R  43f29990f101d5b44ac3ca2a747bdd51
-#> #   v01_functions/data_impute.R  cf52bd2ea5cb08bf488bcd317fc93668
-#> #   v01_functions/data_raw.R     a0bcded80d0a493790c98cf81a1e9ce3
-#> #   v01_functions/expect.R       f1c25b73baf5da5981a605c0be0716e5
-#> #   v01_functions/fit_models.R   77e6eb88f5e839b88dbe0673d5306688
-#> #   v01_functions/formatters.R   fd7a67ba63113808609030c70ba9cbce
-#> #   v01_functions/output.R       e90d5a072913f26842795647310d6eb6
+#> #   v001_run.R                    4bf6fecdb513dbefdadc425137f80423
+#> #   v001_functions/_cfg.R         58b5572c834365fe2b79bb90201b69b9
+#> #   v001_functions/analyses.R     5326dbb9f8aae1cf418c61686b57d737
+#> #   v001_functions/data_clean.R   05702c83dc7972393f11275792fcd099
+#> #   v001_functions/data_cohort.R  43f29990f101d5b44ac3ca2a747bdd51
+#> #   v001_functions/data_impute.R  cf52bd2ea5cb08bf488bcd317fc93668
+#> #   v001_functions/data_raw.R     a0bcded80d0a493790c98cf81a1e9ce3
+#> #   v001_functions/expect.R       f1c25b73baf5da5981a605c0be0716e5
+#> #   v001_functions/fit_models.R   77e6eb88f5e839b88dbe0673d5306688
+#> #   manuscript/blocks.R           b8ae8937a612dba487bf43f9e2cf4d78
+#> #   manuscript/formatters.R       01e4884a1141516f78741c99c6bf3afa
 #> #
 #> # Paste the whole file into R on the server, and run it from the top to
-#> # the end. pbn writes the results to N:/durable/project/v01_results/.
+#> # the end. pbn writes the results to N:/durable/project/results/v001/.
 #> #
 #> # Workers: pbn::run_plan() below runs with workers = 2.
 #> # To change the number of workers, change that argument.
@@ -2178,7 +1947,7 @@ cat(one[seq_len(grep("^pbn::initialize_project\\(", one) + 9)], sep = "\n")
 #> setwd("N:/durable/project")
 #> 
 #> pbn::initialize_project(
-#>   version = "v01",
+#>   version = "v001",
 #>   home = "N:/durable/project",
 #>   folders = c(
 #>     main = "N:/durable/data"
@@ -2186,21 +1955,29 @@ cat(one[seq_len(grep("^pbn::initialize_project\\(", one) + 9)], sep = "\n")
 #>   generated = list(
 #>     project = "project",
 #>     source_md5 = c(
-#>       "v01_functions/_cfg.R" = "58b5572c834365fe2b79bb90201b69b9",
+#>       "v001_functions/_cfg.R" = "58b5572c834365fe2b79bb90201b69b9",
 ```
 
 In the file, the paths of the server are `home` and `folders`, and the
 call has no `one_file_home` and no `one_file_folders`. The argument
-`generated` holds the code of each `.R` file of `v01_functions/`, in the
-order that org sources them. So the server needs no functions folder and
-no `pbn.yml`. The functions `expect_known()`, `expect_null()` and
-`expect_confounded()` are not in the file, because the file runs the
-scenario `real` only. The file ends with the run script, where
-`pbn::scenarios(CFG)` became `pbn::scenarios(CFG, only = "real")`, and
-with what to type next:
+`generated` holds the code of each `.R` file of `v001_functions/`, in
+the order that org sources them. So the server needs no functions folder
+and no `pbn.yml`. This code has no `expect_known()`, `expect_null()` and
+`expect_confounded()`, because the file runs the scenario `real` only.
+
+`generated` also holds a copy of each file of `v001_functions/`, of
+`manuscript/blocks.R` and of `manuscript/formatters.R`, with its md5.
+The file writes the copies byte by byte into a temporary folder on the
+server. It stops there at once when an md5 differs. So the server makes
+the blocks from the same files as this computer.
+
+The file ends with the run script, where `pbn::scenarios(CFG)` became
+`pbn::scenarios(CFG, only = "real")`, and with the folder of the
+results:
 
 ``` r
-cat(utils::tail(one, 20), sep = "\n")
+cat(utils::tail(one, 16), sep = "\n")
+#>   raw = data_raw,
 #>   clean = data_clean,
 #>   cohort = data_cohort,
 #>   after_cohort = data_impute,
@@ -2212,15 +1989,10 @@ cat(utils::tail(one, 20), sep = "\n")
 #> pbn::add_analyses(p, scenarios, name = "predicted", fn = predict_risk)
 #> r <- pbn::run_plan(p, workers = 2)
 #> pbn::save_results(r, p, scenarios, gitexclude = "predicted")
-#> 
-#> pbn::make_outputs(make_output, scenarios)
+#> pbn::make_outputs(scenarios)
 #> 
 #> # ---- The end of the run ----
-#> # The real results are in N:/durable/project/v01_results/real/.
-#> # To show the numbers on the screen, type:
-#> #   pbn::show_blocks()
-#> #   pbn::show_block(1)
-#> #   pbn::show_block(1, page = 2)
+#> # The real results are in N:/durable/project/results/v001/real/.
 ```
 
 The file is ASCII with LF line ends, because it goes through a
@@ -2230,34 +2002,35 @@ here `"\u2265"`, and the code of the file is
 [`identical()`](https://rdrr.io/r/base/identical.html) to the code of
 the project. A name that is not ASCII stops
 [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md).
-Put the file in git: it is what ran on the server.
+So does the path of the project folder or of the data on this computer
+in one of the files, also in a comment. Put the file in git: it is what
+ran on the server.
 [`?to_one_file`](https://www.rwhite.no/pbn/reference/to_one_file.md)
 gives the rules.
 
 ### The local proof
 
 [`pbn::check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)
-first compares `v01_one_file.R` in the project with what
+first compares `v001_one_file.R` in the project with what
 [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
 writes now, with the paths of the server of the last
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
-When a line differs, it prints FAIL and says to run
+When a line differs, it stops and says to run
 [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
-again. So a change of `one_file_home` in `v01_run.R` also makes the file
-older than the code. Then it runs the file of the project in a new R
-session on this computer. The paths of the server become temporary
+again. So a change of `one_file_home` in `v001_run.R` also makes the
+file older than the code. Then it runs the file of the project in a new
+R session on this computer. The paths of the server become temporary
 paths. The project folder there is an empty folder, and the folder
 `main` is a copy that keeps the modification times. It compares the real
-results of that run with those of the project. Then it runs each block
-on both results in a new R session, which attaches no package of the run
-script. It compares each page as text. It prints PASS or the first
-difference:
+results of that run with those of the project, and the names, the raw
+values and the stamps of the blocks. It prints PASS with the largest
+difference, or stops with the first fault:
 
 ``` r
 said <- utils::capture.output(pass <- withr::with_dir(home, pbn::check_one_file()))
 ```
 
-    #> PASS: the file of pbn::to_one_file() gives the real results of the project, apart from manifest$run_date, manifest$packages, manifest$data_cache$from_cache, manifest$fake_real_data and manifest$failed_fake_checks. Each page of the 3 blocks prints the same for both.
+    #> PASS: the file of pbn::to_one_file() gives the real results of the project, apart from manifest$run_date, manifest$packages, manifest$data_cache$from_cache, manifest$fake and manifest$failed_fake_checks. It gives the names, the raw values and the stamps of 4 blocks too. The results and the raw values are identical.
 
 Run it before you go to the server. It cannot find a difference of the
 server itself, such as another version of R or of a package there. When
@@ -2274,58 +2047,67 @@ from `one_file_home`, and its call MUST NOT give
 run script of that computer:
 
 ``` r
-pbn::initialize_project(version = "v01", home = ".", folders = c(main = "../data"), fake_real_data = TRUE)
+pbn::initialize_project(version = "v001", home = ".", folders = c(main = "../data"), fake_real_data = TRUE)
 ```
 
 The file of
 [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
 never holds `fake_real_data`, and
 [`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)
-leaves that field out of the comparison.
+leaves `fake` out of the comparison.
 [`?initialize_project`](https://www.rwhite.no/pbn/reference/initialize_project.md)
 gives the rules.
 
 [`pbn::real_data_is_fake()`](https://www.rwhite.no/pbn/reference/real_data_is_fake.md)
 returns `TRUE` on this computer and `FALSE` on the server, so `_cfg.R`
 MAY use it to choose a setting. The argument
-`packages_missing_ok = "qs"` of the call in `v01_run.R` lets a package
+`packages_missing_ok = "qs"` of the call in `v001_run.R` lets a package
 that only the server has be missing here. The file of
 [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
 never holds `packages_missing_ok`, so the server needs each package.
 
 ### On the server
 
-1.  Copy `v01_one_file.R` into R on the server, and run it from the top
-    to the end.
-2.  Type
-    [`pbn::show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
-    for the index of the blocks.
-3.  Type `pbn::show_block(k)` for block `k`, and
-    `pbn::show_block(k, page = 2)` for its page 2.
-4.  Take a screenshot of each page. A block figure needs no screenshot,
-    see “Block figures” below.
-5.  Type
-    [`pbn::export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-    for the numbers of a built manuscript, and take a screenshot of each
-    of its pages. With many pages, type
-    `pbn::export_blocks(hex = TRUE)`, see “Many pages: `hex = TRUE`”
-    below.
+Copy `v001_one_file.R` into R on the server, and run it from the top to
+the end. It writes `results/v001/real/results.qs2` and `blocks.qs2`
+there, and draws the figures and the tables into
+`results/v001/real/output/`.
 
-These are the index and block 1 of this project:
+Then print the blocks in the same R session, as the next sections show.
+In a new R session, run the file up to the end of its call of
+[`pbn::initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
+first. That call writes the copies of the files again.
+
+### The numbers on the screen
+
+[`pbn::show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
+prints the index of the blocks of the real results, and
+`pbn::show_block(k)` one page of block `k`. A page has 35 rows. Start
+the project in this R session with the first call of `v001_run.R`, as
+you do at the console in the project folder:
 
 ``` r
+withr::with_dir(home, pbn::initialize_project(
+  version = "v001",
+  home = ".",
+  folders = c(main = "../data"),
+  one_file_home = "N:/durable/project",
+  one_file_folders = c(main = "N:/durable/data")
+))
+#> Sourcing all code inside /tmp/RtmpE3AT2B/pbn_get_started/project/v001_functions into R_GlobalEnv
 pbn::show_blocks()
-#> pbn: 3 blocks of v01, from the real results of 2026-12-22:
+#> pbn: 4 blocks of v001, from the real results of 2026-12-22:
 #> FAKE REAL DATA
-#>   1  Table 1                              6 rows, 1 page
-#>   2  Results para 1: exclusions           1 row, 1 page
-#>   3  Results para 2: adjusted odds ratio  1 row, 1 page
+#>   1  outcome          2 rows, 1 page
+#>   2  characteristics  6 rows, 1 page
+#>   3  exclusions       1 row, 1 page
+#>   4  odds_ratio       1 row, 1 page
 #> Type pbn::show_block(k) for block k, and pbn::show_block(k, page = 2) for its page 2.
-pbn::show_block(1)
-#> [1] Table 1
+pbn::show_block("characteristics")
+#> [2] characteristics
 #> FAKE REAL DATA
 #> page 1 of 1, rows 1 to 6 of 6
-#> v01, run 2026-12-22
+#> v001, run 2026-12-22
 #> 
 #>  variable group   n       value
 #>   outcome   All 388 113 (29.1%)
@@ -2336,56 +2118,65 @@ pbn::show_block(1)
 #>         x     b 180  49.4 (9.7)
 ```
 
-A page has 35 rows.
+Each page has the line `v001, run <run date>`, so a screenshot shows its
+version and its run date.
 [`pbn::show_block()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
-reads the real results from the disk at each call, and it stops where
+stops where
 [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
-stops.
+stops, and when the values are older than the results or the code of the
+blocks.
 
-### Back from the server
+### The numbers as text
 
 [`pbn::export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
 prints the raw value of each block as the R code of
 [`dput()`](https://rdrr.io/r/base/dput.html), in pages of at most 35
 lines. A number keeps 17 significant digits. Each page starts with a
-header line with the version, the run date, the block, the page and an
-md5 of the text lines of the page. This computer has fake real data, so
-each header line also ends with the token `fake`:
+header line. It gives the version, the run date, the export, the block,
+the page and an md5 of the text of the page. The export is an md5 of the
+text of all pages. So the pages of two exports do not mix, also on one
+day. This computer has fake real data, so each header line also ends
+with the token `fake`:
 
 ``` r
 pages <- utils::capture.output(pbn::export_blocks())
 cat(utils::head(pages, 6), sep = "\n")
-#> pbn-blocks v01 run 2026-12-22 block 1/3 page 1/1 md5 3cff0f7e fake
-#> list(`Table 1` = structure(list(variable = c("outcome", "outcome",
-#> "outcome", "x", "x", "x"), group = c("All", "a", "b", "All",
-#> "a", "b"), n = c(388L, 196L, 192L, 368L, 188L, 180L), events = c(113L,
-#> 46L, 67L, NA, NA, NA), pct = c(29.123711340206185, 23.469387755102041,
-#> 34.895833333333336, NA, NA, NA), mean = c(NA, NA, NA, 49.679347826086953,
+#> pbn-blocks v001 run 2026-12-22 export 8c296c69 block 1/4 page 1/1 md5 231867b2 fake
+#> list(outcome = structure(list(group = c("a", "b"), pct = c(23.469387755102041,
+#> 34.895833333333336)), class = "data.frame", row.names = c(NA,
+#> -2L)))
+#> 
+#> pbn-blocks v001 run 2026-12-22 export 8c296c69 block 2/4 page 1/1 md5 1329ae00 fake
 ```
 
 On this computer, write the text of the screenshots into
-`v01_results/real/export_blocks.txt`.
+`results/v001/real/export_blocks.txt`.
 [`pbn::import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-checks the md5 of each page, and writes `v01_results/real/blocks.qs2`:
+checks the md5 of each page, and writes `results/v001/real/blocks.qs2`:
 
 ``` r
-writeLines(pages, file.path(home, "v01_results", "real", "export_blocks.txt"))
-pbn::import_blocks("v01", home = home)
-#> pbn: wrote /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/real/blocks.qs2 from 3 pages of 3 blocks, marked fake, and session_info.txt.
+writeLines(pages, file.path(home, "results/v001", "real", "export_blocks.txt"))
+pbn::import_blocks("v001", home = home)
+#> pbn: wrote /tmp/RtmpE3AT2B/pbn_get_started/project/results/v001/real/blocks.qs2 from 4 pages of 4 blocks, marked fake, and session_info.txt.
+#> pbn: next, run pbn::make_outputs() in the project folder to draw the figures and the tables of the blocks.
 ```
 
-It also writes `v01_results/real/session_info.txt`, from the pages of
+It also writes `results/v001/real/session_info.txt`, from the pages of
 the session information that
 [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-prints after the blocks: the versions of R, pbn and each loaded package
-of the run, the md5 of each file of the code, and the platform of the
-server. A file of an older pbn has no such pages, and then
+prints after the blocks. They hold the versions of R and of each loaded
+package of the run, and the platform of the computer. They hold the md5
+of each file of the code. They also hold a digest of all exported
+values, and the stamp of writeit, which binds the values to their
+results and their code.
 [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-writes no `session_info.txt`.
+compares the digest and writes the stamp into `blocks.qs2`. It stops on
+a file without these pages.
 
-It stops on a page with one wrong character, and the error names the
-block and the page. It also stops on a missing page. Import only the
-pages of
+[`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
+stops on a page with one wrong character, and the error names the block
+and the page. It also stops on a missing page, and on a page of another
+export. Import only the pages of
 [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md),
 because
 [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
@@ -2403,16 +2194,16 @@ checksum:
 ``` r
 hex <- utils::capture.output(pbn::export_blocks(hex = TRUE))
 cat(substr(utils::head(hex, 3), 1, 60), sep = "\n")
-#> pbn-hex v01 run 2026-12-22 bytes 1324 lines 39 md5 5e2d0775a
-#> 0001 12790 fd377a585a0000016922de36020021011c00000010cf58cce
-#> 0002 16146 cfd8ba0e3f2b5c2b723991d71e9676ed570c4de33b2482b60
+#> pbn-hex v001 run 2026-12-22 bytes 1756 lines 51 md5 96191713
+#> 0001 12571 fd377a585a0000016922de36020021011c00000010cf58cce
+#> 0002 19858 cfd8ba0e3f2b5c2b7239960caded720546ff0fa1b5baa8a70
 ```
 
 1.  Take a screenshot of each screen of the lines, or read them with
     OCR.
-2.  Save the text as `v01_results/real/export_blocks.txt`, the same file
-    as for the pages.
-3.  Run `pbn::import_blocks("v01")`. It finds the header line of the
+2.  Save the text as `results/v001/real/export_blocks.txt`, the same
+    file as for the pages.
+3.  Run `pbn::import_blocks("v001")`. It finds the header line of the
     hex.
 
 [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
@@ -2426,47 +2217,31 @@ checks the md5 of all the hex, decompresses the pages, and checks each
 page as above:
 
 ``` r
-writeLines(hex, file.path(home, "v01_results", "real", "export_blocks.txt"))
-pbn::import_blocks("v01", home = home)
-#> pbn: wrote /tmp/RtmpYbTyel/pbn_get_started/project/v01_results/real/blocks.qs2 from 3 pages of 3 blocks, marked fake, and session_info.txt.
+writeLines(hex, file.path(home, "results/v001", "real", "export_blocks.txt"))
+pbn::import_blocks("v001", home = home)
+#> pbn: wrote /tmp/RtmpE3AT2B/pbn_get_started/project/results/v001/real/blocks.qs2 from 4 pages of 4 blocks, marked fake, and session_info.txt.
+#> pbn: next, run pbn::make_outputs() in the project folder to draw the figures and the tables of the blocks.
 ```
 
-The pages had the token `fake`, so
-[`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-gives the list the attribute `pbn_fake = TRUE`:
+The values and their stamp are those of `fake/`, because this computer
+ran the export. The stamp says that they are fake:
 
 ``` r
-attr(qs2::qs_read(file.path(home, "v01_results", "real", "blocks.qs2")), "pbn_fake")
+imported <- qs2::qs_read(file.path(home, "results/v001", "real", "blocks.qs2"))
+attr(imported, "writeit_blocks")$fake
 #> [1] TRUE
 ```
 
-A built manuscript of a one-file project reads the raw values with
-`pbn::read_blocks("v01")` or
-[`pbn::txt()`](https://www.rwhite.no/pbn/reference/txt.md). After an
-import of the pages of the server, they are the values of the run there,
-at full precision. Here they are the values of `fake/`, because this
-computer ran the export.
+After an import,
+[`pbn::make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+also draws `results/v001/real/output/`, from the imported values. So a
+new style of a figure needs no new run on the server.
 
-Without `real/blocks.qs2`,
-[`read_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-and [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) return the
-values of `fake/blocks.qs2` with a warning that the numbers are fake. A
-document that knitr renders, such as a `.qmd`, then starts with the line
-**FAKE DATA**. The same holds for a `real/blocks.qs2` with
-`pbn_fake = TRUE`. This vignette starts with that line, because its
-chunks call [`pbn::txt()`](https://www.rwhite.no/pbn/reference/txt.md)
-on fake numbers.
-
-In a one-file version, the rule `built_reads_source` of the set
-`house_2026_11_26` fails each file in `manuscript/built/v01/` while
-those numbers are fake. So a manuscript on fake numbers stays a draft in
-`manuscript/draft/`. The rule also fails a file there without a call of
-[`read_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-or [`txt()`](https://www.rwhite.no/pbn/reference/txt.md), and a
-[`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
-call. In a version that is not one-file, it fails a
-[`read_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-call.
+In a one-file version, a draft reads `results/v001/real/blocks.qs2`.
+After an import, the rule `built_reads_source` reads the text of the
+files in `resources/` of the newest draft. It fails a draft that does
+not name that file, that names another `.qs2` file, or that holds the
+text `read_results`. It also fails a draft on imported fake values.
 
 #### Big blocks
 
@@ -2485,8 +2260,8 @@ ignores it. Make such a block smaller in one of two ways:
 - Return a coarser grid from the block function, for example 60 points
   of a curve in the place of 300.
 - Give the block `digits`, for example
-  `pbn::block(fn, format = "ci", digits = 4)`. pbn then rounds each
-  double column of the raw value to 4 significant digits before it
+  `writeit::block(fn, format = "ci", digits = 4)`. writeit then rounds
+  each double column of the raw value to 4 significant digits before it
   saves, prints, exports or draws it. Rounded numbers compress well, so
   `hex = TRUE` then prints fewer lines.
 
@@ -2495,90 +2270,9 @@ such as one person with an attribute, MAY leave the server. A
 combination of attributes that identifies a person MUST NOT. The person
 who exports the blocks judges the combinations.
 
-### Block figures
-
-A figure of the real data leaves the server as a screenshot, unless it
-is a block figure. A block figure is a
-[`pbn::figure()`](https://www.rwhite.no/pbn/reference/figure.md) in the
-argument `figure` of a
-[`pbn::block()`](https://www.rwhite.no/pbn/reference/block.md). Its
-function draws from the raw value of the block only:
-
-``` r
-"Figure 2" = pbn::block(
-  function(results) {
-    m <- results$models
-    data.frame(term = m$term, est = exp(m$estimate), lo = exp(m$lower), hi = exp(m$upper))
-  },
-  format = "or_90",
-  figure = pbn::figure("fig_2_odds_ratios", function(x) {
-    ggplot2::ggplot(x, ggplot2::aes(x = est, xmin = lo, xmax = hi, y = term)) +
-      ggplot2::geom_pointrange()
-  }, width = 6, height = 3)
-)
-```
-
-The name of the figure is an output name of the rule
-`display_numbering`, such as `fig_2_<name>`, with at most 31 characters.
-[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
-draws each block figure after the output function, from the `blocks.qs2`
-of the scenario. It writes `fig_2_odds_ratios.pdf` into the output
-folder, and the raw value as the sheet `fig_2_odds_ratios` of
-`data_behind_figures.xlsx` there. When the output function wrote that
-workbook, pbn adds its sheets to it. A fake scenario gets the label
-“FAKE DATA” and the prefix `fake_data_`, as for the other output.
-
-The file of
-[`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
-holds `blocks.R`, so the server draws the same figures. On this
-computer, after
-[`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md),
-[`pbn::make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
-draws them again from `real/blocks.qs2`, with the same functions:
-
-``` r
-pbn::initialize_project(version = "v01", home = ".", folders = c(main = "../data"), one_file_home = "N:/durable/project", one_file_folders = c(main = "N:/durable/data"))
-pbn::import_blocks("v01")
-pbn::make_figures()
-pbn::copy_outputs("v01")
-```
-
-In a one-file version, only
-[`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
-writes `v01_results/real/output/`. From the set `house_2026_12_03`, the
-rule `real_folder_from_server` passes that folder.
-[`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
-then copies the figures and the workbook into `manuscript/built/v01/`.
-So the manuscript gets each figure as vector output with its source
-data, and a new style of a figure needs no new run on the server.
-[`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)
-compares the blocks of the file with the blocks of the project, so the
-figures agree too.
-
-A table leaves the server in the same way. Give its block the argument
-`table = pbn::table_sheet("tab_1")`. The formatter of the block MUST
-return a data.frame, the table as the manuscript shows it.
-[`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
-and
-[`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
-write that data.frame as the sheet `tab_1` of `tables.xlsx` in the
-output folder, so the rule `display_numbering` finds Table 1 in the real
-output of a one-file version.
-
-A figure of the data of each person, such as a density, becomes a block
-figure when its block returns counts. `pbn::bin_counts(x, breaks)` gives
-the count and the density of each bin. A figure that a block value
-cannot draw stays in the output function, and leaves the server as a
-screenshot. From the set `house_2026_12_03`, the rule
-`figures_from_blocks` warns on each figure file of the output that is
-not a block figure. List such a figure by its path under `allow:` in
-`pbn.yml`, with a comment that gives the reason:
-
-``` yaml
-allow:
-  # A map of the place of each person.
-  figures_from_blocks: [v01_results/real/output/fig_3_map.png]
-```
+A figure of the data of each person, such as a density, needs a block
+that returns counts. `writeit::bin_counts(x, breaks)` gives the count
+and the density of each bin.
 
 ## What pbn does not do yet
 
@@ -2598,10 +2292,10 @@ allow:
   environment, for example an R6 object, for a change in place. In an
   element that is not a data.frame, the check leaves out each function
   and each environment, such as that of a formula.
-- pbn finds an analysis that changes an object of `v01_functions/`, such
-  as `CFG`. It does not find a change of a function inside the object, a
-  change inside an environment of the object, or a change by a data
-  function.
+- pbn finds an analysis that changes an object of `v001_functions/`,
+  such as `CFG`. It does not find a change of a function inside the
+  object, a change inside an environment of the object, or a change by a
+  data function.
 - With 2 or more workers, each worker has 1 thread. A threaded BLAS MAY
   then give a matrix product that differs in its last digits from that
   of `workers = 1`.
@@ -2619,19 +2313,19 @@ allow:
 - The cache stores the whole value of one data element for each scenario
   and simulation. A change of the code of one imputation computes every
   imputation again.
-- The cache key holds the code of each function of `v01_functions/` that
-  the data code names, also in a string such as `do.call("f", args)`. A
-  function whose name the code builds when it runs, for example
-  `get(paste0("f", 1))`, is not in the key. Nor is an object that is
-  neither a function nor an element of `CFG`, for example a lookup
-  vector in `utils.R`. A change of either then leaves the old data in
-  use.
+- The cache key holds the code of each function of `v001_functions/`
+  that the data code names, also in a string such as
+  `do.call("f", args)`. A function whose name the code builds when it
+  runs, for example `get(paste0("f", 1))`, is not in the key. Nor is an
+  object that is neither a function nor an element of `CFG`, for example
+  a lookup vector in `utils.R`. A change of either then leaves the old
+  data in use.
 - `fake_md5` holds the code of the same functions as the cache key, and
   of no other object. A change of `CFG` or of a lookup vector in
   `utils.R` does not change `fake_md5`. `source_md5` holds the md5 of
   their files.
 - No argument computes the cached data again. Delete
-  `v01_cache_gitexclude/` to do that.
+  `v001_cache_gitexclude/` to do that.
 - A use of the cache stops when a `data_*.R` file changed after
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
   Run
@@ -2639,12 +2333,10 @@ allow:
   again.
 - Do not run one scenario of one version in two R sessions at the same
   time. The two runs can mix the files of their results.
-- [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
+- [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md)
   checks only that `results_gitexclude.qs2` holds the kinds that the
   manifest names. It does not check what is in them.
 - The SE of the relative error of the model SE assumes a normal
   estimate, and an `se` independent of the estimate.
-- [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
-  cannot see a file that the output function writes outside `dir`.
 - pbn does not stop an analysis that runs. With workers, the stop of the
   run waits for the analyses that run at the time of the first failure.

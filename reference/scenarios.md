@@ -75,7 +75,7 @@ there before
 
 After
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
-`scenarios()` also writes `<version>_results/scenarios.csv`. It has one
+`scenarios()` also writes `results/<version>/scenarios.csv`. It has one
 row for each scenario of `cfg$scenarios`, also for one that `only`
 leaves out, with these columns:
 
@@ -97,7 +97,6 @@ builds and runs a small fake project.
 
 Other project setup:
 [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md),
-[`end_unless_real()`](https://www.rwhite.no/pbn/reference/end_unless_real.md),
 [`folder()`](https://www.rwhite.no/pbn/reference/folder.md),
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
 [`new_version()`](https://www.rwhite.no/pbn/reference/new_version.md),

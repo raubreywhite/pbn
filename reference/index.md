@@ -17,8 +17,6 @@
   : Whether the real data of this run are fake
 - [`scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md) :
   Choose the scenarios of a run
-- [`end_unless_real()`](https://www.rwhite.no/pbn/reference/end_unless_real.md)
-  : End the run script here unless the real data ran
 
 ## The plan
 
@@ -43,12 +41,6 @@
   : Save the results of a run
 - [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
   : Read the results object of a project version
-- [`check_results()`](https://www.rwhite.no/pbn/reference/check_results.md)
-  : Check a results object against the contract
-- [`render_run()`](https://www.rwhite.no/pbn/reference/render_run.md) :
-  Render the run log to a PDF
-- [`update_blocks()`](https://www.rwhite.no/pbn/reference/update_blocks.md)
-  : Write blocks.qs2 again from the saved results
 
 ## Checks of fake scenarios
 
@@ -60,34 +52,7 @@
 ## Output
 
 - [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
-  : Write the output of the real data and of chosen fake scenarios
-- [`stamp_fake()`](https://www.rwhite.no/pbn/reference/stamp_fake.md) :
-  Mark a figure of fake data
-- [`copy_outputs()`](https://www.rwhite.no/pbn/reference/copy_outputs.md)
-  : Copy the real output of a version into its built manuscript folder
-- [`render_built()`](https://www.rwhite.no/pbn/reference/render_built.md)
-  : Render the built manuscript of a version
-- [`panel_numbers()`](https://www.rwhite.no/pbn/reference/panel_numbers.md)
-  : Draw a table of numbers under a figure with the same x scale
-- [`plot_dag()`](https://www.rwhite.no/pbn/reference/plot_dag.md) : Draw
-  a causal diagram (DAG) as rounded boxes and arrows
-- [`plot_path_model()`](https://www.rwhite.no/pbn/reference/plot_path_model.md)
-  : Draw a fitted path diagram as rounded boxes and labelled arrows
-- [`block()`](https://www.rwhite.no/pbn/reference/block.md) : Declare
-  one block of the manuscript, with its formatter and its items
-- [`figure()`](https://www.rwhite.no/pbn/reference/figure.md) : Declare
-  the figure of a block
-- [`table_sheet()`](https://www.rwhite.no/pbn/reference/table_sheet.md)
-  : Declare the table of a block
-- [`make_figures()`](https://www.rwhite.no/pbn/reference/make_figures.md)
-  : Draw the block figures of a version from its blocks
-- [`bin_counts()`](https://www.rwhite.no/pbn/reference/bin_counts.md) :
-  Count the values of each bin, for a block figure of the data of each
-  person
-- [`txt()`](https://www.rwhite.no/pbn/reference/txt.md) : The formatted
-  string of one block, for the manuscript
-- [`make_checklists()`](https://www.rwhite.no/pbn/reference/make_checklists.md)
-  : Write the filled-in checklist of each reporting guideline
+  : Draw the figures and the tables of the blocks
 
 ## Running on an air-gapped server
 
@@ -100,13 +65,12 @@
   Show the numbers of the manuscript, one block at a time
 - [`export_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
   [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
-  [`read_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md)
   : Take the blocks off a server as text, and read them back
 
 ## Checks of the layout
 
-- [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
-  : Check a project against the house layout
+- [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) :
+  Check a project against the rules of pbn, writeit and checkit
 - [`rules()`](https://www.rwhite.no/pbn/reference/rules.md) : Print the
   rules that check a project
 - [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) : Run a

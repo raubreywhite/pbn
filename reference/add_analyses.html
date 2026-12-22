@@ -11,7 +11,7 @@ combination of the extra dimensions in ...."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,6 +24,7 @@ combination of the extra dimensions in ...."><meta property="og:image" content="
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/agents.html">pbn with AI agents</a></li>
+    <li><a class="dropdown-item" href="../articles/stack.html">The packages: checkit, writeit, pbn and swereg</a></li>
     <li><a class="dropdown-item" href="../articles/table1.html">Table 1 styles</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -187,9 +188,8 @@ data step too. A data function that changes such an object fails each
 analysis that gets its data. The error names the first top-level element
 that changed, for example <code>CFG$table</code>. It also says how: a new attribute
 such as the index of a data.table, a new or a gone element, or another
-value. The
-output function of <code><a href="make_outputs.html">make_outputs()</a></code> and each <code>expect_</code> function of
-<code><a href="save_results.html">save_results()</a></code> get the same check in this R session.</p>
+value. Each <code>expect_</code> function of <code><a href="save_results.html">save_results()</a></code> gets the same check in this
+R session.</p>
 <p>While <code><a href="run_plan.html">run_plan()</a></code> runs, two more parts of the state of an R session
 cannot pass from one analysis to the next:</p><ul><li><p>An analysis fails when it leaves a new object in the global
 environment, for example with <code>&lt;&lt;-</code> or <code><a href="https://rdrr.io/r/base/assign.html" class="external-link">assign()</a></code>. <code>.Random.seed</code> does

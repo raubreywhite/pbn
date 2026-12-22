@@ -73,6 +73,23 @@ to the plan, and
 there before
 [`add_analyses()`](https://www.rwhite.no/pbn/reference/add_analyses.md).
 
+After
+[`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
+`scenarios()` also writes `<version>_results/scenarios.csv`. It has one
+row for each scenario of `cfg$scenarios`, also for one that `only`
+leaves out, with these columns:
+
+- `scenario`: the name.
+
+- `selected`: whether the run includes the scenario.
+
+- `expect`: whether the functions folder has its `expect_<scenario>()`.
+
+After more than one call, the file holds the scenarios of each call
+since
+[`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
+[`verify()`](https://www.rwhite.no/pbn/reference/verify.md) reads it.
+
 ## See also
 
 [`vignette("pbn")`](https://www.rwhite.no/pbn/articles/pbn.md), which

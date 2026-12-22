@@ -1,5 +1,47 @@
 # Changelog
 
+## pbn 2027.1.2
+
+- Behaviour change:
+  [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) gives FAIL
+  when a fake scenario of `CFG$scenarios` with an `expect_<scenario>()`
+  has no `check.csv` of this run. This holds also when the run script
+  leaves it out with `only`. Before, one `check.csv` of any scenario was
+  enough ([\#5](https://github.com/raubreywhite/pbn/issues/5)).
+- Behaviour change:
+  [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) gives FAIL
+  for a `check.csv` that R cannot read, that has no column `pass` or
+  that has no row, also when `scenario_checks` is `off`. Before, such a
+  file had 0 failed assertions
+  ([\#5](https://github.com/raubreywhite/pbn/issues/5)).
+- [`scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md)
+  writes `<version>_results/scenarios.csv` after
+  [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
+  It names each scenario of `CFG$scenarios`, whether the run includes
+  it, and whether it has an `expect_<scenario>()`. `unknown_path` knows
+  the file ([\#5](https://github.com/raubreywhite/pbn/issues/5)).
+- Behaviour change:
+  [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) also gives
+  FAIL when the run did not reach
+  [`pbn::scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md),
+  and when `real` ran and its `expect_real()` left no `check.csv`
+  ([\#5](https://github.com/raubreywhite/pbn/issues/5)).
+- Behaviour change: the verdict of a run on fake real data is
+  `PASS on fake data only`, and no longer a plain `PASS`. This holds for
+  each one-file project on its own computer
+  ([\#5](https://github.com/raubreywhite/pbn/issues/5)).
+- [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) names each
+  scenario checked and each one missing. Its value has the new element
+  `scenarios` ([\#5](https://github.com/raubreywhite/pbn/issues/5)).
+- The PDF manual builds again. The help page of
+  [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
+  turned its example of an image caption into a figure, and LaTeX found
+  no file for it.
+- The tests run in parallel. They compare the numbers of an export and
+  of [`table1()`](https://www.rwhite.no/pbn/reference/table1.md) with a
+  relative tolerance of 1e-12, because the last digits differ between
+  platforms.
+
 ## pbn 2027.1.1
 
 - New rule set `house_2026_12_12`: the set `house_2026_12_11` with the

@@ -11,7 +11,7 @@ the rows of the scenarios in only. The real data is the scenario
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -111,6 +111,13 @@ plnr finds no value of it for <code>"real"</code>, and <code><a href="run_plan.h
 <p>pbn keeps the value of the last call of <code>scenarios()</code> in this R session,
 and <code><a href="initialize_project.html">initialize_project()</a></code> removes it. <code><a href="add_data.html">add_data()</a></code> gives it to the plan,
 and <code><a href="get_data.html">get_data()</a></code> reads it there before <code><a href="add_analyses.html">add_analyses()</a></code>.</p>
+<p>After <code><a href="initialize_project.html">initialize_project()</a></code>, <code>scenarios()</code> also writes
+<code>&lt;version&gt;_results/scenarios.csv</code>. It has one row for each scenario of
+<code>cfg$scenarios</code>, also for one that <code>only</code> leaves out, with these columns:</p><ul><li><p><code>scenario</code>: the name.</p></li>
+<li><p><code>selected</code>: whether the run includes the scenario.</p></li>
+<li><p><code>expect</code>: whether the functions folder has its <code>expect_&lt;scenario&gt;()</code>.</p></li>
+</ul><p>After more than one call, the file holds the scenarios of each call since
+<code><a href="initialize_project.html">initialize_project()</a></code>. <code><a href="verify.html">verify()</a></code> reads it.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

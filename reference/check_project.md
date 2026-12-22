@@ -731,10 +731,11 @@ prints no line.
   Extended Data figures and the Extended Data tables. In each series,
   the first citations MUST come in the order 1, 2, 3, with no gap. A
   paragraph that starts with "Figure 2." or "Table S1:" is a caption. So
-  is "**Figure 2.**" in Markdown emphasis, and "![](figures/fig.png)",
-  the text of an image. An Extended Data caption also accepts "Fig." and
-  the delimiter "\|", as in "**Extended Data Fig. 4 \|** The gap". The
-  text MUST cite each captioned item outside its own caption.
+  is "**Figure 2.**" in Markdown emphasis, and
+  `![Figure 2. The gap](fig.png)`, the text of an image. An Extended
+  Data caption also accepts "Fig." and the delimiter "\|", as in
+  "**Extended Data Fig. 4 \|** The gap". The text MUST cite each
+  captioned item outside its own caption.
 
   The numbered items of the outputs are the figure files, the sheets
   `tab_` of `tables.xlsx` and the `_external.txt` items of
@@ -794,10 +795,12 @@ prints no line.
   From the set `house_2026_11_26`, it also names the folder
   `guidelines/`. A top-level dotfile and a top-level `*.Rproj` file are
   never unknown. The rule also reads the files directly in
-  `vNN_results/`. There it names the run log `run.md`, its PDF `run.pdf`
-  and its errors file `run_errors_gitexclude.md`, and no rule needs
-  them. It reads no deeper, so it never warns on the folders `output/`
-  and `output_fake_data/` that
+  `vNN_results/`. There it names the run log `run.md`, its PDF
+  `run.pdf`, its errors file `run_errors_gitexclude.md` and the file
+  `scenarios.csv` of
+  [`scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md), and
+  no rule needs them. It reads no deeper, so it never warns on the
+  folders `output/` and `output_fake_data/` that
   [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
   writes in `vNN_results/<scenario>/`, or on the folder
   `sims_gitexclude/` that

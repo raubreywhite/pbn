@@ -60,6 +60,8 @@
 <code><a href="../reference/verify.html">verify()</a></code> names each scenario checked and each one missing. Its value has the new element <code>scenarios</code> (<a href="https://github.com/raubreywhite/pbn/issues/5" class="external-link">#5</a>).</li>
 <li>The PDF manual builds again. The help page of <code><a href="../reference/check_project.html">check_project()</a></code> turned its example of an image caption into a figure, and LaTeX found no file for it.</li>
 <li>The tests run in parallel. They compare the numbers of an export and of <code><a href="../reference/table1.html">table1()</a></code> with a relative tolerance of 1e-12, because the last digits differ between platforms.</li>
+<li>
+<code><a href="../reference/check_project.html">check_project()</a></code> and <code><a href="../reference/verify.html">verify()</a></code> list the files of the project once for each check, and no longer once for each question of a rule. A check with <code>house_2026_12_12</code> starts git 2 times and not 109 times on a project that is no git repository. The findings do not change.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2027.1.1" id="pbn-202711">pbn 2027.1.1<a class="anchor" aria-label="anchor" href="#pbn-202711"></a></h2>

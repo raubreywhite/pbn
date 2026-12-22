@@ -41,6 +41,12 @@
   of [`table1()`](https://www.rwhite.no/pbn/reference/table1.md) with a
   relative tolerance of 1e-12, because the last digits differ between
   platforms.
+- [`check_project()`](https://www.rwhite.no/pbn/reference/check_project.md)
+  and [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) list
+  the files of the project once for each check, and no longer once for
+  each question of a rule. A check with `house_2026_12_12` starts git 2
+  times and not 109 times on a project that is no git repository. The
+  findings do not change.
 
 ## pbn 2027.1.1
 

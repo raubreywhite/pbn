@@ -5,10 +5,24 @@ two_scenarios <- function() {
 }
 
 # A plan where the action fails for "real", and the data fails for
-# simulation 2 with a message of more than 1000 bytes.
-failing_plan <- function() {
+# simulation 2 with a message of more than 1000 bytes. With `hold`, the data
+# of "null" waits until the run knows of the failure of "real": run_failed()
+# creates the folder stop_path. So with 2 workers the order of the analyses
+# does not depend on the speed of the computer: one worker fails "real", the
+# other waits in the data of simulation 1, and simulation 2 can start only
+# after the failure.
+failing_plan <- function(hold = FALSE) {
   p <- plnr::Plan$new()
   data_fn <- function(scenario, sim) {
+    if (hold && scenario == "null") {
+      deadline <- Sys.time() + 600
+      while (!dir.exists(getOption("pbn.run")$stop_path)) {
+        if (Sys.time() > deadline) {
+          stop("the analysis of real did not fail within 10 minutes")
+        }
+        Sys.sleep(0.01)
+      }
+    }
     if (sim == 2) {
       stop("planted data error ", strrep("x", 1200), " end of the message")
     }
@@ -21,7 +35,7 @@ failing_plan <- function() {
     return(data.frame(m = mean(data$d$x)))
   }
   # As in a project, the functions live in the global environment.
-  environment(data_fn) <- globalenv()
+  environment(data_fn) <- list2env(list(hold = hold), parent = globalenv())
   environment(action_fn) <- globalenv()
   add_data(p, "d", fn = data_fn)
   add_analyses(p, two_scenarios(), "a", fn = action_fn)
@@ -87,7 +101,7 @@ test_that("run_plan with workers > 1 stops with a message when future or doFutur
 test_that("a failing analysis: run_plan prints each failed analysis in full and stops early, with 1 and 2 workers", {
   skip_if_pbn_not_installed()
   failed_output <- function(workers) {
-    p <- failing_plan()
+    p <- failing_plan(hold = workers > 1)
     out <- utils::capture.output(
       err <- tryCatch(run_plan(p, workers = workers), error = function(e) e)
     )
@@ -130,26 +144,24 @@ test_that("a failing analysis: run_plan prints each failed analysis in full and 
     ),
     fixed = TRUE
   )
-  # With 2 workers, each worker stops at its next analysis after the first
-  # failure, so a worker MAY fail an analysis before it sees the stop. Each
-  # printed failure is one of the 3 analyses that fail, in full.
+  # With 2 workers, the analysis of real fails first, see failing_plan(). The
+  # data of null 2 never runs, so its planted error does not come, and its 2
+  # analyses do not run. The worker that holds null 1 looks for the stop at
+  # most every 0.5 seconds, so it MAY still run 1 or 2 analyses of null 1.
   two <- failed_output(2)
   expect_match(
     two$err,
-    "^[1-3] of 6 analyses failed, and the run stopped early: [0-4] analyses did not run\\. "
+    "^1 of 6 analyses failed, and the run stopped early: [2-4] analyses did not run\\. "
   )
-  printed <- grep("^pbn: the analysis", two$out, value = TRUE)
-  expect_true(length(printed) >= 1)
-  expect_true(all(
-    printed %in%
-      c(
-        "pbn: the analysis null__sim_0002__pbn_n_rows failed:",
-        "pbn: the analysis real__sim_0001__a__1 failed:",
-        "pbn: the analysis null__sim_0002__a__1 failed:"
-      )
-  ))
-  n <- as.integer(sub(" of 6 .*", "", two$err))
-  expect_identical(length(printed), n)
+  expect_identical(
+    grep("^pbn: the analysis", two$out, value = TRUE),
+    "pbn: the analysis real__sim_0001__a__1 failed:"
+  )
+  expect_match(
+    paste(two$out, collapse = "\n"),
+    "planted action error",
+    fixed = TRUE
+  )
 })
 
 test_that("every analysis fails with one long error: the message holds it cut below 900 bytes and says all failed with it, with 1 and 2 workers", {

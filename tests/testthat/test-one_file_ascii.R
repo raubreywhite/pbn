@@ -41,12 +41,13 @@ add_label_files <- function(p) {
     "v01_functions/blocks.R",
     c(
       "blocks <- list(",
-      "  \"Table 1\" = function(results) results$table1,",
-      "  \"Models\" = function(results) results$models,",
-      "  \"Labels\" = function(results) results$labels",
+      "  \"Table 1\" = pbn::block(function(results) results$table1[, c(\"var\", \"events\")], format = \"as_is\"),",
+      "  \"Models\" = pbn::block(function(results) results$models, format = \"as_is\"),",
+      "  \"Labels\" = pbn::block(function(results) results$labels, format = \"as_is\")",
       ")"
     )
   )
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   run <- run_script_lines("v01", p$data_default)
   at <- which(startsWith(run, "r <- pbn::run_plan("))
   write_utf8(

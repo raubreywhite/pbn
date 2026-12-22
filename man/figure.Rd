@@ -47,7 +47,7 @@ A figure of the data of each person, such as a density or a histogram,
 becomes a block figure when the block returns counts, for example from
 \code{\link[=bin_counts]{bin_counts()}}. A figure that cannot be drawn from a block value stays a
 figure of the output function of \code{\link[=make_outputs]{make_outputs()}}. The rule
-\code{figures_from_blocks} of the set \code{house_2026_12_03} warns on such a
+\code{figures_from_blocks} of \code{\link[=check_project]{check_project()}} warns on such a
 figure, and \verb{allow:} of \code{pbn.yml} lists it by its path.
 
 In \code{blocks.R}, \code{name} MUST be one string in the call, so that

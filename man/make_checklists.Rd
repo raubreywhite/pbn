@@ -13,9 +13,8 @@ version of the last \code{\link[=initialize_project]{initialize_project()}} in t
 \item{manuscript}{The path of one \code{.md} or \code{.docx} file, relative to the
 working folder. The default \code{NULL} is each file \verb{<stem>.md} with a file
 \verb{<stem>.qmd} in \verb{manuscript/built/<version>/resources/} of \code{home} when
-that folder exists and \code{pbn.yml} extends \code{house_2026_12_02} or later.
-The other \code{.md} files there are notes, such as \code{DISPLAY.md}. Else it is
-each \code{.md} file in \verb{manuscript/built/<version>/}. The files
+that folder exists. The other \code{.md} files there are notes, such as
+\code{DISPLAY.md}. Else it is each \code{.md} file in \verb{manuscript/built/<version>/}. The files
 \code{checklist_*.md} are left out.}
 
 \item{home}{The project folder. The default is the folder of the last
@@ -72,9 +71,8 @@ one of the strings of the item, joined by \verb{; }.
 
 For each checklist, \code{make_checklists()} writes
 \verb{manuscript/built/<version>/checklist_<id>.md} in \code{home}, and it creates
-that folder when it is absent. It writes no other file. From the set
-\code{house_2026_12_02} of \code{pbn.yml}, \verb{manuscript/built/<version>/resources/}
-is the layout of \code{\link[=render_built]{render_built()}}. When it exists, \code{make_checklists()}
+that folder when it is absent. It writes no other file. The folder
+\verb{manuscript/built/<version>/resources/} is the layout of \code{\link[=render_built]{render_built()}}. When it exists, \code{make_checklists()}
 writes two files instead:
 \itemize{
 \item \verb{resources/checklist_<id>.md}, the same table.
@@ -106,16 +104,12 @@ such an item.
 A project copy of a checklist file MAY give an entry the key
 \code{not_applicable}. Its value is one string: the reason why the item does
 not apply to the project. The checklist schema of the methods repository does not
-have this key. Only the rule set \code{house_2026_11_28} or later of \code{pbn.yml}
-has it. Under an older set, the rule \code{guidelines_valid} of
-\code{\link[=check_project]{check_project()}} fails it, and \code{make_checklists()} stops on it.
+have this key.
 
-From the rule set \code{house_2026_12_02}, a prose or an author entry of a
-project copy MAY have the key \code{reported_in}. Its value is one string: the
+A prose or an author entry of a project copy MAY have the key \code{reported_in}. Its value is one string: the
 location in the manuscript that the authors give, such as
 \code{"Methods, Statistical analysis; Figure S1"}. \code{make_checklists()} writes
-it in the column Reported in. Under an older set, \code{guidelines_valid}
-fails the key, and \code{make_checklists()} stops on it.
+it in the column Reported in.
 
 The files \code{checklist_*.md} are never part of the text. A \code{manuscript}
 path whose name matches \code{checklist_*.md} is an error.
@@ -126,17 +120,11 @@ path whose name matches \code{checklist_*.md} is an error.
 \item a block that names a result item is not in the real \code{blocks.qs2}, or
 that file is missing.
 \item a checklist file breaks the schema of \code{\link[=check_project]{check_project()}}.
-\item an entry has the key \code{not_applicable}, and the rule set of \code{pbn.yml} is
-older than \code{house_2026_11_28}.
-\item an entry has the key \code{reported_in}, and the rule set of \code{pbn.yml} is
-older than \code{house_2026_12_02}.
-\item \verb{resources/} exists, the set is \code{house_2026_12_02} or later, and
-\verb{resources/} holds no file \verb{<stem>.md} with a file \verb{<stem>.qmd} other
+\item \verb{resources/} exists, and \verb{resources/} holds no file \verb{<stem>.md} with a file \verb{<stem>.qmd} other
 than \code{checklist_*.md}.
-\item \verb{resources/} exists, and \code{pbn.yml} is missing or not valid, as for
-\code{\link[=check_project]{check_project()}}.
-\item \verb{resources/} exists, the set is \code{house_2026_12_02} or later, and
-neither rmarkdown with Pandoc nor Quarto is there to write the \code{.docx}.
+\item \code{pbn.yml} is not valid, as for \code{\link[=check_project]{check_project()}}, or \verb{resources/} exists
+and there is no \code{pbn.yml}.
+\item \verb{resources/} exists, and neither rmarkdown with Pandoc nor Quarto is there to write the \code{.docx}.
 }
 }
 \seealso{

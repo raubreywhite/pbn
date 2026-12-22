@@ -1,3 +1,12 @@
+# pbn 2027.1.3
+
+- Breaking change: pbn has one rule set, `house_2026_12_12`. The 12 older sets are gone, and a `pbn.yml` that names one stops with a message that names the one set. A project on an older set needs a conversion, or the pbn that it was written with.
+- Breaking change: each block is a `pbn::block()`. A plain function in `blocks` stops `save_results()`, `show_block()` and the file of `to_one_file()`.
+- Breaking change: `make_checklists()` stops on a `pbn.yml` that is not valid, also without the folder `resources/`.
+- `create_project()` writes `extends: house_2026_12_12`, and its output function writes `tables.xlsx` with the sheet `tab_1` in place of `nonum_risk_difference.csv`.
+- `run_plan(workers = )` tries up to 20 other ports when its port is taken. Before, two runs that started at the same moment could collide, and one stopped.
+- `rules()` says that `readme_and_changelog` also needs the name of each manual file, as the PASS line of `check_project()` does.
+
 # pbn 2027.1.2
 
 - Behaviour change: `verify()` gives FAIL when a fake scenario of `CFG$scenarios` with an `expect_<scenario>()` has no `check.csv` of this run. This holds also when the run script leaves it out with `only`. Before, one `check.csv` of any scenario was enough (#5).

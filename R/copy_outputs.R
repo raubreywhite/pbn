@@ -1,5 +1,5 @@
 # The copies of the real output in a built manuscript folder: copy_outputs()
-# and the rule built_outputs_current of the set house_2026_12_01.
+# and the rule built_outputs_current.
 
 #' Copy the real output of a version into its built manuscript folder
 #'
@@ -17,7 +17,7 @@
 #' An output name is a name that the rule `display_numbering` allows in an
 #' output folder: `fig_N_<name>`, `fig_sN_<name>`, `fig_edN_<name>`, `tables.xlsx`,
 #' `data_behind_figures.xlsx`, `<key>_<name>_external.txt` and
-#' `nonum_<name>`. From the set `house_2026_12_12`, the rule
+#' `nonum_<name>`. The rule
 #' `no_nonum_outputs` fails each output `nonum_<name>`. `copy_outputs()`
 #' still copies it. `copy_outputs()` deletes no file with another name, such as
 #' `manuscript.qmd`. A file with an output name in `manuscript/built/<version>/`
@@ -114,7 +114,7 @@ is_built_output_copy <- function(x) {
   )
 }
 
-# The rule built_outputs_current, from the set house_2026_12_01. It reads
+# The rule built_outputs_current. It reads
 # the newest run version vNN only. A finding when vNN_run.R has no call
 # pbn::copy_outputs("vNN"), no call of pbn::make_outputs(), or each such
 # call before the first call of pbn::make_outputs(). A finding for each

@@ -1,5 +1,5 @@
-# The rule agents_points_to_rules of check_project(), from the set
-# house_2026_12_01. AGENTS.md tells an agent to print the rules first.
+# The rule agents_points_to_rules of check_project(). AGENTS.md tells an agent
+# to print the rules first.
 
 # The sentence that AGENTS.md MUST hold. A line break or a run of spaces in
 # the file counts as one space.

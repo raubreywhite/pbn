@@ -70,8 +70,7 @@
 #'
 #'   Otherwise
 #'   `source_md5` holds it, also when the rule `blocks_list` of
-#'   [check_project()] is `warn` or `off`. From the rule set
-#'   `house_2026_11_26`, [initialize_project()] also leaves out
+#'   [check_project()] is `warn` or `off`. [initialize_project()] also leaves out
 #'   `<version>_functions/formatters.R`, the formatters of [block()], under
 #'   the same conditions. Its only shape is a name assigned to
 #'   `function(...)`, and only `blocks.R` MAY use its names. A change of a blocks file of that
@@ -384,7 +383,7 @@
 #' home <- file.path(tempdir(), "pbn_save_example")
 #' dir.create(file.path(home, "v01_functions"), recursive = TRUE)
 #' dir.create(file.path(home, "data"))
-#' writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
+#' writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
 #' writeLines("# The run script.", file.path(home, "v01_run.R"))
 #' writeLines(
 #'   c(

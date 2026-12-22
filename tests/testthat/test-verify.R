@@ -5,10 +5,16 @@
 # expect_known() and expect_null().
 
 # local_project() with the rule scenario_checks at `level`, so that at "off"
-# only verify() itself can fail a check.csv.
+# only verify() itself can fail a check.csv. The scripts of write_short_run()
+# have no output, so built_outputs_current is off.
 local_project_level <- function(level = "off", env = parent.frame()) {
   p <- local_project(env = env)
-  write_pbn_yml(p$home, "rules:", paste0("  scenario_checks: ", level))
+  write_pbn_yml(
+    p$home,
+    "rules:",
+    paste0("  scenario_checks: ", level),
+    "  built_outputs_current: off"
+  )
   return(p)
 }
 
@@ -362,8 +368,8 @@ test_that("verify() does not count a run on fake real data as a run on real data
   run <- run_script_lines("v01", p$data_default)
   i <- init_line(run)
   run[i] <- sub("\\)$", ", fake_real_data = TRUE)", run[i])
-  write_lines(p$home, "v01_run.R", run)
-  write_pbn_yml(p$home)
+  write_lines(p$home, "v01_run.R", without_copy(run))
+  write_pbn_yml(p$home, "rules:", "  built_outputs_current: off")
   res <- quiet_verify(p$home)
   expect_identical(res$status, 0L)
   expect_identical(attr(res, "verdict"), "PASS")

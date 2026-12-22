@@ -1,5 +1,5 @@
-# The rules of a project: the file pbn.yml in its top folder, and the dated
-# house rule sets in inst/rules/ that it extends. check_project() and
+# The rules of a project: the file pbn.yml in its top folder, and the house
+# rule set in inst/rules/ that it extends. check_project() and
 # initialize_project() read them with read_rules().
 
 # The one name of the file. pbn reads no other file and takes no path to one.
@@ -23,7 +23,7 @@ results_rule_names <- c(
   "manifest_source"
 )
 
-# Why each locked rule of the house sets is locked.
+# Why each locked rule of the house set is locked.
 locked_reasons <- c(
   results_contract = paste(
     "It keeps data for each person out of the results files that git",
@@ -36,33 +36,13 @@ locked_reasons <- c(
   no_nonum_outputs = "It fails each output name and sheet name that starts with nonum_."
 )
 
-# The names of the rule sets that this pbn ships, oldest first. A set is
-# inst/rules/house_YYYY_MM_DD.yml, and pbn never changes a set after its
-# release.
-house_sets <- function() {
-  files <- list.files(
-    system.file("rules", package = "pbn"),
-    pattern = "^house_[0-9]{4}_[0-9]{2}_[0-9]{2}\\.yml$"
-  )
-  return(sort(sub("\\.yml$", "", files), method = "radix"))
-}
-
-# The date of the rule set `set`, house_YYYY_MM_DD, as a Date.
-set_date <- function(set) {
-  return(as.Date(sub("^house_", "", set), format = "%Y_%m_%d"))
-}
-
-# TRUE for each set of `first` when the set `set` is that set or newer. A
-# rule that changes in a new set reads this, so that the projects of an older
-# set see no change.
-set_is_from <- function(set, first) {
-  return(set_date(set) >= set_date(first))
-}
+# The name of the one rule set of pbn, the file inst/rules/<name>.yml. A
+# pbn.yml MUST name it.
+house_set <- "house_2026_12_12"
 
 # The one line of a new pbn.yml.
 starter_line <- function() {
-  sets <- house_sets()
-  return(paste0("extends: ", sets[length(sets)]))
+  return(paste0("extends: ", house_set))
 }
 
 # Reads a YAML file. A word that YAML reads as a boolean, such as off, yes,
@@ -96,13 +76,13 @@ show_value <- function(x) {
   return(paste(format(unlist(x)), collapse = " "))
 }
 
-# The rule set `name` of inst/rules/: one entry for each rule, in the order
-# of check_project(). Each entry is a list with `level`, `locked` and the
+# The rule set of inst/rules/: one entry for each rule, in the order of
+# check_project(). Each entry is a list with `level`, `locked` and the
 # parameters of the rule.
-read_house_set <- function(name) {
+read_house_set <- function() {
   x <- read_yaml_file(system.file(
     "rules",
-    paste0(name, ".yml"),
+    paste0(house_set, ".yml"),
     package = "pbn"
   ))
   return(lapply(x, function(entry) {
@@ -168,9 +148,9 @@ read_rules <- function(home) {
 }
 
 # The folders of the key ignore of pbn.yml, without a final /, after the
-# checks. Each is one folder at the top level that the house layout of the
-# set `set` does not name, once. A folder that does not exist is no error.
-parse_ignore <- function(x, set) {
+# checks. Each is one folder at the top level that the house layout does not
+# name, once. A folder that does not exist is no error.
+parse_ignore <- function(x) {
   if (is.null(x)) {
     return(character(0))
   }
@@ -202,12 +182,7 @@ parse_ignore <- function(x, set) {
       call. = FALSE
     )
   }
-  # Before house_2026_11_26, this check used the layout of the newest set
-  # for every set. So the layout of house_2026_11_19, with vNN_frozen.md5, is
-  # the least that it uses, and a project of house_2026_11_17 sees no change.
-  ignore_layout <- layout_patterns(
-    if (set_is_from(set, "house_2026_11_19")) set else "house_2026_11_19"
-  )
+  ignore_layout <- layout_patterns()
   layout <- out[vapply(
     out,
     function(e) {
@@ -266,18 +241,18 @@ parse_rules <- function(x) {
     )
   }
   set <- check_extends(x[["extends"]])
-  rules <- read_house_set(set)
-  overrides <- check_map(x[["rules"]], "rules", set, rules)
+  rules <- read_house_set()
+  overrides <- check_map(x[["rules"]], "rules")
   for (rule in names(overrides)) {
     rules[[rule]] <- merge_override(rule, overrides[[rule]], rules[[rule]])
   }
-  allow <- parse_allow(check_map(x[["allow"]], "allow", set, rules), rules)
+  allow <- parse_allow(check_map(x[["allow"]], "allow"), rules)
   return(list(
     set = set,
     rules = rules,
     overrides = names(overrides),
     allow = allow,
-    ignore = parse_ignore(x[["ignore"]], set)
+    ignore = parse_ignore(x[["ignore"]])
   ))
 }
 
@@ -290,16 +265,16 @@ check_extends <- function(extends) {
       call. = FALSE
     )
   }
-  sets <- house_sets()
-  if (!is_one_string(extends) || !extends %in% sets) {
+  if (!is_one_string(extends) || extends != house_set) {
     stop(
       "pbn.yml: extends: ",
       show_value(extends),
-      " is not a rule set of pbn ",
+      " is not the rule set of pbn ",
       utils::packageVersion("pbn"),
-      ". The sets are: ",
-      paste(sets, collapse = ", "),
-      ".",
+      ". The one set is ",
+      house_set,
+      ". Write this line:\n\n",
+      starter_line(),
       call. = FALSE
     )
   }
@@ -307,9 +282,8 @@ check_extends <- function(extends) {
 }
 
 # The value of the key `key`, a map of rule names. NULL gives an empty map.
-# Stops on an unknown rule name, with the nearest known name, and on a rule
-# that the set `set`, with the rules `rules`, does not have.
-check_map <- function(x, key, set, rules) {
+# Stops on an unknown rule name, with the nearest known name.
+check_map <- function(x, key) {
   if (is.null(x)) {
     return(list())
   }
@@ -325,35 +299,8 @@ check_map <- function(x, key, set, rules) {
   }
   for (rule in names(x)) {
     check_rule_name(rule, key)
-    check_rule_in_set(rule, key, set, rules)
   }
   return(x)
-}
-
-# Stops when the rule `rule` of check_project() is not in the set `set`,
-# with the rules `rules`. The error names the oldest set that has it.
-check_rule_in_set <- function(rule, key, set, rules) {
-  if (rule %in% names(rules)) {
-    return(invisible(rule))
-  }
-  sets <- house_sets()
-  has <- sets[vapply(
-    sets,
-    function(s) return(rule %in% names(read_house_set(s))),
-    logical(1)
-  )]
-  stop(
-    "pbn.yml: ",
-    key,
-    ": ",
-    rule,
-    " is not a rule of the set ",
-    set,
-    ". The oldest set with it is ",
-    has[1],
-    ". To use it, change extends: to that set or a newer one.",
-    call. = FALSE
-  )
 }
 
 # Stops when `rule` is not a rule of check_project().

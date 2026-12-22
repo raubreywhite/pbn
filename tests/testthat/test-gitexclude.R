@@ -43,7 +43,7 @@ test_that("gitexclude writes its kinds to results_gitexclude.qs2 beside each res
   split_save(run, gitexclude = "models")
   expect_identical(
     results_files(p),
-    sort(c(setdiff(expected_tree, "real/output.txt"), private_tree))
+    sort(c(setdiff(expected_tree, script_output), private_tree))
   )
   folder <- file.path(p$home, "v01_results")
   public <- qs2::qs_read(file.path(folder, "real", "results.qs2"))
@@ -172,7 +172,7 @@ test_that("save_results deletes an old results_gitexclude.qs2 when the new run h
   split_save(run, gitexclude = "models")
   out <- split_save(run)
   folder <- file.path(p$home, "v01_results")
-  expect_identical(results_files(p), setdiff(expected_tree, "real/output.txt"))
+  expect_identical(results_files(p), setdiff(expected_tree, script_output))
   deleted <- grep("^pbn: deleted ", out, value = TRUE)
   expect_identical(
     sort(deleted),

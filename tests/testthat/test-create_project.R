@@ -31,7 +31,7 @@ new_project_files <- c(
   "v01_run.R"
 )
 
-test_that("create_project writes the files of a project that passes every rule of house_2026_12_02 without a WARN", {
+test_that("create_project writes the files of a project that passes every rule without a WARN", {
   home <- local_empty_home()
   written <- suppressMessages(create_project(
     home = home,
@@ -51,7 +51,7 @@ test_that("create_project writes the files of a project that passes every rule o
   expect_rule_green("version_items_complete", found)
   expect_identical(
     unique(found$rule),
-    names(read_house_set("house_2026_12_11"))
+    names(read_house_set())
   )
   expect_rule_green("built_layout", found)
   expect_rule_green("pbn_yml_committed", found)
@@ -59,7 +59,7 @@ test_that("create_project writes the files of a project that passes every rule o
   expect_rule_green("real_folder_from_server", found)
   expect_identical(
     readLines(file.path(home, "pbn.yml")),
-    "extends: house_2026_12_11"
+    house_line
   )
   expect_identical(readLines(file.path(home, ".gitignore")), "*gitexclude*")
   expect_identical(
@@ -174,7 +174,7 @@ test_that("create_project stops before it writes anything, and names every file 
   home <- local_empty_home()
   write_lines(home, "README.md", "# My own README")
   write_lines(home, "v01_functions/data_raw.R", "x <- 1")
-  write_lines(home, "pbn.yml", "extends: house_2026_11_17")
+  write_lines(home, "pbn.yml", house_line)
   before <- file_states(home)
   expect_error(
     create_project(home = home),

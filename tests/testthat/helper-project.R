@@ -13,7 +13,8 @@ write_lines <- function(home, rel, lines) {
 # The run script of the house skeleton, as a project writes it. `only` gives
 # the argument `only` of scenarios() as R code, `workers` the workers of
 # run_plan(), and `extra` lines after run_plan(). The output part after
-# end_unless_real() writes output.txt for the real data only.
+# end_unless_real() writes one external item of each scenario, and output.txt
+# for the real data only, in the last line.
 run_script_lines <- function(
   version,
   data_raw,
@@ -57,10 +58,31 @@ run_script_lines <- function(
     "",
     "pbn::end_unless_real(scenarios)",
     "",
+    output_calls(version),
+    "",
     "# PART 3 -- OUTPUT ====",
     "res <- pbn::read_results(\"v01\")",
     "writeLines(\"output\", file.path(org::project$home, \"v01_results\", \"real\", \"output.txt\"))"
   ))
+}
+
+# The lines of the run script of `version` that write one external item of
+# each scenario and copy the real one, as built_outputs_current needs.
+output_calls <- function(version) {
+  return(c(
+    "pbn::make_outputs(",
+    "  function(results, dir) writeLines(\"n\", file.path(dir, \"fig_1_n_external.txt\")),",
+    "  scenarios",
+    ")",
+    paste0("pbn::copy_outputs(\"", version, "\")")
+  ))
+}
+
+# The run script `lines` without the call pbn::copy_outputs(). In a project
+# that is not one-file, a run on fake real data writes no real/output/, and
+# copy_outputs() stops there.
+without_copy <- function(lines) {
+  return(lines[!startsWith(lines, "pbn::copy_outputs(")])
 }
 
 # The position of the initialize_project() call in run_script_lines().
@@ -215,83 +237,18 @@ write_data <- function(folder) {
 }
 
 # The one line of the pbn.yml of a synthetic project.
-house_line <- "extends: house_2026_11_17"
+house_line <- "extends: house_2026_12_12"
 
-# The rules that the set house_2026_11_19 adds to house_2026_11_17.
-rules_2026_11_19 <- c(
-  "frozen_versions_unchanged",
-  "readme_and_changelog",
-  "changelog_with_code",
-  "comment_share",
-  "no_cross_version_reads",
-  "no_escape_hatches"
-)
-
-# The rules that the set house_2026_11_25 adds to house_2026_11_20.
-rules_2026_11_25 <- c("no_plot_title", "no_plot_subtitle", "no_plot_caption")
-
-# The rules that the set house_2026_11_26 adds to house_2026_11_25.
-rules_2026_11_26 <- c(
-  "built_reads_source",
-  "manual_has_supplement",
-  "manual_si_has_main",
-  "guidelines_valid",
-  "guidelines_covered"
-)
-
-# The rule that the set house_2026_11_28 adds to house_2026_11_27.
-rules_2026_11_28 <- "results_current"
-
-# The rule that the set house_2026_12_01 adds to house_2026_11_28.
-rules_2026_12_01 <- c("agents_points_to_rules", "built_outputs_current")
-
-# The rules that the set house_2026_12_02 adds to house_2026_12_01.
-rules_2026_12_02 <- c(
-  "pbn_yml_committed",
-  "draft_manuscript_names",
-  "built_layout",
-  "real_folder_from_server"
-)
-
-# The rule that the set house_2026_12_03 adds to house_2026_12_02.
-rules_2026_12_03 <- "figures_from_blocks"
-
-# The rule that the set house_2026_12_10 adds to house_2026_12_03.
-rules_2026_12_10 <- "figures_drawn"
-
-# The rule that the set house_2026_12_12 adds to house_2026_12_11.
-rules_2026_12_12 <- "no_nonum_outputs"
-
-# The line of AGENTS.md that the rule agents_points_to_rules of
-# house_2026_12_01 needs.
+# The line of AGENTS.md that the rule agents_points_to_rules needs.
 agents_line <- paste(
   "Before you write code, run `Rscript -e 'pbn::rules()'`. It prints the",
   "rules this project is checked against."
 )
 
-# Makes the project in `home` pass the rules that house_2026_12_01 adds:
-# AGENTS.md gets agents_line, and v01_run.R the calls of write_copy_call().
-meet_house_2026_12_01 <- function(home) {
-  write_lines(home, "AGENTS.md", c("# Agents", "", agents_line))
-  return(write_copy_call(home))
-}
+# The three rules on the text of a figure.
+plot_text_rules <- c("no_plot_title", "no_plot_subtitle", "no_plot_caption")
 
-# Adds the calls pbn::make_outputs() and pbn::copy_outputs() of `version` at
-# the end of the run script of `version` in `home`, so that the script
-# passes the rule built_outputs_current of house_2026_12_01.
-write_copy_call <- function(home, version = "v01") {
-  run <- file.path(home, paste0(version, "_run.R"))
-  lines <- c(
-    readLines(run),
-    "pbn::make_outputs(function(results, dir) NULL, scenarios)",
-    paste0("pbn::copy_outputs(\"", version, "\")")
-  )
-  writeLines(lines, run)
-  return(invisible(run))
-}
-
-# The two supplement rules of house_2026_11_26. rules_2026_11_26 has them
-# too.
+# The two rules of the supplement.
 supplement_rules <- c("manual_has_supplement", "manual_si_has_main")
 
 local_project <- function(env = parent.frame(), counter = NULL) {
@@ -325,7 +282,7 @@ local_project <- function(env = parent.frame(), counter = NULL) {
     "testthat::expect_equal(double_it(2), 4)"
   )
   write_lines(home, "check_project.R", "pbn::check_project()")
-  write_lines(home, "manuscript/manual/v01_AB.docx", "")
+  dir.create(file.path(home, "manuscript", "manual"), recursive = TRUE)
   dir.create(file.path(home, "manuscript", "built", "v01"), recursive = TRUE)
   write_lines(home, "background/Received Protocol.PDF", "")
   dir.create(file.path(home, "adhoc"))
@@ -336,21 +293,26 @@ local_project <- function(env = parent.frame(), counter = NULL) {
     "CHANGELOG.md",
     c("# Changelog", "", "## v01", "", "- First version.")
   )
-  write_lines(home, "AGENTS.md", "# Agents")
+  write_lines(home, "AGENTS.md", c("# Agents", "", agents_line))
   write_lines(home, ".gitignore", "v01_results/")
   write_lines(home, "pbn.yml", house_line)
 
   return(list(home = home, root = root, data_default = data_default))
 }
 
-# A synthetic project of local_project() on the set house_2026_11_26, without
-# the manual manuscript that manual_not_ahead fails.
-local_project_26 <- function(env = parent.frame()) {
-  p <- local_project(env = env)
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
-  unlink(file.path(p$home, "manuscript", "manual", "v01_AB.docx"))
-  return(p)
-}
+# The lines of a formatters.R with two project formatters: as_is() returns the
+# raw value, and lines_of() its column line.
+plain_formatters <- c(
+  "as_is <- function(x) return(x)",
+  "lines_of <- function(x) return(x$line)"
+)
+
+# The code of a pbn::block() that shows two columns of results$table1 as they
+# are, with the formatter as_is() of plain_formatters.
+table1_block <- paste0(
+  "pbn::block(function(results) results$table1[, c(\"var\", \"events\")], ",
+  "format = \"as_is\")"
+)
 
 # Writes the pbn.yml of the project in `home`: the line of house_line, and
 # then the lines `...`.
@@ -430,6 +392,14 @@ valid_results <- function() {
     tables = list(counts = data.frame(grp = c("a", "b"), n = c(20, 20))),
     extra = list(note = "synthetic")
   ))
+}
+
+# valid_results() of v01 of the project in `home`, with the md5 values of its
+# code on the disk now, so that the rule results_current passes.
+current_results <- function(home) {
+  x <- valid_results()
+  x$manifest$source_md5 <- manifest_md5_of(home, "v01", source_md5(home, "v01"))
+  return(x)
 }
 
 # Empties the state of the project now, and again when the calling test ends.
@@ -532,10 +502,15 @@ expected_tree <- c(
   "null/sims_gitexclude/sim_0002.qs2",
   "null/sims_gitexclude/sim_0003.qs2",
   "real/output.txt",
+  "real/output/fig_1_n_external.txt",
   "real/results.qs2",
   "run.md",
   "scenarios.csv"
 )
+
+# The files of expected_tree that the run script writes after
+# save_results().
+script_output <- c("real/output.txt", "real/output/fig_1_n_external.txt")
 
 # The run log, its errors file and the record of scenarios(), which a run
 # writes also when it saves no results file.
@@ -584,4 +559,16 @@ with_fix <- function(rule, x, fix = NULL) {
     }
   }
   return(paste0(x, ". Fix: ", fix, "."))
+}
+
+# The lines of a function `name` with `ifs` branches. cyclocomp scores it
+# ifs + 1.
+branchy_lines <- function(name, ifs) {
+  return(c(
+    paste0(name, " <- function(x) {"),
+    "  y <- 0",
+    paste0("  if (x == ", seq_len(ifs), ") y <- ", seq_len(ifs)),
+    "  return(y)",
+    "}"
+  ))
 }

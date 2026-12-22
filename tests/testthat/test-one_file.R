@@ -504,8 +504,8 @@ test_that("the manifest leaves blocks.R out of source_md5, so a change of the bl
     "v01_functions/blocks.R",
     c(
       "blocks <- list(",
-      "  \"Table 1\" = function(results) results$table1,",
-      "  \"Models, new\" = function(results) results$models[, 1:2]",
+      "  \"Table 1\" = pbn::block(function(results) results$table1[, c(\"var\", \"events\")], format = \"as_is\"),",
+      "  \"Models, new\" = pbn::block(function(results) results$models[, 1:2], format = \"as_is\")",
       ")"
     )
   )
@@ -737,7 +737,7 @@ test_that("check_one_file fails a block that prints differently for the two resu
   i <- init_line(run)
   flagged <- run
   flagged[i] <- sub("))$", "), fake_real_data = TRUE)", run[i])
-  writeLines(flagged, file.path(p$home, "v01_run.R"))
+  writeLines(without_copy(flagged), file.path(p$home, "v01_run.R"))
   # The comparison of the results leaves fake_real_data out, and a block
   # that prints it differs.
   write_lines(
@@ -745,8 +745,8 @@ test_that("check_one_file fails a block that prints differently for the two resu
     "v01_functions/blocks.R",
     c(
       "blocks <- list(",
-      "  \"Table 1\" = function(results) results$table1,",
-      "  \"Flag\" = function(results) as.character(results$manifest$fake_real_data)",
+      "  \"Table 1\" = pbn::block(function(results) results$table1[, c(\"var\", \"events\")], format = \"as_is\"),",
+      "  \"Flag\" = pbn::block(function(results) data.frame(line = as.character(results$manifest$fake_real_data)), format = \"lines_of\")",
       ")"
     )
   )
@@ -773,8 +773,8 @@ test_that("check_one_file fails a block that prints differently for the two resu
     "v01_functions/blocks.R",
     c(
       "blocks <- list(",
-      "  \"Table 1\" = function(results) results$table1,",
-      "  \"A call without its package\" = function(results) class(mle(function(m = 1) (m - 1)^2))[1]",
+      "  \"Table 1\" = pbn::block(function(results) results$table1[, c(\"var\", \"events\")], format = \"as_is\"),",
+      "  \"A call without its package\" = pbn::block(function(results) data.frame(class = class(mle(function(m = 1) (m - 1)^2))[1]), format = \"as_is\")",
       ")"
     )
   )
@@ -818,10 +818,8 @@ test_that("the comparison of check_one_file leaves blocks.R out of source_md5, a
   expect_identical(manifest_source_md5(md5, "v02"), md5)
 })
 
-# The blocks of the set house_2026_11_26 for the project `p`: pbn.yml
-# extends it, and blocks.R holds two blocks of pbn::block().
+# Writes a blocks.R with two blocks of pbn::block() to the project `p`.
 write_pbn_blocks <- function(p) {
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
   write_lines(
     p$home,
     "v01_functions/blocks.R",
@@ -864,23 +862,6 @@ test_that("after initialize_project() on saved real results, adding or editing f
     )
     expect_null(stale_results(local, "v01"), info = body)
   }
-})
-
-test_that("under an older set formatters.R counts in the manifest md5 as before, so adding it makes the results older than the code", {
-  p <- local_project()
-  expect_false(inherits(save_run(p, only = c("real", "known"))$err, "error"))
-  write_lines(
-    p$home,
-    "v01_functions/formatters.R",
-    "n_pct <- function(x) return(x)"
-  )
-  init(p)
-  expect_true("v01_functions/formatters.R" %in% names(state$manifest_md5))
-  expect_match(
-    stale_results(file.path(p$home, "v01_results", "real"), "v01"),
-    "These files changed after the run that made them: v01_functions/formatters.R.",
-    fixed = TRUE
-  )
 })
 
 test_that("the comparison of check_one_file leaves formatters.R out of source_md5", {

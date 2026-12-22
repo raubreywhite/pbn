@@ -1,15 +1,5 @@
-# The set house_2026_11_28: the rule results_current, and the key
-# not_applicable of an entry of a checklist file guidelines/<x>.yml. The
-# projects of house_2026_11_27 and older sets see none of it.
-
-# A synthetic project of local_project() on the set `set`, without the
-# manual manuscript that manual_not_ahead fails.
-local_project_28 <- function(env = parent.frame(), set = "house_2026_11_28") {
-  p <- local_project(env = env)
-  write_lines(p$home, "pbn.yml", paste0("extends: ", set))
-  unlink(file.path(p$home, "manuscript", "manual", "v01_AB.docx"))
-  return(p)
-}
+# The rule results_current, and the key not_applicable of an entry of a
+# checklist file guidelines/<x>.yml.
 
 # The status, the path and the detail of each finding of the rule `rule`.
 rows_28 <- function(home, rule) {
@@ -25,8 +15,7 @@ write_manifest_results <- function(home, version, scenario, md5 = NULL) {
     md5 <- manifest_md5_of(
       home,
       version,
-      source_md5(home, version),
-      "house_2026_11_28"
+      source_md5(home, version)
     )
   }
   folder <- file.path(home, paste0(version, "_results"), scenario)
@@ -113,38 +102,8 @@ write_effect_block <- function(home, tags, version = "v01") {
   ))
 }
 
-test_that("house_2026_11_28 is house_2026_11_27 with results_current at fail, and a new pbn.yml names house_2026_12_02", {
-  old <- read_house_set("house_2026_11_27")
-  new <- read_house_set("house_2026_11_28")
-  expect_identical(new[names(old)], old)
-  expect_identical(setdiff(names(new), names(old)), "results_current")
-  expect_identical(rules_2026_11_28, "results_current")
-  expect_identical(
-    names(new),
-    setdiff(
-      names(project_rules()),
-      c(
-        rules_2026_12_01,
-        rules_2026_12_02,
-        rules_2026_12_03,
-        rules_2026_12_10,
-        rules_2026_12_12
-      )
-    )
-  )
-  expect_identical(new$results_current$level, "fail")
-  expect_identical(new$results_current$locked, FALSE)
-  expect_identical(starter_line(), "extends: house_2026_12_12")
-  # create_project() names house_2026_12_02: its template passes the set.
-  expect_identical(create_project_set, "house_2026_12_11")
-})
-
-test_that("a project on house_2026_11_27 gives no results_current line, and the PASS line of house_2026_11_28 names the newest version", {
-  p <- local_project_28(set = "house_2026_11_27")
-  write_manifest_results(p$home, "v01", "real", c(v01_run.R = strrep("0", 32)))
-  expect_false("results_current" %in% project_findings(p$home)$rule)
-
-  q <- local_project_28()
+test_that("the PASS line of results_current names the newest version", {
+  q <- local_project()
   expect_identical(
     rows_28(q$home, "results_current"),
     data.frame(status = "PASS", path = "", detail = results_current_pass),
@@ -153,7 +112,7 @@ test_that("a project on house_2026_11_27 gives no results_current line, and the 
 })
 
 test_that("results_current passes results whose manifest holds the md5 of the code on the disk now", {
-  p <- local_project_28()
+  p <- local_project()
   write_manifest_results(p$home, "v01", "real")
   write_manifest_results(p$home, "v01", "known")
   # A file of data for each person beside it that qs2 cannot read: the rule
@@ -171,7 +130,7 @@ test_that("results_current passes results whose manifest holds the md5 of the co
 })
 
 test_that("results_current fails results whose manifest differs from the code on the disk now, and names the scenario and the first file that differs", {
-  p <- local_project_28()
+  p <- local_project()
   write_manifest_results(p$home, "v01", "real")
   write_manifest_results(p$home, "v01", "known")
   write_lines(
@@ -198,12 +157,11 @@ test_that("results_current fails results whose manifest differs from the code on
 })
 
 test_that("results_current names a file that is only in the manifest, or only on the disk", {
-  p <- local_project_28()
+  p <- local_project()
   md5 <- manifest_md5_of(
     p$home,
     "v01",
-    source_md5(p$home, "v01"),
-    "house_2026_11_28"
+    source_md5(p$home, "v01")
   )
   write_manifest_results(
     p$home,
@@ -225,7 +183,7 @@ test_that("results_current names a file that is only in the manifest, or only on
 })
 
 test_that("results_current ignores the stale results of an older version", {
-  p <- local_project_28()
+  p <- local_project()
   write_manifest_results(p$home, "v01", "real", c(v01_run.R = strrep("0", 32)))
   add_v02(p$home)
   write_manifest_results(p$home, "v02", "real")
@@ -242,8 +200,8 @@ test_that("results_current ignores the stale results of an older version", {
   )
 })
 
-test_that("under house_2026_11_28 guidelines_valid passes an entry with not_applicable of one string", {
-  p <- local_project_28()
+test_that("guidelines_valid passes an entry with not_applicable of one string", {
+  p <- local_project()
   write_mini(
     p$home,
     list(
@@ -255,8 +213,8 @@ test_that("under house_2026_11_28 guidelines_valid passes an entry with not_appl
   expect_rule_green("guidelines_valid", project_findings(p$home))
 })
 
-test_that("under house_2026_11_28 guidelines_valid fails not_applicable that is empty, a list or a number", {
-  p <- local_project_28()
+test_that("guidelines_valid fails not_applicable that is empty, a list or a number", {
+  p <- local_project()
   write_mini(
     p$home,
     list(
@@ -286,30 +244,8 @@ test_that("under house_2026_11_28 guidelines_valid fails not_applicable that is 
   expect_rule_red("guidelines_valid", project_findings(p$home))
 })
 
-test_that("under house_2026_11_27 the key not_applicable fails guidelines_valid as before, and guidelines_covered gives the file no finding", {
-  p <- local_project_28(set = "house_2026_11_27")
-  write_mini(
-    p$home,
-    list(na_entry("1", extra = "not_applicable: \"no exposure\""))
-  )
-  write_effect_block(p$home, "mini:1")
-  expect_identical(
-    rows_28(p$home, "guidelines_valid")$detail,
-    with_fix(
-      "guidelines_valid",
-      "guidelines/mini.yml: item 1: the key not_applicable is not a key of an item"
-    )
-  )
-  expect_identical(rows_28(p$home, "guidelines_covered")$status, "PASS")
-  expect_error(
-    read_guidelines(p$home),
-    "guidelines/mini.yml: item 1: the key not_applicable is not a key of an item",
-    fixed = TRUE
-  )
-})
-
-test_that("under house_2026_11_28 guidelines_covered gives no WARN for a result item with not_applicable", {
-  p <- local_project_28()
+test_that("guidelines_covered gives no WARN for a result item with not_applicable", {
+  p <- local_project()
   write_mini(
     p$home,
     list(
@@ -322,8 +258,8 @@ test_that("under house_2026_11_28 guidelines_covered gives no WARN for a result 
   expect_rule_green("guidelines_covered", project_findings(p$home))
 })
 
-test_that("under house_2026_11_28 a block that names an item with not_applicable gives a WARN guidelines_covered", {
-  p <- local_project_28()
+test_that("a block that names an item with not_applicable gives a WARN guidelines_covered", {
+  p <- local_project()
   write_mini(
     p$home,
     list(
@@ -357,15 +293,12 @@ test_that("under house_2026_11_28 a block that names an item with not_applicable
 # A project for make_checklists(): guidelines/mini.yml with a result item 1
 # without a block, a result item 2 and a prose item 3 with not_applicable,
 # and a prose item 4, and the manuscript manuscript/built/v01/paper.md.
-na_checklist_home <- function(
-  env = parent.frame(),
-  set = "house_2026_11_28"
-) {
+na_checklist_home <- function(env = parent.frame()) {
   home <- tempfile("pbnna")
   dir.create(home)
   withr::defer(unlink(home, recursive = TRUE), envir = env)
   home <- normalizePath(home, winslash = "/")
-  write_lines(home, "pbn.yml", paste0("extends: ", set))
+  write_lines(home, "pbn.yml", house_line)
   write_mini(
     home,
     list(
@@ -414,28 +347,9 @@ test_that("make_checklists() reads no block of an item with not_applicable", {
   expect_identical(out$Status[2], "not applicable: no exposure")
 })
 
-test_that("under house_2026_11_27 make_checklists() stops on an entry with not_applicable, and names guidelines_valid", {
-  home <- na_checklist_home(set = "house_2026_11_27")
-  err <- tryCatch(
-    {
-      make_checklists("v01", home = home)
-      "no error"
-    },
-    error = function(e) return(conditionMessage(e))
-  )
-  expect_identical(
-    err,
-    paste0(
-      "guidelines/mini.yml: item 2 has the key not_applicable, and the rule ",
-      "guidelines_valid of the set house_2026_11_27 fails it. Use extends: ",
-      "house_2026_11_28 or later in pbn.yml, or remove the key."
-    )
-  )
-})
-
 test_that("results_current reads the results of the disk, also when git ignores them", {
   skip_if_not(nzchar(Sys.which("git")), "git is not installed")
-  p <- local_project_28()
+  p <- local_project()
   # .gitignore of local_project() ignores v01_results/.
   git_in(p$home, "init", "-q")
   f <- write_manifest_results(
@@ -452,12 +366,11 @@ test_that("results_current reads the results of the disk, also when git ignores 
 })
 
 test_that("results_current fails a manifest that names a file twice, also when its first md5 is current", {
-  p <- local_project_28()
+  p <- local_project()
   md5 <- manifest_md5_of(
     p$home,
     "v01",
-    source_md5(p$home, "v01"),
-    "house_2026_11_28"
+    source_md5(p$home, "v01")
   )
   twice <- c(md5, md5["v01_functions/double_it.R"])
   twice[length(twice)] <- strrep("b", 32)

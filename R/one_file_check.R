@@ -296,11 +296,10 @@ stale_results <- function(local, version) {
   if (!is_data_md5(recorded)) {
     return(NULL)
   }
-  # blocks.R, and formatters.R from the rule set house_2026_11_26, do not
-  # count when they cannot change the results, also for the results of an
+  # blocks.R and formatters.R do not count when they cannot change the results, also for the results of an
   # older pbn that hold the md5 of blocks.R.
   now <- source_md5(state$home, version)
-  inert <- inert_source_files(state$home, version, state$rule_set)
+  inert <- inert_source_files(state$home, version)
   recorded <- recorded[!names(recorded) %in% inert]
   now <- now[!names(now) %in% inert]
   both <- intersect(names(now), names(recorded))

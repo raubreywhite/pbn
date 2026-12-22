@@ -36,36 +36,7 @@
 #' the folder of the newest version. `frozen_versions_unchanged` checks the
 #' older versions.
 #'
-#' The rules, with their level in the set `house_2026_12_12`, are below.
-#' The set `house_2026_12_11` has the same rules at the same levels, without
-#' `no_nonum_outputs`.
-#' The set `house_2026_12_03` has the same rules at the same levels, without
-#' `figures_drawn`.
-#' The set `house_2026_12_02` has the same rules at the same levels, without
-#' `figures_from_blocks`, and its `real_folder_from_server` fails the
-#' folders `output/` and `output_fake_data/` of `real/`.
-#' The set `house_2026_12_01` also does not have
-#' `pbn_yml_committed`, `draft_manuscript_names`, `built_layout` and
-#' `real_folder_from_server`. Its `readme_and_changelog` and
-#' `display_numbering` do not read what this set adds to them, and its
-#' `guidelines_valid` fails the key `reported_in`.
-#' The set `house_2026_11_28` also does not have
-#' `agents_points_to_rules` and `built_outputs_current`.
-#' The set `house_2026_11_27` also does not have
-#' `results_current`, and its `guidelines_valid` fails the key
-#' `not_applicable`. The set `house_2026_11_26` also does not have
-#' `display_numbering`.
-#' The set `house_2026_11_25` also does not have
-#' `built_reads_source`, `manual_has_supplement`, `manual_si_has_main`,
-#' `guidelines_valid` and `guidelines_covered`. The set `house_2026_11_20`
-#' also does not have `no_plot_title`, `no_plot_subtitle` and
-#' `no_plot_caption`. The set
-#' `house_2026_11_19` also does not have `built_reads_own_version`,
-#' `built_has_run` and `manual_not_ahead`. The set `house_2026_11_17` also
-#' does not have `frozen_versions_unchanged`,
-#' `readme_and_changelog`, `changelog_with_code`, `comment_share`,
-#' `no_cross_version_reads` and `no_escape_hatches`. A rule that the set of
-#' the project does not have prints no line.
+#' The rules, with their level in the rule set, are below.
 #' - `lower_case_names` (FAIL): a file or folder name has a capital letter.
 #'   Everything under `background/` is not checked. These are exempt:
 #'   `README.md`, `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md`, `LICENSE`,
@@ -98,15 +69,13 @@
 #'   the top level, or `CHANGELOG.md` has no section for a version. A
 #'   section is a line that starts with `## vNN`, with a space or nothing
 #'   after it, for example `## v01` or `## v01 (2026-11-19)`. A version is a
-#'   `vNN_run.R` or a `vNN_functions/` at the top level. From the set
-#'   `house_2026_11_20`, a version is also the `vNN` of a file
-#'   `manuscript/manual/vNN_<INITIALS>.docx` with a name that
+#'   `vNN_run.R` or a `vNN_functions/` at the top level. A version is also the
+#'   `vNN` of a file `manuscript/manual/vNN_<INITIALS>.docx` with a name that
 #'   `manual_manuscript_names` passes. `README.md` says
 #'   what the project is, how to run it and why its code is as it is.
 #'   `CHANGELOG.md` says what changed in each version. The detail is
 #'   `README.md: missing`, `CHANGELOG.md: missing` or
-#'   `CHANGELOG.md: no section "## vNN"`. From the set `house_2026_12_02`,
-#'   the section `## vNN` also names each file
+#'   `CHANGELOG.md: no section "## vNN"`. The section `## vNN` also names each file
 #'   `manuscript/manual/vNN_<INITIALS>.docx` and
 #'   `manuscript/manual/vNN_<INITIALS>_<suffix>.docx` of its version, as
 #'   text anywhere in the section. A section ends at the next line that
@@ -186,7 +155,7 @@
 #'   `manuscript_reads_real` does, and it fails a file that R cannot parse.
 #'   It does not read a file in `manuscript/built/` outside a folder `vNN/`,
 #'   or a file of another language, such as `.py`. The detail lists each
-#'   call that fails. From the set `house_2026_11_26`, the rule also reads
+#'   call that fails. The rule also reads
 #'   each `txt()` call and each [read_blocks()] call.
 #' - `built_reads_source` (FAIL): a file in `manuscript/built/vNN/` does not
 #'   read the numbers of its source. A version is one-file when its
@@ -247,10 +216,9 @@
 #'   The initials of the supplement MAY differ. The supplement suffix is
 #'   exactly `si`, so a file with another suffix is neither a main file nor a
 #'   supplement. The rule reads `manuscript/manual/` only, so a draft in
-#'   `manuscript/draft/` does not count. From the set `house_2026_12_11`,
-#'   the rule reads only the main files of the newest manual version, so a
-#'   manual from before the project had a supplement passes. A project
-#'   without a supplement turns the rule off with
+#'   `manuscript/draft/` does not count. The rule reads only the main files of
+#'   the newest manual version, so a manual from before the project had a
+#'   supplement passes. A project without a supplement turns the rule off with
 #'   `rules: manual_has_supplement: off` in `pbn.yml`.
 #' - `manual_si_has_main` (FAIL): a supplement
 #'   `manuscript/manual/vNN_<INITIALS>_si.docx` has no main file
@@ -263,9 +231,7 @@
 #'   `vNN_functions/*.R` file defines a function with the name of a pbn
 #'   export. The one exception is `get_data`: a project MAY name its data
 #'   function `get_data(scenario, sim)`, and a run script calls the export
-#'   as `pbn::get_data()`. The set `house_2026_11_17` does not know the
-#'   exports `create_project`, `freeze_version`, `new_version` and `verify`,
-#'   so a local function with such a name passes there.
+#'   as `pbn::get_data()`.
 #' - `loc_per_file` (FAIL): an `.R` file has more than `limit` code lines, as
 #'   counted by [org::loc_per_file()]. The house `limit` is 1000. The rule
 #'   reads each `.R` file of the project but `vNN_one_file.R`.
@@ -421,8 +387,9 @@
 #'   - more than one top-level assignment of `blocks.R` assigns it.
 #'   - its value is not a call of `list()`, or the list is empty.
 #'   - an element has no name, or a name comes twice.
-#'   - an element is not a `function`, or the name of a function that a
-#'     top-level assignment of the functions folder defines.
+#'   - an element is not a call `pbn::block(fn, format, items)`, or its `fn`
+#'     is not a `function`, or the name of a function that a top-level
+#'     assignment of the functions folder defines.
 #'   - a top-level expression of `blocks.R` is not an assignment with `<-`
 #'     or `=` of a name to `function(...)`, or of `blocks` to `list(...)`.
 #'     Examples are `library(x)`, `options(...)`, `set.seed(1)`, an `if` and
@@ -441,9 +408,7 @@
 #'   of `blocks.R`, and puts it back into `manifest$source_md5` when one
 #'   fails, also when this rule is `warn` or `off`.
 #'
-#'   From the set `house_2026_11_26`, the rule also fails each of these:
-#'   - an element of `blocks` that is not a call `pbn::block(fn, format,
-#'     items)`.
+#'   The rule also fails each of these:
 #'   - a `format` that is not one string, or that names no house formatter
 #'     and no function of `formatters.R`.
 #'   - an `items` that is not a literal `c("<id>:<item>", ...)` of strings.
@@ -470,9 +435,8 @@
 #'   one-file project on this computer: the run writes the scenario `"real"`
 #'   to `vNN_results/fake/`. The rule reads the disk, also when git ignores
 #'   the files. It leaves out the files of an OS or an editor of the list
-#'   of files. From the set `house_2026_12_03`, it passes the folders
-#'   `output/` and `output_fake_data/`, which [make_figures()] writes from
-#'   the imported blocks.
+#'   of files. It passes the folders `output/` and `output_fake_data/`, which
+#'   [make_figures()] writes from the imported blocks.
 #' - `guidelines_valid` (FAIL): a file `guidelines/<x>.yml` breaks the
 #'   checklist schema below. Each such file gives one FAIL, and its detail
 #'   names its first 3 problems and counts the rest. The rule reads each
@@ -486,9 +450,9 @@
 #'   the newest functions folder, without running code. A tag of a file
 #'   that fails `guidelines_valid` gives no WARN. [make_checklists()] then
 #'   checks the manuscript text against the formatted strings of the blocks.
-#'   From the set `house_2026_11_28`, a result item with the key
-#'   `not_applicable` needs no block. A block that names such an item gives
-#'   one WARN: it is tagged but marked not applicable.
+#'   A result item with the key `not_applicable` needs no block. A block that
+#'   names such an item gives one WARN: it is tagged but marked not
+#'   applicable.
 #' - `display_numbering` (FAIL): the numbered figures and tables of the
 #'   outputs, of the manuscript and of its citations do not agree. The rule
 #'   reads the output folders `vNN_results/<scenario>/output/` and
@@ -506,7 +470,7 @@
 #'   - `fig_N_<name>_external.txt` or `tab_N_<name>_external.txt`, an item
 #'     that the output function does not make, such as a flow chart. `sN` or
 #'     `edN` MAY replace `N`.
-#'   - `nonum_<name>`, anything else. From the set `house_2026_12_12`,
+#'   - `nonum_<name>`, anything else.
 #'     `no_nonum_outputs` fails this name.
 #'
 #'   A sheet `nonum_<name>` passes in both workbooks. A file `tab_N_<name>`
@@ -517,13 +481,13 @@
 #'
 #'   The manuscript is the newest version `NN` of
 #'   `manuscript/manual/vNN_<INITIALS>.docx`, then its `_si` files, and the
-#'   files `manuscript/built/vNN/*.md`. From the set `house_2026_12_02`, it
-#'   is also each file `manuscript/built/vNN/resources/<stem>.md` with a file
+#'   files `manuscript/built/vNN/*.md`. It is also each file
+#'   `manuscript/built/vNN/resources/<stem>.md` with a file
 #'   `resources/<stem>.qmd`, but `checklist_*.md`. The other `.md` files of
-#'   `resources/` are notes, such as `DISPLAY.md`, and their citations do
-#'   not count. Without a manuscript, the rule checks
-#'   the names only. A citation is "Figure 1", "Fig. 1", "Table 1", "Figure
-#'   S1" or "Supplementary Figure 1", which is Figure S1. "Extended Data
+#'   `resources/` are notes, such as `DISPLAY.md`, and their citations do not
+#'   count. Without a manuscript, the rule checks the names only. A citation
+#'   is "Figure 1", "Fig. 1", "Table 1", "Figure S1" or "Supplementary Figure
+#'   1", which is Figure S1. "Extended Data
 #'   Fig. 4", "Extended Data Figure 4" and "Extended Data Table 1" cite the
 #'   Extended Data series, also in the plural. A range such as
 #'   "Tables 1-3" cites each number of it. A list needs the plural word, and
@@ -552,16 +516,15 @@
 #'   MUST be cited or captioned in the manuscript. Each item of the
 #'   manuscript MUST be a numbered item of the outputs. The PASS line names
 #'   the folder.
-#' - `no_nonum_outputs` (FAIL, locked, from the set `house_2026_12_12`): an
-#'   output of the newest run version starts with `nonum_`. The rule reads
-#'   the output folders of `display_numbering`, and each name there without
-#'   the prefix `fake_data_`. Each file `nonum_<name>` fails. Each sheet
-#'   `nonum_<name>` of another `.xlsx` file there fails too. A workbook
-#'   `nonum_<name>.xlsx` fails as a file, and the rule does not read its
-#'   sheets. The prefix matches in any case, so `Nonum_x` fails too. Each
-#'   finding names the file, and the sheet for a sheet.
-#'   The rule does not read `manuscript/built/vNN/`: `built_outputs_current`
-#'   fails each copy there without its output file.
+#' - `no_nonum_outputs` (FAIL, locked): an output of the newest run version
+#'   starts with `nonum_`. The rule reads the output folders of
+#'   `display_numbering`, and each name there without the prefix `fake_data_`.
+#'   Each file `nonum_<name>` fails. Each sheet `nonum_<name>` of another
+#'   `.xlsx` file there fails too. A workbook `nonum_<name>.xlsx` fails as a
+#'   file, and the rule does not read its sheets. The prefix matches in any
+#'   case, so `Nonum_x` fails too. Each finding names the file, and the sheet
+#'   for a sheet. The rule does not read `manuscript/built/vNN/`:
+#'   `built_outputs_current` fails each copy there without its output file.
 #' - `figures_from_blocks` (WARN): a figure file of the output is not a
 #'   block figure. The rule reads the names `fig_N_<name>`, `fig_sN_<name>`
 #'   and `fig_edN_<name>` in the output folders of the newest run version,
@@ -585,11 +548,10 @@
 #' - `unknown_path` (WARN): the house layout does not name a top-level file or
 #'   folder. The layout names `vNN_run.R`, `vNN_functions/`, `vNN_results/`,
 #'   `vNN_cache_gitexclude/`, `vNN_test/`, `vNN_check_functions.R`,
-#'   `vNN_one_file.R`, `check_project.R` and `pbn.yml`, among others. From
-#'   the set `house_2026_11_19`, it also names `vNN_frozen.md5` of
-#'   [freeze_version()]. From the set `house_2026_11_26`, it also names the
-#'   folder `guidelines/`. A top-level dotfile and a top-level
-#'   `*.Rproj` file are never unknown. The rule also reads the files
+#'   `vNN_one_file.R`, `check_project.R` and `pbn.yml`, among others. It also
+#'   names `vNN_frozen.md5` of [freeze_version()] and the folder
+#'   `guidelines/`. A top-level dotfile and a top-level `*.Rproj` file are
+#'   never unknown. The rule also reads the files
 #'   directly in `vNN_results/`. There it names the run log `run.md`, its PDF
 #'   `run.pdf`, its errors file `run_errors_gitexclude.md` and the file
 #'   `scenarios.csv` of [scenarios()], and no rule needs them. It reads no deeper, so it never
@@ -631,21 +593,20 @@
 #' then keeps the entries whose `designs` include it, and the entries
 #' without `designs`.
 #'
-#' From the set `house_2026_11_28`, an entry of a project copy MAY have the
-#' key `not_applicable: "<reason>"`. The reason tells why the item does not
-#' apply to the project. Its value MUST be one string that is not empty, and
-#' `guidelines_valid` fails any other value. The checklist schema of the
-#' methods repository does not have this key. [make_checklists()] gives the
-#' item the status `not applicable: <reason>`.
+#' An entry of a project copy MAY have the key `not_applicable: "<reason>"`.
+#' The reason tells why the item does not apply to the project. Its value MUST
+#' be one string that is not empty, and `guidelines_valid` fails any other
+#' value. The checklist schema of the methods repository does not have this
+#' key. [make_checklists()] gives the item the status `not applicable:
+#' <reason>`.
 #'
-#' From the set `house_2026_12_02`, a prose or an author entry of a project
-#' copy MAY have the key `reported_in: "<location>"`. The location is where
-#' the manuscript answers the item, such as `"Methods, Statistical analysis;
-#' Figure S1"`. Its value MUST be one string that is not empty.
-#' `guidelines_valid` fails any other value. It also fails the key on a
-#' result entry, whose location comes from its blocks, and on an entry with
-#' `not_applicable`. [make_checklists()] writes the location in the column
-#' Reported in, with the status `reported`.
+#' A prose or an author entry of a project copy MAY have the key `reported_in:
+#' "<location>"`. The location is where the manuscript answers the item, such
+#' as `"Methods, Statistical analysis; Figure S1"`. Its value MUST be one
+#' string that is not empty. `guidelines_valid` fails any other value. It also
+#' fails the key on a result entry, whose location comes from its blocks, and
+#' on an entry with `not_applicable`. [make_checklists()] writes the location
+#' in the column Reported in, with the status `reported`.
 #'
 #' The R parser, not a regular expression, finds the calls, the assignments
 #' and the symbols.
@@ -663,15 +624,14 @@
 #' advice to rename it. The smallest `pbn.yml` is one line:
 #'
 #' ```yaml
-#' extends: house_2026_11_25
+#' extends: house_2026_12_12
 #' ```
 #'
-#' The key `extends` names a house rule set. A set is a dated file in the
-#' folder `rules/` of pbn, and pbn never changes a set after its release. A
-#' change to the house rules is a new set with a new date. pbn never chooses
-#' a set for a project. So a new version of pbn does not change the rules of
-#' a project. To read the set, run
-#' `readLines(system.file("rules", "house_2026_11_25.yml", package = "pbn"))`.
+#' The key `extends` names the house rule set. pbn has one set, the file
+#' `house_2026_12_12.yml` in its folder `rules/`. To read it, run
+#' `readLines(system.file("rules", "house_2026_12_12.yml", package = "pbn"))`.
+#' A project whose `pbn.yml` names another set stops, and the error names the
+#' one set.
 #'
 #' The set gives each rule one of three levels:
 #' - `fail`: a finding is FAIL, and `check_project.R` ends with status 1.
@@ -697,30 +657,29 @@
 #' `(allowed)` before its fix. A path that matches no finding is a WARN of the
 #' rule `allow`.
 #'
-#' Three rules are locked: `results_contract`, `gitexclude_not_tracked` and
-#' `fake_data_names`. The first two keep data for each person out of git. The
-#' third keeps the output of fake data apart from the output of real data.
-#' From the set `house_2026_12_12`, `no_nonum_outputs` is locked too. It
-#' fails each output name and sheet name that starts with `nonum_`.
-#' `pbn.yml` cannot set a locked rule to `warn` or `off`, and cannot allow a
-#' path for it. It cannot name a rule of [check_results()] either.
+#' Four rules are locked: `results_contract`, `gitexclude_not_tracked`,
+#' `fake_data_names` and `no_nonum_outputs`. The first two keep data for each
+#' person out of git. The third keeps the output of fake data apart from the
+#' output of real data. The fourth fails each output name and sheet name that
+#' starts with `nonum_`. `pbn.yml` cannot set a locked rule to `warn` or
+#' `off`, and cannot allow a path for it. It cannot name a rule of
+#' [check_results()] either.
 #'
 #' The key `ignore` MAY list folders at the top level, such as `archive/`,
 #' that no rule reads: their files give no finding, not even a WARN. Use it
-#' for old work that nothing runs. A final `/` changes nothing. An entry
-#' MUST be one folder at the top level that the house layout of the set does
-#' not name, so it cannot be `manuscript/`, `background/`, `adhoc/` or a
-#' folder of a version. From the set `house_2026_11_26`, it cannot be
-#' `guidelines/` either. A folder that does not exist is no error. The locked rules still
-#' read an ignored folder, so a tracked file with `gitexclude` in its name
-#' fails there too. The first line of the report counts the ignored
+#' for old work that nothing runs. A final `/` changes nothing. An entry MUST
+#' be one folder at the top level that the house layout does not name, so it
+#' cannot be `manuscript/`, `background/`, `adhoc/`, `guidelines/` or a folder
+#' of a version. A folder that does not exist is no error. The locked rules
+#' still read an ignored folder, so a tracked file with `gitexclude` in its
+#' name fails there too. The first line of the report counts the ignored
 #' folders.
 #'
 #' This `pbn.yml` changes two rules, allows three paths and ignores one
 #' folder:
 #'
 #' ```yaml
-#' extends: house_2026_11_25
+#' extends: house_2026_12_12
 #' rules:
 #'   cyclomatic_complexity: {limit: 25}
 #'   unknown_path: off
@@ -739,11 +698,10 @@
 #'   `allow`.
 #' - `pbn.yml` is not valid YAML. This includes a key that is there twice and
 #'   a tab. The message holds the message of the yaml package.
-#' - there is no key `extends`, or it names a set that pbn does not have.
+#' - there is no key `extends`, or it names another set than the one of pbn.
+#'   The message names that set.
 #' - a key other than `extends`, `rules`, `allow` and `ignore`.
 #' - a name that is not a rule. The message names the nearest rule.
-#' - a rule that the set of `extends` does not have. The message names the
-#'   oldest set with it.
 #' - a parameter that the rule does not have.
 #' - a level other than `fail`, `warn` and `off`.
 #' - a `limit` that is not a whole number of 1 or more. For
@@ -761,10 +719,19 @@
 #' @examples
 #' home <- file.path(tempdir(), "pbn_check_example")
 #' dir.create(file.path(home, "v01_functions"), recursive = TRUE)
-#' writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
+#' writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
 #' writeLines(
-#'   'pbn::initialize_project(version = "v01", home = ".", folders = c(main = "x"))',
+#'   c(
+#'     'pbn::initialize_project(version = "v01", home = ".", folders = c(main = "x"))',
+#'     'scenarios <- pbn::scenarios(CFG)',
+#'     'pbn::make_outputs(make_output, scenarios)',
+#'     'pbn::copy_outputs("v01")'
+#'   ),
 #'   file.path(home, "v01_run.R")
+#' )
+#' writeLines(
+#'   "Before you write code, run `Rscript -e 'pbn::rules()'`.",
+#'   file.path(home, "AGENTS.md")
 #' )
 #' writeLines("# A fake project", file.path(home, "README.md"))
 #' writeLines(c("# Changelog", "", "## v01"), file.path(home, "CHANGELOG.md"))
@@ -819,15 +786,12 @@ project_findings <- function(path, rules = read_rules(path)) {
   check_values$now <- new.env(parent = emptyenv())
   defs <- project_rules()
   out <- list()
-  # A rule that the set of the project does not have does not run, and
-  # prints no line.
-  for (rule in intersect(names(defs), names(rules$rules))) {
+  for (rule in names(defs)) {
     out[[rule]] <- rule_findings(
       path,
       rule,
       defs[[rule]],
-      rules$rules[[rule]],
-      rules$set
+      rules$rules[[rule]]
     )
   }
   findings <- apply_allow(bind_rows(out), rules)
@@ -865,14 +829,10 @@ add_fix <- function(findings, fixes) {
 }
 
 # The text of what the rule with the definition `def` of project_rules()
-# needs, for the entry `entry` of the rules of the project. A function with
-# the argument `set` gets the name of the set `set` when it is not NULL.
-rule_needs <- function(def, entry, set = NULL) {
+# needs, for the entry `entry` of the rules of the project.
+rule_needs <- function(def, entry) {
   if (!is.function(def[[2]])) {
     return(def[[2]])
-  }
-  if (!is.null(set) && "set" %in% names(formals(def[[2]]))) {
-    return(def[[2]](entry, set = set))
   }
   return(def[[2]](entry))
 }
@@ -883,19 +843,15 @@ parse_fix <- "correct the syntax of the file"
 # The findings of the rule `rule` with the definition `def` of
 # project_rules() and the entry `entry` of the rules of the project. A rule
 # that is off gives one OFF row. Each finding of a rule that runs gets the
-# level of the rule as its status. A rule function with the argument `set`
-# gets the name of the set of the project.
-rule_findings <- function(path, rule, def, entry, set = NULL) {
+# level of the rule as its status.
+rule_findings <- function(path, rule, def, entry) {
   if (identical(entry$level, "off")) {
     return(project_row(rule, "OFF", "", "off in pbn.yml"))
   }
   args <- c(list(path), entry[setdiff(names(entry), c("level", "locked"))])
-  if ("set" %in% names(formals(def[[1]]))) {
-    args$set <- set
-  }
   found <- do.call(def[[1]], args)
   if (nrow(found) == 0) {
-    pass <- rule_needs(def, entry, set)
+    pass <- rule_needs(def, entry)
     return(project_row(rule, "PASS", "", pass))
   }
   open <- found$status != "PASS"

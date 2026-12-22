@@ -1,19 +1,7 @@
-# The set house_2026_12_02: the rules pbn_yml_committed,
-# draft_manuscript_names, built_layout and real_folder_from_server, the
-# change of readme_and_changelog, and the layout of render_built() with the
-# sources in manuscript/built/vNN/resources/. The projects of
-# house_2026_12_01 and older sets see none of it.
-
-# A synthetic project of local_project() on the set `set`, without the
-# manual manuscript that manual_not_ahead fails, and with the AGENTS.md and
-# the calls of copy_outputs() of house_2026_12_01.
-local_project_1202 <- function(env = parent.frame(), set = "house_2026_12_02") {
-  p <- local_project(env = env)
-  write_lines(p$home, "pbn.yml", paste0("extends: ", set))
-  unlink(file.path(p$home, "manuscript", "manual", "v01_AB.docx"))
-  meet_house_2026_12_01(p$home)
-  return(p)
-}
+# The rules pbn_yml_committed, draft_manuscript_names, built_layout and
+# real_folder_from_server, the manual files that readme_and_changelog reads,
+# and the layout of render_built() with the sources in
+# manuscript/built/vNN/resources/.
 
 built_1202 <- "manuscript/built/v01"
 resources_1202 <- "manuscript/built/v01/resources"
@@ -84,12 +72,12 @@ make_one_file_1202 <- function(p) {
   return(invisible(p))
 }
 
-# The project of local_project_1202() in the layout of render_built(): the
+# The project of local_project() in the layout of render_built(): the
 # real output and its copies, manuscript.docx at the top, and the sources
 # in resources/. _setup.R reads the real results of v01, and manuscript.md
 # cites Figure 1 and Table 1 of the output.
-resources_project <- function(env = parent.frame(), set = "house_2026_12_02") {
-  p <- local_project_1202(env = env, set = set)
+resources_project <- function(env = parent.frame()) {
+  p <- local_project(env = env)
   home <- p$home
   out <- "v01_results/real/output"
   write_lines(home, file.path(out, "fig_1_flow_external.txt"), "flow")
@@ -142,62 +130,6 @@ resources_rules <- c(
   "no_local_assign"
 )
 
-test_that("house_2026_12_02 is house_2026_12_01 with the four new rules, and a new pbn.yml names it", {
-  old <- read_house_set("house_2026_12_01")
-  new <- read_house_set("house_2026_12_02")
-  expect_identical(new[names(old)], old)
-  expect_identical(setdiff(names(new), names(old)), rules_2026_12_02)
-  expect_identical(
-    names(new),
-    setdiff(
-      names(project_rules()),
-      c(rules_2026_12_03, rules_2026_12_10, rules_2026_12_12)
-    )
-  )
-  expect_identical(
-    vapply(new[rules_2026_12_02], function(r) return(r$level), character(1)),
-    c(
-      pbn_yml_committed = "warn",
-      draft_manuscript_names = "fail",
-      built_layout = "fail",
-      real_folder_from_server = "fail"
-    )
-  )
-  expect_false(any(vapply(
-    new[rules_2026_12_02],
-    function(r) return(r$locked),
-    logical(1)
-  )))
-  expect_identical(starter_line(), "extends: house_2026_12_12")
-  expect_identical(create_project_set, "house_2026_12_11")
-  expect_identical(new_exports[["render_built"]], "house_2026_12_02")
-  shown <- utils::capture.output(table <- rules(local_project_1202()$home))
-  expect_true(all(rules_2026_12_02 %in% table$rule))
-  expect_true(all(
-    paste0(rules_2026_12_02, " (", c("WARN", rep("FAIL", 3)), ")") %in% shown
-  ))
-})
-
-test_that("a project of house_2026_12_01 gives no line of the four new rules, and its readme_and_changelog reads no manual file name", {
-  p <- resources_project(set = "house_2026_12_01")
-  write_lines(p$home, file.path(built_1202, "notes.md"), "x")
-  write_lines(p$home, "manuscript/draft/notes.md", "x")
-  write_lines(p$home, "manuscript/manual/v00_AB.docx", "")
-  found <- project_findings(p$home)
-  expect_false(any(rules_2026_12_02 %in% found$rule))
-  expect_identical(
-    rule_rows(p$home, "readme_and_changelog"),
-    data.frame(
-      status = "FAIL",
-      path = "CHANGELOG.md",
-      detail = with_fix(
-        "readme_and_changelog",
-        "CHANGELOG.md: no section \"## v00\""
-      )
-    )
-  )
-})
-
 test_that("built_layout fails each file at the top of the newest built folder that is not a .docx, an output copy or resources/, and names the fix", {
   p <- resources_project()
   write_lines(p$home, file.path(built_1202, "manuscript.qmd"), "# Paper")
@@ -244,7 +176,7 @@ test_that("built_layout passes the .docx files, the output copies, resources/ an
 })
 
 test_that("pbn_yml_committed passes outside git, and in git when pbn.yml has no uncommitted change", {
-  p <- local_project_1202()
+  p <- local_project()
   expect_identical(
     rule_rows(p$home, "pbn_yml_committed"),
     data.frame(
@@ -269,12 +201,12 @@ test_that("pbn_yml_committed passes outside git, and in git when pbn.yml has no 
 
 test_that("pbn_yml_committed warns on a change to pbn.yml after the last commit, and on a pbn.yml that git does not track", {
   skip_if_not(nzchar(Sys.which("git")), "git is not installed")
-  p <- local_project_1202()
+  p <- local_project()
   git_commit_1202(p$home)
   write_lines(
     p$home,
     "pbn.yml",
-    c("extends: house_2026_12_02", "rules:", "  comment_share: off")
+    c(house_line, "rules:", "  comment_share: off")
   )
   found <- project_findings(p$home)
   expect_rule_red("pbn_yml_committed", found, "warn")
@@ -289,7 +221,7 @@ test_that("pbn_yml_committed warns on a change to pbn.yml after the last commit,
       )
     )
   )
-  q <- local_project_1202()
+  q <- local_project()
   git_commit_1202(q$home, leave_out = "pbn.yml")
   expect_identical(
     rule_rows(q$home, "pbn_yml_committed")$detail,
@@ -301,7 +233,7 @@ test_that("pbn_yml_committed warns on a change to pbn.yml after the last commit,
 })
 
 test_that("draft_manuscript_names fails a .docx file at any depth under manuscript/draft/ without the name of a manual manuscript, and no other file", {
-  p <- local_project_1202()
+  p <- local_project()
   write_lines(p$home, "manuscript/draft/v02_AB.docx", "")
   write_lines(p$home, "manuscript/draft/Draft.docx", "")
   write_lines(p$home, "manuscript/draft/old/notes.docx", "")
@@ -328,7 +260,7 @@ test_that("draft_manuscript_names fails a .docx file at any depth under manuscri
 })
 
 test_that("draft_manuscript_names passes the Word drafts vNN_<INITIALS>.docx and vNN_<INITIALS>_si.docx, and the .qmd, .md and _setup.R of a manuscript on fake numbers", {
-  p <- local_project_1202()
+  p <- local_project()
   write_lines(p$home, "manuscript/draft/v02_AB.docx", "")
   write_lines(p$home, "manuscript/draft/v02_AB_si.docx", "")
   write_lines(p$home, "manuscript/draft/paper.qmd", "# Paper")
@@ -351,12 +283,12 @@ test_that("draft_manuscript_names passes the Word drafts vNN_<INITIALS>.docx and
 })
 
 test_that("real_folder_from_server fails each file and folder of real/ in a one-file version but export_blocks.txt, blocks.qs2 and session_info.txt", {
-  p <- local_project_1202()
+  p <- local_project()
   make_one_file_1202(p)
   real <- "v01_results/real"
   write_lines(p$home, file.path(real, "export_blocks.txt"), "pages")
   write_lines(p$home, file.path(real, "blocks.qs2"), "x")
-  write_lines(p$home, file.path(real, "output", "fig_1_x.png"), "png")
+  write_lines(p$home, file.path(real, "other", "fig_1_x.png"), "png")
   qs2::qs_save(valid_results(), file.path(p$home, real, "results.qs2"))
   found <- project_findings(p$home)
   expect_rule_red("real_folder_from_server", found)
@@ -368,14 +300,14 @@ test_that("real_folder_from_server fails each file and folder of real/ in a one-
   expect_identical(
     rule_rows(p$home, "real_folder_from_server"),
     rbind(
-      fail_row("real_folder_from_server", file.path(real, "output"), why),
+      fail_row("real_folder_from_server", file.path(real, "other"), why),
       fail_row("real_folder_from_server", file.path(real, "results.qs2"), why)
     )
   )
 })
 
 test_that("real_folder_from_server passes export_blocks.txt, blocks.qs2 and session_info.txt in a one-file version, and reads no other version", {
-  p <- local_project_1202()
+  p <- local_project()
   make_one_file_1202(p)
   real <- "v01_results/real"
   write_lines(p$home, file.path(real, "export_blocks.txt"), "pages")
@@ -389,7 +321,7 @@ test_that("real_folder_from_server passes export_blocks.txt, blocks.qs2 and sess
     registry_pass("real_folder_from_server")
   )
   # In a version that is not one-file, real/ holds the real results.
-  q <- local_project_1202()
+  q <- local_project()
   dir.create(file.path(q$home, real), recursive = TRUE)
   qs2::qs_save(valid_results(), file.path(q$home, real, "results.qs2"))
   expect_identical(
@@ -398,10 +330,9 @@ test_that("real_folder_from_server passes export_blocks.txt, blocks.qs2 and sess
   )
 })
 
-test_that("from house_2026_12_02 readme_and_changelog fails a manual file that the section of its version does not name", {
-  p <- local_project(env = environment())
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_02")
-  meet_house_2026_12_01(p$home)
+test_that("readme_and_changelog fails a manual file that the section of its version does not name", {
+  p <- local_project()
+  write_lines(p$home, "manuscript/manual/v01_AB.docx", "")
   write_lines(p$home, "manuscript/manual/v01_AB_si.docx", "")
   # The section ## v02 names v01_AB.docx, and the section ## v01 does not.
   write_lines(
@@ -443,18 +374,11 @@ test_that("from house_2026_12_02 readme_and_changelog fails a manual file that t
       )
     )
   )
-  # The same project on house_2026_12_01 passes as before.
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_01")
-  expect_identical(
-    rule_rows(p$home, "readme_and_changelog"),
-    registry_pass("readme_and_changelog")
-  )
 })
 
-test_that("from house_2026_12_02 readme_and_changelog passes when the section of each version names its manual files", {
-  p <- local_project(env = environment())
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_02")
-  meet_house_2026_12_01(p$home)
+test_that("readme_and_changelog passes when the section of each version names its manual files", {
+  p <- local_project()
+  write_lines(p$home, "manuscript/manual/v01_AB.docx", "")
   write_lines(
     p$home,
     "CHANGELOG.md",
@@ -472,10 +396,9 @@ test_that("from house_2026_12_02 readme_and_changelog passes when the section of
   )
 })
 
-test_that("from house_2026_12_02 readme_and_changelog needs the whole file name: a longer name does not name it, and quotes, brackets and a full stop do", {
-  p <- local_project(env = environment())
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_02")
-  meet_house_2026_12_01(p$home)
+test_that("readme_and_changelog needs the whole file name: a longer name does not name it, and quotes, brackets and a full stop do", {
+  p <- local_project()
+  write_lines(p$home, "manuscript/manual/v01_AB.docx", "")
   status_for <- function(line) {
     write_lines(
       p$home,
@@ -517,15 +440,6 @@ test_that("a project with its sources in resources/ passes every rule, and each 
       "every output name and sheet name has a number or nonum_, the ",
       "manuscript cites each series in the order 1, 2, 3, and its items ",
       "are the numbered items of v01_results/real/output/"
-    )
-  )
-  # house_2026_12_01 does not read resources/manuscript.md.
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_01")
-  expect_identical(
-    rule_rows(p$home, "display_numbering")$detail,
-    paste(
-      "every output name and sheet name has a number or nonum_, and there",
-      "is no manuscript to match"
     )
   )
 })
@@ -635,8 +549,8 @@ write_mini_1202 <- function(home, kind, extra) {
   ))
 }
 
-test_that("from house_2026_12_02, guidelines_valid passes reported_in of one string on a prose and an author item", {
-  p <- local_project_1202()
+test_that("guidelines_valid passes reported_in of one string on a prose and an author item", {
+  p <- local_project()
   for (kind in c("prose", "author")) {
     write_mini_1202(
       p$home,
@@ -652,8 +566,8 @@ test_that("from house_2026_12_02, guidelines_valid passes reported_in of one str
   expect_rule_green("guidelines_valid", project_findings(p$home))
 })
 
-test_that("from house_2026_12_02, guidelines_valid fails reported_in on a result item, with not_applicable, and of another type than one string", {
-  p <- local_project_1202()
+test_that("guidelines_valid fails reported_in on a result item, with not_applicable, and of another type than one string", {
+  p <- local_project()
   detail <- function(problem) {
     return(fail_row(
       "guidelines_valid",
@@ -692,18 +606,5 @@ test_that("from house_2026_12_02, guidelines_valid fails reported_in on a result
   expect_identical(
     rule_rows(p$home, "guidelines_valid"),
     detail("the key reported_in is not one string")
-  )
-})
-
-test_that("under house_2026_12_01, guidelines_valid fails reported_in on a prose item as an unknown key, as before", {
-  p <- local_project_1202(set = "house_2026_12_01")
-  write_mini_1202(p$home, "prose", "reported_in: \"Methods\"")
-  expect_identical(
-    rule_rows(p$home, "guidelines_valid"),
-    fail_row(
-      "guidelines_valid",
-      "guidelines/mini.yml",
-      "item 1: the key reported_in is not a key of an item"
-    )
   )
 })

@@ -1,28 +1,28 @@
 # export_blocks() on the server, import_blocks() and read_blocks() on this
 # computer, the FAKE DATA line of a knitr document, and the rule
-# built_reads_source of house_2026_11_26.
+# built_reads_source.
 
 # The blocks of the round trip: each kind of column, numbers with 17
 # significant digits, all-NA columns, a zero-row data.frame, a column order
-# that is not alphabetical, a character vector, a data.table, a block of
+# that is not alphabetical, a character column, a data.table, a block of
 # more than one page and a block of the real results.
 server_blocks_lines <- c(
   "blocks <- list(",
-  "  \"Numbers\" = function(results) data.frame(",
+  "  \"Numbers\" = pbn::block(function(results) data.frame(",
   "    z = c(0.1234567890123, 1e-17, 1 / 3, -2.5),",
   "    a = c(1L, NA, 3L, 4L),",
   "    chr = c(\"a\", NA, \"\\u2265 18\", \"d\"),",
   "    lgl = c(TRUE, FALSE, NA, TRUE)",
-  "  ),",
-  "  \"All NA\" = function(results) data.frame(",
+  "  ), format = \"as_is\"),",
+  "  \"All NA\" = pbn::block(function(results) data.frame(",
   "    num = c(NA_real_, NA_real_), chr = c(NA_character_, NA_character_),",
   "    lgl = c(NA, NA)",
-  "  ),",
-  "  \"No rows\" = function(results) data.frame(y = numeric(0), x = character(0)),",
-  "  \"Text\" = function(results) c(\"Line one\", NA, \"One third\"),",
-  "  \"Table\" = function(results) data.table::data.table(g = c(\"b\", \"a\"), n = c(2L, 1L)),",
-  "  \"Long\" = function(results) data.frame(i = 1:150, x = (1:150) / 7),",
-  "  \"Models\" = function(results) results$models",
+  "  ), format = \"as_is\"),",
+  "  \"No rows\" = pbn::block(function(results) data.frame(y = numeric(0), x = character(0)), format = \"as_is\"),",
+  "  \"Text\" = pbn::block(function(results) data.frame(line = c(\"Line one\", NA, \"One third\")), format = \"lines_of\"),",
+  "  \"Table\" = pbn::block(function(results) data.table::data.table(g = c(\"b\", \"a\"), n = c(2L, 1L)), format = \"as_is\"),",
+  "  \"Long\" = pbn::block(function(results) data.frame(i = 1:150, x = (1:150) / 7), format = \"as_is\"),",
+  "  \"Models\" = pbn::block(function(results) results$models, format = \"as_is\")",
   ")"
 )
 
@@ -33,6 +33,7 @@ server_blocks_lines <- c(
 server_project <- function(one_file = FALSE, env = parent.frame()) {
   p <- local_project(env = env)
   write_lines(p$home, "v01_functions/blocks.R", server_blocks_lines)
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   if (one_file) {
     make_one_file_script(p)
     res <- save_run(
@@ -158,7 +159,7 @@ test_that("read_blocks() after import_blocks() of the pages of export_blocks() i
   p <- server_project()
   run <- real_blocks(p)
   expect_true(data.table::is.data.table(run$Table))
-  expect_identical(class(run$Text), "character")
+  expect_identical(class(run$Text$line), "character")
   got <- round_trip(p, utils::capture.output(export_blocks()))
   expect_same_values(as_frames(got), as_frames(run))
   expect_same_values(got$Numbers$z[1:3], c(0.1234567890123, 1e-17, 1 / 3))
@@ -503,10 +504,11 @@ test_that("a run with fake_real_data = TRUE in a project that is not one-file ma
     "v01_functions/blocks.R",
     c(
       "blocks <- list(",
-      "  \"Rows\" = function(results) data.frame(n = nrow(results$models))",
+      "  \"Rows\" = pbn::block(function(results) data.frame(n = nrow(results$models)), format = \"as_is\")",
       ")"
     )
   )
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   run <- save_run(p, only = c("real", "known"), fake_real_data = TRUE)
   expect_false(inherits(run$err, "error"))
   real <- results_path(p, "real", "blocks.qs2")
@@ -523,11 +525,10 @@ test_that("a run with fake_real_data = TRUE in a project that is not one-file ma
   expect_true(isTRUE(attr(qs2::qs_read(real), "pbn_fake")))
 })
 
-# The project of local_project() on the set house_2026_11_26, with the
+# The project of local_project(), with the
 # manuscript manuscript/built/v01/paper.qmd of the lines `qmd`.
 rule_project <- function(qmd, one_file = TRUE, env = parent.frame()) {
   p <- local_project(env = env)
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
   if (one_file) {
     make_one_file_script(p)
   }
@@ -665,7 +666,7 @@ test_that("built_reads_source fails the built .qmd of a project that is not one-
   expect_identical(rule_rows(p)$status, "PASS")
 })
 
-test_that("under house_2026_11_26 built_reads_own_version fails a read_blocks() call with another version or no version", {
+test_that("built_reads_own_version fails a read_blocks() call with another version or no version", {
   p <- rule_project(qmd_with(c(
     "a <- pbn::read_blocks(\"v01\")",
     "b <- pbn::read_blocks(\"v02\")",

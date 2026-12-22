@@ -1,8 +1,10 @@
 # save_results() calls each block on simulation 1 of each scenario and
 # writes the values to <version>_results/<scenario>/blocks.qs2.
 
-# Writes the blocks `lines`, the lines inside list(), to blocks.R of `p`.
+# Writes the blocks `lines`, the lines inside list(), to blocks.R of `p`, and
+# plain_formatters to formatters.R.
 write_blocks <- function(p, lines) {
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   return(write_lines(
     p$home,
     "v01_functions/blocks.R",
@@ -20,9 +22,9 @@ blocks_files <- function(p) {
 }
 
 good_blocks <- c(
-  "  \"Table 1\" = function(results) results$table1,",
-  "  \"Rows of models\" = function(results) data.frame(rows = nrow(results$models)),",
-  "  \"Results para 1: lines\" = function(results) c(\"first line\", results$manifest$scenario)"
+  paste0("  \"Table 1\" = ", table1_block, ","),
+  "  \"Rows of models\" = pbn::block(function(results) data.frame(rows = nrow(results$models)), format = \"as_is\"),",
+  "  \"Results para 1: lines\" = pbn::block(function(results) data.frame(line = c(\"first line\", results$manifest$scenario)), format = \"lines_of\")"
 )
 
 test_that("a good block writes blocks.qs2 in every scenario, and its value equals the output of the block", {
@@ -34,8 +36,8 @@ test_that("a good block writes blocks.qs2 in every scenario, and its value equal
       good_blocks[1:2],
       paste0(good_blocks[3], ","),
       paste0(
-        "  \"Sets an option\" = function(results) {",
-        "options(pbn_blocks_qs2_probe = TRUE); \"set\"}"
+        "  \"Sets an option\" = pbn::block(function(results) {",
+        "options(pbn_blocks_qs2_probe = TRUE); data.frame(line = \"set\")}, format = \"lines_of\")"
       )
     )
   )
@@ -52,8 +54,8 @@ test_that("a good block writes blocks.qs2 in every scenario, and its value equal
     saved <- qs2::qs_read(file.path(p$home, "v01_results", s, "blocks.qs2"))
     results <- read_results("v01", s, sim = 1, home = p$home)
     expect_identical(names(saved), names(blocks))
-    expect_equal(saved, lapply(blocks, function(f) f(results)), info = s)
-    expect_identical(saved[["Results para 1: lines"]], c("first line", s))
+    expect_equal(saved, lapply(blocks, function(b) b$fn(results)), info = s)
+    expect_identical(saved[["Results para 1: lines"]]$line, c("first line", s))
     expect_s3_class(saved[["Table 1"]], "data.frame")
     expect_identical(nrow(saved[["Table 1"]]), 6L)
   }
@@ -68,10 +70,10 @@ test_that("a block that errors makes save_results() stop, the message names the 
   write_blocks(
     p,
     c(
-      "  \"Table 1\" = function(results) results$table1,",
+      paste0("  \"Table 1\" = ", table1_block, ","),
       paste0(
-        "  \"Broken\" = function(results) if (results$manifest$scenario == ",
-        "\"null\") stop(\"no such table\") else \"fine\""
+        "  \"Broken\" = pbn::block(function(results) if (results$manifest$scenario == ",
+        "\"null\") stop(\"no such table\") else data.frame(n = 1), format = \"as_is\")"
       )
     )
   )
@@ -91,27 +93,27 @@ test_that("a block that errors makes save_results() stop, the message names the 
   )))
   expect_identical(blocks_files(p), character(0))
 
-  # A value that is not a data.frame or a character vector fails too.
-  write_blocks(p, "  \"Not a table\" = function(results) 1")
+  # A value that is not a data.frame fails too.
+  write_blocks(p, "  \"Not a table\" = pbn::block(function(results) 1, format = \"as_is\")")
   run <- save_run(p)
   expect_identical(
     conditionMessage(run$err),
     paste0(
       "block 1 \"Not a table\" failed on scenario real: it returned an object ",
-      "of the class numeric, and a block MUST return a data.frame or a ",
-      "character vector"
+      "of the class numeric, and a block of pbn::block() MUST return a ",
+      "data.frame or a data.table of numbers"
     )
   )
   expect_identical(blocks_files(p), character(0))
 
   # check_blocks() stops on blocks without names.
-  write_blocks(p, "  function(results) \"no name\"")
+  write_blocks(p, "  pbn::block(function(results) data.frame(n = 1), format = \"as_is\")")
   run <- save_run(p)
   expect_s3_class(run$err, "error")
   expect_identical(
     if (inherits(run$err, "error")) conditionMessage(run$err),
     paste0(
-      "blocks MUST be a list of functions of results, each with a name of ",
+      "blocks MUST be a list of pbn::block() calls, each with a name of ",
       "its own. pbn::check_project() names the fault in its rule blocks_list."
     )
   )
@@ -155,7 +157,7 @@ test_that("on a scenario with 2 sims, the saved value is the block on sim 1, and
   expect_false(inherits(run$err, "error"))
   expect_identical(run$scenarios$sims, 2L)
   saved <- qs2::qs_read(file.path(p$home, "v01_results", "null", "blocks.qs2"))
-  block <- state$env$blocks[["Rows of models"]]
+  block <- state$env$blocks[["Rows of models"]]$fn
   sim1 <- block(read_results("v01", "null", sim = 1, home = p$home))
   stacked <- block(read_results("v01", "null", home = p$home))
   expect_equal(saved[["Rows of models"]], sim1)
@@ -170,8 +172,8 @@ test_that("a run script with a block that errors exits with an error that names 
   write_blocks(
     p,
     c(
-      "  \"Table 1\" = function(results) results$table1,",
-      "  \"Broken\" = function(results) stop(\"no such table\")"
+      paste0("  \"Table 1\" = ", table1_block, ","),
+      "  \"Broken\" = pbn::block(function(results) stop(\"no such table\"), format = \"as_is\")"
     )
   )
   res <- run_script(p$home)
@@ -186,10 +188,9 @@ test_that("a run script with a block that errors exits with an error that names 
   expect_identical(attr(v, "verdict"), "FAIL")
 })
 
-# The blocks `lines` of the set house_2026_11_26: pbn.yml extends it, and
-# blocks.R holds the lines `before` and then list() with the lines `lines`.
+# Writes the blocks `lines`, the lines inside list(), to blocks.R of `p`,
+# after the lines `before`. It writes no formatters.R.
 write_new_blocks <- function(p, lines, before = character(0)) {
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
   return(write_lines(
     p$home,
     "v01_functions/blocks.R",
@@ -295,38 +296,6 @@ test_that("a block that builds lookup names with paste0() and returns numbers pa
   )
 })
 
-# Plain blocks that return formatted strings, as the projects of the older
-# sets have them.
-formatted_plain_blocks <- c(
-  "  \"Effect\" = function(results) data.frame(term = \"x\", ci = fmt_ci(0.8, 0.46, 1.16)),",
-  "  \"Sample\" = function(results) c(\"n = 3\", \"p < 0.001\")"
-)
-
-for (set in c("house_2026_11_17", "house_2026_11_20", "house_2026_11_25")) {
-  test_that(paste("under", set, "a plain block that returns formatted strings passes blocks_list, and save_results() writes it as before"), {
-    p <- local_project()
-    write_lines(p$home, "pbn.yml", paste("extends:", set))
-    write_lines(
-      p$home,
-      "v01_functions/blocks.R",
-      c(fmt_ci_helper, "blocks <- list(", formatted_plain_blocks, ")")
-    )
-    found <- project_findings(p$home)
-    expect_identical(found$status[found$rule == "blocks_list"], "PASS")
-    run <- save_run(p, only = c("real", "known"))
-    expect_false(inherits(run$err, "error"))
-    expect_identical(blocks_files(p), c("known/blocks.qs2", "real/blocks.qs2"))
-    saved <- qs2::qs_read(file.path(p$home, "v01_results", "real", "blocks.qs2"))
-    expect_identical(
-      saved,
-      list(
-        Effect = data.frame(term = "x", ci = "0.80 (0.46 to 1.16)"),
-        Sample = c("n = 3", "p < 0.001")
-      )
-    )
-  })
-}
-
 test_that("update_blocks() creates blocks.qs2 from the saved results without a run, and stops without a session or for another version", {
   p <- local_project()
   run <- save_run(p, only = c("real", "known"))
@@ -358,15 +327,15 @@ test_that("update_blocks() creates blocks.qs2 from the saved results without a r
   )
 })
 
-test_that("under house_2026_11_26 a plain function in blocks stops save_results() and names the block", {
+test_that("a plain function in blocks stops save_results() and names the block", {
   p <- local_project()
   write_new_blocks(p, "  \"Table 1\" = function(results) results$table1")
   run <- save_run(p, only = c("real", "known"))
   expect_identical(
     if (inherits(run$err, "error")) conditionMessage(run$err),
     paste0(
-      "The block \"Table 1\" is a function. The rule set house_2026_11_26 ",
-      "needs pbn::block(fn, format, items) for each block, see ?pbn::block."
+      "The block \"Table 1\" is a function. Each block MUST be a call ",
+      "pbn::block(fn, format, items), see ?pbn::block."
     )
   )
   expect_identical(blocks_files(p), character(0))

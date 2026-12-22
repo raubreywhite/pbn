@@ -55,18 +55,10 @@ newest_only_faults <- function(v, other) {
 }
 
 # A project of local_project() with the frozen version v01 and the newest
-# version v02, a copy of v01, on the rule set `set`. A set older than
-# house_2026_11_19 has no frozen_versions_unchanged and no vNN_frozen.md5 in
-# its layout, so v01 there has no vNN_frozen.md5.
-local_two_versions <- function(set, env = parent.frame()) {
+# version v02, a copy of v01.
+local_two_versions <- function(env = parent.frame()) {
   p <- local_project(env = env)
   home <- p$home
-  write_lines(home, "pbn.yml", paste0("extends: ", set))
-  unlink(file.path(home, "manuscript", "manual", "v01_AB.docx"))
-  # AGENTS.md, and the call of copy_outputs() that v02_run.R gets as v02.
-  if (set_is_from(set, "house_2026_12_01")) {
-    meet_house_2026_12_01(home)
-  }
   for (f in c(
     "v01_run.R",
     file.path("v01_functions", dir(file.path(home, "v01_functions")))
@@ -89,9 +81,7 @@ local_two_versions <- function(set, env = parent.frame()) {
       "- Second."
     )
   )
-  if (set_is_from(set, "house_2026_11_19")) {
-    suppressMessages(utils::capture.output(freeze_version("v01", home)))
-  }
+  suppressMessages(utils::capture.output(freeze_version("v01", home)))
   return(p)
 }
 
@@ -124,57 +114,36 @@ non_pass <- function(found, rule) {
   return(found[found$rule == rule & found$status != "PASS", , drop = FALSE])
 }
 
-newest_set <- utils::tail(house_sets(), 1)
-
-test_that("the newest rule set has each rule that reads the newest version only", {
-  p <- local_two_versions(newest_set)
+test_that("the rule set has each rule that reads the newest version only", {
+  p <- local_two_versions()
   found <- project_findings(p$home)
   expect_true(all(names(newest_only_faults("v02", "v01")) %in% found$rule))
   expect_identical(failed_rules(found), character(0))
 })
 
-for (set in house_sets()) {
-  test_that(
-    paste(
-      "under",
-      set,
-      "a fault in the frozen v01 gives no finding of the rules of the newest version"
-    ),
-    {
-      p <- local_two_versions(set)
-      write_faults(p$home, "v01", "v02")
-      found <- project_findings(p$home)
-      for (rule in names(newest_only_faults("v01", "v02"))) {
-        expect_identical(non_pass(found, rule)$path, character(0), label = rule)
-      }
-      frozen <- if (set_is_from(set, "house_2026_11_19")) {
-        "frozen_versions_unchanged"
-      }
-      expect_identical(failed_rules(found), as.character(frozen))
-    }
-  )
+test_that("a fault in the frozen v01 gives no finding of the rules of the newest version", {
+  p <- local_two_versions()
+  write_faults(p$home, "v01", "v02")
+  found <- project_findings(p$home)
+  for (rule in names(newest_only_faults("v01", "v02"))) {
+    expect_identical(non_pass(found, rule)$path, character(0), label = rule)
+  }
+  expect_identical(failed_rules(found), "frozen_versions_unchanged")
+})
 
-  test_that(
-    paste(
-      "under",
-      set,
-      "the same fault in the newest v02 gives the finding of each rule"
-    ),
-    {
-      p <- local_two_versions(set)
-      faults <- write_faults(p$home, "v02", "v01")
-      found <- project_findings(p$home)
-      for (rule in intersect(names(faults), found$rule)) {
-        paths <- non_pass(found, rule)$path
-        expect_true(faults[[rule]][[1]] %in% paths, label = rule)
-      }
-      expect_false("frozen_versions_unchanged" %in% failed_rules(found))
-    }
-  )
-}
+test_that("the same fault in the newest v02 gives the finding of each rule", {
+  p <- local_two_versions()
+  faults <- write_faults(p$home, "v02", "v01")
+  found <- project_findings(p$home)
+  for (rule in names(faults)) {
+    paths <- non_pass(found, rule)$path
+    expect_true(faults[[rule]][[1]] %in% paths, label = rule)
+  }
+  expect_false("frozen_versions_unchanged" %in% failed_rules(found))
+})
 
 test_that("a code rule still reads an .R file outside the version folders", {
-  p <- local_two_versions(newest_set)
+  p <- local_two_versions()
   write_lines(p$home, "adhoc/x.R", "x <- \"/home/a/x.csv\"")
   found <- project_findings(p$home)
   expect_identical(non_pass(found, "no_absolute_paths")$path, "adhoc/x.R")

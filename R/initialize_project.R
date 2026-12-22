@@ -59,8 +59,7 @@ state <- new.env(parent = emptyenv())
 #' 2. It computes the md5 of `<version>_run.R` and of each file in
 #'    `<version>_functions/`, before it sources them. [save_results()] stores
 #'    them in `manifest$source_md5`, without `<version>_functions/blocks.R`.
-#'    From the rule set `house_2026_11_26`, it also leaves out
-#'    `<version>_functions/formatters.R`, see `source_md5` of
+#'    It also leaves out `<version>_functions/formatters.R`, see `source_md5` of
 #'    [save_results()].
 #'    The section The md5 of the run script gives the text of the run script
 #'    that the md5 leaves out.
@@ -252,7 +251,7 @@ state <- new.env(parent = emptyenv())
 #' @examples
 #' home <- file.path(tempdir(), "pbn_initialize_example")
 #' dir.create(file.path(home, "v01_functions"), recursive = TRUE)
-#' writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
+#' writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
 #' writeLines(
 #'   "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = c(1, 3)))",
 #'   file.path(home, "v01_functions", "_cfg.R")
@@ -311,8 +310,7 @@ initialize_project <- function(
       md5 = generated$source_md5,
       raw_md5 = generated$source_md5,
       manifest_md5 = generated$source_md5,
-      stat = NULL,
-      set = NULL
+      stat = NULL
     )
   }
   found <- folders_listing(folders, home, version)
@@ -369,7 +367,6 @@ initialize_project <- function(
         source_raw_md5 = code$raw_md5,
         manifest_md5 = code$manifest_md5,
         source_stat = code$stat,
-        rule_set = code$set,
         generated = !is.null(generated),
         fake_real_data = fake_real_data || one_file,
         one_file = one_file,
@@ -409,9 +406,8 @@ functions_folder_code <- function(version, home) {
   return(list(
     md5 = md5,
     raw_md5 = raw_md5,
-    manifest_md5 = manifest_md5_of(home, version, md5, rules$set),
-    stat = file_stat(file.path(home, names(md5)), names(md5)),
-    set = rules$set
+    manifest_md5 = manifest_md5_of(home, version, md5),
+    stat = file_stat(file.path(home, names(md5)), names(md5))
   ))
 }
 
@@ -702,19 +698,18 @@ blocks_file <- function(version) {
 
 # The md5 values `md5` of the source files of `version` in `home` for
 # manifest$source_md5: without each file of inert_source_files().
-manifest_md5_of <- function(home, version, md5, set = read_rules(home)$set) {
-  return(md5[!names(md5) %in% inert_source_files(home, version, set)])
+manifest_md5_of <- function(home, version, md5) {
+  return(md5[!names(md5) %in% inert_source_files(home, version)])
 }
 
 # The files that manifest$source_md5 of `version` in `home` leaves out,
 # because they cannot change the results: vNN_functions/blocks.R, see
-# blocks_file_inert(), and, from the rule set house_2026_11_26 of `set`,
-# vNN_functions/formatters.R, see formatters_file_inert(). Under an older
-# set formatters.R is a file like any other, as before.
-inert_source_files <- function(home, version, set) {
+# blocks_file_inert(), and vNN_functions/formatters.R, see
+# formatters_file_inert().
+inert_source_files <- function(home, version) {
   return(c(
     if (blocks_file_inert(home, version)) blocks_file(version),
-    if (formatters_file_inert(home, version, set)) formatters_file(version)
+    if (formatters_file_inert(home, version)) formatters_file(version)
   ))
 }
 

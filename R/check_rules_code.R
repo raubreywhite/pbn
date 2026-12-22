@@ -237,22 +237,20 @@ has_ancestor <- function(id, parents, ids) {
 #   and it assigns it once. pbn leaves that file out of manifest$source_md5,
 #   so a change of the blocks does not make the results stale.
 # - the value is a call of list() in which each element has a name of its
-#   own, and each element is a function, or the name of a function that a
-#   top-level assignment of the folder defines.
+#   own.
 # - no other file of the folder and no vNN_run.R uses a name that blocks.R
 #   assigns at its top level. The run then never depends on blocks.R.
-# From the set house_2026_11_26 of `set`, also:
 # - each element is a call pbn::block() whose format names a formatter and
 #   whose items is a literal c() of "<id>:<item>" strings, see
 #   pbn_block_problem().
 # - vNN_functions/formatters.R has the shape and the name rules of blocks.R,
 #   see formatters_file_problems().
 # A folder without blocks.R and without blocks passes.
-rule_blocks_list <- function(path, set = "house_2026_11_17") {
+rule_blocks_list <- function(path) {
   rows <- list()
   folders <- newest_only(path, functions_folders(path))
   for (folder in sort(folders, method = "radix")) {
-    found <- blocks_folder_problems(path, folder, set)
+    found <- blocks_folder_problems(path, folder)
     rows <- c(
       rows,
       list(project_row(
@@ -266,10 +264,9 @@ rule_blocks_list <- function(path, set = "house_2026_11_17") {
   return(bind_rows(rows))
 }
 
-# The problems of blocks_list in the functions folder `folder` of `path`
-# under the rule set `set`: `where`, each as <file>:<line>, and `problem`,
-# the text of each.
-blocks_folder_problems <- function(path, folder, set = "house_2026_11_17") {
+# The problems of blocks_list in the functions folder `folder` of
+# `path`: `where`, each as <file>:<line>, and `problem`, the text of each.
+blocks_folder_problems <- function(path, folder) {
   home_file <- paste0(folder, "/blocks.R")
   found <- blocks_assignments(path, folder)
   where <- character(0)
@@ -304,7 +301,7 @@ blocks_folder_problems <- function(path, folder, set = "house_2026_11_17") {
     bad <- blocks_problem(
       found$values[!outside][[1]],
       found$functions,
-      if (needs_pbn_blocks(set)) formatter_names_of(path, folder)
+      formatter_names_of(path, folder)
     )
     if (!is.null(bad)) {
       where <- c(where, inside)
@@ -317,17 +314,10 @@ blocks_folder_problems <- function(path, folder, set = "house_2026_11_17") {
   found <- blocks_file_problems(path, home_file, others, script)
   where <- c(where, found$where)
   problem <- c(problem, found$problem)
-  if (needs_pbn_blocks(set)) {
-    mine <- paste0(folder, "/formatters.R")
-    found <- formatters_file_problems(
-      path,
-      mine,
-      setdiff(others, mine),
-      script
-    )
-    where <- c(where, found$where)
-    problem <- c(problem, found$problem)
-  }
+  mine <- paste0(folder, "/formatters.R")
+  found <- formatters_file_problems(path, mine, setdiff(others, mine), script)
+  where <- c(where, found$where)
+  problem <- c(problem, found$problem)
   return(list(where = where, problem = problem))
 }
 
@@ -348,11 +338,10 @@ formatter_names_of <- function(path, folder) {
   ))
 }
 
-# The problems of the file `home_file`, vNN_functions/formatters.R, of
-# `path`, from the rule set house_2026_11_26. pbn leaves it out of
-# manifest$source_md5, as blocks.R. `others` are the other .R files of its
-# folder, without formatters.R, and `script` the run script. The value is
-# that of blocks_file_problems(). The problems are:
+# The problems of the file `home_file`, vNN_functions/formatters.R, of `path`.
+# pbn leaves it out of manifest$source_md5, as blocks.R. `others` are the
+# other .R files of its folder, without formatters.R, and `script` the run
+# script. The value is that of blocks_file_problems(). The problems are:
 # - a top-level expression other than an assignment with <- or = of a name
 #   to function(...).
 # - a name that formatters.R assigns and another file of the folder other
@@ -416,14 +405,9 @@ is_formatters_shape <- function(e) {
 }
 
 # TRUE when the file vNN_functions/formatters.R of `version` in `home`
-# cannot change the results under the rule set `set`: the set is
-# house_2026_11_26 or newer, and the file does not exist, or it parses and
-# has none of the problems of formatters_file_problems(). Under an older set
-# it is FALSE, so the manifest holds the file as before.
-formatters_file_inert <- function(home, version, set) {
-  if (!needs_pbn_blocks(set)) {
-    return(FALSE)
-  }
+# cannot change the results: the file does not exist, or it parses and has
+# none of the problems of formatters_file_problems().
+formatters_file_inert <- function(home, version) {
   home_file <- formatters_file(version)
   if (!file.exists(file.path(home, home_file))) {
     return(TRUE)
@@ -734,12 +718,12 @@ is_assignment_to <- function(e, name) {
 
 # What is wrong with the value `value` of blocks, or NULL. `functions` names
 # the functions of the top-level assignments of the functions folder.
-# `formatters` is NULL before the set house_2026_11_26, and else the value
-# of formatter_names_of(): then each element MUST pass pbn_block_problem().
-blocks_problem <- function(value, functions, formatters = NULL) {
+# `formatters` is the value of formatter_names_of(). Each element MUST pass
+# pbn_block_problem().
+blocks_problem <- function(value, functions, formatters) {
   if (!is.call(value) || !identical(value[[1]], as.name("list"))) {
     return(paste(
-      "blocks MUST be list(...), one function of results for each place in",
+      "blocks MUST be list(...), one pbn::block() for each place in",
       "the manuscript"
     ))
   }
@@ -752,19 +736,7 @@ blocks_problem <- function(value, functions, formatters = NULL) {
   if (!is.null(problem)) {
     return(problem)
   }
-  if (!is.null(formatters)) {
-    return(pbn_blocks_problem(parts, nm, functions, formatters))
-  }
-  is_fn <- vapply(parts, is_block_function, logical(1), functions = functions)
-  if (!all(is_fn)) {
-    return(paste0(
-      "the element ",
-      encodeString(nm[!is_fn][1], quote = "\""),
-      " of blocks is not a function, or the name of a function of the ",
-      "functions folder"
-    ))
-  }
-  return(NULL)
+  return(pbn_blocks_problem(parts, nm, functions, formatters))
 }
 
 # What is wrong with the names `nm` of the elements of blocks, or NULL.
@@ -783,17 +755,6 @@ blocks_names_problem <- function(nm) {
   return(NULL)
 }
 
-# TRUE when the element `x` of the list of blocks is a function, the name
-# of one of the functions `functions`, or a call pbn::block().
-is_block_function <- function(x, functions) {
-  if (is.call(x)) {
-    return(
-      identical(x[[1]], as.name("function")) || is_block_call_of_pbn(x)
-    )
-  }
-  return(is.symbol(x) && as.character(x) %in% functions)
-}
-
 # The first problem of pbn_block_problem() of the elements `parts` with the
 # names `nm` of the list of blocks, or NULL.
 pbn_blocks_problem <- function(parts, nm, functions, formatters) {
@@ -807,12 +768,12 @@ pbn_blocks_problem <- function(parts, nm, functions, formatters) {
 }
 
 # What is wrong with the element `x` with the name `name` of the list of
-# blocks, from the set house_2026_11_26, or NULL. It MUST be a call
-# pbn::block() whose arguments match block(). Its fn is a function, or the
-# name of one of the functions `functions`. Its format is one string: the
-# name of a function of formatters.R, or of a house formatter that no other
-# file of the folder assigns, see formatter_names_of() for `formatters`.
-# Its items is absent or a literal c() of "<id>:<item>" strings.
+# blocks, or NULL. It MUST be a call pbn::block() whose arguments match
+# block(). Its fn is a function, or the name of one of the functions
+# `functions`. Its format is one string: the name of a function of
+# formatters.R, or of a house formatter that no other file of the folder
+# assigns, see formatter_names_of() for `formatters`. Its items is absent or a
+# literal c() of "<id>:<item>" strings.
 pbn_block_problem <- function(x, name, functions, formatters) {
   head <- paste0("the element ", encodeString(name, quote = "\""), " of blocks")
   e <- block_element(x)
@@ -835,8 +796,8 @@ pbn_block_problem <- function(x, name, functions, formatters) {
 block_call_problem <- function(e, functions) {
   if (!e$is_block) {
     return(paste0(
-      " is not a call pbn::block(fn, format, items). The rule set ",
-      "house_2026_11_26 needs it for each block"
+      " is not a call pbn::block(fn, format, items). Each element of ",
+      "blocks MUST be one"
     ))
   }
   if (is.null(e$args) || !"fn" %in% names(e$args)) {

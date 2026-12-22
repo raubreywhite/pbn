@@ -518,7 +518,49 @@ make_cluster <- function(workers) {
       thread_variables
     )
   )
-  return(parallel::makePSOCKcluster(workers))
+  return(cluster_on_free_port(workers))
+}
+
+# The number of ports that cluster_on_free_port() tries after the first.
+other_ports <- 20L
+
+# parallel::makePSOCKcluster() for `workers` R sessions. parallel picks one
+# port when its namespace loads, and stops when another process has it, for
+# example another run that started at the same moment. Then this function
+# tries the next of other_ports ports from 11000 to 11999, the range of
+# parallel. They start at the process id, so two R sessions try different
+# ports, and no random number is drawn. When all are taken, the error of the
+# last one stops the run.
+cluster_on_free_port <- function(workers) {
+  cl <- try_cluster(workers)
+  for (port in 11000L + (Sys.getpid() + seq_len(other_ports)) %% 1000L) {
+    if (!is_port_error(cl)) {
+      break
+    }
+    cl <- try_cluster(workers, port = port)
+  }
+  if (inherits(cl, "error")) {
+    stop(cl)
+  }
+  return(cl)
+}
+
+# The cluster of parallel::makePSOCKcluster(...), or its error.
+try_cluster <- function(...) {
+  return(tryCatch(
+    parallel::makePSOCKcluster(...),
+    error = function(e) return(e)
+  ))
+}
+
+# TRUE when `x` is the error of serverSocket(), which opens the port before a
+# worker starts. The call names it, because R translates the message.
+is_port_error <- function(x) {
+  return(
+    inherits(x, "error") &&
+      is.call(conditionCall(x)) &&
+      identical(conditionCall(x)[[1]], as.name("serverSocket"))
+  )
 }
 
 # The variables of the number of threads that OpenMP and the BLAS libraries

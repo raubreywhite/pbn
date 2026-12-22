@@ -41,8 +41,7 @@ An object of the class \code{pbn_block}: a list with \code{fn}, \code{format} an
 numbers, and the formatter turns them into the text of the manuscript.
 }
 \details{
-The rule set \code{house_2026_11_26} and the newer sets need \code{block()} for each
-element of \code{blocks}:
+Each element of \code{blocks} MUST be a call of \code{block()}:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{blocks <- list(
   "Results para 1: effect" = pbn::block(

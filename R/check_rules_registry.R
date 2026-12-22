@@ -35,8 +35,9 @@ project_rules <- function() {
     readme_and_changelog = list(
       rule_readme_and_changelog,
       paste(
-        "README.md and CHANGELOG.md exist, and CHANGELOG.md has a section",
-        "## vNN for every version"
+        "README.md and CHANGELOG.md exist, CHANGELOG.md has a section ## vNN",
+        "for every version, and the section ## vNN names every",
+        "manuscript/manual/vNN_<INITIALS>.docx"
       ),
       "create the missing file, or add the missing section ## vNN to CHANGELOG.md"
     ),
@@ -192,7 +193,12 @@ project_rules <- function() {
     ),
     manual_has_supplement = list(
       rule_manual_has_supplement,
-      manual_has_supplement_pass,
+      paste(
+        "every manuscript/manual/vNN_<INITIALS>.docx of the newest manual",
+        "version NN has a supplement",
+        "manuscript/manual/vMM_<INITIALS>_si.docx of any initials with MM at",
+        "or below NN"
+      ),
       paste(
         "add the supplement manuscript/manual/vNN_<INITIALS>_si.docx, or",
         "turn the rule off with the line manual_has_supplement: off under",

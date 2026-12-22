@@ -34,7 +34,7 @@
 #' becomes a block figure when the block returns counts, for example from
 #' [bin_counts()]. A figure that cannot be drawn from a block value stays a
 #' figure of the output function of [make_outputs()]. The rule
-#' `figures_from_blocks` of the set `house_2026_12_03` warns on such a
+#' `figures_from_blocks` of [check_project()] warns on such a
 #' figure, and `allow:` of `pbn.yml` lists it by its path.
 #'
 #' In `blocks.R`, `name` MUST be one string in the call, so that

@@ -18,20 +18,16 @@
 #' @details
 #' The project declares the blocks in its functions folder, as one object
 #' `blocks`. It is a named list of blocks, in the order of the manuscript.
-#' Each block is a function of `results`, or a [block()] with such a
-#' function and a formatter. The rule set `house_2026_11_26` and the newer
-#' sets need a [block()] for each block. The name of a block is its place in the manuscript, for
+#' Each block is a [block()] with a function of `results` and a formatter.
+#' The name of a block is its place in the manuscript, for
 #' example `"Table 1"` or `"Results para 1: exclusions"`. In
 #' `show_block()`, each function gets the real results as [read_results()]
 #' returns them. [save_results()] also calls each function on simulation 1
 #' of every scenario of the run, and writes the values to
 #' `<version>_results/<scenario>/blocks.qs2`. So a block MUST work on the
-#' results of each fake scenario too. A function returns a data.frame, or a
-#' character vector that prints as one line for each element. The function
-#' formats the numbers for the manuscript, and
-#' `show_block()` prints the table as the function returns it.
+#' results of each fake scenario too.
 #'
-#' A [block()] returns numbers, and `blocks.qs2` holds that raw value.
+#' The function returns numbers, and `blocks.qs2` holds that raw value.
 #' `show_block()` and `show_blocks()` call the formatter of the block on
 #' the raw value at each call, and print the formatted value. A formatter
 #' that returns a data.table prints as a data.table. A raw value with a
@@ -40,8 +36,14 @@
 #'
 #' ```r
 #' blocks <- list(
-#'   "Table 1" = function(results) results$table1,
-#'   "Results para 1: exclusions" = function(results) results$exclusions
+#'   "Results para 1: exclusions" = pbn::block(
+#'     function(results) results$exclusions,
+#'     format = "exclusions_text"
+#'   ),
+#'   "Results para 2: effect" = pbn::block(
+#'     function(results) results$effect,
+#'     format = "effect"
+#'   )
 #' )
 #' ```
 #'
@@ -104,8 +106,7 @@
 #' that a block function sets or adds does not stay.
 #' @return `show_blocks()`: invisibly, a data.frame with the columns
 #'   `block`, `name`, `rows`, `pages` and `error`. `show_block()`: invisibly,
-#'   the whole value of the block function, or of the formatter for a
-#'   [block()].
+#'   the whole value of the formatter of the block.
 #' @family one file
 #' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
 #' @export
@@ -318,11 +319,12 @@ blocks_context <- function(version, home) {
   return(list(
     blocks = blocks,
     results = results,
-    # Only a pbn::block() has a formatter. Under an older set, formatters.R
-    # is an ordinary file of the functions folder and MAY hold other code.
-    formatters = if (any(vapply(blocks, is_pbn_block, logical(1)))) {
-      formatters_of(home, version, state$env, isTRUE(state$generated))
-    },
+    formatters = formatters_of(
+      home,
+      version,
+      state$env,
+      isTRUE(state$generated)
+    ),
     version = version,
     run_date = if (is_one_string(run_date)) run_date else "an unknown date",
     fake_real_data = isTRUE(results$manifest$fake_real_data)
@@ -400,7 +402,7 @@ is_pbn_block <- function(b) {
   return(inherits(b, "pbn_block"))
 }
 
-# Stops when `blocks` is not a named list of functions with names that come
+# Stops when `blocks` is not a list of pbn::block() calls with names that come
 # once.
 check_blocks <- function(blocks, version) {
   if (is.null(blocks)) {
@@ -413,31 +415,22 @@ check_blocks <- function(blocks, version) {
   }
   if (!is_blocks_list(blocks)) {
     stop(
-      "blocks MUST be a list of functions of results, each with a name of ",
+      "blocks MUST be a list of pbn::block() calls, each with a name of ",
       "its own. pbn::check_project() names the fault in its rule blocks_list.",
       call. = FALSE
     )
   }
   plain <- !vapply(blocks, inherits, logical(1), what = "pbn_block")
-  if (needs_pbn_blocks(state$rule_set) && any(plain)) {
+  if (any(plain)) {
     stop(
       "The block \"",
       names(blocks)[plain][1],
-      "\" is a function. The rule set ",
-      state$rule_set,
-      " needs pbn::block(fn, format, items) for each block, see ?pbn::block.",
+      "\" is a function. Each block MUST be a call ",
+      "pbn::block(fn, format, items), see ?pbn::block.",
       call. = FALSE
     )
   }
   return(invisible(NULL))
-}
-
-# TRUE when the rule set `set` of the project, a name or NULL when it is not
-# known, needs pbn::block() for each block: house_2026_11_26 and newer. The
-# run of the file of to_one_file() has no pbn.yml, so there it is FALSE, and
-# check_project() checks the blocks of the project.
-needs_pbn_blocks <- function(set) {
-  return(is_one_string(set) && set_is_from(set, "house_2026_11_26"))
 }
 
 # TRUE when `blocks` is a list of one or more functions, each with a name of
@@ -499,34 +492,19 @@ block_value <- function(ctx, k) {
 }
 
 # The value of the block `k` for the results of `ctx`, `raw`, and `error`:
-# NULL, the error of the block function, or the fault of its value. For a
-# block of pbn::block(), `raw` is the value of its function, and `value` is
-# the formatted value, with the formatters `ctx$formatters`, or `raw` with
-# `format = FALSE`. A raw value that breaks the rule of pbn::block() gives
-# `raw_fault` TRUE. For a function, `value` and `raw` are its value.
+# NULL, the error of the block function, or the fault of its value. `raw` is
+# the value of the block function, and `value` is the formatted value, with
+# the formatters `ctx$formatters`, or `raw` with `format = FALSE`. A raw value
+# that breaks the rule of pbn::block() gives `raw_fault` TRUE.
 block_call <- function(ctx, k, format = TRUE) {
   b <- ctx$blocks[[k]]
-  fn <- if (inherits(b, "pbn_block")) b$fn else b
-  value <- tryCatch(fn(ctx$results), error = function(e) {
+  value <- tryCatch(b$fn(ctx$results), error = function(e) {
     return(e)
   })
   if (inherits(value, "error")) {
     return(list(value = NULL, error = block_error(value)))
   }
-  if (inherits(b, "pbn_block")) {
-    return(pbn_block_call(b, names(ctx$blocks)[k], value, ctx, format))
-  }
-  if (!is.data.frame(value) && !is.character(value)) {
-    return(list(
-      value = NULL,
-      error = paste0(
-        "it returned an object of the class ",
-        class(value)[1],
-        ", and a block MUST return a data.frame or a character vector"
-      )
-    ))
-  }
-  return(list(value = value, raw = value, error = NULL))
+  return(pbn_block_call(b, names(ctx$blocks)[k], value, ctx, format))
 }
 
 # block_call() for the block `b` of pbn::block() with the name `name` and

@@ -37,7 +37,7 @@ different or stale.
 An output name is a name that the rule \code{display_numbering} allows in an
 output folder: \verb{fig_N_<name>}, \verb{fig_sN_<name>}, \verb{fig_edN_<name>}, \code{tables.xlsx},
 \code{data_behind_figures.xlsx}, \verb{<key>_<name>_external.txt} and
-\verb{nonum_<name>}. From the set \code{house_2026_12_12}, the rule
+\verb{nonum_<name>}. The rule
 \code{no_nonum_outputs} fails each output \verb{nonum_<name>}. \code{copy_outputs()}
 still copies it. \code{copy_outputs()} deletes no file with another name, such as
 \code{manuscript.qmd}. A file with an output name in \verb{manuscript/built/<version>/}

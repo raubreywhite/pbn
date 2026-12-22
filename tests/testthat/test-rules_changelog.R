@@ -1,13 +1,4 @@
-# The rules readme_and_changelog, changelog_with_code and comment_share of
-# the set house_2026_11_19. The projects of house_2026_11_17 see none of
-# them.
-
-# A synthetic project of local_project() on the set house_2026_11_19.
-local_project_changelog <- function(env = parent.frame()) {
-  p <- local_project(env = env)
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_19")
-  return(p)
-}
+# The rules readme_and_changelog, changelog_with_code and comment_share.
 
 # The findings of the rule `rule` in the project in `home`.
 changelog_rows <- function(home, rule) {
@@ -37,7 +28,7 @@ git_commit_all <- function(home) {
 }
 
 test_that("readme_and_changelog passes README.md and CHANGELOG.md with a section for every version", {
-  p <- local_project_changelog()
+  p <- local_project()
   write_lines(
     p$home,
     "CHANGELOG.md",
@@ -46,7 +37,10 @@ test_that("readme_and_changelog passes README.md and CHANGELOG.md with a section
   write_lines(
     p$home,
     "v02_run.R",
-    "pbn::initialize_project(version = \"v02\", home = \".\", folders = c(main = \"x\"))"
+    c(
+      "pbn::initialize_project(version = \"v02\", home = \".\", folders = c(main = \"x\"))",
+      output_calls("v02")
+    )
   )
   write_lines(p$home, "v02_functions/f.R", "f <- function() return(1)")
   freeze_version("v01", p$home)
@@ -55,14 +49,15 @@ test_that("readme_and_changelog passes README.md and CHANGELOG.md with a section
   expect_identical(
     changelog_rows(p$home, "readme_and_changelog")$detail,
     paste(
-      "README.md and CHANGELOG.md exist, and CHANGELOG.md has a section",
-      "## vNN for every version"
+      "README.md and CHANGELOG.md exist, CHANGELOG.md has a section ## vNN",
+      "for every version, and the section ## vNN names every",
+      "manuscript/manual/vNN_<INITIALS>.docx"
     )
   )
 })
 
 test_that("readme_and_changelog fails a missing README.md, a missing CHANGELOG.md and a version without its section", {
-  p <- local_project_changelog()
+  p <- local_project()
   unlink(file.path(p$home, "README.md"))
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "readme_and_changelog")
@@ -105,7 +100,7 @@ test_that("readme_and_changelog fails a missing README.md, a missing CHANGELOG.m
 })
 
 test_that("changelog_with_code passes outside git and without git, with a detail that says nothing to compare", {
-  p <- local_project_changelog()
+  p <- local_project()
   expect_identical(
     changelog_rows(p$home, "changelog_with_code")$detail,
     "the project is not a git repository, so nothing to compare"
@@ -119,7 +114,7 @@ test_that("changelog_with_code passes outside git and without git, with a detail
 
 test_that("changelog_with_code passes in git without a change, and with a change to CHANGELOG.md", {
   skip_if_not(nzchar(Sys.which("git")), "git is not installed")
-  p <- local_project_changelog()
+  p <- local_project()
   git_commit_all(p$home)
   pass <- paste(
     "every uncommitted change to a vNN_run.R or a file under",
@@ -144,7 +139,7 @@ test_that("changelog_with_code passes in git without a change, and with a change
 
 test_that("changelog_with_code warns on each changed, staged, untracked or deleted code file when CHANGELOG.md did not change", {
   skip_if_not(nzchar(Sys.which("git")), "git is not installed")
-  p <- local_project_changelog()
+  p <- local_project()
   git_commit_all(p$home)
   cat("x <- 2\n", file = file.path(p$home, "v01_run.R"), append = TRUE)
   cat(
@@ -183,7 +178,7 @@ test_that("changelog_with_code warns on each changed, staged, untracked or delet
 
 test_that("changelog_with_code reads the project folder only, when it is a folder inside a git repository", {
   skip_if_not(nzchar(Sys.which("git")), "git is not installed")
-  p <- local_project_changelog()
+  p <- local_project()
   # git looks for the repository in p$root, the folder above the project.
   withr::local_envvar(GIT_CEILING_DIRECTORIES = dirname(p$root))
   git_commit_all(p$root)
@@ -211,7 +206,7 @@ test_that("changelog_with_code reads the project folder only, when it is a folde
 })
 
 test_that("comment_share passes a file at the limit, a section marker, a # in a string, and a file outside the versions", {
-  p <- local_project_changelog()
+  p <- local_project()
   write_lines(
     p$home,
     "v01_functions/notes.R",
@@ -255,7 +250,7 @@ test_that("comment_share passes a file at the limit, a section marker, a # in a 
 })
 
 test_that("comment_share warns on a run script and a functions file above the limit, and counts a comment after code", {
-  p <- local_project_changelog()
+  p <- local_project()
   write_lines(
     p$home,
     "v01_functions/explained.R",
@@ -301,7 +296,7 @@ test_that("comment_share warns on a run script and a functions file above the li
 })
 
 test_that("comment_share takes a limit from pbn.yml, and stops on a limit that is not a share", {
-  p <- local_project_changelog()
+  p <- local_project()
   write_lines(
     p$home,
     "v01_functions/explained.R",
@@ -310,7 +305,7 @@ test_that("comment_share takes a limit from pbn.yml, and stops on a limit that i
   write_lines(
     p$home,
     "pbn.yml",
-    c("extends: house_2026_11_19", "rules:", "  comment_share: {limit: 0.5}")
+    c(house_line, "rules:", "  comment_share: {limit: 0.5}")
   )
   expect_identical(read_rules(p$home)$rules$comment_share$limit, 0.5)
   expect_identical(
@@ -323,7 +318,7 @@ test_that("comment_share takes a limit from pbn.yml, and stops on a limit that i
   write_lines(
     p$home,
     "pbn.yml",
-    c("extends: house_2026_11_19", "rules:", "  comment_share: {limit: 0.2}")
+    c(house_line, "rules:", "  comment_share: {limit: 0.2}")
   )
   expect_identical(
     changelog_rows(p$home, "comment_share")$detail,
@@ -338,7 +333,7 @@ test_that("comment_share takes a limit from pbn.yml, and stops on a limit that i
   write_lines(
     p$home,
     "pbn.yml",
-    c("extends: house_2026_11_19", "rules:", "  comment_share: {limit: 2}")
+    c(house_line, "rules:", "  comment_share: {limit: 2}")
   )
   expect_error(
     read_rules(p$home),
@@ -352,23 +347,11 @@ test_that("comment_share takes a limit from pbn.yml, and stops on a limit that i
   write_lines(
     p$home,
     "pbn.yml",
-    c("extends: house_2026_11_19", "rules:", "  loc_per_file: {limit: 0.5}")
+    c(house_line, "rules:", "  loc_per_file: {limit: 0.5}")
   )
   expect_error(
     read_rules(p$home),
     "limit is 0.5, and it MUST be a whole number of 1 or more.",
     fixed = TRUE
   )
-})
-
-test_that("a project on house_2026_11_17 runs none of the three rules", {
-  p <- local_project()
-  unlink(file.path(p$home, "README.md"))
-  write_lines(p$home, "v01_functions/explained.R", c("# a", "# b", "x <- 1"))
-  found <- project_findings(p$home)
-  expect_identical(failed_rules(found), character(0))
-  expect_false(any(
-    c("readme_and_changelog", "changelog_with_code", "comment_share") %in%
-      found$rule
-  ))
 })

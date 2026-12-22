@@ -1,7 +1,6 @@
 # The rules no_plot_title, no_plot_subtitle and no_plot_caption of
 # check_project(): a figure has no title, no subtitle and no caption, because
-# its legend belongs in the manuscript. The set house_2026_11_25 brought
-# them. Each rule parses each file and runs no code of it.
+# its legend belongs in the manuscript. Each rule parses each file and runs no code of it.
 
 # The elements of a figure that the rules fail, each the end of the name of
 # its rule.

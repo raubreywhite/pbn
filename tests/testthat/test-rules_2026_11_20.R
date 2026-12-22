@@ -1,24 +1,6 @@
-# The set house_2026_11_20: the rules built_reads_own_version, built_has_run
-# and manual_not_ahead of the one version counter of the manuscripts, and
-# the section of each manual version that readme_and_changelog needs. The
-# projects of house_2026_11_19 see none of it.
-
-# The rules that the set house_2026_11_20 adds to house_2026_11_19.
-rules_2026_11_20 <- c(
-  "built_reads_own_version",
-  "built_has_run",
-  "manual_not_ahead"
-)
-
-# A synthetic project of local_project() on the set house_2026_11_20. The
-# manual manuscript v01_AB.docx of local_project() is at the newest run v01,
-# so manual_not_ahead fails it. This project has no manual manuscript.
-local_project_20 <- function(env = parent.frame()) {
-  p <- local_project(env = env)
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_20")
-  unlink(file.path(p$home, "manuscript", "manual", "v01_AB.docx"))
-  return(p)
-}
+# The rules built_reads_own_version, built_has_run and manual_not_ahead of the
+# one version counter of the manuscripts, and the section of each manual
+# version that readme_and_changelog needs.
 
 # The findings of the rule `rule` in the project in `home`.
 rows_20 <- function(home, rule) {
@@ -36,10 +18,13 @@ add_run <- function(home, version) {
   write_lines(
     home,
     paste0(version, "_run.R"),
-    paste0(
-      "pbn::initialize_project(version = \"",
-      version,
-      "\", home = \".\", folders = c(main = \"x\"))"
+    c(
+      paste0(
+        "pbn::initialize_project(version = \"",
+        version,
+        "\", home = \".\", folders = c(main = \"x\"))"
+      ),
+      output_calls(version)
     )
   )
   write_lines(
@@ -58,38 +43,15 @@ add_run <- function(home, version) {
   return(invisible(home))
 }
 
-test_that("house_2026_11_20 is house_2026_11_19 with three new rules at fail, and a new pbn.yml and create_project() name the newest set", {
-  old <- read_house_set("house_2026_11_19")
-  new <- read_house_set("house_2026_11_20")
-  expect_identical(new[names(old)], old)
-  expect_identical(
-    names(new),
-    intersect(names(project_rules()), c(names(old), rules_2026_11_20))
-  )
-  expect_identical(setdiff(names(new), names(old)), rules_2026_11_20)
-  expect_identical(
-    vapply(new[rules_2026_11_20], function(r) return(r$level), character(1)),
-    c(
-      built_reads_own_version = "fail",
-      built_has_run = "fail",
-      manual_not_ahead = "fail"
-    )
-  )
-  expect_false(any(vapply(
-    new[rules_2026_11_20],
-    function(r) return(r$locked),
-    logical(1)
-  )))
-  expect_identical(starter_line(), "extends: house_2026_12_12")
-  expect_identical(create_project_set, "house_2026_12_11")
-})
-
-test_that("a project on house_2026_11_20 without a manual manuscript passes every rule, and the new rules print their PASS lines", {
-  p <- local_project_20()
+test_that("a project without a manual manuscript passes every rule, and the three rules print their PASS lines", {
+  p <- local_project()
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(
-    found$detail[found$rule %in% rules_2026_11_20],
+    found$detail[
+      found$rule %in%
+        c("built_reads_own_version", "built_has_run", "manual_not_ahead")
+    ],
     c(
       "every read_results() call in manuscript/built/vNN/ reads the version vNN",
       "every folder manuscript/built/vNN/ has a vNN_run.R",
@@ -102,10 +64,10 @@ test_that("a project on house_2026_11_20 without a manual manuscript passes ever
 })
 
 test_that("built_reads_own_version fails each read_results() call in manuscript/built/vNN/ that does not name vNN", {
-  p <- local_project_20()
+  p <- local_project()
   write_lines(
     p$home,
-    "manuscript/built/v01/numbers.R",
+    "manuscript/built/v01/resources/numbers.R",
     c(
       "a <- read_results(\"v01\")",
       "b <- pbn::read_results(\"v02\")",
@@ -116,7 +78,7 @@ test_that("built_reads_own_version fails each read_results() call in manuscript/
   )
   write_lines(
     p$home,
-    "manuscript/built/v01/text.qmd",
+    "manuscript/built/v01/resources/text.qmd",
     c(
       "```{r}",
       "r <- pbn::read_results(\"v01\")",
@@ -133,21 +95,21 @@ test_that("built_reads_own_version fails each read_results() call in manuscript/
     data.frame(
       status = c("FAIL", "FAIL"),
       path = c(
-        "manuscript/built/v01/numbers.R",
-        "manuscript/built/v01/text.qmd"
+        "manuscript/built/v01/resources/numbers.R",
+        "manuscript/built/v01/resources/text.qmd"
       ),
       detail = with_fix(
         "built_reads_own_version",
         c(
           paste0(
-            "manuscript/built/v01/numbers.R: a manuscript in ",
+            "manuscript/built/v01/resources/numbers.R: a manuscript in ",
             "manuscript/built/v01/ reads only the version \"v01\", and these ",
             "calls do not: pbn::read_results(\"v02\"); ",
             "pbn::read_results(version = v); ",
             "read_results(scenario = \"real\")"
           ),
           paste0(
-            "manuscript/built/v01/text.qmd: a manuscript in ",
+            "manuscript/built/v01/resources/text.qmd: a manuscript in ",
             "manuscript/built/v01/ reads only the version \"v01\", and these ",
             "calls do not: pbn::read_results(\"v03\")"
           )
@@ -159,10 +121,10 @@ test_that("built_reads_own_version fails each read_results() call in manuscript/
 })
 
 test_that("built_reads_own_version passes the calls of the own version, a file without a call, and a file outside a folder vNN/", {
-  p <- local_project_20()
+  p <- local_project()
   write_lines(
     p$home,
-    "manuscript/built/v01/numbers.R",
+    "manuscript/built/v01/resources/numbers.R",
     c(
       "a <- read_results(\"v01\")",
       "b <- pbn::read_results(\"v01\", scenario = \"real\")",
@@ -171,7 +133,7 @@ test_that("built_reads_own_version passes the calls of the own version, a file w
   )
   write_lines(
     p$home,
-    "manuscript/built/v01/text.Rmd",
+    "manuscript/built/v01/resources/text.Rmd",
     c("```{r}", "x <- 1", "```", "", "`r pbn::read_results(\"v01\")$n`")
   )
   write_lines(p$home, "manuscript/built/notes.R", "r <- read_results(\"v02\")")
@@ -190,10 +152,10 @@ test_that("built_reads_own_version passes the calls of the own version, a file w
 })
 
 test_that("built_has_run fails a folder manuscript/built/vNN/ without vNN_run.R, on the disk and in git", {
-  p <- local_project_20()
+  p <- local_project()
   write_lines(
     p$home,
-    "manuscript/built/v02/numbers.R",
+    "manuscript/built/v02/resources/numbers.R",
     "r <- read_results(\"v02\")"
   )
   dir.create(file.path(p$home, "manuscript", "built", "v03"))
@@ -226,16 +188,16 @@ test_that("built_has_run fails a folder manuscript/built/vNN/ without vNN_run.R,
 })
 
 test_that("built_has_run passes each folder manuscript/built/vNN/ with its vNN_run.R", {
-  p <- local_project_20()
+  p <- local_project()
   write_lines(
     p$home,
-    "manuscript/built/v01/numbers.R",
+    "manuscript/built/v01/resources/numbers.R",
     "r <- read_results(\"v01\")"
   )
   add_run(p$home, "v02")
   write_lines(
     p$home,
-    "manuscript/built/v02/numbers.R",
+    "manuscript/built/v02/resources/numbers.R",
     "r <- read_results(\"v02\")"
   )
   found <- project_findings(p$home)
@@ -257,7 +219,7 @@ test_that("built_has_run passes each folder manuscript/built/vNN/ with its vNN_r
 })
 
 test_that("manual_not_ahead fails a manual version at or above the newest run version, and names the call that starts the next run", {
-  p <- local_project_20()
+  p <- local_project()
   add_run(p$home, "v02")
   write_lines(p$home, "manuscript/manual/v01_AB.docx", "")
   write_lines(p$home, "manuscript/manual/v02_AB.docx", "")
@@ -268,7 +230,15 @@ test_that("manual_not_ahead fails a manual version at or above the newest run ve
     append = TRUE
   )
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), "manual_not_ahead")
+  expect_identical(
+    failed_rules(found),
+    c(
+      "readme_and_changelog",
+      "manual_not_ahead",
+      "manual_has_supplement",
+      "display_numbering"
+    )
+  )
   expect_rule_red("manual_not_ahead", found)
   expect_identical(
     rows_20(p$home, "manual_not_ahead"),
@@ -297,7 +267,7 @@ test_that("manual_not_ahead fails a manual version at or above the newest run ve
 })
 
 test_that("manual_not_ahead passes manual versions below the newest run, a name of another pattern, and a project without a run script", {
-  p <- local_project_20()
+  p <- local_project()
   add_run(p$home, "v03")
   write_lines(p$home, "manuscript/manual/v02_AB.docx", "")
   write_lines(p$home, "manuscript/manual/v01_AB.docx", "")
@@ -307,7 +277,10 @@ test_that("manual_not_ahead passes manual versions below the newest run, a name 
     append = TRUE
   )
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), character(0))
+  expect_identical(
+    failed_rules(found),
+    c("readme_and_changelog", "manual_has_supplement", "display_numbering")
+  )
   expect_rule_green("manual_not_ahead", found)
   expect_identical(rows_20(p$home, "manual_not_ahead")$status, "PASS")
 
@@ -316,7 +289,7 @@ test_that("manual_not_ahead passes manual versions below the newest run, a name 
   expect_identical(rows_20(p$home, "manual_not_ahead")$status, "PASS")
   unlink(file.path(p$home, "manuscript", "manual", "v9_AB.docx"))
 
-  q <- local_project_20()
+  q <- local_project()
   unlink(file.path(q$home, "v01_run.R"))
   write_lines(q$home, "manuscript/manual/v05_AB.docx", "")
   expect_identical(
@@ -330,12 +303,15 @@ test_that("manual_not_ahead passes manual versions below the newest run, a name 
   )
 })
 
-test_that("readme_and_changelog of house_2026_11_20 fails a manual version without its section in CHANGELOG.md", {
-  p <- local_project_20()
+test_that("readme_and_changelog fails a manual version without its section in CHANGELOG.md", {
+  p <- local_project()
   add_run(p$home, "v03")
   write_lines(p$home, "manuscript/manual/v02_AB.docx", "")
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), "readme_and_changelog")
+  expect_identical(
+    failed_rules(found),
+    c("readme_and_changelog", "manual_has_supplement", "display_numbering")
+  )
   expect_rule_red("readme_and_changelog", found)
   expect_identical(
     rows_20(p$home, "readme_and_changelog"),
@@ -351,82 +327,41 @@ test_that("readme_and_changelog of house_2026_11_20 fails a manual version witho
   )
 })
 
-test_that("readme_and_changelog of house_2026_11_20 passes a manual version with its section in CHANGELOG.md", {
-  p <- local_project_20()
+test_that("readme_and_changelog passes a manual version with its section in CHANGELOG.md", {
+  p <- local_project()
   add_run(p$home, "v03")
   write_lines(p$home, "manuscript/manual/v02_AB.docx", "")
   cat(
-    "\n## v02 (2026-11-20)\n",
+    "\n## v02 (2026-11-20)\n\n- v02_AB.docx: the edits of AB.\n",
     file = file.path(p$home, "CHANGELOG.md"),
     append = TRUE
   )
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), character(0))
+  expect_identical(
+    failed_rules(found),
+    c("manual_has_supplement", "display_numbering")
+  )
   expect_rule_green("readme_and_changelog", found)
   expect_identical(rows_20(p$home, "readme_and_changelog")$status, "PASS")
 })
 
-test_that("a project on house_2026_11_19 runs none of the three rules, needs no section for a manual version, and its pbn.yml cannot name a new rule", {
-  p <- local_project_20()
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_19")
-  add_run(p$home, "v03")
-  write_lines(p$home, "manuscript/manual/v02_AB.docx", "")
-  write_lines(p$home, "manuscript/manual/v07_AB.docx", "")
-  write_lines(
-    p$home,
-    "manuscript/built/v09/numbers.R",
-    "r <- read_results(\"v01\")"
-  )
-  found <- project_findings(p$home)
-  expect_identical(failed_rules(found), character(0))
-  expect_false(any(rules_2026_11_20 %in% found$rule))
-  expect_identical(
-    unique(found$rule),
-    names(read_house_set("house_2026_11_19"))
-  )
-  expect_identical(
-    found[found$rule == "readme_and_changelog", "status"],
-    "PASS"
-  )
-  # The same project on house_2026_11_20 fails each of them.
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_20")
-  expect_identical(
-    failed_rules(project_findings(p$home)),
-    c(
-      "readme_and_changelog",
-      "built_reads_own_version",
-      "built_has_run",
-      "manual_not_ahead"
-    )
-  )
-  write_lines(
-    p$home,
-    "pbn.yml",
-    c("extends: house_2026_11_19", "rules:", "  manual_not_ahead: warn")
-  )
-  err <- tryCatch(read_rules(p$home), error = function(e) return(e))
-  expect_identical(
-    conditionMessage(err),
-    paste0(
-      "pbn.yml: rules: manual_not_ahead is not a rule of the set ",
-      "house_2026_11_19. The oldest set with it is house_2026_11_20. To use ",
-      "it, change extends: to that set or a newer one."
-    )
-  )
-})
-
 test_that("a manual manuscript MAY have a lower-case suffix, such as v02_AB_si.docx, and it counts as its version", {
-  p <- local_project_20()
+  p <- local_project()
   add_run(p$home, "v03")
   write_lines(p$home, "manuscript/manual/v02_AB.docx", "")
   write_lines(p$home, "manuscript/manual/v02_AB_si.docx", "")
   write_lines(p$home, "manuscript/manual/v02_CD2_letter2.docx", "")
-  cat("\n## v02\n", file = file.path(p$home, "CHANGELOG.md"), append = TRUE)
+  cat(
+    "\n## v02\n\n- v02_AB.docx, v02_AB_si.docx and v02_CD2_letter2.docx.\n",
+    file = file.path(p$home, "CHANGELOG.md"),
+    append = TRUE
+  )
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), character(0))
+  # The empty .docx files cite no figure.
+  expect_identical(failed_rules(found), "display_numbering")
   expect_rule_green("manual_manuscript_names", found)
 
-  q <- local_project_20()
+  q <- local_project()
   write_lines(q$home, "manuscript/manual/v02_AB.docx", "")
   write_lines(q$home, "manuscript/manual/v02_AB_si.docx", "")
   found <- project_findings(q$home)
@@ -448,7 +383,7 @@ test_that("a manual manuscript with a suffix that is not one lower-case word fai
     "v02_AB_si_2.docx",
     "v02_AB-si.docx"
   )) {
-    p <- local_project_20()
+    p <- local_project()
     write_lines(p$home, file.path("manuscript", "manual", name), "")
     found <- project_findings(p$home)
     expect_true(
@@ -461,11 +396,11 @@ test_that("a manual manuscript with a suffix that is not one lower-case word fai
   }
 })
 
-test_that("under house_2026_11_26 a pbn::txt() call in manuscript/built/v02/ with another version fails built_reads_own_version, and under house_2026_11_20 it is not read", {
-  p <- local_project_20()
+test_that("a pbn::txt() call in manuscript/built/v02/ with another version fails built_reads_own_version", {
+  p <- local_project()
   write_lines(
     p$home,
-    "manuscript/built/v02/text.qmd",
+    "manuscript/built/v02/resources/text.qmd",
     c(
       "```{r}",
       "a <- pbn::txt(\"Effect\", version = \"v02\")",
@@ -475,19 +410,14 @@ test_that("under house_2026_11_26 a pbn::txt() call in manuscript/built/v02/ wit
     )
   )
   expect_identical(
-    rows_20(p$home, "built_reads_own_version")$status,
-    "PASS"
-  )
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
-  expect_identical(
     rows_20(p$home, "built_reads_own_version"),
     data.frame(
       status = "FAIL",
-      path = "manuscript/built/v02/text.qmd",
+      path = "manuscript/built/v02/resources/text.qmd",
       detail = with_fix(
         "built_reads_own_version",
         paste0(
-          "manuscript/built/v02/text.qmd: a manuscript in ",
+          "manuscript/built/v02/resources/text.qmd: a manuscript in ",
           "manuscript/built/v02/ reads only the version \"v02\", and these ",
           "calls do not: pbn::txt(\"x\", version = \"v01\")"
         )
@@ -497,12 +427,11 @@ test_that("under house_2026_11_26 a pbn::txt() call in manuscript/built/v02/ wit
   )
 })
 
-test_that("under house_2026_11_26 manuscript_reads_real fails a pbn::txt() call with an argument that txt() does not take, and passes the others", {
-  p <- local_project_20()
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
+test_that("manuscript_reads_real fails a pbn::txt() call with an argument that txt() does not take, and passes the others", {
+  p <- local_project()
   write_lines(
     p$home,
-    "manuscript/built/v01/text.R",
+    "manuscript/built/v01/resources/text.R",
     c(
       "a <- pbn::txt(\"Effect\", version = \"v01\")",
       "b <- pbn::txt(\"Effect\", scenario = \"null\", version = \"v01\")"
@@ -512,11 +441,11 @@ test_that("under house_2026_11_26 manuscript_reads_real fails a pbn::txt() call 
     rows_20(p$home, "manuscript_reads_real"),
     data.frame(
       status = "FAIL",
-      path = "manuscript/built/v01/text.R",
+      path = "manuscript/built/v01/resources/text.R",
       detail = with_fix(
         "manuscript_reads_real",
         paste0(
-          "manuscript/built/v01/text.R: pbn::txt() with an argument that it ",
+          "manuscript/built/v01/resources/text.R: pbn::txt() with an argument that it ",
           "does not take: pbn::txt(\"Effect\", scenario = \"null\", version = ",
           "\"v01\"). A manuscript reads only scenario \"real\""
         )
@@ -524,7 +453,11 @@ test_that("under house_2026_11_26 manuscript_reads_real fails a pbn::txt() call 
     ),
     ignore_attr = TRUE
   )
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_25")
+  write_lines(
+    p$home,
+    "manuscript/built/v01/resources/text.R",
+    "a <- pbn::txt(\"Effect\", version = \"v01\")"
+  )
   found <- project_findings(p$home)
   expect_identical(found$status[found$rule == "manuscript_reads_real"], "PASS")
   expect_rule_green("manuscript_reads_real", found)

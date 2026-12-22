@@ -148,9 +148,10 @@ test_that("show_blocks and show_block print FAKE REAL DATA for real results from
     p$home,
     "v01_functions/blocks.R",
     c(
-      "blocks <- list(\"Lines\" = function(results) c(\"a\", \"b\"))"
+      "blocks <- list(\"Lines\" = pbn::block(function(results) data.frame(line = c(\"a\", \"b\")), format = \"lines_of\"))"
     )
   )
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   save_run(p, only = c("real", "known"), fake_real_data = TRUE)
   out <- utils::capture.output(show_blocks())
   expect_identical(out[2], "FAKE REAL DATA")
@@ -225,7 +226,7 @@ test_that("check_one_file passes a project on fake real data: the fresh run has 
   run <- readLines(file.path(p$home, "v01_run.R"))
   i <- init_line(run)
   run[i] <- sub("))$", "), fake_real_data = TRUE)", run[i])
-  writeLines(run, file.path(p$home, "v01_run.R"))
+  writeLines(without_copy(run), file.path(p$home, "v01_run.R"))
   res <- run_script(p$home)
   expect_identical(res$status, 0L, info = res$stdout)
   real <- qs2::qs_read(file.path(p$home, "v01_results", "real", "results.qs2"))
@@ -292,8 +293,9 @@ test_that("make_outputs and stamp_fake take fake real data from the manifest of 
   write_lines(
     p$home,
     "v01_functions/blocks.R",
-    "blocks <- list(\"Lines\" = function(results) c(\"a\", \"b\"))"
+    "blocks <- list(\"Lines\" = pbn::block(function(results) data.frame(line = c(\"a\", \"b\")), format = \"lines_of\"))"
   )
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   init(p, fake_real_data = TRUE)
   expect_false(any(utils::capture.output(show_block(1)) == "FAKE REAL DATA"))
   save_run(p, only = c("real", "known"), fake_real_data = TRUE)

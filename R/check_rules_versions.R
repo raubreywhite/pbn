@@ -1,7 +1,6 @@
 # The rules of check_project() that keep each version of a project to its
 # own files: frozen_versions_unchanged, no_cross_version_reads and
-# no_escape_hatches, with freeze_version(). The set house_2026_11_19 brought
-# them. Each rule parses the files and runs no code of them.
+# no_escape_hatches, with freeze_version(). Each rule parses the files and runs no code of them.
 
 # The file of freeze_version() at the top level of a project.
 frozen_pattern <- "^v[0-9]{2}_frozen\\.md5$"

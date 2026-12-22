@@ -91,8 +91,7 @@ cannot change the results, which is when each of these holds:
 
 Otherwise
 \code{source_md5} holds it, also when the rule \code{blocks_list} of
-\code{\link[=check_project]{check_project()}} is \code{warn} or \code{off}. From the rule set
-\code{house_2026_11_26}, \code{\link[=initialize_project]{initialize_project()}} also leaves out
+\code{\link[=check_project]{check_project()}} is \code{warn} or \code{off}. \code{\link[=initialize_project]{initialize_project()}} also leaves out
 \verb{<version>_functions/formatters.R}, the formatters of \code{\link[=block]{block()}}, under
 the same conditions. Its only shape is a name assigned to
 \verb{function(...)}, and only \code{blocks.R} MAY use its names. A change of a blocks file of that
@@ -426,7 +425,7 @@ the section Stacking.
 home <- file.path(tempdir(), "pbn_save_example")
 dir.create(file.path(home, "v01_functions"), recursive = TRUE)
 dir.create(file.path(home, "data"))
-writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
+writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
 writeLines("# The run script.", file.path(home, "v01_run.R"))
 writeLines(
   c(

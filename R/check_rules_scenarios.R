@@ -2,7 +2,7 @@
 # writes, the manuscript that MUST read the real results only, and the names
 # of the output of fake data. The rules of the one version counter of the
 # manuscripts are here too: built_reads_own_version, built_has_run and
-# manual_not_ahead. The set house_2026_11_20 brought them.
+# manual_not_ahead.
 
 rule_scenario_checks <- function(path) {
   rule <- "scenario_checks"
@@ -67,11 +67,10 @@ manuscript_files <- function(path) {
 }
 
 # The rule manuscript_reads_real: each read_results() call of a file in
-# manuscript/built/ reads the scenario "real". From the rule set
-# house_2026_11_26 of `set`, a pbn::txt() call counts too. txt() reads the
+# manuscript/built/ reads the scenario "real". A pbn::txt() call counts too. txt() reads the
 # real blocks only, so a txt() call fails when its arguments do not match
 # txt(), for example with an argument scenario.
-rule_manuscript_reads_real <- function(path, set = "house_2026_11_17") {
+rule_manuscript_reads_real <- function(path) {
   rule <- "manuscript_reads_real"
   out <- list()
   for (f in manuscript_files(path)) {
@@ -90,19 +89,17 @@ rule_manuscript_reads_real <- function(path, set = "house_2026_11_17") {
         paste(unique(bad), collapse = ", ")
       )
     }
-    if (needs_pbn_blocks(set)) {
-      texts <- find_calls(exprs, is_txt_call)
-      odd <- vapply(texts, txt_scenario, character(1))
-      odd <- odd[odd != "\"real\""]
-      if (length(odd) > 0) {
-        found <- c(
-          found,
-          paste0(
-            "pbn::txt() with an argument that it does not take: ",
-            paste(unique(odd), collapse = ", ")
-          )
+    texts <- find_calls(exprs, is_txt_call)
+    odd <- vapply(texts, txt_scenario, character(1))
+    odd <- odd[odd != "\"real\""]
+    if (length(odd) > 0) {
+      found <- c(
+        found,
+        paste0(
+          "pbn::txt() with an argument that it does not take: ",
+          paste(unique(odd), collapse = ", ")
         )
-      }
+      )
     }
     if (length(found) > 0) {
       out[[f]] <- project_row(
@@ -132,10 +129,10 @@ version_number <- function(x) {
 
 # The rule built_reads_own_version: each read_results() call of a file in
 # manuscript/built/vNN/ has the version argument "vNN", the string. A
-# variable, another string and a call without the version fail.
-# From the rule set house_2026_11_26 of `set`, each pbn::txt() and each
-# pbn::read_blocks() call has the version argument "vNN" too.
-rule_built_reads_own_version <- function(path, set = "house_2026_11_17") {
+# variable, another string and a call without the version fail. Each
+# pbn::txt() and each pbn::read_blocks() call has the version argument "vNN"
+# too.
+rule_built_reads_own_version <- function(path) {
   rule <- "built_reads_own_version"
   files <- manuscript_files(path)
   files <- files[grepl(built_version_pattern, files)]
@@ -148,17 +145,14 @@ rule_built_reads_own_version <- function(path, set = "house_2026_11_17") {
     }
     own <- sub(built_version_pattern, "\\1", f)
     calls <- find_calls(exprs, is_read_results_call)
-    versions <- lapply(calls, read_version)
-    if (needs_pbn_blocks(set)) {
-      texts <- find_calls(exprs, is_txt_call)
-      reads <- find_calls(exprs, is_read_blocks_call)
-      calls <- c(calls, texts, reads)
-      versions <- c(
-        versions,
-        lapply(texts, txt_version),
-        lapply(reads, read_blocks_version)
-      )
-    }
+    texts <- find_calls(exprs, is_txt_call)
+    reads <- find_calls(exprs, is_read_blocks_call)
+    versions <- c(
+      lapply(calls, read_version),
+      lapply(texts, txt_version),
+      lapply(reads, read_blocks_version)
+    )
+    calls <- c(calls, texts, reads)
     reads_own <- vapply(
       versions,
       function(v) return(identical(v, own)),
@@ -189,7 +183,7 @@ rule_built_reads_own_version <- function(path, set = "house_2026_11_17") {
   return(bind_rows(out))
 }
 
-# The rule built_reads_source, from the set house_2026_11_26: each file in
+# The rule built_reads_source: each file in
 # manuscript/built/vNN/ reads the numbers of the source of vNN. In a
 # one-file version, see is_one_file_version(), that is read_blocks() or
 # txt() of the real blocks.qs2 that import_blocks() wrote from real pages.
@@ -397,35 +391,16 @@ manual_si_files <- function(path) {
   return(files[grepl("_si\\.docx$", basename(files))])
 }
 
-# The PASS line of manual_has_supplement under the set `set`, for the entry
-# `entry` of the rules of the project.
-manual_has_supplement_pass <- function(entry, set = "house_2026_11_26") {
-  scope <- if (set_is_from(set, "house_2026_12_11")) {
-    " of the newest manual version NN"
-  } else {
-    ""
-  }
-  return(paste0(
-    "every manuscript/manual/vNN_<INITIALS>.docx",
-    scope,
-    " has a supplement manuscript/manual/vMM_<INITIALS>_si.docx of any ",
-    "initials with MM at or below NN"
-  ))
-}
-
-# The rule manual_has_supplement, from the set house_2026_11_26: each main
-# file vNN_X.docx of manuscript/manual/ has a supplement vMM_Y_si.docx with
-# MM at or below NN, whatever the initials Y. From the set house_2026_12_11
-# of `set`, only the main files of the newest manual version NN, because an
-# older manual cannot change.
-rule_manual_has_supplement <- function(path, set = "house_2026_11_26") {
+# The rule manual_has_supplement: each main file vNN_X.docx of the newest
+# manual version NN in manuscript/manual/ has a supplement vMM_Y_si.docx with
+# MM at or below NN, whatever the initials Y. An older manual cannot change,
+# so the rule does not read it.
+rule_manual_has_supplement <- function(path) {
   rule <- "manual_has_supplement"
   main <- manual_main_files(path)
   n <- version_number(basename(main))
-  if (set_is_from(set, "house_2026_12_11") && length(n) > 0) {
-    main <- main[n == max(n)]
-    n <- n[n == max(n)]
-  }
+  main <- main[n %in% max(n, 0L)]
+  n <- version_number(basename(main))
   si <- version_number(basename(manual_si_files(path)))
   bad <- main[vapply(n, function(x) return(!any(si <= x)), logical(1))]
   return(project_row(
@@ -443,7 +418,7 @@ rule_manual_has_supplement <- function(path, set = "house_2026_11_26") {
   ))
 }
 
-# The rule manual_si_has_main, from the set house_2026_11_26: each
+# The rule manual_si_has_main: each
 # supplement vNN_X_si.docx of manuscript/manual/ has the main file
 # vNN_X.docx, with the same version and the same initials.
 rule_manual_si_has_main <- function(path) {
@@ -673,11 +648,11 @@ rule_real_results_are_fake <- function(path) {
   return(bind_rows(out))
 }
 
-# The rule results_current of the set house_2026_11_28: a finding for each
+# The rule results_current: a finding for each
 # vNN_results/<scenario>/results.qs2 of the newest version on the disk, see
 # newest_results_on_disk(), whose manifest$source_md5 differs from the md5
 # of the run script and the functions folder on the disk now. Both sides go
-# through manifest_md5_of() under the set `set`, so the files that cannot
+# through manifest_md5_of(), so the files that cannot
 # change the results do not count, also in the manifest of an older pbn.
 # The two vectors, sorted by name, MUST be identical, so a name twice in
 # the manifest fails too. first_changed_file() only names the file. The rule keeps
@@ -685,7 +660,7 @@ rule_real_results_are_fake <- function(path) {
 # results_gitexclude.qs2, which MAY hold data for each person. A file that
 # qs2 cannot read, or a manifest without md5 values, gives no finding here,
 # because results_contract checks the shape.
-rule_results_current <- function(path, set = "house_2026_11_28") {
+rule_results_current <- function(path) {
   rule <- "results_current"
   files <- newest_results_on_disk(path)
   out <- list()
@@ -698,8 +673,8 @@ rule_results_current <- function(path, set = "house_2026_11_28") {
       next
     }
     version <- substr(f, 1, 3)
-    now <- manifest_md5_of(path, version, source_md5(path, version), set)
-    recorded <- manifest_md5_of(path, version, recorded, set)
+    now <- manifest_md5_of(path, version, source_md5(path, version))
+    recorded <- manifest_md5_of(path, version, recorded)
     if (!identical(by_name(recorded), by_name(now))) {
       first <- first_changed_file(recorded, now)
       out[[f]] <- project_row(

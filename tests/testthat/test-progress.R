@@ -101,11 +101,18 @@ test_that("the display gets each analysis once, with 1 and 2 workers, and not th
     # Each line starts with the time since the start of the run.
     done_lines <- grep("done in", out, value = TRUE)
     expect_match(done_lines, "^pbn: \\[[0-9]+s\\] ")
-    expect_identical(
-      sub(" in [0-9]+s$", "", sub("^pbn: \\[[0-9]+s\\] ", "pbn: ", done_lines)),
-      c("pbn: real 2/2 analyses, done", "pbn: null 6/6 analyses, done"),
-      info = paste("workers:", workers)
+    ended <- sub(
+      " in [0-9]+s$",
+      "",
+      sub("^pbn: \\[[0-9]+s\\] ", "pbn: ", done_lines)
     )
+    want <- c("pbn: real 2/2 analyses, done", "pbn: null 6/6 analyses, done")
+    # With 2 workers, either scenario MAY end first.
+    if (workers == 1) {
+      expect_identical(ended, want)
+    } else {
+      expect_identical(sort(ended), sort(want))
+    }
     expect_length(r, 12)
   }
 })

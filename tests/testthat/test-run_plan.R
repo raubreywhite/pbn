@@ -692,6 +692,57 @@ test_that("make_cluster starts the workers with 1 thread for OpenMP and BLAS, an
   expect_identical(Sys.getenv("MKL_NUM_THREADS", unset = "unset"), "unset")
 })
 
+test_that("make_cluster tries another port when another process listens on the first one", {
+  # The port that parallel::makePSOCKcluster() picks for this R session.
+  first <- getFromNamespace("defaultClusterOptions", "parallel")$port
+  busy <- serverSocket(first)
+  withr::defer(close(busy))
+  # An error of make_cluster() is a value here, so that the assertions fail
+  # and not the call.
+  cl <- tryCatch(make_cluster(1), error = function(e) return(e))
+  started <- inherits(cl, "cluster")
+  if (started) {
+    withr::defer(parallel::stopCluster(cl))
+  }
+  port <- if (started) {
+    as.integer(sub("^.*:", "", summary(cl[[1]]$con)$description))
+  } else {
+    conditionMessage(cl)
+  }
+  expect_true(port %in% setdiff(11000:11999, first), info = paste("got:", port))
+  expect_identical(if (started) parallel::clusterEvalQ(cl, 1 + 1), list(2))
+})
+
+test_that("make_cluster stops with the error of the port after other_ports more tries, draws no random number, and tries once for another error", {
+  ports <- list()
+  local_mocked_bindings(
+    makePSOCKcluster = function(workers, port = NA_integer_) {
+      ports <<- c(ports, port)
+      serverSocket <- function(port) stop("the port is taken")
+      return(serverSocket(port = port))
+    },
+    .package = "parallel"
+  )
+  set.seed(1)
+  seed <- .Random.seed
+  expect_error(make_cluster(2), "the port is taken", fixed = TRUE)
+  expect_identical(.Random.seed, seed)
+  # The first try leaves the port to parallel.
+  expect_identical(ports[[1]], NA_integer_)
+  expect_length(ports, 1 + other_ports)
+  expect_identical(anyDuplicated(unlist(ports)), 0L)
+  calls <- 0
+  local_mocked_bindings(
+    makePSOCKcluster = function(workers, port = NA_integer_) {
+      calls <<- calls + 1
+      stop("another fault")
+    },
+    .package = "parallel"
+  )
+  expect_error(make_cluster(2), "another fault", fixed = TRUE)
+  expect_identical(calls, 1)
+})
+
 test_that("single_thread sets data.table to 1 thread and the thread variables to 1 in the R session that runs it", {
   withr::local_envvar(
     OMP_NUM_THREADS = "3",

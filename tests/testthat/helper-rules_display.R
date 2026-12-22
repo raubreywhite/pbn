@@ -1,15 +1,6 @@
-# The fixture helpers of the rule display_numbering, for the tests of the
-# set house_2026_11_27 and of the Extended Data series. testthat sources
+# The fixture helpers of the rule display_numbering, for its tests and
+# those of the Extended Data series. testthat sources
 # this file before each test file.
-
-# A synthetic project of local_project() on the set house_2026_11_27,
-# without the manual manuscript, so that it has no manuscript.
-local_project_27 <- function(env = parent.frame()) {
-  p <- local_project(env = env)
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_27")
-  unlink(file.path(p$home, "manuscript", "manual", "v01_AB.docx"))
-  return(p)
-}
 
 # The CRC-32 of the raw vector `bytes`, as a double. R has no unsigned
 # 32-bit integer, so each step works on the two 16-bit halves.

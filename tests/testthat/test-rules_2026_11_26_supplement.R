@@ -1,6 +1,4 @@
-# The rules manual_has_supplement and manual_si_has_main of the set
-# house_2026_11_26, moved from test-rules_2026_11_26.R to keep each file
-# under 1000 code lines.
+# The rules manual_has_supplement and manual_si_has_main.
 
 # The manual manuscripts `files` in manuscript/manual/ of `home`, and no
 # other file there.
@@ -30,7 +28,7 @@ supplement_rows <- function(home) {
 }
 
 test_that("manual_has_supplement fails a main manual file with no _si file at or below its version, and names the file to add", {
-  p <- local_project_26()
+  p <- local_project()
   write_manual(p$home, "v01_AB.docx")
   expect_identical(
     supplement_rows(p$home),
@@ -73,7 +71,7 @@ test_that("manual_has_supplement fails a main manual file with no _si file at or
 })
 
 test_that("v02_AB.docx, v02_AB_si.docx and v03_CD.docx pass both rules, because the _si file of v02 covers v03 whatever its initials", {
-  p <- local_project_26()
+  p <- local_project()
   write_manual(p$home, c("v02_AB.docx", "v02_AB_si.docx", "v03_CD.docx"))
   found <- project_findings(p$home)
   expect_identical(
@@ -87,25 +85,19 @@ test_that("v02_AB.docx, v02_AB_si.docx and v03_CD.docx pass both rules, because 
   expect_rule_green("manual_si_has_main", found)
   expect_rule_green("manual_has_supplement", found)
   # The _si file of v02 does not cover v01.
-  write_manual(p$home, c("v01_CD.docx", "v02_AB.docx", "v02_AB_si.docx"))
+  write_manual(p$home, c("v01_CD.docx", "v02_AB_si.docx"))
   expect_identical(
-    supplement_rows(p$home),
+    supplement_rows(p$home)[1, ],
     data.frame(
-      rule = c("manual_has_supplement", "manual_si_has_main"),
-      status = c("FAIL", "PASS"),
-      path = c("manuscript/manual/v01_CD.docx", ""),
-      detail = c(
-        with_fix(
-          "manual_has_supplement",
-          paste0(
-            "manuscript/manual/v01_CD.docx: there is no supplement ",
-            "manuscript/manual/vMM_<INITIALS>_si.docx of any initials with MM ",
-            "at or below 01"
-          )
-        ),
-        paste(
-          "every manuscript/manual/vNN_<INITIALS>_si.docx has the main file",
-          "manuscript/manual/vNN_<INITIALS>.docx"
+      rule = "manual_has_supplement",
+      status = "FAIL",
+      path = "manuscript/manual/v01_CD.docx",
+      detail = with_fix(
+        "manual_has_supplement",
+        paste0(
+          "manuscript/manual/v01_CD.docx: there is no supplement ",
+          "manuscript/manual/vMM_<INITIALS>_si.docx of any initials with MM ",
+          "at or below 01"
         )
       )
     ),
@@ -114,7 +106,7 @@ test_that("v02_AB.docx, v02_AB_si.docx and v03_CD.docx pass both rules, because 
 })
 
 test_that("manual_si_has_main fails v02_AB_si.docx beside v03_AB.docx without v02_AB.docx, and an _si file with no main file at all", {
-  p <- local_project_26()
+  p <- local_project()
   write_manual(p$home, c("v02_AB_si.docx", "v03_AB.docx"))
   expect_identical(
     supplement_rows(p$home),
@@ -124,7 +116,8 @@ test_that("manual_si_has_main fails v02_AB_si.docx beside v03_AB.docx without v0
       path = c("", "manuscript/manual/v02_AB_si.docx"),
       detail = c(
         paste(
-          "every manuscript/manual/vNN_<INITIALS>.docx has a supplement",
+          "every manuscript/manual/vNN_<INITIALS>.docx of the newest manual",
+          "version NN has a supplement",
           "manuscript/manual/vMM_<INITIALS>_si.docx of any initials with MM at",
           "or below NN"
         ),
@@ -173,12 +166,12 @@ test_that("manual_si_has_main fails v02_AB_si.docx beside v03_AB.docx without v0
 })
 
 test_that("rules: manual_has_supplement: off gives OFF, and an allow entry of the path of the main file leaves no FAIL", {
-  p <- local_project_26()
+  p <- local_project()
   write_manual(p$home, "v01_AB.docx")
   write_lines(
     p$home,
     "pbn.yml",
-    c("extends: house_2026_11_26", "rules:", "  manual_has_supplement: off")
+    c(house_line, "rules:", "  manual_has_supplement: off")
   )
   expect_identical(
     supplement_rows(p$home)[1, c("rule", "status", "path", "detail")],
@@ -194,7 +187,7 @@ test_that("rules: manual_has_supplement: off gives OFF, and an allow entry of th
     p$home,
     "pbn.yml",
     c(
-      "extends: house_2026_11_26",
+      house_line,
       "allow:",
       "  manual_has_supplement: [manuscript/manual/v01_AB.docx]"
     )
@@ -221,7 +214,7 @@ test_that("rules: manual_has_supplement: off gives OFF, and an allow entry of th
 })
 
 test_that("the supplement rules ignore manuscript/draft/: a draft main without _si and a draft _si without main give no finding", {
-  p <- local_project_26()
+  p <- local_project()
   write_manual(p$home, c("v02_AB.docx", "v02_AB_si.docx"))
   write_lines(p$home, "manuscript/draft/v03_CD.docx", "")
   write_lines(p$home, "manuscript/draft/v03_EF_si.docx", "")
@@ -238,27 +231,8 @@ test_that("the supplement rules ignore manuscript/draft/: a draft main without _
   expect_false(any(startsWith(rows$path, "manuscript/draft/")))
 })
 
-test_that("under house_2026_11_25 the same projects give no row of manual_has_supplement or manual_si_has_main", {
-  p <- local_project_26()
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_25")
-  for (files in list("v01_AB.docx", c("v02_AB_si.docx", "v03_AB.docx"))) {
-    write_manual(p$home, files)
-    # supplement_rows() gives one row "error" when project_findings() stops.
-    expect_identical(nrow(supplement_rows(p$home)), 0L)
-  }
-  expect_false(any(
-    supplement_rules %in% names(read_house_set("house_2026_11_25"))
-  ))
-})
-
-test_that("from house_2026_12_11, manual_has_supplement reads only the main files of the newest manual version, so an older manual without a supplement passes", {
-  p <- local_project_26()
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_11")
-  # The set has the rules and the levels of house_2026_12_10.
-  expect_identical(
-    read_house_set("house_2026_12_11"),
-    read_house_set("house_2026_12_10")
-  )
+test_that("manual_has_supplement reads only the main files of the newest manual version, so an older manual without a supplement passes", {
+  p <- local_project()
   newest_pass <- paste(
     "every manuscript/manual/vNN_<INITIALS>.docx of the newest manual",
     "version NN has a supplement manuscript/manual/vMM_<INITIALS>_si.docx",
@@ -293,12 +267,4 @@ test_that("from house_2026_12_11, manual_has_supplement reads only the main file
   # An older supplement still covers the newest version.
   write_manual(p$home, c("v01_AB.docx", "v01_AB_si.docx", "v03_CD.docx"))
   expect_identical(supplement_rows(p$home)$status, c("PASS", "PASS"))
-  # The set house_2026_12_10 keeps reading every main file.
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_10")
-  write_manual(p$home, c("v01_CD.docx", "v02_AB.docx", "v02_AB_si.docx"))
-  expect_identical(
-    supplement_rows(p$home)[, c("status", "path")],
-    data.frame(status = c("FAIL", "PASS"), path = c("manuscript/manual/v01_CD.docx", "")),
-    ignore_attr = TRUE
-  )
 })

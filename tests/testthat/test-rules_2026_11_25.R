@@ -1,17 +1,6 @@
-# The set house_2026_11_25: the rules no_plot_title, no_plot_subtitle and
-# no_plot_caption. A figure has no title, no subtitle and no caption, because
-# its legend belongs in the manuscript. The projects of house_2026_11_20 see
-# none of it.
-
-# A synthetic project of local_project() on the set house_2026_11_25. The
-# manual manuscript v01_AB.docx of local_project() is at the newest run v01,
-# so manual_not_ahead fails it. This project has no manual manuscript.
-local_project_25 <- function(env = parent.frame()) {
-  p <- local_project(env = env)
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_25")
-  unlink(file.path(p$home, "manuscript", "manual", "v01_AB.docx"))
-  return(p)
-}
+# The rules no_plot_title, no_plot_subtitle and no_plot_caption. A figure has
+# no title, no subtitle and no caption, because its legend belongs in the
+# manuscript.
 
 # The status and the detail of each finding of the rule `rule` in `home`.
 rows_25 <- function(home, rule) {
@@ -60,39 +49,13 @@ figure_pass_lines <- c(
   "}"
 )
 
-test_that("house_2026_11_25 is house_2026_11_20 with three new rules at fail, and a new pbn.yml and create_project() name the newest set", {
-  old <- read_house_set("house_2026_11_20")
-  new <- read_house_set("house_2026_11_25")
-  expect_identical(new[names(old)], old)
-  expect_identical(
-    names(new),
-    intersect(names(project_rules()), c(names(old), rules_2026_11_25))
-  )
-  expect_identical(setdiff(names(new), names(old)), rules_2026_11_25)
-  expect_identical(
-    vapply(new[rules_2026_11_25], function(r) return(r$level), character(1)),
-    c(
-      no_plot_title = "fail",
-      no_plot_subtitle = "fail",
-      no_plot_caption = "fail"
-    )
-  )
-  expect_false(any(vapply(
-    new[rules_2026_11_25],
-    function(r) return(r$locked),
-    logical(1)
-  )))
-  expect_identical(starter_line(), "extends: house_2026_12_12")
-  expect_identical(create_project_set, "house_2026_12_11")
-})
-
-test_that("a project on house_2026_11_25 without a figure text passes every rule, and the new rules print their PASS lines", {
-  p <- local_project_25()
+test_that("a project without a figure text passes every rule, and the three rules print their PASS lines", {
+  p <- local_project()
   write_lines(p$home, "v01_functions/figure.R", figure_pass_lines)
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(
-    found$detail[found$rule %in% rules_2026_11_25],
+    found$detail[found$rule %in% plot_text_rules],
     c(
       "no .R file outside the older versions gives a figure a title",
       "no .R file outside the older versions gives a figure a subtitle",
@@ -102,7 +65,7 @@ test_that("a project on house_2026_11_25 without a figure text passes every rule
 })
 
 test_that("the rules match the arguments of a call as R does: by name, by a part of a name and by position", {
-  p <- local_project_25()
+  p <- local_project()
   write_lines(
     p$home,
     "adhoc/sketch.R",
@@ -153,7 +116,7 @@ test_that("the rules match the arguments of a call as R does: by name, by a part
 })
 
 test_that("no_plot_title, no_plot_subtitle and no_plot_caption fail each place that sets their element, and pass NULL, other arguments, theme elements and other functions", {
-  p <- local_project_25()
+  p <- local_project()
   write_lines(p$home, "v01_functions/figure.R", figure_lines)
   found <- project_findings(p$home)
   expect_identical(
@@ -195,23 +158,23 @@ test_that("no_plot_title, no_plot_subtitle and no_plot_caption fail each place t
     )
   )
   expect_identical(
-    unique(found$status[found$rule %in% rules_2026_11_25]),
+    unique(found$status[found$rule %in% plot_text_rules]),
     "FAIL"
   )
   # The same figure without its texts passes each rule.
   write_lines(p$home, "v01_functions/figure.R", figure_pass_lines)
   found <- project_findings(p$home)
   expect_identical(
-    found$status[found$rule %in% rules_2026_11_25],
+    found$status[found$rule %in% plot_text_rules],
     rep("PASS", 3)
   )
-  for (rule in rules_2026_11_25) {
+  for (rule in plot_text_rules) {
     expect_rule_green(rule, found)
   }
 })
 
 test_that("each rule reads the .R files of no_absolute_paths: not the file of to_one_file(), and not a file that R cannot parse", {
-  p <- local_project_25()
+  p <- local_project()
   write_lines(p$home, "v01_one_file.R", "q <- ggplot2::labs(title = \"Risk\")")
   write_lines(p$home, "adhoc/broken.R", c("labs(title = \"Risk\"", "x <- ("))
   write_lines(p$home, "manuscript/built/v01/figure.R", "q <- ggtitle(\"Risk\")")
@@ -226,13 +189,13 @@ test_that("each rule reads the .R files of no_absolute_paths: not the file of to
 })
 
 test_that("pbn.yml turns each rule off on its own, and allows a path for each", {
-  p <- local_project_25()
+  p <- local_project()
   write_lines(p$home, "v01_functions/figure.R", figure_lines)
   write_lines(
     p$home,
     "pbn.yml",
     c(
-      "extends: house_2026_11_25",
+      house_line,
       "rules:",
       "  no_plot_title: off",
       "  no_plot_subtitle: warn",
@@ -268,7 +231,7 @@ test_that("pbn.yml turns each rule off on its own, and allows a path for each", 
     p$home,
     "pbn.yml",
     c(
-      "extends: house_2026_11_25",
+      house_line,
       "rules:",
       "  no_plot_title: off",
       "  no_plot_subtitle: off",
@@ -280,7 +243,7 @@ test_that("pbn.yml turns each rule off on its own, and allows a path for each", 
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(
-    found$status[found$rule %in% rules_2026_11_25],
+    found$status[found$rule %in% plot_text_rules],
     rep("OFF", 3)
   )
   expect_identical(
@@ -291,33 +254,6 @@ test_that("pbn.yml turns each rule off on its own, and allows a path for each", 
         "pbn.yml: the entry allow: no_plot_title: v01_functions/figure.R ",
         "matches no finding, because the rule is off"
       )
-    )
-  )
-})
-
-test_that("a project on house_2026_11_20 runs none of the three rules, and its pbn.yml cannot name one", {
-  p <- local_project_25()
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_20")
-  write_lines(p$home, "v01_functions/figure.R", figure_lines)
-  found <- project_findings(p$home)
-  expect_identical(failed_rules(found), character(0))
-  expect_false(any(rules_2026_11_25 %in% found$rule))
-  expect_identical(
-    unique(found$rule),
-    names(read_house_set("house_2026_11_20"))
-  )
-  write_lines(
-    p$home,
-    "pbn.yml",
-    c("extends: house_2026_11_20", "rules:", "  no_plot_caption: off")
-  )
-  err <- tryCatch(read_rules(p$home), error = function(e) return(e))
-  expect_identical(
-    conditionMessage(err),
-    paste0(
-      "pbn.yml: rules: no_plot_caption is not a rule of the set ",
-      "house_2026_11_20. The oldest set with it is house_2026_11_25. To use ",
-      "it, change extends: to that set or a newer one."
     )
   )
 })

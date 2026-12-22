@@ -1,5 +1,4 @@
-# The rule figures_from_blocks of check_project(), from the set
-# house_2026_12_03: each figure of the output is a block figure, see
+# The rule figures_from_blocks of check_project(): each figure of the output is a block figure, see
 # figure(). The rule reads the disk, because git ignores the results
 # folder, and it reads blocks.R without running code.
 
@@ -50,7 +49,7 @@ block_figure_names <- function(file) {
   return(as.character(names(figure_names_by_block(file))))
 }
 
-# The rule figures_drawn, from the set house_2026_12_10. When
+# The rule figures_drawn. When
 # vNN_results/real/blocks.qs2 of the newest run version exists, a finding
 # for each figure of a pbn::block() in vNN_functions/blocks.R that is not
 # drawn from it: no file <name>.pdf or <name>.png in the output folder of

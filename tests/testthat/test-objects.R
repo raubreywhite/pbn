@@ -67,8 +67,9 @@ test_that("an analysis that adds an index to a data.table of CFG fails, with 1 a
   skip_if_pbn_not_installed()
   # data.table adds the index once. With 1 worker the first peek adds it in
   # this R session, and the run stops there. With 2 workers each of the 3
-  # futures gets its own copy of CFG, one for each simulation, so a peek of
-  # another simulation MAY fail before its worker sees the stop.
+  # futures gets its own copy of CFG, one for each simulation. So the peek of
+  # each simulation MAY fail, and any of them MAY be the first, which stops
+  # the others.
   for (workers in 1:2) {
     p <- local_index_project()
     sourced <- init(p)
@@ -87,7 +88,12 @@ test_that("an analysis that adds an index to a data.table of CFG fails, with 1 a
       info = paste("workers:", workers)
     )
     failed <- grep("^pbn: the analysis", out, value = TRUE)
-    expect_true("pbn: the analysis null__sim_0001__peek__1 failed:" %in% failed)
+    if (workers == 1) {
+      expect_identical(
+        failed,
+        "pbn: the analysis null__sim_0001__peek__1 failed:"
+      )
+    }
     expect_match(
       failed,
       "^pbn: the analysis null__sim_000[1-3]__peek__1 failed:$"
@@ -151,8 +157,17 @@ test_that("a data function that changes CFG fails each analysis that gets its da
       "v01_functions/zz_data_peek.R",
       c(
         "data_peek <- function(scenario, sim) {",
-        "  # In null, an index on var in simulation 1.",
+        "  # In null, an index on var in simulation 1. The other simulations",
+        "  # wait until the run knows of its failure: run_failed() creates the",
+        "  # folder stop_path.",
         "  if (scenario == \"null\" && sim == 1) CFG$vars[var == \"y\", type]",
+        "  if (scenario == \"null\" && sim > 1) {",
+        "    deadline <- Sys.time() + 600",
+        "    while (!dir.exists(getOption(\"pbn.run\")$stop_path)) {",
+        "      if (Sys.time() > deadline) stop(\"null 1 did not fail within 10 minutes\")",
+        "      Sys.sleep(0.01)",
+        "    }",
+        "  }",
         "  return(data.frame(x = 1))",
         "}"
       )

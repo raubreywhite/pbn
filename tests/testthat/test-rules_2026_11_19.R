@@ -1,26 +1,7 @@
-# The set house_2026_11_19: the rules frozen_versions_unchanged,
-# no_cross_version_reads and no_escape_hatches, freeze_version() and
-# verify(). The rules readme_and_changelog, changelog_with_code and
-# comment_share are in test-rules_changelog.R. The projects of
-# house_2026_11_17 see none of it.
-
-# A synthetic project of local_project() on the set house_2026_11_19.
-local_project_19 <- function(env = parent.frame()) {
-  p <- local_project(env = env)
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_19")
-  return(p)
-}
-
-# The error of read_rules() on the project in `home`, whose pbn.yml then
-# holds `lines`.
-yml_error <- function(home, lines) {
-  write_lines(home, "pbn.yml", lines)
-  err <- tryCatch(read_rules(home), error = function(e) return(e))
-  if (!inherits(err, "error")) {
-    stop("read_rules() did not stop")
-  }
-  return(conditionMessage(err))
-}
+# The rules frozen_versions_unchanged, no_cross_version_reads and
+# no_escape_hatches, freeze_version() and verify(). The rules
+# readme_and_changelog, changelog_with_code and comment_share are in
+# test-rules_changelog.R.
 
 # The findings of the rule `rule` in the project in `home`.
 rule_rows <- function(home, rule) {
@@ -43,7 +24,8 @@ add_v02 <- function(
     "v02_run.R",
     c(
       "pbn::initialize_project(version = \"v02\", home = \".\", folders = c(main = \"x\"))",
-      run
+      run,
+      output_calls("v02")
     )
   )
   write_lines(home, "v02_functions/f.R", fun)
@@ -51,92 +33,7 @@ add_v02 <- function(
   return(invisible(home))
 }
 
-test_that("house_2026_11_19 is house_2026_11_17 with six new rules, at their levels", {
-  old <- read_house_set("house_2026_11_17")
-  new <- read_house_set("house_2026_11_19")
-  expect_identical(new[names(old)], old)
-  expect_identical(
-    vapply(new[rules_2026_11_19], function(r) return(r$level), character(1)),
-    c(
-      frozen_versions_unchanged = "fail",
-      readme_and_changelog = "fail",
-      changelog_with_code = "warn",
-      comment_share = "warn",
-      no_cross_version_reads = "fail",
-      no_escape_hatches = "warn"
-    )
-  )
-  expect_identical(new$comment_share$limit, 0.25)
-  expect_false(any(vapply(
-    new[rules_2026_11_19],
-    function(r) return(r$locked),
-    logical(1)
-  )))
-  expect_identical(starter_line(), "extends: house_2026_12_12")
-})
-
-test_that("a project on house_2026_11_17 runs none of the new rules, and its pbn.yml cannot name one", {
-  p <- local_project()
-  write_lines(
-    p$home,
-    "v01_functions/bad.R",
-    c(
-      "a <- tryCatch(1, error = function(e) 2)",
-      "b <- \"../v02_results/real\""
-    )
-  )
-  writeLines("x", file.path(p$home, "v01_frozen.md5"))
-  found <- project_findings(p$home)
-  # The rules of house_2026_11_20, house_2026_11_25, house_2026_11_26,
-  # house_2026_11_27, house_2026_11_28, house_2026_12_01 and
-  # house_2026_12_02 are newer still.
-  expect_identical(
-    unique(found$rule),
-    setdiff(
-      names(project_rules()),
-      c(
-        rules_2026_11_19,
-        "built_reads_own_version",
-        "built_has_run",
-        "manual_not_ahead",
-        rules_2026_11_25,
-        rules_2026_11_26,
-        "display_numbering",
-        rules_2026_11_28,
-        rules_2026_12_01,
-        rules_2026_12_02,
-        rules_2026_12_03,
-        rules_2026_12_10,
-        rules_2026_12_12
-      )
-    )
-  )
-  expect_false(any(rules_2026_11_19 %in% found$rule))
-  expect_identical(
-    found$detail[found$rule == "unknown_path"],
-    with_fix(
-      "unknown_path",
-      "v01_frozen.md5: the house layout does not name it"
-    )
-  )
-  want <- paste0(
-    " is not a rule of the set house_2026_11_17. The oldest set with it is ",
-    "house_2026_11_19. To use it, change extends: to that set or a newer one."
-  )
-  expect_identical(
-    yml_error(p$home, c(house_line, "rules:", "  no_escape_hatches: off")),
-    paste0("pbn.yml: rules: no_escape_hatches", want)
-  )
-  expect_identical(
-    yml_error(
-      p$home,
-      c(house_line, "allow:", "  no_cross_version_reads: [adhoc]")
-    ),
-    paste0("pbn.yml: allow: no_cross_version_reads", want)
-  )
-})
-
-test_that("no_local_copy_of_pbn_function fails a local verify() on house_2026_11_19 and passes it on house_2026_11_17", {
+test_that("no_local_copy_of_pbn_function fails a local verify() and freeze_version()", {
   p <- local_project()
   write_lines(
     p$home,
@@ -146,8 +43,6 @@ test_that("no_local_copy_of_pbn_function fails a local verify() on house_2026_11
       "freeze_version <- function(x) return(x)"
     )
   )
-  expect_identical(failed_rules(project_findings(p$home)), character(0))
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_19")
   expect_identical(
     rule_rows(p$home, "no_local_copy_of_pbn_function")$detail,
     with_fix(
@@ -158,7 +53,7 @@ test_that("no_local_copy_of_pbn_function fails a local verify() on house_2026_11
 })
 
 test_that("freeze_version writes the md5 of the run script and of each file under the functions folder, sorted, in the format of md5sum", {
-  p <- local_project_19()
+  p <- local_project()
   write_lines(p$home, "v01_functions/sub/deep.txt", "x")
   write_lines(p$home, "v01_functions/.hidden", "x")
   write_lines(p$home, "v02_functions/other.R", "x")
@@ -202,7 +97,7 @@ test_that("freeze_version writes the md5 of the run script and of each file unde
 })
 
 test_that("frozen_versions_unchanged passes a frozen version without a change, and a change of another version", {
-  p <- local_project_19()
+  p <- local_project()
   expect_identical(
     rule_rows(p$home, "frozen_versions_unchanged")$detail,
     paste(
@@ -220,17 +115,20 @@ test_that("frozen_versions_unchanged passes a frozen version without a change, a
     "PASS"
   )
   expect_rule_green("frozen_versions_unchanged", found)
-  # The file of freeze_version() is in the layout of house_2026_11_19.
+  # The file of freeze_version() is in the house layout.
   expect_identical(found[found$rule == "unknown_path", "status"], "PASS")
 })
 
 test_that("frozen_versions_unchanged fails each version but the newest without its vNN_frozen.md5, also after a delete, with the fix to freeze it", {
-  p <- local_project_19()
+  p <- local_project()
   add_v02(p$home)
   write_lines(
     p$home,
     "v03_run.R",
-    "pbn::initialize_project(version = \"v03\", home = \".\", folders = c(main = \"x\"))"
+    c(
+      "pbn::initialize_project(version = \"v03\", home = \".\", folders = c(main = \"x\"))",
+      output_calls("v03")
+    )
   )
   write_lines(p$home, "v03_functions/f.R", "f <- function() return(3)")
   cat("\n## v03\n", file = file.path(p$home, "CHANGELOG.md"), append = TRUE)
@@ -265,7 +163,7 @@ test_that("frozen_versions_unchanged fails each version but the newest without i
 })
 
 test_that("frozen_versions_unchanged fails a changed, an added and a removed file of a frozen version, and names each file", {
-  p <- local_project_19()
+  p <- local_project()
   freeze_version("v01", p$home)
   cat("x <- 2\n", file = file.path(p$home, "v01_run.R"), append = TRUE)
   write_lines(p$home, "v01_functions/new.R", "n <- function() return(1)")
@@ -324,7 +222,7 @@ write_line_ends <- function(file, eol) {
 }
 
 test_that("frozen_versions_unchanged passes a frozen .R file with CR LF line ends and the same text, and fails a change of the text", {
-  p <- local_project_19()
+  p <- local_project()
   files <- file.path(p$home, c("v01_run.R", "v01_functions/_cfg.R"))
   for (f in files) {
     write_line_ends(f, "\n")
@@ -356,7 +254,7 @@ test_that("frozen_versions_unchanged passes a frozen .R file with CR LF line end
 })
 
 test_that("frozen_versions_unchanged hashes each file that is not .R as its bytes, so CR LF line ends in a .csv or a .txt fail", {
-  p <- local_project_19()
+  p <- local_project()
   files <- c("v01_functions/lookup.csv", "v01_functions/notes.txt")
   write_lines(p$home, files[1], c("code,label", "1,a", "2,b"))
   write_lines(p$home, files[2], c("first line", "second line"))
@@ -384,7 +282,7 @@ test_that("frozen_versions_unchanged hashes each file that is not .R as its byte
 })
 
 test_that("no_escape_hatches warns on each call in a run script and a functions folder, with the file and the line", {
-  p <- local_project_19()
+  p <- local_project()
   write_lines(
     p$home,
     "v01_functions/hatches.R",
@@ -428,7 +326,7 @@ test_that("no_escape_hatches warns on each call in a run script and a functions 
     p$home,
     "pbn.yml",
     c(
-      "extends: house_2026_11_19",
+      house_line,
       "allow:",
       "  # The run script needs tryCatch() for a reason that pbn.yml states.",
       "  no_escape_hatches: [v01_run.R]"
@@ -445,7 +343,7 @@ test_that("no_escape_hatches warns on each call in a run script and a functions 
 })
 
 test_that("no_escape_hatches passes the words in a comment or a string, a variable named try, a call from another package and a file outside the version", {
-  p <- local_project_19()
+  p <- local_project()
   write_lines(
     p$home,
     "v01_functions/words.R",
@@ -477,7 +375,7 @@ test_that("no_escape_hatches passes the words in a comment or a string, a variab
 })
 
 test_that("no_cross_version_reads fails each string that names another version, an item of one, or adhoc/, with the file and the line", {
-  p <- local_project_19()
+  p <- local_project()
   add_v02(
     p$home,
     run = c(
@@ -521,7 +419,7 @@ test_that("no_cross_version_reads fails each string that names another version, 
 })
 
 test_that("no_cross_version_reads passes the own version, a comment, a column such as v01_age, adhoc in a sentence and a file outside the versions", {
-  p <- local_project_19()
+  p <- local_project()
   add_v02(
     p$home,
     run = c(
@@ -557,7 +455,7 @@ test_that("no_cross_version_reads passes the own version, a comment, a column su
 
 test_that("verify() runs a passing version and gives the verdict PASS, with status 0, no failed assertion and no FAIL", {
   skip_if_pbn_not_installed()
-  p <- local_project_19()
+  p <- local_project()
   out <- utils::capture.output(res <- verify_result("v01", p$home))
   expect_identical(res$status, 0L)
   expect_identical(nrow(res$assertions), 0L)
@@ -589,7 +487,7 @@ test_that("verify() runs a passing version and gives the verdict PASS, with stat
 
 test_that("verify() gives the verdict FAIL for a run with a failed assertion, with its status, the assertion and the FAIL of scenario_checks", {
   skip_if_pbn_not_installed()
-  p <- local_project_19()
+  p <- local_project()
   write_lines(
     p$home,
     "v01_functions/expect_known.R",
@@ -630,7 +528,7 @@ test_that("verify() gives the verdict FAIL for a run with a failed assertion, wi
 
 test_that("verify() under Rscript prints the verdict and ends with status 1 after a FAIL, and 0 after a PASS", {
   skip_if_pbn_not_installed()
-  p <- local_project_19()
+  p <- local_project()
   script <- file.path(p$root, "verify.R")
   writeLines("pbn::verify(\"v01\")", script)
   ok <- callr::rscript(
@@ -698,14 +596,15 @@ check_csv_lines <- function(scenario, pass) {
 
 test_that("verify() gives FAIL for a failed assertion of this run also when scenario_checks is off and the run ends with status 0", {
   skip_if_pbn_not_installed()
-  p <- local_project_19()
+  p <- local_project()
   write_lines(
     p$home,
     "pbn.yml",
     c(
-      "extends: house_2026_11_19",
+      house_line,
       "rules:",
-      "  scenario_checks: off"
+      "  scenario_checks: off",
+      "  built_outputs_current: off"
     )
   )
   write_run(
@@ -725,14 +624,15 @@ test_that("verify() gives FAIL for a failed assertion of this run also when scen
 
 test_that("verify() reads only the check.csv files of this run, and passes a run whose own files pass", {
   skip_if_pbn_not_installed()
-  p <- local_project_19()
+  p <- local_project()
   write_lines(
     p$home,
     "pbn.yml",
     c(
-      "extends: house_2026_11_19",
+      house_line,
       "rules:",
-      "  scenario_checks: warn"
+      "  scenario_checks: warn",
+      "  built_outputs_current: off"
     )
   )
   # A failed check.csv of an earlier run, of a scenario that CFG no longer
@@ -769,7 +669,8 @@ test_that("verify() reads only the check.csv files of this run, and passes a run
 
 test_that("verify() gives FAIL for a run with status 0 that wrote no check.csv", {
   skip_if_pbn_not_installed()
-  p <- local_project_19()
+  p <- local_project()
+  write_pbn_yml(p$home, "rules:", "  built_outputs_current: off")
   write_run(p$home, "x <- 1")
   out <- utils::capture.output(res <- verify_result("v01", p$home))
   expect_identical(res$status, 0L)
@@ -796,7 +697,8 @@ test_that("verify() gives FAIL for a run with status 0 that wrote no check.csv",
 
 test_that("verify() does not count a check.csv of an earlier run in the same second as its call", {
   skip_if_pbn_not_installed()
-  p <- local_project_19()
+  p <- local_project()
+  write_pbn_yml(p$home, "rules:", "  built_outputs_current: off")
   write_run(p$home, "x <- 1")
   # Start at the beginning of a second, so that the call of verify_result()
   # below comes in the same second as the time of the old file.
@@ -835,7 +737,7 @@ test_that("verify() does not count a check.csv of an earlier run in the same sec
 })
 
 test_that("verify() stops without the run script", {
-  p <- local_project_19()
+  p <- local_project()
   expect_error(
     verify_result("v02", p$home),
     "verify() needs v02_run.R in ",

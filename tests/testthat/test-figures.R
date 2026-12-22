@@ -1,6 +1,6 @@
 # Block figures: figure(), block(figure, digits), the figures of
 # make_outputs() and make_figures(), the warning on a big block, bin_counts()
-# and the rule figures_from_blocks of the set house_2026_12_03.
+# and the rule figures_from_blocks.
 
 # The blocks.R of a project with one block figure fig_1_est, of the
 # estimates of results$models, and one block without a figure. `digits` is
@@ -181,7 +181,7 @@ test_that("make_outputs() of a project without a block figure writes no figure a
   write_lines(
     p$home,
     "v01_functions/blocks.R",
-    c("blocks <- list(", "  \"Table 1\" = function(results) results$table1", ")")
+    c("blocks <- list(", paste0("  \"Table 1\" = ", table1_block), ")")
   )
   sc <- figure_run(p)
   utils::capture.output(out <- make_outputs(function(results, dir) return(NULL), sc))
@@ -302,20 +302,17 @@ test_that("bin_counts() counts each bin, closed on the left and on the right of 
   expect_error(bin_counts(1, breaks = c(1, 0)), "`breaks` must be")
 })
 
-# A synthetic project of local_project() on the set house_2026_12_03, with
-# the files of the earlier sets, and the blocks of figure_blocks_lines().
-local_project_1203 <- function(env = parent.frame(), set = "house_2026_12_03") {
+# A synthetic project of local_project() with the blocks of
+# figure_blocks_lines().
+local_figure_project <- function(env = parent.frame()) {
   p <- local_project(env = env)
-  write_lines(p$home, "pbn.yml", paste0("extends: ", set))
-  unlink(file.path(p$home, "manuscript", "manual", "v01_AB.docx"))
-  meet_house_2026_12_01(p$home)
   write_lines(p$home, "v01_functions/blocks.R", figure_blocks_lines())
   write_lines(p$home, "v01_functions/formatters.R", figure_formatters_lines)
   return(p)
 }
 
 test_that("figures_from_blocks warns on each figure file of an output folder that is no block figure, and an allowed path gives the warning (allowed)", {
-  p <- local_project_1203()
+  p <- local_figure_project()
   write_lines(p$home, "v01_results/real/output/fig_1_est.pdf", "pdf")
   write_lines(p$home, "v01_results/real/output/fig_2_map.png", "png")
   write_lines(p$home, "v01_results/known/output_fake_data/fake_data_fig_2_map.png", "png")
@@ -339,7 +336,7 @@ test_that("figures_from_blocks warns on each figure file of an output folder tha
     p$home,
     "pbn.yml",
     c(
-      "extends: house_2026_12_03",
+      house_line,
       "allow:",
       "  # A density of the data of each person.",
       "  figures_from_blocks: [v01_results/real/output/fig_2_map.png]"
@@ -351,49 +348,35 @@ test_that("figures_from_blocks warns on each figure file of an output folder tha
   expect_identical(grepl(" (allowed)", rows$detail, fixed = TRUE), c(FALSE, TRUE))
 })
 
-test_that("figures_from_blocks passes when each figure file is a block figure, and the set house_2026_12_02 does not run it", {
-  p <- local_project_1203()
+test_that("figures_from_blocks passes when each figure file is a block figure", {
+  p <- local_figure_project()
   write_lines(p$home, "v01_results/real/output/fig_1_est.pdf", "pdf")
   write_lines(p$home, "v01_results/known/output_fake_data/fake_data_fig_1_est.pdf", "pdf")
   found <- project_findings(p$home)
   expect_rule_green("figures_from_blocks", found)
-  write_lines(p$home, "v01_results/real/output/fig_2_map.png", "png")
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_02")
-  expect_false("figures_from_blocks" %in% project_findings(p$home)$rule)
 })
 
-test_that("from house_2026_12_03, real_folder_from_server passes real/output/ of make_figures() in a one-file version, and house_2026_12_02 still fails it", {
-  p <- local_project_1203()
+test_that("real_folder_from_server passes real/output/ of make_figures() in a one-file version, and fails another folder", {
+  p <- local_figure_project()
   file <- file.path(p$home, "v01_run.R")
   lines <- readLines(file)
   lines[1] <- sub("\\)\\)$", "), one_file_home = \"N:/x\", one_file_folders = c(main = \"N:/d\"))", lines[1])
   writeLines(lines, file)
-  write_lines(p$home, "v01_results/real/blocks.qs2", "x")
+  dir.create(file.path(p$home, "v01_results", "real"), recursive = TRUE)
+  qs2::qs_save(list(), file.path(p$home, "v01_results", "real", "blocks.qs2"))
   write_lines(p$home, "v01_results/real/output/fig_1_est.pdf", "pdf")
   found <- project_findings(p$home)
   expect_rule_green("real_folder_from_server", found)
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_02")
+  write_lines(p$home, "v01_results/real/other/fig_1_est.pdf", "pdf")
   found <- project_findings(p$home)
   expect_identical(
     found$path[found$rule == "real_folder_from_server"],
-    "v01_results/real/output"
-  )
-})
-
-test_that("the set house_2026_12_03 is house_2026_12_02 with figures_from_blocks at warn, and new projects name it", {
-  old <- read_house_set("house_2026_12_02")
-  new <- read_house_set("house_2026_12_03")
-  expect_identical(setdiff(names(new), names(old)), "figures_from_blocks")
-  expect_identical(new$figures_from_blocks$level, "warn")
-  expect_identical(new[names(old)], old)
-  expect_identical(
-    unname(new_exports[c("bin_counts", "figure", "make_figures")]),
-    rep("house_2026_12_03", 3)
+    "v01_results/real/other"
   )
 })
 
 test_that("a one-file version takes a block figure off the server as pages: import_blocks(), make_figures() and copy_outputs() give the figure and its sheet in the built folder, and display_numbering passes", {
-  p <- local_project_1203()
+  p <- local_figure_project()
   file <- file.path(p$home, "v01_run.R")
   lines <- readLines(file)
   lines[1] <- sub("\\)\\)$", "), one_file_home = \"N:/x\", one_file_folders = c(main = \"N:/d\"))", lines[1])
@@ -473,17 +456,8 @@ test_that("figure(formats) writes a PNG beside the PDF, and rejects another form
   expect_identical(readBin(png, "raw", 8), as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)))
 })
 
-test_that("the set house_2026_12_10 is house_2026_12_03 with figures_drawn at warn, and new projects name the newest set", {
-  old <- read_house_set("house_2026_12_03")
-  new <- read_house_set("house_2026_12_10")
-  expect_identical(setdiff(names(new), names(old)), "figures_drawn")
-  expect_identical(new$figures_drawn$level, "warn")
-  expect_identical(new[names(old)], old)
-  expect_identical(create_project_set, "house_2026_12_11")
-})
-
 test_that("after import_blocks(), it names the next step, and figures_drawn warns until make_figures() draws the figure from the imported blocks", {
-  p <- local_project_1203(set = "house_2026_12_10")
+  p <- local_figure_project()
   file <- file.path(p$home, "v01_run.R")
   lines <- readLines(file)
   lines[1] <- sub("\\)\\)$", "), one_file_home = \"N:/x\", one_file_folders = c(main = \"N:/d\"))", lines[1])
@@ -519,12 +493,10 @@ test_that("after import_blocks(), it names the next step, and figures_drawn warn
   values[["Figure 1"]]$est <- values[["Figure 1"]]$est + 1
   qs2::qs_save(values, file.path(real, "blocks.qs2"))
   expect_rule_red("figures_drawn", project_findings(p$home), level = "warn")
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_03")
-  expect_false("figures_drawn" %in% project_findings(p$home)$rule)
 })
 
 test_that("figures_drawn passes a project without real/blocks.qs2 or without a block figure", {
-  p <- local_project_1203(set = "house_2026_12_10")
+  p <- local_figure_project()
   expect_rule_green("figures_drawn", project_findings(p$home))
 })
 
@@ -642,7 +614,7 @@ test_that("a block table needs a formatter that returns a data.frame, and two bl
 })
 
 test_that("a one-file version takes a block table off the server: make_figures() writes tables.xlsx in real/output/, and display_numbering reads it", {
-  p <- local_project_1203(set = "house_2026_12_10")
+  p <- local_figure_project()
   write_lines(p$home, "v01_functions/blocks.R", table_blocks_lines())
   write_lines(p$home, "v01_functions/formatters.R", table_formatters_lines)
   file <- file.path(p$home, "v01_run.R")
@@ -669,7 +641,7 @@ test_that("a one-file version takes a block table off the server: make_figures()
 })
 
 test_that("make_figures() in a one-file version without a block figure or table empties real/output/, so no old table stays", {
-  p <- local_project_1203(set = "house_2026_12_10")
+  p <- local_figure_project()
   write_lines(p$home, "v01_functions/blocks.R", table_blocks_lines())
   write_lines(p$home, "v01_functions/formatters.R", table_formatters_lines)
   file <- file.path(p$home, "v01_run.R")

@@ -12,8 +12,7 @@
 #'   vector of `"<id>:<item>"` strings, for example
 #'   `c("strobe:13a", "strobe:14a")`. The default is no item.
 #' @details
-#' The rule set `house_2026_11_26` and the newer sets need `block()` for each
-#' element of `blocks`:
+#' Each element of `blocks` MUST be a call of `block()`:
 #'
 #' ```r
 #' blocks <- list(

@@ -1,23 +1,5 @@
-project_rule_names <- c(
-  "lower_case_names",
-  "run_script_initialises",
-  "version_items_complete",
-  "results_contract",
-  "gitexclude_not_tracked",
-  "scenario_checks",
-  "manual_manuscript_names",
-  "manuscript_reads_real",
-  "fake_data_names",
-  "no_local_copy_of_pbn_function",
-  "loc_per_file",
-  "cyclomatic_complexity",
-  "no_environment_variables",
-  "no_local_assign",
-  "no_absolute_paths",
-  "blocks_list",
-  "real_results_are_fake",
-  "unknown_path"
-)
+# The rules, in the order that check_project() prints them.
+project_rule_names <- names(project_rules())
 
 test_that("check_project passes the valid synthetic project on every rule", {
   p <- local_project()
@@ -32,13 +14,13 @@ test_that("check_project prints the line of the rules, one line per rule and a c
   expect_length(out, length(project_rule_names) + 2)
   expect_identical(
     out[1],
-    "Rules: house_2026_11_17, 0 overrides, 0 allowed paths (pbn.yml)"
+    "Rules: house_2026_12_12, 0 overrides, 0 allowed paths (pbn.yml)"
   )
   expect_identical(
     out[2],
     "PASS  lower_case_names  no capital letter in a name"
   )
-  expect_identical(out[length(out)], "18 PASS, 0 WARN, 0 FAIL, 0 OFF")
+  expect_identical(out[length(out)], "46 PASS, 0 WARN, 0 FAIL, 0 OFF")
   expect_identical(names(found), c("rule", "status", "path", "detail"))
 })
 
@@ -76,7 +58,11 @@ test_that("run_script_initialises fails on the wrong version", {
   lines[i] <- sub("\"v01\"", "\"v02\"", lines[i], fixed = TRUE)
   writeLines(lines, file.path(p$home, "v01_run.R"))
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), "run_script_initialises")
+  # "v02" in v01_run.R names another version too.
+  expect_identical(
+    failed_rules(found),
+    c("run_script_initialises", "no_cross_version_reads")
+  )
   expect_rule_red("run_script_initialises", found)
 })
 
@@ -107,24 +93,28 @@ test_that("version_items_complete fails on a run script without functions", {
   p <- local_project()
   write_lines(p$home, "v02_run.R", run_script_lines("v02", p$data_default))
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), "version_items_complete")
   expect_rule_red("version_items_complete", found)
-  expect_identical(found$path[found$status == "FAIL"], "v02_run.R")
+  expect_identical(
+    found$path[found$rule == "version_items_complete"],
+    "v02_run.R"
+  )
 })
 
 test_that("version_items_complete fails on functions without a run script", {
   p <- local_project()
   dir.create(file.path(p$home, "v02_functions"))
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), "version_items_complete")
-  expect_identical(found$path[found$status == "FAIL"], "v02_functions")
+  expect_identical(
+    found$path[found$rule == "version_items_complete"],
+    "v02_functions"
+  )
 })
 
 test_that("results_contract passes a valid results file", {
   p <- local_project()
   dir.create(file.path(p$home, "v01_results", "real"), recursive = TRUE)
   qs2::qs_save(
-    valid_results(),
+    current_results(p$home),
     file.path(p$home, "v01_results", "real", "results.qs2")
   )
   found <- project_findings(p$home)
@@ -136,7 +126,7 @@ test_that("results_contract passes a valid results file", {
 test_that("results_contract fails on a results file that fails check_results", {
   p <- local_project()
   dir.create(file.path(p$home, "v01_results", "real"), recursive = TRUE)
-  x <- valid_results()
+  x <- current_results(p$home)
   x$exclusions$n_after[2] <- 41
   qs2::qs_save(x, file.path(p$home, "v01_results", "real", "results.qs2"))
   found <- project_findings(p$home)
@@ -169,7 +159,7 @@ test_that("results_contract fails on a results file directly in vNN_results/", {
 test_that("results_contract fails on a results file without the scenario in its manifest", {
   p <- local_project()
   dir.create(file.path(p$home, "v01_results", "real"), recursive = TRUE)
-  x <- valid_results()
+  x <- current_results(p$home)
   x$manifest$scenario <- NULL
   qs2::qs_save(x, file.path(p$home, "v01_results", "real", "results.qs2"))
   found <- project_findings(p$home)
@@ -183,8 +173,6 @@ test_that("results_contract fails on a results file without the scenario in its 
 
 test_that("manual_manuscript_names fails on a name outside the pattern", {
   p <- local_project()
-  # Not v01_ab.docx: where file names ignore case, as on Windows, that name
-  # is the file v01_AB.docx of local_project().
   write_lines(p$home, "manuscript/manual/v01_cd.docx", "")
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), "manual_manuscript_names")
@@ -629,10 +617,10 @@ test_that("check_project quits with status 1 after it prints every line", {
   expect_identical(ok$status, 0L)
   expect_match(
     ok$stdout,
-    "Rules: house_2026_11_17, 0 overrides, 0 allowed paths (pbn.yml)",
+    "Rules: house_2026_12_12, 0 overrides, 0 allowed paths (pbn.yml)",
     fixed = TRUE
   )
-  expect_match(ok$stdout, "18 PASS, 0 WARN, 0 FAIL, 0 OFF", fixed = TRUE)
+  expect_match(ok$stdout, "46 PASS, 0 WARN, 0 FAIL, 0 OFF", fixed = TRUE)
 
   write_lines(p$home, "adhoc/Notes.txt", "x")
   bad <- callr::rscript(
@@ -648,7 +636,7 @@ test_that("check_project quits with status 1 after it prints every line", {
     fixed = TRUE
   )
   expect_match(bad$stdout, "PASS  unknown_path", fixed = TRUE)
-  expect_match(bad$stdout, "17 PASS, 0 WARN, 1 FAIL, 0 OFF", fixed = TRUE)
+  expect_match(bad$stdout, "45 PASS, 0 WARN, 1 FAIL, 0 OFF", fixed = TRUE)
 })
 
 test_that("check_project reads only the files that git does not ignore", {
@@ -668,7 +656,8 @@ test_that("check_project reads only the files that git does not ignore", {
 
   found <- project_findings(p$home)
   expect_identical(found$rule, project_rule_names)
-  expect_identical(found$status, rep("PASS", length(project_rule_names)))
+  # Nothing is committed, so pbn.yml has no committed state.
+  expect_identical(found$rule[found$status != "PASS"], "pbn_yml_committed")
 
   # Un-ignore the file. git now lists it, so the rule fails.
   writeLines("v01_results/", file.path(p$home, ".gitignore"))
@@ -845,7 +834,6 @@ test_that("fake_data_names passes the output folders of make_outputs and fails a
     ""
   )
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), character(0))
   expect_identical(found$status[found$rule == "fake_data_names"], "PASS")
   expect_rule_green("fake_data_names", found)
   # unknown_path reads the top level only, so it gives no WARN on them.
@@ -861,9 +849,8 @@ test_that("fake_data_names passes the output folders of make_outputs and fails a
   write_lines(p$home, "v01_results/real/output/fake_data_figure.png", "")
   write_lines(p$home, "manuscript/built/v01/fake_data_numbers.txt", "")
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), "fake_data_names")
   expect_rule_red("fake_data_names", found)
-  failed <- found[found$status == "FAIL", ]
+  failed <- found[found$rule == "fake_data_names", ]
   expect_identical(
     failed$path,
     c(

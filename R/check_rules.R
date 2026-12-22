@@ -57,42 +57,6 @@ pbn_exports <- c(
   "verify"
 )
 
-# The exports that came after the set house_2026_11_17, each with the oldest
-# set that knows it. The rule no_local_copy_of_pbn_function of an older set
-# passes a function with such a name, as before.
-new_exports <- c(
-  bin_counts = "house_2026_12_03",
-  block = "house_2026_11_26",
-  copy_outputs = "house_2026_12_01",
-  create_project = "house_2026_11_19",
-  export_blocks = "house_2026_11_26",
-  figure = "house_2026_12_03",
-  freeze_version = "house_2026_11_19",
-  import_blocks = "house_2026_11_26",
-  make_checklists = "house_2026_11_26",
-  make_figures = "house_2026_12_03",
-  new_version = "house_2026_11_19",
-  panel_numbers = "house_2026_12_01",
-  plot_dag = "house_2026_12_02",
-  plot_path_model = "house_2026_12_02",
-  read_blocks = "house_2026_11_26",
-  real_data_is_fake = "house_2026_12_01",
-  render_built = "house_2026_12_02",
-  rules = "house_2026_12_01",
-  table1_styles = "house_2026_11_20",
-  table_sheet = "house_2026_12_10",
-  txt = "house_2026_11_26",
-  update_blocks = "house_2026_11_26",
-  verify = "house_2026_11_19"
-)
-
-# The pbn exports that the rule no_local_copy_of_pbn_function of the set
-# `set` knows.
-set_exports <- function(set) {
-  newer <- names(new_exports)[!set_is_from(set, new_exports)]
-  return(setdiff(pbn_exports, newer))
-}
-
 # The pbn exports that a project MAY define in its functions folder. The
 # migration table of NEWS.md names the data function of a project
 # get_data(scenario, sim), and a run script calls the export as
@@ -161,10 +125,10 @@ all_entries <- function(path) {
 check_values <- new.env(parent = emptyenv())
 check_values$now <- NULL
 
-# The value of `fn(path)`. Inside project_findings() it runs `fn` once for each
-# `path` and keeps the value under `name`. The rules of house_2026_12_12 ask for
-# the entries 106 times, and the entries need git, which starts slowly on
-# Windows. No rule writes into the project, so the value stays right. Outside
+# The value of `fn(path)`. Inside project_findings() it runs `fn` once for
+# each `path` and keeps the value under `name`. The rules ask for the entries
+# 106 times, and the entries need git, which starts slowly on Windows. No rule
+# writes into the project, so the value stays right. Outside
 # project_findings() it runs `fn` each time.
 once_per_check <- function(name, path, fn) {
   if (is.null(check_values$now)) {
@@ -583,12 +547,9 @@ docx_name_rows <- function(path, rule, folder) {
   ))
 }
 
-rule_no_local_copy_of_pbn_function <- function(
-  path,
-  set = "house_2026_11_17"
-) {
+rule_no_local_copy_of_pbn_function <- function(path) {
   rule <- "no_local_copy_of_pbn_function"
-  exports <- setdiff(set_exports(set), local_copy_allowed)
+  exports <- setdiff(pbn_exports, local_copy_allowed)
   out <- list()
   for (f in newest_only(path, functions_files(path))) {
     exprs <- parse_or_null(file.path(path, f))
@@ -786,12 +747,9 @@ rule_no_environment_variables <- function(path) {
   return(bind_rows(out))
 }
 
-# The top-level names of the house layout of the set `set`, as regular
-# expressions. The set house_2026_11_19 and the newer sets name
-# vNN_frozen.md5 too. The set house_2026_11_26 and the newer sets name the
-# folder guidelines/ too. The key ignore of the pbn.yml of a project of the
-# set `set` MUST NOT name any of them.
-layout_patterns <- function(set = utils::tail(house_sets(), 1)) {
+# The top-level names of the house layout, as regular expressions. The key
+# ignore of pbn.yml MUST NOT name any of them.
+layout_patterns <- function() {
   return(c(
     run_script_pattern,
     functions_pattern,
@@ -811,15 +769,15 @@ layout_patterns <- function(set = utils::tail(house_sets(), 1)) {
     "^\\.gitignore$",
     "^\\.git$",
     "^pbn\\.yml$",
-    if (set_is_from(set, "house_2026_11_19")) frozen_pattern,
-    if (set_is_from(set, "house_2026_11_26")) "^guidelines$"
+    frozen_pattern,
+    "^guidelines$"
   ))
 }
 
-# The rule unknown_path. The set house_2026_11_19 and the newer sets name
-# vNN_frozen.md5 too, the file of freeze_version().
-rule_unknown_path <- function(path, set = "house_2026_11_17") {
-  known <- layout_patterns(set)
+# The rule unknown_path: a finding for each top-level name that
+# layout_patterns() does not match.
+rule_unknown_path <- function(path) {
+  known <- layout_patterns()
   entries <- project_entries(path)
   top <- top_entries(entries[!is_root_tool_file(path, entries)])
   matched <- vapply(

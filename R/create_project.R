@@ -2,10 +2,6 @@
 # version of a project. The files of a new project are in
 # inst/templates/project/, and AGENTS.md is inst/templates/AGENTS.md.
 
-# The rule set that the pbn.yml of create_project() names. The files of
-# inst/templates/project/ pass each rule of this set.
-create_project_set <- "house_2026_12_11"
-
 #' Create a new project
 #'
 #' `create_project()` writes the files of a new project at version `v01` into
@@ -17,7 +13,7 @@ create_project_set <- "house_2026_12_11"
 #'   for [initialize_project()]. The run script gets them as they are given.
 #' @details
 #' `create_project()` writes these files:
-#' - `pbn.yml`, with the line `extends: house_2026_12_11`.
+#' - `pbn.yml`, with the line `extends: house_2026_12_12`.
 #' - `v01_run.R`, the run script. Its data steps are `raw`, `clean` and
 #'   `cohort`, and it has one analysis kind, `risk_difference`. After
 #'   [make_outputs()], it ends without the real data, and otherwise calls
@@ -146,7 +142,7 @@ project_template <- function(home, folders) {
   agents <- system.file("templates", "AGENTS.md", package = "pbn")
   return(c(
     list(
-      pbn.yml = paste0("extends: ", create_project_set),
+      pbn.yml = starter_line(),
       .gitignore = "*gitexclude*",
       check_project.R = "pbn::check_project()",
       AGENTS.md = readLines(agents, warn = FALSE, encoding = "UTF-8")

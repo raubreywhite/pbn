@@ -160,7 +160,7 @@ test_that("the file vNN_one_file.R is a known path, no code rule reads it, and n
   }
 })
 
-test_that("blocks_list passes no blocks and a named list of functions, and fails every other blocks", {
+test_that("blocks_list passes no blocks and a named list of pbn::block() calls, and fails every other blocks", {
   p <- local_project()
   expect_identical(findings_of(p$home, "blocks_list")$status, "PASS")
   write_lines(
@@ -169,8 +169,8 @@ test_that("blocks_list passes no blocks and a named list of functions, and fails
     c(
       "table_one <- function(results) return(results$table1)",
       "blocks <- list(",
-      "  \"Table 1\" = table_one,",
-      "  \"Results para 1: models\" = function(results) results$models",
+      "  \"Table 1\" = pbn::block(table_one, \"ci\"),",
+      "  \"Results para 1: models\" = pbn::block(function(results) results$models, \"ci\")",
       ")"
     )
   )
@@ -180,32 +180,32 @@ test_that("blocks_list passes no blocks and a named list of functions, and fails
   bad <- list(
     not_list = c(
       "blocks <- c(a = function(results) 1)",
-      "v01_functions/blocks.R:1: blocks MUST be list(...), one function of results for each place in the manuscript"
+      "v01_functions/blocks.R:1: blocks MUST be list(...), one pbn::block() for each place in the manuscript"
     ),
     empty = c(
       "blocks <- list()",
       "v01_functions/blocks.R:1: blocks is an empty list"
     ),
     unnamed = c(
-      "blocks <- list(a = function(results) 1, function(results) 2)",
+      "blocks <- list(a = pbn::block(function(results) 1, \"ci\"), pbn::block(function(results) 2, \"ci\"))",
       "v01_functions/blocks.R:1: element 2 of blocks has no name"
     ),
     twice = c(
-      "blocks <- list(a = function(results) 1, a = function(results) 2)",
+      "blocks <- list(a = pbn::block(function(results) 1, \"ci\"), a = pbn::block(function(results) 2, \"ci\"))",
       "v01_functions/blocks.R:1: the name \"a\" comes more than once in blocks"
     ),
     not_function = c(
-      "blocks <- list(a = function(results) 1, b = 2)",
+      "blocks <- list(a = pbn::block(function(results) 1, \"ci\"), b = 2)",
       paste0(
         "v01_functions/blocks.R:1: the element \"b\" of blocks is not a ",
-        "function, or the name of a function of the functions folder"
+        "call pbn::block(fn, format, items). Each element of blocks MUST be one"
       )
     ),
     unknown_name = c(
-      "blocks <- list(a = some_function)",
+      "blocks <- list(a = pbn::block(some_function, \"ci\"))",
       paste0(
-        "v01_functions/blocks.R:1: the element \"a\" of blocks is not a ",
-        "function, or the name of a function of the functions folder"
+        "v01_functions/blocks.R:1: the element \"a\" of blocks has a fn ",
+        "that is not a function, or the name of a function of the functions folder"
       )
     )
   )
@@ -224,7 +224,7 @@ test_that("blocks_list passes no blocks and a named list of functions, and fails
   write_lines(
     p$home,
     "v01_functions/blocks.R",
-    "blocks <- list(a = function(results) 1)"
+    "blocks <- list(a = pbn::block(function(results) 1, \"ci\"))"
   )
   write_lines(
     p$home,
@@ -246,7 +246,7 @@ test_that("blocks_list passes no blocks and a named list of functions, and fails
     p$home,
     "v01_functions/blocks.R",
     c(
-      "blocks <- list(a = function(results) 1)",
+      "blocks <- list(a = pbn::block(function(results) 1, \"ci\"))",
       "blocks = list(b = function(results) 2)"
     )
   )
@@ -318,7 +318,7 @@ test_that("blocks_list fails a name of blocks.R that another file of the folder 
     "v01_functions/blocks.R",
     c(
       "fmt <- function(x) return(sprintf(\"%.2f\", x))",
-      "blocks <- list(\"Table 1\" = function(results) fmt(results$table1$n))"
+      "blocks <- list(\"Table 1\" = pbn::block(function(results) fmt(results$table1$n), \"ci\"))"
     )
   )
   expect_identical(findings_of(p$home, "blocks_list")$status, "PASS")
@@ -352,7 +352,7 @@ test_that("blocks_list fails a name of blocks.R that another file of the folder 
     "v01_functions/blocks.R",
     c(
       "CFG$labels <- c(x = \"X\")",
-      "blocks <- list(\"Table 1\" = function(results) results$table1)"
+      "blocks <- list(\"Table 1\" = pbn::block(function(results) data.frame(n = nrow(results$table1)), \"ci\"))"
     )
   )
   found <- findings_of(p$home, "blocks_list")
@@ -366,7 +366,7 @@ test_that("blocks_list fails a name of blocks.R that another file of the folder 
 
 test_that("blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places", {
   p <- local_project()
-  good <- "blocks <- list(\"Table 1\" = function(results) results$table1)"
+  good <- "blocks <- list(\"Table 1\" = pbn::block(function(results) data.frame(n = nrow(results$table1)), \"ci\"))"
   bad <- list(
     library = "library(stats4)",
     options = "options(contrasts = c(\"contr.sum\", \"contr.poly\"))",
@@ -416,7 +416,7 @@ test_that("blocks_list fails each top-level expression of blocks.R that is not a
 
 test_that("initialize_project leaves blocks.R out of source_md5 only when it cannot change the results, also with the rule off, and check_one_file then finds results older than a changed blocks.R", {
   p <- local_project()
-  conform <- "blocks <- list(\"Table 1\" = function(results) results$table1)"
+  conform <- "blocks <- list(\"Table 1\" = pbn::block(function(results) data.frame(n = nrow(results$table1)), \"ci\"))"
   write_lines(p$home, "v01_functions/blocks.R", conform)
   init(p)
   expect_true("v01_functions/blocks.R" %in% names(state$source_md5))
@@ -483,10 +483,8 @@ test_that("initialize_project leaves blocks.R out of source_md5 only when it can
   expect_null(stale_results(file.path(p$home, "v01_results", "real"), "v01"))
 })
 
-# The project `p` under the set house_2026_11_26 with the element `element`
-# of blocks, and the lines `formatters` in formatters.R when given.
+# The project `p` with the element `element` of blocks, and the lines `formatters` in formatters.R when given.
 new_set_blocks <- function(p, element, formatters = NULL) {
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
   write_lines(
     p$home,
     "v01_functions/blocks.R",
@@ -498,7 +496,7 @@ new_set_blocks <- function(p, element, formatters = NULL) {
   return(invisible(p))
 }
 
-test_that("under house_2026_11_26 blocks_list passes pbn::block() with a string format and literal items, and fails a plain function, a bad format and items that are not literal", {
+test_that("blocks_list passes pbn::block() with a string format and literal items, and fails a plain function, a bad format and items that are not literal", {
   p <- local_project()
   good <- c(
     "pbn::block(function(results) results$table1, \"ci\", items = c(\"strobe:17\", \"agrema:6.1\"))",
@@ -517,11 +515,11 @@ test_that("under house_2026_11_26 blocks_list passes pbn::block() with a string 
   bad <- list(
     plain = c(
       "function(results) results$table1",
-      " is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block"
+      " is not a call pbn::block(fn, format, items). Each element of blocks MUST be one"
     ),
     unqualified = c(
       "block(function(results) 1, \"ci\")",
-      " is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block"
+      " is not a call pbn::block(fn, format, items). Each element of blocks MUST be one"
     ),
     no_fn = c(
       "pbn::block(format = \"ci\")",
@@ -597,30 +595,7 @@ test_that("under house_2026_11_26 blocks_list passes pbn::block() with a string 
   }
 })
 
-test_that("under each older set blocks_list passes a plain function, and does not check formatters.R", {
-  for (set in c("house_2026_11_17", "house_2026_11_20", "house_2026_11_25")) {
-    p <- local_project()
-    write_lines(p$home, "pbn.yml", paste("extends:", set))
-    write_lines(
-      p$home,
-      "v01_functions/blocks.R",
-      "blocks <- list(\"Effect\" = function(results) results$table1)"
-    )
-    write_lines(
-      p$home,
-      "v01_functions/formatters.R",
-      c("options(digits = 3)", "own <- function(x) return(x)")
-    )
-    write_lines(p$home, "v01_functions/uses.R", "f <- function() return(own(1))")
-    expect_identical(
-      findings_of(p$home, "blocks_list")$status,
-      "PASS",
-      info = set
-    )
-  }
-})
-
-test_that("under house_2026_11_26 blocks_list fails a top-level expression of formatters.R that is not a function assignment, and a name of formatters.R that another file assigns", {
+test_that("blocks_list fails a top-level expression of formatters.R that is not a function assignment, and a name of formatters.R that another file assigns", {
   p <- local_project()
   element <- "pbn::block(function(results) results$table1, \"own\")"
   new_set_blocks(
@@ -654,7 +629,7 @@ test_that("under house_2026_11_26 blocks_list fails a top-level expression of fo
   )
 })
 
-test_that("a function of formatters.R that analysis code calls fails blocks_list under house_2026_11_26, and blocks.R may call it", {
+test_that("a function of formatters.R that analysis code calls fails blocks_list, and blocks.R may call it", {
   p <- local_project()
   new_set_blocks(
     p,
@@ -682,5 +657,5 @@ test_that("a function of formatters.R that analysis code calls fails blocks_list
     ))
   )
   # The md5 of the manifest then holds formatters.R.
-  expect_false(formatters_file_inert(p$home, "v01", "house_2026_11_26"))
+  expect_false(formatters_file_inert(p$home, "v01"))
 })

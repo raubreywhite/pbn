@@ -22,7 +22,7 @@
 #' @examples
 #' home <- tempfile()
 #' dir.create(home)
-#' writeLines("extends: house_2026_12_02", file.path(home, "pbn.yml"))
+#' writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
 #' pbn::rules(home)
 #' unlink(home, recursive = TRUE)
 rules <- function(home = ".") {
@@ -55,15 +55,14 @@ rules <- function(home = ".") {
 # `fix` comes from project_rules().
 rules_table <- function(config) {
   defs <- project_rules()
-  names <- intersect(names(defs), names(config$rules))
-  rows <- lapply(names, function(rule) {
+  rows <- lapply(names(defs), function(rule) {
     entry <- config$rules[[rule]]
     def <- defs[[rule]]
     params <- entry[setdiff(names(entry), c("level", "locked"))]
     return(data.frame(
       rule = rule,
       level = as.character(entry$level),
-      needs = rule_needs(def, entry, config$set),
+      needs = rule_needs(def, entry),
       fix = def[[3]],
       parameters = paste0(
         names(params),

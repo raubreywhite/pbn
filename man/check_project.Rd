@@ -51,36 +51,7 @@ items, such as \code{adhoc/x.R}. In \verb{vNN_results/}, \code{unknown_path} rea
 the folder of the newest version. \code{frozen_versions_unchanged} checks the
 older versions.
 
-The rules, with their level in the set \code{house_2026_12_12}, are below.
-The set \code{house_2026_12_11} has the same rules at the same levels, without
-\code{no_nonum_outputs}.
-The set \code{house_2026_12_03} has the same rules at the same levels, without
-\code{figures_drawn}.
-The set \code{house_2026_12_02} has the same rules at the same levels, without
-\code{figures_from_blocks}, and its \code{real_folder_from_server} fails the
-folders \verb{output/} and \verb{output_fake_data/} of \verb{real/}.
-The set \code{house_2026_12_01} also does not have
-\code{pbn_yml_committed}, \code{draft_manuscript_names}, \code{built_layout} and
-\code{real_folder_from_server}. Its \code{readme_and_changelog} and
-\code{display_numbering} do not read what this set adds to them, and its
-\code{guidelines_valid} fails the key \code{reported_in}.
-The set \code{house_2026_11_28} also does not have
-\code{agents_points_to_rules} and \code{built_outputs_current}.
-The set \code{house_2026_11_27} also does not have
-\code{results_current}, and its \code{guidelines_valid} fails the key
-\code{not_applicable}. The set \code{house_2026_11_26} also does not have
-\code{display_numbering}.
-The set \code{house_2026_11_25} also does not have
-\code{built_reads_source}, \code{manual_has_supplement}, \code{manual_si_has_main},
-\code{guidelines_valid} and \code{guidelines_covered}. The set \code{house_2026_11_20}
-also does not have \code{no_plot_title}, \code{no_plot_subtitle} and
-\code{no_plot_caption}. The set
-\code{house_2026_11_19} also does not have \code{built_reads_own_version},
-\code{built_has_run} and \code{manual_not_ahead}. The set \code{house_2026_11_17} also
-does not have \code{frozen_versions_unchanged},
-\code{readme_and_changelog}, \code{changelog_with_code}, \code{comment_share},
-\code{no_cross_version_reads} and \code{no_escape_hatches}. A rule that the set of
-the project does not have prints no line.
+The rules, with their level in the rule set, are below.
 \itemize{
 \item \code{lower_case_names} (FAIL): a file or folder name has a capital letter.
 Everything under \verb{background/} is not checked. These are exempt:
@@ -116,15 +87,13 @@ ends of any other file counts, see \code{\link[=freeze_version]{freeze_version()
 the top level, or \code{CHANGELOG.md} has no section for a version. A
 section is a line that starts with \verb{## vNN}, with a space or nothing
 after it, for example \verb{## v01} or \verb{## v01 (2026-11-19)}. A version is a
-\code{vNN_run.R} or a \verb{vNN_functions/} at the top level. From the set
-\code{house_2026_11_20}, a version is also the \code{vNN} of a file
-\verb{manuscript/manual/vNN_<INITIALS>.docx} with a name that
+\code{vNN_run.R} or a \verb{vNN_functions/} at the top level. A version is also the
+\code{vNN} of a file \verb{manuscript/manual/vNN_<INITIALS>.docx} with a name that
 \code{manual_manuscript_names} passes. \code{README.md} says
 what the project is, how to run it and why its code is as it is.
 \code{CHANGELOG.md} says what changed in each version. The detail is
 \code{README.md: missing}, \code{CHANGELOG.md: missing} or
-\verb{CHANGELOG.md: no section "## vNN"}. From the set \code{house_2026_12_02},
-the section \verb{## vNN} also names each file
+\verb{CHANGELOG.md: no section "## vNN"}. The section \verb{## vNN} also names each file
 \verb{manuscript/manual/vNN_<INITIALS>.docx} and
 \verb{manuscript/manual/vNN_<INITIALS>_<suffix>.docx} of its version, as
 text anywhere in the section. A section ends at the next line that
@@ -204,7 +173,7 @@ and a call without \code{version} fail too. The rule reads the code as
 \code{manuscript_reads_real} does, and it fails a file that R cannot parse.
 It does not read a file in \verb{manuscript/built/} outside a folder \verb{vNN/},
 or a file of another language, such as \code{.py}. The detail lists each
-call that fails. From the set \code{house_2026_11_26}, the rule also reads
+call that fails. The rule also reads
 each \code{txt()} call and each \code{\link[=read_blocks]{read_blocks()}} call.
 \item \code{built_reads_source} (FAIL): a file in \verb{manuscript/built/vNN/} does not
 read the numbers of its source. A version is one-file when its
@@ -267,10 +236,9 @@ nothing to compare. It then prints one PASS line that says so.
 The initials of the supplement MAY differ. The supplement suffix is
 exactly \code{si}, so a file with another suffix is neither a main file nor a
 supplement. The rule reads \verb{manuscript/manual/} only, so a draft in
-\verb{manuscript/draft/} does not count. From the set \code{house_2026_12_11},
-the rule reads only the main files of the newest manual version, so a
-manual from before the project had a supplement passes. A project
-without a supplement turns the rule off with
+\verb{manuscript/draft/} does not count. The rule reads only the main files of
+the newest manual version, so a manual from before the project had a
+supplement passes. A project without a supplement turns the rule off with
 \code{rules: manual_has_supplement: off} in \code{pbn.yml}.
 \item \code{manual_si_has_main} (FAIL): a supplement
 \verb{manuscript/manual/vNN_<INITIALS>_si.docx} has no main file
@@ -283,9 +251,7 @@ another folder. \code{\link[=make_outputs]{make_outputs()}} writes these folders
 \verb{vNN_functions/*.R} file defines a function with the name of a pbn
 export. The one exception is \code{get_data}: a project MAY name its data
 function \code{get_data(scenario, sim)}, and a run script calls the export
-as \code{pbn::get_data()}. The set \code{house_2026_11_17} does not know the
-exports \code{create_project}, \code{freeze_version}, \code{new_version} and \code{verify},
-so a local function with such a name passes there.
+as \code{pbn::get_data()}.
 \item \code{loc_per_file} (FAIL): an \code{.R} file has more than \code{limit} code lines, as
 counted by \code{\link[org:loc_per_file]{org::loc_per_file()}}. The house \code{limit} is 1000. The rule
 reads each \code{.R} file of the project but \code{vNN_one_file.R}.
@@ -453,8 +419,9 @@ blocks MUST be in that file.
 \item more than one top-level assignment of \code{blocks.R} assigns it.
 \item its value is not a call of \code{list()}, or the list is empty.
 \item an element has no name, or a name comes twice.
-\item an element is not a \code{function}, or the name of a function that a
-top-level assignment of the functions folder defines.
+\item an element is not a call \code{pbn::block(fn, format, items)}, or its \code{fn}
+is not a \code{function}, or the name of a function that a top-level
+assignment of the functions folder defines.
 \item a top-level expression of \code{blocks.R} is not an assignment with \verb{<-}
 or \code{=} of a name to \verb{function(...)}, or of \code{blocks} to \code{list(...)}.
 Examples are \code{library(x)}, \code{options(...)}, \code{set.seed(1)}, an \code{if} and
@@ -474,9 +441,8 @@ without \code{blocks.R} passes. \code{\link[=initialize_project]{initialize_proj
 of \code{blocks.R}, and puts it back into \code{manifest$source_md5} when one
 fails, also when this rule is \code{warn} or \code{off}.
 
-From the set \code{house_2026_11_26}, the rule also fails each of these:
+The rule also fails each of these:
 \itemize{
-\item an element of \code{blocks} that is not a call \code{pbn::block(fn, format, items)}.
 \item a \code{format} that is not one string, or that names no house formatter
 and no function of \code{formatters.R}.
 \item an \code{items} that is not a literal \code{c("<id>:<item>", ...)} of strings.
@@ -504,9 +470,8 @@ server as \code{export_blocks.txt}, and \code{\link[=import_blocks]{import_block
 one-file project on this computer: the run writes the scenario \code{"real"}
 to \verb{vNN_results/fake/}. The rule reads the disk, also when git ignores
 the files. It leaves out the files of an OS or an editor of the list
-of files. From the set \code{house_2026_12_03}, it passes the folders
-\verb{output/} and \verb{output_fake_data/}, which \code{\link[=make_figures]{make_figures()}} writes from
-the imported blocks.
+of files. It passes the folders \verb{output/} and \verb{output_fake_data/}, which
+\code{\link[=make_figures]{make_figures()}} writes from the imported blocks.
 \item \code{guidelines_valid} (FAIL): a file \verb{guidelines/<x>.yml} breaks the
 checklist schema below. Each such file gives one FAIL, and its detail
 names its first 3 problems and counts the rest. The rule reads each
@@ -520,9 +485,9 @@ rule reads the literal \code{items} of each \code{\link[=block]{block()}} in the
 the newest functions folder, without running code. A tag of a file
 that fails \code{guidelines_valid} gives no WARN. \code{\link[=make_checklists]{make_checklists()}} then
 checks the manuscript text against the formatted strings of the blocks.
-From the set \code{house_2026_11_28}, a result item with the key
-\code{not_applicable} needs no block. A block that names such an item gives
-one WARN: it is tagged but marked not applicable.
+A result item with the key \code{not_applicable} needs no block. A block that
+names such an item gives one WARN: it is tagged but marked not
+applicable.
 \item \code{display_numbering} (FAIL): the numbered figures and tables of the
 outputs, of the manuscript and of its citations do not agree. The rule
 reads the output folders \verb{vNN_results/<scenario>/output/} and
@@ -541,7 +506,7 @@ more than one sheet.
 \item \verb{fig_N_<name>_external.txt} or \verb{tab_N_<name>_external.txt}, an item
 that the output function does not make, such as a flow chart. \code{sN} or
 \code{edN} MAY replace \code{N}.
-\item \verb{nonum_<name>}, anything else. From the set \code{house_2026_12_12},
+\item \verb{nonum_<name>}, anything else.
 \code{no_nonum_outputs} fails this name.
 }
 
@@ -553,13 +518,13 @@ folder. Each sheet \code{fig_N_} MUST have a figure file of its number there.
 
 The manuscript is the newest version \code{NN} of
 \verb{manuscript/manual/vNN_<INITIALS>.docx}, then its \verb{_si} files, and the
-files \verb{manuscript/built/vNN/*.md}. From the set \code{house_2026_12_02}, it
-is also each file \verb{manuscript/built/vNN/resources/<stem>.md} with a file
+files \verb{manuscript/built/vNN/*.md}. It is also each file
+\verb{manuscript/built/vNN/resources/<stem>.md} with a file
 \verb{resources/<stem>.qmd}, but \code{checklist_*.md}. The other \code{.md} files of
-\verb{resources/} are notes, such as \code{DISPLAY.md}, and their citations do
-not count. Without a manuscript, the rule checks
-the names only. A citation is "Figure 1", "Fig. 1", "Table 1", "Figure
-S1" or "Supplementary Figure 1", which is Figure S1. "Extended Data
+\verb{resources/} are notes, such as \code{DISPLAY.md}, and their citations do not
+count. Without a manuscript, the rule checks the names only. A citation
+is "Figure 1", "Fig. 1", "Table 1", "Figure S1" or "Supplementary Figure
+1", which is Figure S1. "Extended Data
 Fig. 4", "Extended Data Figure 4" and "Extended Data Table 1" cite the
 Extended Data series, also in the plural. A range such as
 "Tables 1-3" cites each number of it. A list needs the plural word, and
@@ -588,16 +553,15 @@ as \verb{fake/output_fake_data/} of a one-file project. Each numbered item
 MUST be cited or captioned in the manuscript. Each item of the
 manuscript MUST be a numbered item of the outputs. The PASS line names
 the folder.
-\item \code{no_nonum_outputs} (FAIL, locked, from the set \code{house_2026_12_12}): an
-output of the newest run version starts with \code{nonum_}. The rule reads
-the output folders of \code{display_numbering}, and each name there without
-the prefix \code{fake_data_}. Each file \verb{nonum_<name>} fails. Each sheet
-\verb{nonum_<name>} of another \code{.xlsx} file there fails too. A workbook
-\verb{nonum_<name>.xlsx} fails as a file, and the rule does not read its
-sheets. The prefix matches in any case, so \code{Nonum_x} fails too. Each
-finding names the file, and the sheet for a sheet.
-The rule does not read \verb{manuscript/built/vNN/}: \code{built_outputs_current}
-fails each copy there without its output file.
+\item \code{no_nonum_outputs} (FAIL, locked): an output of the newest run version
+starts with \code{nonum_}. The rule reads the output folders of
+\code{display_numbering}, and each name there without the prefix \code{fake_data_}.
+Each file \verb{nonum_<name>} fails. Each sheet \verb{nonum_<name>} of another
+\code{.xlsx} file there fails too. A workbook \verb{nonum_<name>.xlsx} fails as a
+file, and the rule does not read its sheets. The prefix matches in any
+case, so \code{Nonum_x} fails too. Each finding names the file, and the sheet
+for a sheet. The rule does not read \verb{manuscript/built/vNN/}:
+\code{built_outputs_current} fails each copy there without its output file.
 \item \code{figures_from_blocks} (WARN): a figure file of the output is not a
 block figure. The rule reads the names \verb{fig_N_<name>}, \verb{fig_sN_<name>}
 and \verb{fig_edN_<name>} in the output folders of the newest run version,
@@ -621,11 +585,10 @@ gives each file of a clone the date of the clone. After
 \item \code{unknown_path} (WARN): the house layout does not name a top-level file or
 folder. The layout names \code{vNN_run.R}, \verb{vNN_functions/}, \verb{vNN_results/},
 \verb{vNN_cache_gitexclude/}, \verb{vNN_test/}, \code{vNN_check_functions.R},
-\code{vNN_one_file.R}, \code{check_project.R} and \code{pbn.yml}, among others. From
-the set \code{house_2026_11_19}, it also names \code{vNN_frozen.md5} of
-\code{\link[=freeze_version]{freeze_version()}}. From the set \code{house_2026_11_26}, it also names the
-folder \verb{guidelines/}. A top-level dotfile and a top-level
-\verb{*.Rproj} file are never unknown. The rule also reads the files
+\code{vNN_one_file.R}, \code{check_project.R} and \code{pbn.yml}, among others. It also
+names \code{vNN_frozen.md5} of \code{\link[=freeze_version]{freeze_version()}} and the folder
+\verb{guidelines/}. A top-level dotfile and a top-level \verb{*.Rproj} file are
+never unknown. The rule also reads the files
 directly in \verb{vNN_results/}. There it names the run log \code{run.md}, its PDF
 \code{run.pdf}, its errors file \code{run_errors_gitexclude.md} and the file
 \code{scenarios.csv} of \code{\link[=scenarios]{scenarios()}}, and no rule needs them. It reads no deeper, so it never
@@ -670,20 +633,18 @@ A project copy MAY add the key \code{design}, such as \code{design: cohort}. pbn
 then keeps the entries whose \code{designs} include it, and the entries
 without \code{designs}.
 
-From the set \code{house_2026_11_28}, an entry of a project copy MAY have the
-key \code{not_applicable: "<reason>"}. The reason tells why the item does not
-apply to the project. Its value MUST be one string that is not empty, and
-\code{guidelines_valid} fails any other value. The checklist schema of the
-methods repository does not have this key. \code{\link[=make_checklists]{make_checklists()}} gives the
-item the status \verb{not applicable: <reason>}.
+An entry of a project copy MAY have the key \code{not_applicable: "<reason>"}.
+The reason tells why the item does not apply to the project. Its value MUST
+be one string that is not empty, and \code{guidelines_valid} fails any other
+value. The checklist schema of the methods repository does not have this
+key. \code{\link[=make_checklists]{make_checklists()}} gives the item the status \verb{not applicable: <reason>}.
 
-From the set \code{house_2026_12_02}, a prose or an author entry of a project
-copy MAY have the key \code{reported_in: "<location>"}. The location is where
-the manuscript answers the item, such as \code{"Methods, Statistical analysis; Figure S1"}. Its value MUST be one string that is not empty.
-\code{guidelines_valid} fails any other value. It also fails the key on a
-result entry, whose location comes from its blocks, and on an entry with
-\code{not_applicable}. \code{\link[=make_checklists]{make_checklists()}} writes the location in the column
-Reported in, with the status \code{reported}.
+A prose or an author entry of a project copy MAY have the key \code{reported_in: "<location>"}. The location is where the manuscript answers the item, such
+as \code{"Methods, Statistical analysis; Figure S1"}. Its value MUST be one
+string that is not empty. \code{guidelines_valid} fails any other value. It also
+fails the key on a result entry, whose location comes from its blocks, and
+on an entry with \code{not_applicable}. \code{\link[=make_checklists]{make_checklists()}} writes the location
+in the column Reported in, with the status \code{reported}.
 
 The R parser, not a regular expression, finds the calls, the assignments
 and the symbols.
@@ -701,15 +662,14 @@ Each project MUST have the file \code{pbn.yml} in its top folder \code{path}. pb
 reads no other file. A file \code{pbn.yaml} stops \code{check_project()} with the
 advice to rename it. The smallest \code{pbn.yml} is one line:
 
-\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{extends: house_2026_11_25
+\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{extends: house_2026_12_12
 }\if{html}{\out{</div>}}
 
-The key \code{extends} names a house rule set. A set is a dated file in the
-folder \verb{rules/} of pbn, and pbn never changes a set after its release. A
-change to the house rules is a new set with a new date. pbn never chooses
-a set for a project. So a new version of pbn does not change the rules of
-a project. To read the set, run
-\code{readLines(system.file("rules", "house_2026_11_25.yml", package = "pbn"))}.
+The key \code{extends} names the house rule set. pbn has one set, the file
+\code{house_2026_12_12.yml} in its folder \verb{rules/}. To read it, run
+\code{readLines(system.file("rules", "house_2026_12_12.yml", package = "pbn"))}.
+A project whose \code{pbn.yml} names another set stops, and the error names the
+one set.
 
 The set gives each rule one of three levels:
 \itemize{
@@ -735,29 +695,28 @@ for a file or a folder of that name. An allowed finding is WARN, with
 \code{(allowed)} before its fix. A path that matches no finding is a WARN of the
 rule \code{allow}.
 
-Three rules are locked: \code{results_contract}, \code{gitexclude_not_tracked} and
-\code{fake_data_names}. The first two keep data for each person out of git. The
-third keeps the output of fake data apart from the output of real data.
-From the set \code{house_2026_12_12}, \code{no_nonum_outputs} is locked too. It
-fails each output name and sheet name that starts with \code{nonum_}.
-\code{pbn.yml} cannot set a locked rule to \code{warn} or \code{off}, and cannot allow a
-path for it. It cannot name a rule of \code{\link[=check_results]{check_results()}} either.
+Four rules are locked: \code{results_contract}, \code{gitexclude_not_tracked},
+\code{fake_data_names} and \code{no_nonum_outputs}. The first two keep data for each
+person out of git. The third keeps the output of fake data apart from the
+output of real data. The fourth fails each output name and sheet name that
+starts with \code{nonum_}. \code{pbn.yml} cannot set a locked rule to \code{warn} or
+\code{off}, and cannot allow a path for it. It cannot name a rule of
+\code{\link[=check_results]{check_results()}} either.
 
 The key \code{ignore} MAY list folders at the top level, such as \verb{archive/},
 that no rule reads: their files give no finding, not even a WARN. Use it
-for old work that nothing runs. A final \code{/} changes nothing. An entry
-MUST be one folder at the top level that the house layout of the set does
-not name, so it cannot be \verb{manuscript/}, \verb{background/}, \verb{adhoc/} or a
-folder of a version. From the set \code{house_2026_11_26}, it cannot be
-\verb{guidelines/} either. A folder that does not exist is no error. The locked rules still
-read an ignored folder, so a tracked file with \code{gitexclude} in its name
-fails there too. The first line of the report counts the ignored
+for old work that nothing runs. A final \code{/} changes nothing. An entry MUST
+be one folder at the top level that the house layout does not name, so it
+cannot be \verb{manuscript/}, \verb{background/}, \verb{adhoc/}, \verb{guidelines/} or a folder
+of a version. A folder that does not exist is no error. The locked rules
+still read an ignored folder, so a tracked file with \code{gitexclude} in its
+name fails there too. The first line of the report counts the ignored
 folders.
 
 This \code{pbn.yml} changes two rules, allows three paths and ignores one
 folder:
 
-\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{extends: house_2026_11_25
+\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{extends: house_2026_12_12
 rules:
   cyclomatic_complexity: \{limit: 25\}
   unknown_path: off
@@ -777,11 +736,10 @@ each of these, with a message that names the key:
 \code{allow}.
 \item \code{pbn.yml} is not valid YAML. This includes a key that is there twice and
 a tab. The message holds the message of the yaml package.
-\item there is no key \code{extends}, or it names a set that pbn does not have.
+\item there is no key \code{extends}, or it names another set than the one of pbn.
+The message names that set.
 \item a key other than \code{extends}, \code{rules}, \code{allow} and \code{ignore}.
 \item a name that is not a rule. The message names the nearest rule.
-\item a rule that the set of \code{extends} does not have. The message names the
-oldest set with it.
 \item a parameter that the rule does not have.
 \item a level other than \code{fail}, \code{warn} and \code{off}.
 \item a \code{limit} that is not a whole number of 1 or more. For
@@ -800,10 +758,19 @@ of the house layout, is there twice, or is a file.
 \examples{
 home <- file.path(tempdir(), "pbn_check_example")
 dir.create(file.path(home, "v01_functions"), recursive = TRUE)
-writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
+writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
 writeLines(
-  'pbn::initialize_project(version = "v01", home = ".", folders = c(main = "x"))',
+  c(
+    'pbn::initialize_project(version = "v01", home = ".", folders = c(main = "x"))',
+    'scenarios <- pbn::scenarios(CFG)',
+    'pbn::make_outputs(make_output, scenarios)',
+    'pbn::copy_outputs("v01")'
+  ),
   file.path(home, "v01_run.R")
+)
+writeLines(
+  "Before you write code, run `Rscript -e 'pbn::rules()'`.",
+  file.path(home, "AGENTS.md")
 )
 writeLines("# A fake project", file.path(home, "README.md"))
 writeLines(c("# Changelog", "", "## v01"), file.path(home, "CHANGELOG.md"))

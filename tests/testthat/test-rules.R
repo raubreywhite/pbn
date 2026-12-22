@@ -1,86 +1,42 @@
-# The rules of a project: pbn.yml, the house rule sets it extends, and what
+# The rules of a project: pbn.yml, the house rule set it extends, and what
 # they change in check_project() and initialize_project().
 
-# The error of read_rules() on a project whose pbn.yml holds `lines`.
+# The error of read_rules() on a project whose pbn.yml holds `lines`, or a text
+# that it did not stop, so that the assertion on the message fails.
 rules_error <- function(lines) {
   p <- local_project()
   write_lines(p$home, "pbn.yml", lines)
   err <- tryCatch(read_rules(p$home), error = function(e) return(e))
   if (!inherits(err, "error")) {
-    stop("read_rules() did not stop")
+    return("read_rules() did not stop")
   }
   return(conditionMessage(err))
 }
 
-test_that("each shipped set names every rule of check_project() in its order, and house_2026_11_17 holds the levels and the parameters of pbn 2026.11.23", {
+test_that("inst/rules/ holds the one set, with every rule of check_project() in its order, and its levels, parameters and locks", {
   expect_identical(
-    house_sets(),
-    c(
-      "house_2026_11_17",
-      "house_2026_11_19",
-      "house_2026_11_20",
-      "house_2026_11_25",
-      "house_2026_11_26",
-      "house_2026_11_27",
-      "house_2026_11_28",
-      "house_2026_12_01",
-      "house_2026_12_02",
-      "house_2026_12_03",
-      "house_2026_12_10",
-      "house_2026_12_11",
-      "house_2026_12_12"
-    )
+    list.files(system.file("rules", package = "pbn")),
+    paste0(house_set, ".yml")
   )
-  for (set in house_sets()) {
-    rules <- read_house_set(set)
-    expect_identical(
-      names(rules),
-      intersect(names(project_rules()), names(rules)),
-      info = set
-    )
-    levels <- vapply(rules, function(r) return(r$level), character(1))
-    expect_true(all(levels %in% rule_levels), info = set)
-  }
-  expect_identical(
-    names(read_house_set("house_2026_12_12")),
-    names(project_rules())
-  )
-  expect_identical(
-    names(read_house_set("house_2026_11_17")),
-    setdiff(
-      names(project_rules()),
-      c(
-        rules_2026_11_19,
-        "built_reads_own_version",
-        "built_has_run",
-        "manual_not_ahead",
-        rules_2026_11_25,
-        rules_2026_11_26,
-        "display_numbering",
-        rules_2026_11_28,
-        rules_2026_12_01,
-        rules_2026_12_02,
-        rules_2026_12_03,
-        rules_2026_12_10,
-        rules_2026_12_12
-      )
-    )
-  )
-  rules <- read_house_set("house_2026_11_17")
+  rules <- read_house_set()
+  expect_identical(names(rules), names(project_rules()))
   levels <- vapply(rules, function(r) return(r$level), character(1))
   expect_identical(
-    unname(levels),
-    c(rep("fail", 16), "warn", "warn")
-  )
-  expect_identical(
-    names(levels)[15:18],
+    names(levels)[levels == "warn"],
     c(
-      "no_absolute_paths",
-      "blocks_list",
+      "changelog_with_code",
+      "pbn_yml_committed",
+      "comment_share",
+      "no_escape_hatches",
       "real_results_are_fake",
+      "guidelines_covered",
+      "figures_from_blocks",
+      "figures_drawn",
       "unknown_path"
     )
   )
+  expect_identical(unique(unname(levels[levels != "warn"])), "fail")
+  expect_identical(rules$comment_share$limit, 0.25)
   expect_identical(rules$loc_per_file$limit, 1000L)
   expect_identical(rules$cyclomatic_complexity$limit, 15L)
   expect_identical(rules$no_local_assign$forbid, local_assign_constructs())
@@ -103,74 +59,14 @@ test_that("each shipped set names every rule of check_project() in its order, an
   )]
   expect_identical(
     locked,
-    c("results_contract", "gitexclude_not_tracked", "fake_data_names")
+    c(
+      "results_contract",
+      "gitexclude_not_tracked",
+      "fake_data_names",
+      "no_nonum_outputs"
+    )
   )
-  # house_2026_12_12 locks no_nonum_outputs too.
-  newest <- read_house_set("house_2026_12_12")
-  expect_identical(
-    names(newest)[vapply(newest, function(r) return(r$locked), logical(1))],
-    c(locked[1:2], "fake_data_names", "no_nonum_outputs")
-  )
-  expect_identical(
-    sort(names(locked_reasons)),
-    sort(c(locked, "no_nonum_outputs"))
-  )
-})
-
-test_that("the bytes of each shipped set are pinned", {
-  # Add the md5 of each new set here. NEVER change an md5 of this list. A
-  # project names its set in pbn.yml, so that a new version of pbn does not
-  # change its rules. A change to a released set would change the rules of
-  # every project that names it. A change to the house rules is a new set.
-  # The md5 is of the bytes without CR, so that a checkout with CR LF line
-  # ends, as git can make on Windows, gives the same md5.
-  # house_2026_11_17 got the rules no_absolute_paths and blocks_list, and then
-  # the file.path() part of no_absolute_paths, and then the rule
-  # real_results_are_fake, the file blocks.R of blocks_list and the shape of
-  # that file, before the
-  # first release of pbn, which had no tag and no build. Those were the
-  # changes of its md5.
-  # house_2026_11_19 got the rules readme_and_changelog, changelog_with_code
-  # and comment_share in pbn 2026.11.28, hours after its release and before
-  # a project used it. The maintainer approved that change of its md5.
-  # house_2026_11_26 got the words "of any initials" in the comment of
-  # manual_has_supplement. The maintainer approved that change of its md5
-  # on 2026-11-26.
-  pinned <- c(
-    house_2026_11_17 = "ac42b7368bc90e2735bf4cb47e4a8e0e",
-    house_2026_11_19 = "37f18daf1accecb9c35963a69d2b6097",
-    house_2026_11_20 = "66615d03431f9ae95a8102a200d81831",
-    house_2026_11_25 = "91998c756abbf55915449ce3b14892a2",
-    house_2026_11_26 = "382e8b0470122a169de81319d346d31c",
-    house_2026_11_27 = "6b30111bb58c4503ba8057da3d06008c",
-    house_2026_11_28 = "1d9e1e59c882f6ccb4aef946f3d4d4ca",
-    house_2026_12_01 = "e74477e8220ea387ef56cb559913d036",
-    house_2026_12_02 = "5d5d7b239b887963bdb247be907977a1",
-    house_2026_12_03 = "eea3f825b35fb517431b971bfc526c88",
-    house_2026_12_10 = "add29ad528cf8ab6ad3ca3335dd71875",
-    house_2026_12_11 = "55747d7c995296d6f324d45978c39a3f",
-    house_2026_12_12 = "f5ba5ff7e5615b901b1b7a79624d6297"
-  )
-  folder <- system.file("rules", package = "pbn")
-  files <- list.files(folder, pattern = "\\.yml$")
-  md5 <- vapply(
-    files,
-    function(f) {
-      bytes <- readBin(
-        file.path(folder, f),
-        "raw",
-        file.size(file.path(folder, f))
-      )
-      tmp <- tempfile()
-      on.exit(unlink(tmp))
-      writeBin(bytes[bytes != as.raw(13)], tmp)
-      return(unname(tools::md5sum(tmp)))
-    },
-    character(1)
-  )
-  names(md5) <- sub("\\.yml$", "", files)
-  expect_identical(md5[names(pinned)], pinned)
-  expect_setequal(names(md5), names(pinned))
+  expect_identical(sort(names(locked_reasons)), sort(locked))
 })
 
 test_that("check_results() has the rules that pbn.yml cannot name", {
@@ -271,12 +167,6 @@ test_that("a file pbn_allow.txt stops with its lines as the YAML of the section 
     file.path(p$home, "pbn.yml")
   )
   unlink(file.path(p$home, "pbn_allow.txt"))
-  # In the newest set, manual_not_ahead fails the manual v01_AB.docx of
-  # local_project(), which is at the newest run v01.
-  unlink(file.path(p$home, "manuscript", "manual", "v01_AB.docx"))
-  # In the newest set, agents_points_to_rules and built_outputs_current fail
-  # the AGENTS.md and the v01_run.R of local_project().
-  meet_house_2026_12_01(p$home)
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
   expect_identical(
@@ -298,24 +188,31 @@ test_that("a file pbn_allow.txt stops with its lines as the YAML of the section 
   )
 })
 
-test_that("extends MUST name a set of pbn, and is never the newest set by default", {
-  sets <- paste0(
-    " is not a rule set of pbn ",
+test_that("extends MUST name the one set of pbn, and an older or an unknown set stops with a message that names it", {
+  one_set <- paste0(
+    " is not the rule set of pbn ",
     utils::packageVersion("pbn"),
-    paste0(
-      ". The sets are: house_2026_11_17, house_2026_11_19, house_2026_11_20, ",
-      "house_2026_11_25, house_2026_11_26, house_2026_11_27, ",
-      "house_2026_11_28, house_2026_12_01, house_2026_12_02, house_2026_12_03, house_2026_12_10, house_2026_12_11, house_2026_12_12."
+    ". The one set is house_2026_12_12. Write this line:\n\n",
+    "extends: house_2026_12_12"
+  )
+  for (set in c("house_2026_12_11", "house_2026_11_17", "house_2026.12.12")) {
+    expect_identical(
+      rules_error(paste("extends:", set)),
+      paste0("pbn.yml: extends: ", set, one_set),
+      info = set
     )
-  )
+  }
   expect_identical(
-    rules_error("extends: house_2026.11.17"),
-    paste0("pbn.yml: extends: house_2026.11.17", sets)
+    rules_error("extends: [house_2026_12_12, house_2026_12_12]"),
+    paste0("pbn.yml: extends: house_2026_12_12 house_2026_12_12", one_set)
   )
-  expect_identical(
-    rules_error("extends: [house_2026_11_17, house_2026_11_17]"),
-    paste0("pbn.yml: extends: house_2026_11_17 house_2026_11_17", sets)
-  )
+  # check_project() and initialize_project() stop on it too.
+  p <- local_project()
+  old <- "extends: house_2026_12_11"
+  write_lines(p$home, "pbn.yml", old)
+  want <- paste0("pbn.yml: extends: house_2026_12_11", one_set)
+  expect_error(capture.output(check_project(p$home)), want, fixed = TRUE)
+  expect_error(init(p), want, fixed = TRUE)
   no_extends <- paste0(
     "pbn.yml has no key extends. Add this line:\n\n",
     "extends: house_2026_12_12"
@@ -490,7 +387,7 @@ test_that("pbn.yml stops on an empty forbid, on a word that YAML reads as a bool
     c("notes.txt", "off", "adhoc/Notes.txt")
   )
   expect_identical(
-    read_house_set("house_2026_11_17")$results_contract$locked,
+    read_house_set()$results_contract$locked,
     TRUE
   )
 })
@@ -634,135 +531,6 @@ test_that("pbn.yml cannot weaken or allow a locked rule, or a rule of check_resu
   expect_identical(read_rules(p$home)$rules$results_contract$level, "fail")
 })
 
-# The rules of the fixture check_project_before_rules.txt that read only the
-# newest version since pbn 2026.12.13.
-newest_only_rules <- c(
-  "run_script_initialises",
-  "results_contract",
-  "scenario_checks",
-  "no_local_copy_of_pbn_function",
-  "no_environment_variables"
-)
-
-# The rules of the house set that came after the output of the fixture
-# check_project_before_rules.txt.
-rules_after_fixture <- c(
-  "no_absolute_paths",
-  "blocks_list",
-  "real_results_are_fake"
-)
-
-test_that("a project with only extends gives the output of pbn before pbn.yml, with the line of the rules and the count of OFF", {
-  fixture <- test_path("fixtures", "check_project_before_rules.txt")
-  for (name in project_variant_names) {
-    if (name == "git") {
-      skip_if_not(nzchar(Sys.which("git")), "git is not installed")
-    }
-    p <- local_project()
-    allow <- make_project_variant(p, name)
-    if (length(allow) > 0) {
-      write_pbn_yml(
-        p$home,
-        "allow:",
-        paste0("  ", names(allow), ": [", unlist(allow), "]")
-      )
-    }
-    out <- project_report(p$home)
-    # The fix "Run git rm --cached on it" of gitexclude_not_tracked moved
-    # from the detail to the fix at the end of the line.
-    before <- sub(
-      "\\. Run git rm --cached on it$",
-      "",
-      fixture_lines(fixture, name)
-    )
-    # manual_manuscript_names names the suffixed form too since pbn 2026.12.11.
-    before <- sub(
-      "is named vNN_<INITIALS>\\.docx$",
-      "is named vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx",
-      before
-    )
-    before <- sub(
-      "the name must be vNN_<INITIALS>\\.docx$",
-      "the name must be vNN_<INITIALS>.docx or vNN_<INITIALS>_<suffix>.docx",
-      before
-    )
-    before <- new_pass_lines(before)
-    n <- length(before)
-    # Since pbn 2026.12.13 the rules of the code and the results read only
-    # the newest version. In the variant findings, v02_functions/ makes v02
-    # the newest, so each FAIL of v01 of these rules is now a PASS line.
-    older <- grepl(
-      paste0("^FAIL  (", paste(newest_only_rules, collapse = "|"), ")  v01_"),
-      before
-    ) &
-      dir.exists(file.path(p$home, "v02_functions"))
-    moved <- sub("^FAIL  ([a-z_]+)  .*$", "\\1", before[older])
-    before[older] <- paste0(
-      "PASS  ",
-      moved,
-      "  ",
-      vapply(
-        project_rules()[moved],
-        function(d) return(d[[2]]),
-        character(1),
-        USE.NAMES = FALSE
-      ),
-      recycle0 = TRUE
-    )
-    counts <- regmatches(before[n], gregexpr("[0-9]+", before[n]))[[1]]
-    counts <- as.integer(counts)
-    before[n] <- sprintf(
-      "%d PASS, %d WARN, %d FAIL",
-      counts[1] + sum(older),
-      counts[2],
-      counts[3] - sum(older)
-    )
-    expect_identical(
-      out[1],
-      paste0(
-        "Rules: house_2026_11_17, 0 overrides, ",
-        length(allow),
-        " allowed paths (pbn.yml)"
-      ),
-      info = name
-    )
-    # The rules that came after the fixture pass on each variant, and the
-    # other lines are those of the fixture.
-    # The fixture is older than the fix at the end of each WARN and FAIL.
-    body <- sub("\\. Fix: .*$", "", as.character(out[-c(1, length(out))]))
-    later <- sub("^[A-Z]+  ([a-z_]+)  .*$", "\\1", body) %in%
-      rules_after_fixture
-    expect_identical(body[!later], before[2:(n - 1)], info = name)
-    expect_identical(
-      body[later],
-      paste0(
-        "PASS  ",
-        rules_after_fixture,
-        "  ",
-        vapply(
-          project_rules()[rules_after_fixture],
-          function(d) return(d[[2]]),
-          character(1),
-          USE.NAMES = FALSE
-        )
-      ),
-      info = name
-    )
-    passed <- as.integer(sub(" PASS.*$", "", before[n]))
-    expect_identical(
-      out[length(out)],
-      paste0(
-        passed + length(rules_after_fixture),
-        sub("^[0-9]+", "", before[n]),
-        ", 0 OFF"
-      ),
-      info = name
-    )
-    status <- if (attr(out, "counts")[["FAIL"]] > 0) 1 else 0
-    expect_identical(paste("# exit status", status), before[1], info = name)
-  }
-})
-
 test_that("off runs no rule and prints OFF, and warn turns each FAIL of a rule into WARN", {
   p <- local_project()
   write_lines(p$home, "adhoc/Notes.txt", "x")
@@ -776,7 +544,7 @@ test_that("off runs no rule and prints OFF, and warn turns each FAIL of a rule i
   out <- project_report(p$home)
   found <- attr(out, "findings")
   expect_identical(failed_rules(found), character(0))
-  expect_identical(found$rule, names(read_house_set("house_2026_11_17")))
+  expect_identical(found$rule, names(read_house_set()))
   expect_identical(
     found[found$rule == "loc_per_file", c("status", "path", "detail")],
     data.frame(status = "OFF", path = "", detail = "off in pbn.yml"),
@@ -788,10 +556,10 @@ test_that("off runs no rule and prints OFF, and warn turns each FAIL of a rule i
   )
   expect_identical(
     out[1],
-    "Rules: house_2026_11_17, 2 overrides, 0 allowed paths (pbn.yml)"
+    "Rules: house_2026_12_12, 2 overrides, 0 allowed paths (pbn.yml)"
   )
-  expect_identical(out[12], "OFF  loc_per_file  off in pbn.yml")
-  expect_identical(out[length(out)], "16 PASS, 1 WARN, 0 FAIL, 1 OFF")
+  expect_true("OFF  loc_per_file  off in pbn.yml" %in% out)
+  expect_identical(out[length(out)], "44 PASS, 1 WARN, 0 FAIL, 1 OFF")
 
   # A rule that is off does not run: its function is never called.
   calls <- 0
@@ -958,7 +726,7 @@ test_that("allow covers a path and each path under it, with or without a final /
   )
   expect_identical(
     out[1],
-    "Rules: house_2026_11_17, 0 overrides, 4 allowed paths (pbn.yml)"
+    "Rules: house_2026_12_12, 0 overrides, 4 allowed paths (pbn.yml)"
   )
 
   # An entry of a rule that is off matches nothing, and says why.
@@ -979,7 +747,7 @@ test_that("allow covers a path and each path under it, with or without a final /
   )
   expect_identical(
     rules_line(read_rules(p$home)),
-    "Rules: house_2026_11_17, 1 override, 1 allowed path (pbn.yml)"
+    "Rules: house_2026_12_12, 1 override, 1 allowed path (pbn.yml)"
   )
 })
 
@@ -995,7 +763,7 @@ test_that("check_project.R ends with status 0 when pbn.yml turns each FAIL into 
     "WARN  lower_case_names  adhoc/Notes.txt",
     fixed = TRUE
   )
-  expect_match(res$stdout, "17 PASS, 1 WARN, 0 FAIL, 0 OFF", fixed = TRUE)
+  expect_match(res$stdout, "45 PASS, 1 WARN, 0 FAIL, 0 OFF", fixed = TRUE)
 })
 
 test_that("an allow entry that is not a path inside the project stops: empty, /, ., a path from / and a path with . or ..", {
@@ -1051,7 +819,7 @@ test_that("project_findings() lists the files of the project once, and the next 
   # The entries under an ignored folder come back when pbn.yml changes.
   write_lines(p$home, "old/New.txt", "x")
   expect_false("old/New.txt" %in% project_findings(p$home)$path)
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_12")
+  write_pbn_yml(p$home)
   expect_true("old/New.txt" %in% project_findings(p$home)$path)
 })
 

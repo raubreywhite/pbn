@@ -10,9 +10,8 @@
 #' @param manuscript The path of one `.md` or `.docx` file, relative to the
 #'   working folder. The default `NULL` is each file `<stem>.md` with a file
 #'   `<stem>.qmd` in `manuscript/built/<version>/resources/` of `home` when
-#'   that folder exists and `pbn.yml` extends `house_2026_12_02` or later.
-#'   The other `.md` files there are notes, such as `DISPLAY.md`. Else it is
-#'   each `.md` file in `manuscript/built/<version>/`. The files
+#'   that folder exists. The other `.md` files there are notes, such as
+#'   `DISPLAY.md`. Else it is each `.md` file in `manuscript/built/<version>/`. The files
 #'   `checklist_*.md` are left out.
 #' @param home The project folder. The default is the folder of the last
 #'   [initialize_project()] of `version` in this R session, and else the
@@ -55,9 +54,8 @@
 #'
 #' For each checklist, `make_checklists()` writes
 #' `manuscript/built/<version>/checklist_<id>.md` in `home`, and it creates
-#' that folder when it is absent. It writes no other file. From the set
-#' `house_2026_12_02` of `pbn.yml`, `manuscript/built/<version>/resources/`
-#' is the layout of [render_built()]. When it exists, `make_checklists()`
+#' that folder when it is absent. It writes no other file. The folder
+#' `manuscript/built/<version>/resources/` is the layout of [render_built()]. When it exists, `make_checklists()`
 #' writes two files instead:
 #'
 #' - `resources/checklist_<id>.md`, the same table.
@@ -87,16 +85,12 @@
 #' A project copy of a checklist file MAY give an entry the key
 #' `not_applicable`. Its value is one string: the reason why the item does
 #' not apply to the project. The checklist schema of the methods repository does not
-#' have this key. Only the rule set `house_2026_11_28` or later of `pbn.yml`
-#' has it. Under an older set, the rule `guidelines_valid` of
-#' [check_project()] fails it, and `make_checklists()` stops on it.
+#' have this key.
 #'
-#' From the rule set `house_2026_12_02`, a prose or an author entry of a
-#' project copy MAY have the key `reported_in`. Its value is one string: the
+#' A prose or an author entry of a project copy MAY have the key `reported_in`. Its value is one string: the
 #' location in the manuscript that the authors give, such as
 #' `"Methods, Statistical analysis; Figure S1"`. `make_checklists()` writes
-#' it in the column Reported in. Under an older set, `guidelines_valid`
-#' fails the key, and `make_checklists()` stops on it.
+#' it in the column Reported in.
 #'
 #' The files `checklist_*.md` are never part of the text. A `manuscript`
 #' path whose name matches `checklist_*.md` is an error.
@@ -107,17 +101,11 @@
 #' - a block that names a result item is not in the real `blocks.qs2`, or
 #'   that file is missing.
 #' - a checklist file breaks the schema of [check_project()].
-#' - an entry has the key `not_applicable`, and the rule set of `pbn.yml` is
-#'   older than `house_2026_11_28`.
-#' - an entry has the key `reported_in`, and the rule set of `pbn.yml` is
-#'   older than `house_2026_12_02`.
-#' - `resources/` exists, the set is `house_2026_12_02` or later, and
-#'   `resources/` holds no file `<stem>.md` with a file `<stem>.qmd` other
+#' - `resources/` exists, and `resources/` holds no file `<stem>.md` with a file `<stem>.qmd` other
 #'   than `checklist_*.md`.
-#' - `resources/` exists, and `pbn.yml` is missing or not valid, as for
-#'   [check_project()].
-#' - `resources/` exists, the set is `house_2026_12_02` or later, and
-#'   neither rmarkdown with Pandoc nor Quarto is there to write the `.docx`.
+#' - `pbn.yml` is not valid, as for [check_project()], or `resources/` exists
+#'   and there is no `pbn.yml`.
+#' - `resources/` exists, and neither rmarkdown with Pandoc nor Quarto is there to write the `.docx`.
 #' @return The table of all checklists, invisibly. It is a data.frame with
 #'   one row per item and the columns Guideline (the key `id`), Section,
 #'   Item, Recommendation, Reported in and Status. Its cells are the text
@@ -131,14 +119,16 @@ make_checklists <- function(version = NULL, manuscript = NULL, home = NULL) {
   built <- file.path("manuscript", "built", version)
   # In the layout of render_built(), the sources and the checklist .md are in
   # resources/, and the checklist .docx is at the top of the built folder.
-  # Only the set house_2026_12_02 or later of pbn.yml has this layout, so a
-  # project of an older set with a folder resources/ sees no change.
-  docx <- dir.exists(file.path(home, built, built_resources)) &&
-    set_is_from(read_rules(home)$set, "house_2026_12_02")
+  docx <- dir.exists(file.path(home, built, built_resources))
+  # Stops on a pbn.yml that is not valid, and with resources/ also on a
+  # missing one.
+  if (docx || file.exists(file.path(home, rules_file))) {
+    read_rules(home)
+  }
   md_folder <- if (docx) file.path(built, built_resources) else built
   files <- checklist_manuscript_files(home, md_folder, manuscript, docx)
   text <- manuscript_text(files)
-  items <- checklist_items(home)
+  items <- read_guidelines(home)
   applies <- is.na(items[[guideline_na_key]])
   strings <- tagged_strings(home, version, items[applies, , drop = FALSE])
   out <- checklist_rows(items, strings, text)
@@ -213,43 +203,6 @@ checklist_docx <- function(md, docx, reference) {
   return(invisible(out))
 }
 
-# The items of read_guidelines() with each key of guideline_extra_keys, for
-# make_checklists() in `home`. Only the rule set of guideline_extra_keys or
-# later of pbn.yml has each key: not_applicable from house_2026_11_28 and
-# reported_in from house_2026_12_02. Under an older set, guidelines_valid
-# fails an entry with the key, so make_checklists() stops on it. pbn.yml is
-# read, as check_project() reads it, only when an entry has such a key.
-checklist_items <- function(home) {
-  items <- read_guidelines(home, names(guideline_extra_keys))
-  set <- NULL
-  for (key in names(guideline_extra_keys)) {
-    marked <- !is.na(items[[key]])
-    if (!any(marked)) {
-      next
-    }
-    if (is.null(set)) {
-      set <- read_rules(home)$set
-    }
-    first <- guideline_extra_keys[[key]]
-    if (!set_is_from(set, first)) {
-      stop(
-        items$file[marked][1],
-        ": item ",
-        items$item[marked][1],
-        " has the key ",
-        key,
-        ", and the rule guidelines_valid of the set ",
-        set,
-        " fails it. Use extends: ",
-        first,
-        " or later in pbn.yml, or remove the key.",
-        call. = FALSE
-      )
-    }
-  }
-  return(items)
-}
-
 # The version and the project folder of make_checklists(), as txt_where()
 # gives them for txt().
 checklists_where <- function(version, home) {
@@ -279,7 +232,7 @@ checklist_file_pattern <- "^checklist_.*\\.md$"
 # The manuscript files of make_checklists(): `manuscript`, checked, or each
 # .md file of the folder `built` of `home` without the checklist files and
 # without the copies of the output of copy_outputs(). With `rendered =
-# TRUE`, for the folder resources/ from the set house_2026_12_02, only each
+# TRUE`, for the folder resources/, only each
 # file <stem>.md with a file <stem>.qmd counts. The other .md files there
 # are notes.
 checklist_manuscript_files <- function(

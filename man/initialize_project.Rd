@@ -92,8 +92,7 @@ lines and the limit.
 \item It computes the md5 of \verb{<version>_run.R} and of each file in
 \verb{<version>_functions/}, before it sources them. \code{\link[=save_results]{save_results()}} stores
 them in \code{manifest$source_md5}, without \verb{<version>_functions/blocks.R}.
-From the rule set \code{house_2026_11_26}, it also leaves out
-\verb{<version>_functions/formatters.R}, see \code{source_md5} of
+It also leaves out \verb{<version>_functions/formatters.R}, see \code{source_md5} of
 \code{\link[=save_results]{save_results()}}.
 The section The md5 of the run script gives the text of the run script
 that the md5 leaves out.
@@ -312,7 +311,7 @@ file.
 \examples{
 home <- file.path(tempdir(), "pbn_initialize_example")
 dir.create(file.path(home, "v01_functions"), recursive = TRUE)
-writeLines("extends: house_2026_11_25", file.path(home, "pbn.yml"))
+writeLines("extends: house_2026_12_12", file.path(home, "pbn.yml"))
 writeLines(
   "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = c(1, 3)))",
   file.path(home, "v01_functions", "_cfg.R")

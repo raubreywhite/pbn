@@ -50,10 +50,11 @@ add_one_file_files <- function(p) {
     "v01_functions/blocks.R",
     c(
       "blocks <- list(",
-      "  \"Table 1\" = function(results) results$table1,",
-      "  \"Models\" = function(results) results$models",
+      "  \"Table 1\" = pbn::block(function(results) results$table1[, c(\"var\", \"events\")], format = \"as_is\"),",
+      "  \"Models\" = pbn::block(function(results) results$models, format = \"as_is\")",
       ")"
     )
   )
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   return(invisible(p))
 }

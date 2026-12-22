@@ -1,4 +1,4 @@
-# The rules of check_project() that the set house_2026_12_02 adds:
+# The rules of check_project() on the layout:
 # pbn_yml_committed, draft_manuscript_names, built_layout and
 # real_folder_from_server.
 
@@ -125,7 +125,7 @@ rule_built_layout <- function(path) {
 real_from_server <- c(export_blocks_file, blocks_qs2_file, session_info_file)
 
 # The folders of real/ that pbn::make_figures() writes in a one-file
-# version, from the set house_2026_12_03.
+# version.
 real_output_folders <- c("output", "output_fake_data")
 
 # The rule real_folder_from_server: in a one-file version, see
@@ -133,7 +133,7 @@ real_output_folders <- c("output", "output_fake_data")
 # only the files of real_from_server. A folder there is a finding too. The
 # rule reads the disk, because git ignores the results folder. The files of
 # an OS or an editor, and the Word lock files, do not count.
-rule_real_folder_from_server <- function(path, set = "house_2026_12_02") {
+rule_real_folder_from_server <- function(path) {
   rule <- "real_folder_from_server"
   runs <- run_scripts(path)
   if (length(runs) == 0) {
@@ -146,11 +146,10 @@ rule_real_folder_from_server <- function(path, set = "house_2026_12_02") {
   real <- paste0(version, "_results/real")
   found <- list.files(file.path(path, real), all.files = TRUE, no.. = TRUE)
   is_file <- !dir.exists(file.path(path, real, found))
-  # From the set house_2026_12_03, pbn::make_figures() writes the output
-  # folders of real/ from the imported blocks.
-  folders <- if (set_is_from(set, "house_2026_12_03")) real_output_folders
+  # pbn::make_figures() writes the output folders of real/ from the imported
+  # blocks.
   ok <- (is_file & found %in% real_from_server) |
-    (!is_file & found %in% folders) |
+    (!is_file & found %in% real_output_folders) |
     found %in% dropping_files |
     startsWith(found, "~$")
   bad <- paste0(real, "/", sort(found[!ok], method = "radix"), recycle0 = TRUE)

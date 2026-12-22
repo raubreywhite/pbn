@@ -1,6 +1,6 @@
 # The rules of check_project() that keep the explanations of a project in
 # README.md and CHANGELOG.md: readme_and_changelog, changelog_with_code and
-# comment_share. The set house_2026_11_19 brought them.
+# comment_share.
 
 # The versions of the project in `path`: each vNN of a vNN_run.R or a
 # vNN_functions/ at the top level, sorted.
@@ -19,22 +19,18 @@ newest_version <- function(path) {
   return(utils::tail(project_versions(path), 1))
 }
 
-# The versions that need a section "## vNN" in CHANGELOG.md under the set
-# `set`: those of project_versions(). From the set house_2026_11_20, the
-# versions of manuscript/manual/vNN_<INITIALS>.docx too.
-changelog_versions <- function(path, set) {
-  versions <- project_versions(path)
-  if (set_is_from(set, "house_2026_11_20")) {
-    versions <- c(versions, manual_versions(path))
-  }
+# The versions that need a section "## vNN" in CHANGELOG.md: those of
+# project_versions() and of manuscript/manual/vNN_<INITIALS>.docx.
+changelog_versions <- function(path) {
+  versions <- c(project_versions(path), manual_versions(path))
   return(sort(unique(versions), method = "radix"))
 }
 
 # The rule readme_and_changelog: README.md and CHANGELOG.md are at the top
 # level, and CHANGELOG.md has a line "## vNN" for each version of
-# changelog_versions(). From the set house_2026_12_02 of `set`, the section
-# "## vNN" also names each manual file of vNN, see changelog_manual_rows().
-rule_readme_and_changelog <- function(path, set = "house_2026_11_17") {
+# changelog_versions(). The section "## vNN" also names each manual file of
+# vNN, see changelog_manual_rows().
+rule_readme_and_changelog <- function(path) {
   rule <- "readme_and_changelog"
   entries <- project_entries(path)
   files <- c("README.md", "CHANGELOG.md")
@@ -51,7 +47,7 @@ rule_readme_and_changelog <- function(path, set = "house_2026_11_17") {
       warn = FALSE,
       encoding = "UTF-8"
     )
-    versions <- changelog_versions(path, set)
+    versions <- changelog_versions(path)
     has <- vapply(
       versions,
       function(v) {
@@ -66,23 +62,10 @@ rule_readme_and_changelog <- function(path, set = "house_2026_11_17") {
       rep("CHANGELOG.md", length(absent)),
       paste0("CHANGELOG.md: no section \"## ", absent, "\"", recycle0 = TRUE)
     )
-    if (set_is_from(set, "house_2026_12_02")) {
-      out[[3]] <- changelog_manual_rows(path, lines)
-    }
+    out[[3]] <- changelog_manual_rows(path, lines)
   }
-  found <- bind_rows(out)
-  if (nrow(found) == 0 && set_is_from(set, "house_2026_12_02")) {
-    return(project_row(rule, "PASS", "", changelog_pass_2026_12_02))
-  }
-  return(found)
+  return(bind_rows(out))
 }
-
-# The PASS detail of readme_and_changelog from the set house_2026_12_02.
-changelog_pass_2026_12_02 <- paste(
-  "README.md and CHANGELOG.md exist, CHANGELOG.md has a section ## vNN for",
-  "every version, and the section ## vNN names every",
-  "manuscript/manual/vNN_<INITIALS>.docx"
-)
 
 # The start of the detail of a finding of changelog_manual_rows(). add_fix()
 # gives such a finding the fix of changelog_manual_fix.
@@ -106,11 +89,11 @@ whole_name_pattern <- function(name) {
   ))
 }
 
-# The findings of readme_and_changelog, from the set house_2026_12_02, on
-# each file of manual_files() whose name is not in the section "## vNN" of
-# its version in the lines `lines` of CHANGELOG.md. A section runs from its
-# heading to the next heading of level 1 or 2. A version without a section
-# gives no finding here, because the rule already has a finding on it.
+# The findings of readme_and_changelog on each file of manual_files() whose
+# name is not in the section "## vNN" of its version in the lines `lines` of
+# CHANGELOG.md. A section runs from its heading to the next heading of level 1
+# or 2. A version without a section gives no finding here, because the rule
+# already has a finding on it.
 changelog_manual_rows <- function(path, lines) {
   files <- manual_files(path)
   versions <- substr(basename(files), 1, 3)

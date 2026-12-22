@@ -1,6 +1,5 @@
-# The rule display_numbering of check_project(), from the set
-# house_2026_11_27. The numbered figures and tables of the outputs, of the
-# manuscript and of its citations agree.
+# The rule display_numbering of check_project(). The numbered figures and
+# tables of the outputs, of the manuscript and of its citations agree.
 #
 # A key names one numbered item: fig_1, fig_s1, fig_ed1, tab_1, tab_s1 or
 # tab_ed1. Its series is the key without the number: fig_, fig_s, fig_ed,
@@ -84,9 +83,8 @@ display_caption_pattern <- paste0(
 
 # The rule display_numbering. It checks the names of the outputs of the
 # newest run version, and the manuscript of the newest manuscript version
-# when there is one. The set `set` chooses the manuscript files, see
-# display_manuscript_files().
-rule_display_numbering <- function(path, set = "house_2026_12_01") {
+# when there is one, see display_manuscript_files().
+rule_display_numbering <- function(path) {
   entries <- project_entries(path)
   files <- entries[!dir.exists(file.path(path, entries))]
   version <- display_newest_run(files)
@@ -96,7 +94,7 @@ rule_display_numbering <- function(path, set = "house_2026_12_01") {
     display_workbook_rows(path, outputs),
     display_figure_data_rows(path, outputs)
   )
-  manuscript <- display_manuscript_files(files, set)
+  manuscript <- display_manuscript_files(files)
   folder <- display_match_folder(path, outputs, version)
   if (length(manuscript) > 0) {
     text <- display_manuscript_text(path, manuscript)
@@ -210,7 +208,7 @@ is_output_name <- function(name) {
   return(display_kind(name) %in% allowed)
 }
 
-# The rule no_nonum_outputs, from the set house_2026_12_12. It fails each
+# The rule no_nonum_outputs. It fails each
 # output file of the newest run version whose name starts with nonum_, after
 # the prefix fake_data_. It also fails each sheet nonum_ of another .xlsx
 # output file. The prefix matches in any case, such as Nonum_ or NONUM_,
@@ -455,23 +453,18 @@ display_figure_data_rows <- function(path, outputs) {
 # `files`: each manuscript/manual/vNN_<INITIALS>.docx, then each
 # vNN_<INITIALS>_si.docx, each in name order, then each
 # manuscript/built/vNN/*.md but the checklist files and the copies of the
-# output, see is_built_output_copy(). From the set house_2026_12_02 of
-# `set`, each manuscript/built/vNN/resources/<stem>.md with a file
+# output, see is_built_output_copy(). Each manuscript/built/vNN/resources/<stem>.md with a file
 # resources/<stem>.qmd too, where pbn::render_built() leaves the rendered
 # .md files, but the checklist files. The other .md files of resources/ are
 # notes. character(0) when there is none.
-display_manuscript_files <- function(files, set = "house_2026_12_01") {
+display_manuscript_files <- function(files) {
   manual <- files[
     dirname(files) == "manuscript/manual" &
       grepl(manual_pattern, basename(files))
   ]
   main <- !grepl("_[a-z0-9]+\\.docx$", basename(manual))
   manual <- manual[main | grepl("_si\\.docx$", basename(manual))]
-  pattern <- if (set_is_from(set, "house_2026_12_02")) {
-    "^manuscript/built/v[0-9]{2}/(resources/)?[^/]+\\.md$"
-  } else {
-    "^manuscript/built/v[0-9]{2}/[^/]+\\.md$"
-  }
+  pattern <- "^manuscript/built/v[0-9]{2}/(resources/)?[^/]+\\.md$"
   note <- grepl("^manuscript/built/v[0-9]{2}/resources/", files) &
     !has_qmd(files, files)
   built <- files[

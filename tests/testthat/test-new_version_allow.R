@@ -188,7 +188,7 @@ test_that("comments and unrelated lines stay byte-identical, with CRLF line ends
   p <- local_project()
   old <- c(
     "# The rules of this project.",
-    "extends: house_2026_11_17",
+    house_line,
     "",
     "rules:",
     "  loc_per_file:",

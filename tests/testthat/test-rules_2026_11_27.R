@@ -1,35 +1,14 @@
-# The set house_2026_11_27: the rule display_numbering. The numbered figures
-# and tables of the outputs, of the manuscript and of its citations agree.
-# The projects of house_2026_11_26 and older sets see none of it.
+# The rule display_numbering: the numbered figures and tables of the outputs,
+# of the manuscript and of its citations agree. And the rule
+# no_nonum_outputs.
 
-test_that("house_2026_11_27 is house_2026_11_26 with display_numbering at fail, and a new pbn.yml names house_2026_12_02", {
-  old <- read_house_set("house_2026_11_26")
-  new <- read_house_set("house_2026_11_27")
-  expect_identical(new[names(old)], old)
-  expect_identical(setdiff(names(new), names(old)), "display_numbering")
-  expect_identical(
-    names(new),
-    intersect(names(project_rules()), c(names(old), "display_numbering"))
-  )
-  expect_identical(new$display_numbering$level, "fail")
-  expect_identical(new$display_numbering$locked, FALSE)
-  expect_identical(starter_line(), "extends: house_2026_12_12")
-  # create_project() names house_2026_12_02: its template passes the set.
-  expect_identical(create_project_set, "house_2026_12_11")
-})
-
-test_that("a project on house_2026_11_26 gives no display_numbering line, and a project on house_2026_11_27 without outputs and a manuscript passes it", {
-  p <- local_project_27()
-  write_lines(p$home, file.path(real_out, "figure3.png"), "")
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
-  expect_false("display_numbering" %in% project_findings(p$home)$rule)
-
-  q <- local_project_27()
+test_that("a project without outputs and a manuscript passes display_numbering", {
+  q <- local_project()
   expect_identical(display_rows(q$home), pass_names)
 })
 
 test_that("display_numbering passes numbered and nonum_ output names, and fails other names and a tab_N_ file", {
-  p <- local_project_27()
+  p <- local_project()
   fake <- "v01_results/known/output_fake_data"
   for (f in c(
     "fig_3_gap.png",
@@ -77,7 +56,7 @@ test_that("display_numbering passes numbered and nonum_ output names, and fails 
 })
 
 test_that("display_numbering passes the sheets tab_N and tab_sN of tables.xlsx, and fails the sheet Table 1", {
-  p <- local_project_27()
+  p <- local_project()
   write_xlsx_sheets(
     p$home,
     file.path(real_out, "tables.xlsx"),
@@ -101,7 +80,7 @@ test_that("display_numbering passes the sheets tab_N and tab_sN of tables.xlsx, 
 })
 
 test_that("display_numbering needs a sheet in data_behind_figures.xlsx for each figure file, and a figure file for each sheet, and an external figure needs none", {
-  p <- local_project_27()
+  p <- local_project()
   write_lines(p$home, file.path(real_out, "fig_1_x.png"), "")
   write_lines(p$home, file.path(real_out, "fig_s1_flow_external.txt"), "")
   expect_identical(
@@ -158,7 +137,7 @@ test_that("display_numbering needs a sheet in data_behind_figures.xlsx for each 
 })
 
 test_that("display_numbering passes first citations in the order 1, 2, 3 of each series, with lists and ranges", {
-  p <- local_project_27()
+  p <- local_project()
   write_real_items(
     p$home,
     figures = c("fig_1", "fig_2", "fig_s1"),
@@ -183,7 +162,7 @@ test_that("display_numbering passes first citations in the order 1, 2, 3 of each
 })
 
 test_that("display_numbering fails first citations out of order and a gap", {
-  p <- local_project_27()
+  p <- local_project()
   write_real_items(p$home, figures = c("fig_1", "fig_2"))
   paper <- "manuscript/built/v01/paper.md"
   write_paper(p$home, "Figure 2 comes before Figure 1.")
@@ -212,7 +191,7 @@ test_that("display_numbering fails first citations out of order and a gap", {
 })
 
 test_that("a citation in a tracked deletion does not count, a citation in a tracked insertion counts, and a caption needs a citation outside it", {
-  p <- local_project_27()
+  p <- local_project()
   write_real_items(p$home, figures = c("fig_1", "fig_2"))
   main <- "manuscript/manual/v02_AB.docx"
   deleted <- paste0(
@@ -281,7 +260,7 @@ test_that("a citation in a tracked deletion does not count, a citation in a trac
 })
 
 test_that("display_numbering matches the items of the manuscript with the numbered items of the real output", {
-  p <- local_project_27()
+  p <- local_project()
   paper <- "manuscript/built/v01/paper.md"
   write_real_items(p$home, figures = c("fig_1", "fig_2", "fig_3"))
   write_paper(p$home, "Figure 1 and Figure 2.")
@@ -313,7 +292,7 @@ test_that("display_numbering matches the items of the manuscript with the number
 })
 
 test_that("a project without a manuscript checks the names only", {
-  p <- local_project_27()
+  p <- local_project()
   write_real_items(p$home, figures = c("fig_3"))
   expect_identical(display_rows(p$home), pass_names)
   paper <- "manuscript/built/v01/paper.md"
@@ -343,7 +322,7 @@ test_that("Supplementary Figure N and Supplementary Table N count as Figure SN a
     ),
     c("fig_s1", "fig_s2", "tab_s3", "fig_s4")
   )
-  p <- local_project_27()
+  p <- local_project()
   write_real_items(p$home, figures = c("fig_1", "fig_s1", "fig_s2"))
   write_lines(p$home, file.path(real_out, "tab_s1_x_external.txt"), "")
   write_paper(
@@ -409,7 +388,7 @@ test_that("a list of citations follows the Oxford comma: two items with and, or 
 })
 
 test_that("a list without the Oxford comma gives one finding, and its items count as citations", {
-  p <- local_project_27()
+  p <- local_project()
   paper <- "manuscript/built/v01/paper.md"
   write_real_items(p$home, figures = c("fig_1", "fig_2", "fig_3"))
   write_paper(p$home, "Figures 1, 2 and 3 show the gaps.")
@@ -430,7 +409,7 @@ test_that("a comma after one item that starts no Oxford list ends the citation, 
     display_cited_keys("Figures 1, 25 participants were seen."),
     "fig_1"
   )
-  p <- local_project_27()
+  p <- local_project()
   write_real_items(p$home, figures = "fig_1")
   write_paper(p$home, "Figures 1, 25 participants were seen.")
   expect_identical(display_rows(p$home), pass_match())
@@ -450,7 +429,7 @@ test_that("a caption in Markdown emphasis or in the text of an image is a captio
     NA_character_
   )
 
-  p <- local_project_27()
+  p <- local_project()
   write_real_items(p$home, figures = c("fig_1", "fig_2"))
   paper <- "manuscript/built/v01/paper.md"
   for (caption in c(
@@ -473,7 +452,7 @@ test_that("a caption in Markdown emphasis or in the text of an image is a captio
 })
 
 test_that("without vNN_results/real/output/ the manuscript matches the fake output, and the PASS line names its folder", {
-  p <- local_project_27()
+  p <- local_project()
   fake <- "v01_results/known/output_fake_data"
   write_lines(p$home, file.path(fake, "fake_data_fig_1_x.png"), "")
   write_xlsx_sheets(
@@ -511,7 +490,7 @@ test_that("without vNN_results/real/output/ the manuscript matches the fake outp
 })
 
 test_that("in a one-file project the manuscript matches fake/output_fake_data/", {
-  p <- local_project_27()
+  p <- local_project()
   fake <- "v01_results/fake/output_fake_data"
   write_lines(p$home, file.path(fake, "fake_data_fig_s1_flow_external.txt"), "")
   write_paper(p$home, "Figure S1 shows the flow.")
@@ -531,16 +510,8 @@ nonum_fix <- paste0(
   "or remove it."
 )
 
-test_that("from house_2026_12_12, the locked rule no_nonum_outputs fails each nonum_ output file and sheet, and house_2026_12_11 passes them", {
-  old <- read_house_set("house_2026_12_11")
-  new <- read_house_set("house_2026_12_12")
-  expect_identical(new[names(old)], old)
-  expect_identical(setdiff(names(new), names(old)), "no_nonum_outputs")
-  expect_identical(new$no_nonum_outputs$level, "fail")
-  expect_identical(new$no_nonum_outputs$locked, TRUE)
-
-  p <- local_project_27()
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_12")
+test_that("the locked rule no_nonum_outputs fails each nonum_ output file and sheet, and display_numbering passes them", {
+  p <- local_project()
   fake <- "v01_results/fake/output_fake_data"
   write_lines(p$home, file.path(real_out, "nonum_x.png"), "")
   write_lines(p$home, file.path(fake, "fake_data_nonum_y.csv"), "")
@@ -575,7 +546,7 @@ test_that("from house_2026_12_12, the locked rule no_nonum_outputs fails each no
     p$home,
     "pbn.yml",
     c(
-      "extends: house_2026_12_12",
+      house_line,
       "allow:",
       paste0("  no_nonum_outputs: [", png, "]")
     )
@@ -594,7 +565,7 @@ test_that("from house_2026_12_12, the locked rule no_nonum_outputs fails each no
       p$home,
       "pbn.yml",
       c(
-        "extends: house_2026_12_12",
+        house_line,
         "rules:",
         paste0("  no_nonum_outputs: ", level)
       )
@@ -611,15 +582,13 @@ test_that("from house_2026_12_12, the locked rule no_nonum_outputs fails each no
     )
   }
 
-  # The older set has no such rule, and display_numbering passes nonum_.
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_11")
-  expect_identical(nrow(nonum_rows(p$home)), 0L)
+  # display_numbering passes nonum_.
+  write_pbn_yml(p$home)
   expect_identical(display_rows(p$home), pass_names)
 })
 
-test_that("on house_2026_12_12, a project without nonum_ outputs passes no_nonum_outputs", {
-  p <- local_project_27()
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_12")
+test_that("a project without nonum_ outputs passes no_nonum_outputs", {
+  p <- local_project()
   write_xlsx_sheets(p$home, file.path(real_out, "tables.xlsx"), "tab_1")
   found <- project_findings(p$home)
   expect_rule_green("no_nonum_outputs", found)
@@ -637,8 +606,7 @@ test_that("on house_2026_12_12, a project without nonum_ outputs passes no_nonum
 })
 
 test_that("no_nonum_outputs matches the prefix nonum_ in any case, in a sheet name and in a file name", {
-  p <- local_project_27()
-  write_lines(p$home, "pbn.yml", "extends: house_2026_12_12")
+  p <- local_project()
   write_lines(p$home, file.path(real_out, "NONUM_x.png"), "")
   write_xlsx_sheets(
     p$home,

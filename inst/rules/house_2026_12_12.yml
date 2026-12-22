@@ -1,10 +1,6 @@
-# The house rules of pbn::check_project(), the set house_2026_12_12. It is
-# the set house_2026_12_11 with one new locked rule, no_nonum_outputs: an
-# output name or a sheet name that starts with nonum_, in any case, fails.
-#
-# pbn never changes this file. A change to the house rules is a new file
-# beside it, with the date of the change in its name. A project names its
-# set in pbn.yml, so a new version of pbn does not change its rules.
+# The house rules of pbn::check_project(), the one rule set of pbn. The
+# pbn.yml of each project names it, and a pbn.yml that names another set
+# stops check_project().
 #
 # Each rule has a level:
 #   fail  a finding fails, and check_project.R ends with status 1.

@@ -1,8 +1,7 @@
-# The set house_2026_11_26: the rules manual_has_supplement,
-# manual_si_has_main, guidelines_valid and guidelines_covered, and the folder
+# The rules guidelines_valid and guidelines_covered, and the folder
 # guidelines/ in the house layout. A
 # project keeps its reporting checklists in guidelines/, one YAML file per
-# guideline. The projects of house_2026_11_25 and older sets see none of it.
+# guideline.
 
 # Copies the checklist fixtures `names` into guidelines/ of `home`. They are
 # byte copies of reporting-guidelines/<id>/<id>.yml of the methods
@@ -67,33 +66,6 @@ error_text <- function(code) {
   ))
 }
 
-# The number of rows of project_findings() in `home`, and the md5 of those
-# rows as text: one line "rule TAB status TAB path TAB detail" per row,
-# joined by LF, with the folder of the project as <home>. When
-# project_findings() stops, the two values are "error" and its message, so
-# that the comparison with the expected values fails, and not the call.
-findings_md5 <- function(home) {
-  f <- tryCatch(project_findings(home), error = function(e) return(e))
-  if (inherits(f, "error")) {
-    return(c(n = "error", md5 = conditionMessage(f)))
-  }
-  # The PASS details of pbn 2026.12.13 that name the newest version get the
-  # text of before, so that the hashes stay those of pbn at 78488c5.
-  pass <- f$status == "PASS"
-  f$detail[pass] <- map_pass_details(f$rule[pass], f$detail[pass], 2, 1)
-  lines <- paste(
-    f$rule,
-    f$status,
-    f$path,
-    gsub(home, "<home>", f$detail, fixed = TRUE),
-    sep = "\t"
-  )
-  tmp <- tempfile()
-  on.exit(unlink(tmp))
-  writeBin(charToRaw(enc2utf8(paste(lines, collapse = "\n"))), tmp)
-  return(c(n = as.character(nrow(f)), md5 = unname(tools::md5sum(tmp))))
-}
-
 test_that("the checklist fixtures are the files of the methods repository", {
   expect_identical(
     unname(tools::md5sum(test_path(
@@ -105,44 +77,8 @@ test_that("the checklist fixtures are the files of the methods repository", {
   )
 })
 
-test_that("house_2026_11_26 is house_2026_11_25 with built_reads_source, manual_has_supplement, manual_si_has_main and guidelines_valid at fail and guidelines_covered at warn, and a new pbn.yml names house_2026_12_02", {
-  old <- read_house_set("house_2026_11_25")
-  new <- read_house_set("house_2026_11_26")
-  expect_identical(new[names(old)], old)
-  expect_identical(
-    names(new),
-    intersect(
-      names(project_rules()),
-      c(names(old), rules_2026_11_26)
-    )
-  )
-  expect_identical(setdiff(names(new), names(old)), rules_2026_11_26)
-  expect_identical(
-    vapply(
-      new[rules_2026_11_26],
-      function(r) return(if (is.null(r$level)) "missing" else r$level),
-      character(1)
-    ),
-    c(
-      built_reads_source = "fail",
-      manual_has_supplement = "fail",
-      manual_si_has_main = "fail",
-      guidelines_valid = "fail",
-      guidelines_covered = "warn"
-    )
-  )
-  expect_true(all(vapply(
-    new[rules_2026_11_26],
-    function(r) return(identical(r$locked, FALSE)),
-    logical(1)
-  )))
-  expect_identical(starter_line(), "extends: house_2026_12_12")
-  # create_project() names house_2026_12_02: its template passes the set.
-  expect_identical(create_project_set, "house_2026_12_11")
-})
-
 test_that("valid checklist files pass guidelines_valid, guidelines_covered WARNs each result item without a block, and guidelines/ is a known path", {
-  p <- local_project_26()
+  p <- local_project()
   copy_guidelines(p$home)
   found <- project_findings(p$home)
   expect_identical(failed_rules(found), character(0))
@@ -190,7 +126,7 @@ test_that("valid checklist files pass guidelines_valid, guidelines_covered WARNs
 })
 
 test_that("read_guidelines() gives one row per entry of every file, and design: keeps the entries of that design", {
-  p <- local_project_26()
+  p <- local_project()
   expect_identical(read_guidelines(p$home), empty_guidelines())
   expect_identical(names(empty_guidelines()), guideline_columns)
   copy_guidelines(p$home)
@@ -206,7 +142,9 @@ test_that("read_guidelines() gives one row per entry of every file, and design: 
       "text",
       "designs",
       "file",
-      "file_md5"
+      "file_md5",
+      "not_applicable",
+      "reported_in"
     )
   )
   expect_true(all(vapply(g, is.character, logical(1))))
@@ -247,7 +185,7 @@ test_that("read_guidelines() gives one row per entry of every file, and design: 
 })
 
 test_that("a file with kind: maybe fails guidelines_valid", {
-  p <- local_project_26()
+  p <- local_project()
   write_lines(
     p$home,
     "guidelines/mini.yml",
@@ -276,7 +214,7 @@ test_that("a file with kind: maybe fails guidelines_valid", {
 })
 
 test_that("guidelines_valid gives one FAIL for each file that breaks the schema, also a file that does not parse", {
-  p <- local_project_26()
+  p <- local_project()
   copy_guidelines(p$home)
   write_lines(p$home, "guidelines/a_parse.yml", c("id: a", "items: [a"))
   write_lines(
@@ -424,7 +362,7 @@ test_that("guidelines_valid gives one FAIL for each file that breaks the schema,
 })
 
 test_that("designs MUST be a YAML sequence of strings: a scalar string or a map fails, at the top level and in an entry", {
-  p <- local_project_26()
+  p <- local_project()
   write_lines(
     p$home,
     "guidelines/a_top_scalar.yml",
@@ -490,7 +428,7 @@ test_that("designs MUST be a YAML sequence of strings: a scalar string or a map 
 })
 
 test_that("items MUST be a YAML sequence: a map of entries fails with one message", {
-  p <- local_project_26()
+  p <- local_project()
   write_lines(
     p$home,
     "guidelines/a_map.yml",
@@ -529,7 +467,7 @@ test_that("items MUST be a YAML sequence: a map of entries fails with one messag
 })
 
 test_that("an optional key that is there with no value fails: version: null, source: and citation: ~", {
-  p <- local_project_26()
+  p <- local_project()
   write_lines(
     p$home,
     "guidelines/a_empty.yml",
@@ -574,7 +512,7 @@ test_that("an optional key that is there with no value fails: version: null, sou
 })
 
 test_that("an item id MAY come twice when design: keeps one of the two", {
-  p <- local_project_26()
+  p <- local_project()
   write_lines(
     p$home,
     "guidelines/e.yml",
@@ -593,7 +531,7 @@ test_that("an item id MAY come twice when design: keeps one of the two", {
 })
 
 test_that("pbn.yml turns guidelines_valid off, and allows a path for it; ignore: cannot name guidelines/", {
-  p <- local_project_26()
+  p <- local_project()
   write_lines(
     p$home,
     "guidelines/mini.yml",
@@ -602,7 +540,7 @@ test_that("pbn.yml turns guidelines_valid off, and allows a path for it; ignore:
   write_lines(
     p$home,
     "pbn.yml",
-    c("extends: house_2026_11_26", "rules:", "  guidelines_valid: off")
+    c(house_line, "rules:", "  guidelines_valid: off")
   )
   expect_identical(
     rows_26(p$home, "guidelines_valid")[, c("status", "detail")],
@@ -613,7 +551,7 @@ test_that("pbn.yml turns guidelines_valid off, and allows a path for it; ignore:
     p$home,
     "pbn.yml",
     c(
-      "extends: house_2026_11_26",
+      house_line,
       "allow:",
       "  guidelines_valid: [guidelines/mini.yml]"
     )
@@ -622,7 +560,7 @@ test_that("pbn.yml turns guidelines_valid off, and allows a path for it; ignore:
   write_lines(
     p$home,
     "pbn.yml",
-    c("extends: house_2026_11_26", "ignore: [guidelines/]")
+    c(house_line, "ignore: [guidelines/]")
   )
   err <- error_text(read_rules(p$home))
   expect_identical(
@@ -634,125 +572,12 @@ test_that("pbn.yml turns guidelines_valid off, and allows a path for it; ignore:
   )
 })
 
-test_that("under house_2026_11_25 a folder guidelines/ gives an unknown_path WARN and no guidelines_valid row", {
-  p <- local_project_26()
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_25")
-  write_lines(
-    p$home,
-    "guidelines/mini.yml",
-    guideline_lines("mini", entry_text("1", kind = "maybe"))
-  )
-  found <- project_findings(p$home)
-  expect_false(any(rules_2026_11_26 %in% found$rule))
-  expect_identical(
-    found[found$rule == "unknown_path", c("status", "path", "detail")],
-    data.frame(
-      status = "WARN",
-      path = "guidelines",
-      detail = with_fix(
-        "unknown_path",
-        "guidelines: the house layout does not name it"
-      )
-    ),
-    ignore_attr = TRUE
-  )
-  write_lines(
-    p$home,
-    "pbn.yml",
-    c("extends: house_2026_11_25", "rules:", "  guidelines_valid: off")
-  )
-  err <- error_text(read_rules(p$home))
-  expect_identical(
-    err,
-    paste0(
-      "pbn.yml: rules: guidelines_valid is not a rule of the set ",
-      "house_2026_11_25. The oldest set with it is house_2026_11_26. To use ",
-      "it, change extends: to that set or a newer one."
-    )
-  )
-})
-
-test_that("under house_2026_11_17, _19, _20 and _25 the findings of the standard project are those of pbn at 78488c5, with and without guidelines/", {
-  # Measured at 78488c5, before the set house_2026_11_26: the number of rows
-  # and findings_md5() of local_project() on each set, then with
-  # guidelines/strobe.yml and a guidelines/bad.yml that does not parse, then
-  # with ignore: [guidelines/] in pbn.yml.
-  at_head <- list(
-    house_2026_11_17 = c(
-      "18",
-      "b91d09aded305de86550a07c73e66179",
-      "18",
-      "ddb83faee711c9b4fbd2f43994dc4084",
-      "18",
-      "b91d09aded305de86550a07c73e66179"
-    ),
-    house_2026_11_19 = c(
-      "24",
-      "074a64464d08dda2c9d36e922c5fa053",
-      "24",
-      "46889a36f006b695714f55c173c80afb",
-      "24",
-      "074a64464d08dda2c9d36e922c5fa053"
-    ),
-    house_2026_11_20 = c(
-      "27",
-      "d826563f98f81b407c111fdb671cfa88",
-      "27",
-      "8b54a80a7e10b9b5d0f4d71bf904164d",
-      "27",
-      "d826563f98f81b407c111fdb671cfa88"
-    ),
-    house_2026_11_25 = c(
-      "30",
-      "b4916f8dcaf72f89d8e947620186c07f",
-      "30",
-      "cbeb1fbf5fac0eaf8f3f21ec5a7ce575",
-      "30",
-      "b4916f8dcaf72f89d8e947620186c07f"
-    )
-  )
-  for (set in names(at_head)) {
-    p <- local_project()
-    write_lines(p$home, "pbn.yml", paste0("extends: ", set))
-    plain <- findings_md5(p$home)
-    copy_guidelines(p$home, "strobe")
-    write_lines(p$home, "guidelines/bad.yml", c("id: bad", "items: [a"))
-    with_guidelines <- findings_md5(p$home)
-    write_lines(
-      p$home,
-      "pbn.yml",
-      c(paste0("extends: ", set), "ignore: [guidelines/]")
-    )
-    ignored <- findings_md5(p$home)
-    expect_identical(
-      unname(c(plain, with_guidelines, ignored)),
-      at_head[[set]],
-      info = set
-    )
-    # At 78488c5 the key ignore stopped on vNN_frozen.md5 for every set.
-    write_lines(
-      p$home,
-      "pbn.yml",
-      c(paste0("extends: ", set), "ignore: [v03_frozen.md5]")
-    )
-    err <- error_text(read_rules(p$home))
-    expect_identical(
-      err,
-      paste0(
-        "pbn.yml: the entry ignore: v03_frozen.md5 is a name of the house ",
-        "layout, which the rules exist to check."
-      ),
-      info = set
-    )
-  }
-})
-
 test_that("is_one_string() has one definition, which passes the empty string, and guidelines_valid still fails an empty title", {
   # R/guidelines.R once defined a second is_one_string() that failed "",
   # and by collation it masked the one of R/check_rules_results.R.
   expect_true(is_one_string(""))
   expect_false(is_nonempty_string(""))
-  p <- local_project_26()
+  p <- local_project()
   dir.create(file.path(p$home, "guidelines"))
   lines <- guideline_lines("e", entry_text("1"))
   lines[2] <- "title: \"\""
@@ -808,7 +633,7 @@ write_mini_coverage <- function(home, items) {
 }
 
 test_that("a result item that no block names gives a WARN guidelines_covered, and a prose item never does", {
-  p <- local_project_26()
+  p <- local_project()
   write_mini_coverage(p$home, "mini:1")
   expect_identical(
     rows_26(p$home, "guidelines_covered"),
@@ -840,7 +665,7 @@ test_that("a result item that no block names gives a WARN guidelines_covered, an
 })
 
 test_that("a tag that names no item gives a WARN guidelines_covered, also a tag of a checklist that is not there", {
-  p <- local_project_26()
+  p <- local_project()
   write_mini_coverage(
     p$home,
     c("mini:1", "mini:2", "mini:3", "mini:99", "strobe:99")
@@ -869,7 +694,7 @@ test_that("a tag that names no item gives a WARN guidelines_covered, also a tag 
 })
 
 test_that("guidelines_covered reads the blocks.R of the newest version only, and a broken checklist gives it no finding", {
-  p <- local_project_26()
+  p <- local_project()
   write_mini_coverage(p$home, c("mini:1", "mini:2", "mini:99"))
   # v02 names mini:1 only. The tags of v01 count no more.
   dir.create(file.path(p$home, "v02_functions"))
@@ -990,7 +815,9 @@ test_that("guideline_entries() labels each problem of an entry, keeps the valid 
       topic = rep("T", n),
       kind = rep("result", n),
       text = rep("x", n),
-      designs = designs
+      designs = designs,
+      not_applicable = NA_character_,
+      reported_in = NA_character_
     ))
   }
   expect_identical(
@@ -1027,6 +854,15 @@ test_that("guideline_entries() labels each problem of an entry, keeps the valid 
   expect_identical(nrow(none$items), 0L)
   expect_identical(
     names(none$items),
-    c("item", "section", "topic", "kind", "text", "designs")
+    c(
+      "item",
+      "section",
+      "topic",
+      "kind",
+      "text",
+      "designs",
+      "not_applicable",
+      "reported_in"
+    )
   )
 })

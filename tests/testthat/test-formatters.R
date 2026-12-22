@@ -1,11 +1,10 @@
 # pbn::block(), the house formatters, the project formatters of
 # formatters.R, and pbn::txt().
 
-# The project `p` under the set house_2026_11_26, with the blocks `lines`,
+# The project `p` with the blocks `lines`,
 # the lines inside list(), in blocks.R, and the lines `formatters` in
 # formatters.R when given.
 write_new_blocks <- function(p, lines, formatters = NULL) {
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
   write_lines(
     p$home,
     "v01_functions/blocks.R",

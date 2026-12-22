@@ -2,22 +2,22 @@
 # screen.
 
 # The project `p` with blocks in its functions folder, run and saved in this
-# R session. `extra` is more lines of the list blocks.
-blocks_project <- function(p, extra = character(0), env = parent.frame()) {
+# R session.
+blocks_project <- function(p, env = parent.frame()) {
   write_lines(
     p$home,
     "v01_functions/blocks.R",
     c(
       "blocks <- list(",
-      "  \"Table 1\" = function(results) results$table1,",
-      "  \"Long\" = function(results) data.frame(i = 1:80, sq = (1:80)^2),",
-      "  \"Wide\" = function(results) data.table::data.table(i = 1:150, label = strrep(\"x\", 200)),",
-      "  \"Results para 1: lines\" = function(results) c(\"first line\", \"second line\"),",
-      "  \"Fails\" = function(results) stop(\"no such table\"),",
-      "  \"Not a table\" = function(results) 1",
+      paste0("  \"Table 1\" = ", table1_block, ","),
+      "  \"Long\" = pbn::block(function(results) data.frame(i = 1:80, sq = (1:80)^2), format = \"as_is\"),",
+      "  \"Wide\" = pbn::block(function(results) data.table::data.table(i = 1:150, label = strrep(\"x\", 200)), format = \"as_is\"),",
+      "  \"Results para 1: lines\" = pbn::block(function(results) data.frame(line = c(\"first line\", \"second line\")), format = \"lines_of\"),",
+      "  \"Fails\" = pbn::block(function(results) stop(\"no such table\"), format = \"as_is\")",
       ")"
     )
   )
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   save_run(p, only = c("real", "known"), env = env)
   return(invisible(p))
 }
@@ -30,7 +30,7 @@ test_that("show_blocks prints the index with the rows and pages of each block, a
     out,
     c(
       paste0(
-        "pbn: 6 blocks of v01, from the real results of ",
+        "pbn: 5 blocks of v01, from the real results of ",
         format(Sys.Date(), "%Y-%m-%d"),
         ":"
       ),
@@ -39,15 +39,11 @@ test_that("show_blocks prints the index with the rows and pages of each block, a
       "  3  Wide                   150 rows, 5 pages",
       "  4  Results para 1: lines  2 rows, 1 page",
       "  5  Fails                  error: no such table",
-      paste0(
-        "  6  Not a table            error: it returned an object of the class ",
-        "numeric, and a block MUST return a data.frame or a character vector"
-      ),
       "Type pbn::show_block(k) for block k, and pbn::show_block(k, page = 2) for its page 2."
     )
   )
-  expect_identical(index$rows, c(6L, 80L, 150L, 2L, NA, NA))
-  expect_identical(index$pages, c(1L, 3L, 5L, 1L, NA, NA))
+  expect_identical(index$rows, c(6L, 80L, 150L, 2L, NA))
+  expect_identical(index$pages, c(1L, 3L, 5L, 1L, NA))
 })
 
 test_that("show_block prints one page with its header, by number or by name, and stops on a failed block with its name", {
@@ -94,7 +90,7 @@ test_that("show_block prints one page with its header, by number or by name, and
   )
   expect_error(
     show_block(7),
-    "There is no block 7. The project has 6 blocks",
+    "There is no block 7. The project has 5 blocks",
     fixed = TRUE
   )
   expect_error(
@@ -170,12 +166,13 @@ test_that("a page with a line wider than 270 ends with a warning that names the 
     "v01_functions/blocks.R",
     c(
       "blocks <- list(",
-      "  \"Wide cells\" = function(results) data.frame(a = c(\"y\", strrep(\"y\", 400))),",
-      "  \"Long line\" = function(results) c(\"short\", strrep(\"z\", 400)),",
-      "  \"Narrow\" = function(results) data.frame(a = strrep(\"w\", 260))",
+      "  \"Wide cells\" = pbn::block(function(results) data.frame(a = c(\"y\", strrep(\"y\", 400))), format = \"as_is\"),",
+      "  \"Long line\" = pbn::block(function(results) data.frame(line = c(\"short\", strrep(\"z\", 400))), format = \"lines_of\"),",
+      "  \"Narrow\" = pbn::block(function(results) data.frame(a = strrep(\"w\", 260)), format = \"as_is\")",
       ")"
     )
   )
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   save_run(p, only = c("real", "known"))
   # R breaks a data.frame only between columns, so it cannot break a column
   # of 400 characters.
@@ -261,17 +258,18 @@ test_that("show_block and show_blocks set back each option that a block function
     "v01_functions/blocks.R",
     c(
       "blocks <- list(",
-      "  \"Sets options\" = function(results) {",
+      "  \"Sets options\" = pbn::block(function(results) {",
       "    options(digits = 3, pbn.test.block = TRUE)",
-      "    results$table1",
-      "  },",
-      "  \"Stops\" = function(results) {",
+      "    data.frame(n = nrow(results$table1))",
+      "  }, format = \"as_is\"),",
+      "  \"Stops\" = pbn::block(function(results) {",
       "    options(pbn.test.stop = 1)",
       "    stop(\"no table\")",
-      "  }",
+      "  }, format = \"as_is\")",
       ")"
     )
   )
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   save_run(p, only = c("real", "known"))
   before <- options()
   utils::capture.output(show_block(1))
@@ -290,9 +288,10 @@ test_that("a block that calls a function that R does not find stops with the hin
     p$home,
     "v01_functions/blocks.R",
     c(
-      "blocks <- list(\"Table\" = function(results) no_such_function_pbn(results$table1))"
+      "blocks <- list(\"Table\" = pbn::block(function(results) no_such_function_pbn(results$table1), format = \"as_is\"))"
     )
   )
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   save_run(p, only = c("real", "known"))
   expect_error(
     utils::capture.output(show_block(1)),
@@ -309,7 +308,7 @@ test_that("a block that calls a function that R does not find stops with the hin
     p$home,
     "v01_functions/blocks.R",
     c(
-      "blocks <- list(\"Table\" = function(results) stop(\"no table\"))"
+      "blocks <- list(\"Table\" = pbn::block(function(results) stop(\"no table\"), format = \"as_is\"))"
     )
   )
   init(p)
@@ -320,7 +319,7 @@ test_that("a block that calls a function that R does not find stops with the hin
   )
 })
 
-test_that("a formatter that returns a data.table prints through show_block() with the same text as a plain block that returns that data.table", {
+test_that("a formatter that returns a data.table prints through show_block() with the same text as a block whose raw value is that data.table", {
   p <- local_project()
   # A list column prints differently in a data.table and in a data.frame,
   # so the text shows the class that show_block() printed.
@@ -328,13 +327,13 @@ test_that("a formatter that returns a data.table prints through show_block() wit
   write_lines(
     p$home,
     "v01_functions/blocks.R",
-    c("blocks <- list(", paste0("  \"Wide\" = function(results) ", table), ")")
+    c("blocks <- list(", paste0("  \"Wide\" = pbn::block(function(results) ", table, ", format = \"as_is\")"), ")")
   )
+  write_lines(p$home, "v01_functions/formatters.R", plain_formatters)
   save_run(p, only = c("real", "known"))
   plain <- lapply(1:2, function(page) {
     return(utils::capture.output(show_block(1, page = page)))
   })
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
   write_lines(
     p$home,
     "v01_functions/blocks.R",
@@ -362,36 +361,8 @@ test_that("a formatter that returns a data.table prints through show_block() wit
   expect_true(data.table::is.data.table(value))
 })
 
-test_that("under an older set, show_block() of plain blocks does not read formatters.R, so that file MAY hold other top-level code", {
-  p <- local_project()
-  write_lines(
-    p$home,
-    "v01_functions/blocks.R",
-    c(
-      "blocks <- list(",
-      "  \"Rows\" = function(results) data.frame(n = nrow(results$models))",
-      ")"
-    )
-  )
-  write_lines(
-    p$home,
-    "v01_functions/formatters.R",
-    c("x <- 1", "cat(\"hi\\n\")")
-  )
-  utils::capture.output(run <- save_run(p, only = c("real", "known")))
-  expect_false(inherits(run$err, "error"))
-  got <- tryCatch(
-    utils::capture.output(show_block(1)),
-    error = function(e) return(conditionMessage(e))
-  )
-  # The same page without formatters.R.
-  unlink(file.path(p$home, "v01_functions", "formatters.R"))
-  expect_identical(got, utils::capture.output(show_block(1)))
-})
-
 test_that("show_block prints the formatted value of a pbn::block(), and show_blocks stops on a raw value with a formatted number and names the block, the column and the cell", {
   p <- local_project()
-  write_lines(p$home, "pbn.yml", "extends: house_2026_11_26")
   write_lines(
     p$home,
     "v01_functions/blocks.R",

@@ -74,7 +74,7 @@ test_that("manuscript_reads_real passes a call without scenario or with \"real\"
   p <- local_project()
   write_lines(
     p$home,
-    "manuscript/built/v01/tables.R",
+    "manuscript/built/v01/resources/tables.R",
     c(
       "a <- pbn::read_results(\"v01\")",
       "b <- read_results(\"v01\", scenario = \"real\")",
@@ -84,7 +84,7 @@ test_that("manuscript_reads_real passes a call without scenario or with \"real\"
   )
   write_lines(
     p$home,
-    "manuscript/built/v01/paper.qmd",
+    "manuscript/built/v01/resources/paper.qmd",
     c(
       "There are `r nrow(pbn::read_results(\"v01\")$estimates)` rows.",
       "",
@@ -109,13 +109,13 @@ test_that("manuscript_reads_real fails on another scenario in an .R file", {
   )
   for (cl in calls) {
     p <- local_project()
-    write_lines(p$home, "manuscript/built/v01/tables.R", cl)
+    write_lines(p$home, "manuscript/built/v01/resources/tables.R", cl)
     found <- project_findings(p$home)
     expect_identical(failed_rules(found), "manuscript_reads_real", info = cl)
     expect_rule_red("manuscript_reads_real", found)
     expect_identical(
       found$path[found$status == "FAIL"],
-      "manuscript/built/v01/tables.R",
+      "manuscript/built/v01/resources/tables.R",
       info = cl
     )
   }
@@ -139,7 +139,7 @@ test_that("manuscript_reads_real fails on another scenario in a .qmd chunk or in
   )
   for (nm in names(docs)) {
     p <- local_project()
-    write_lines(p$home, "manuscript/built/v01/paper.qmd", docs[[nm]])
+    write_lines(p$home, "manuscript/built/v01/resources/paper.qmd", docs[[nm]])
     found <- project_findings(p$home)
     expect_identical(failed_rules(found), "manuscript_reads_real", info = nm)
     expect_match(
@@ -153,32 +153,36 @@ test_that("manuscript_reads_real fails on another scenario in a .qmd chunk or in
 
 test_that("manuscript_reads_real fails on an .R file that R cannot parse", {
   p <- local_project()
-  write_lines(p$home, "manuscript/built/v01/tables.R", "x <- (")
+  write_lines(p$home, "manuscript/built/v01/resources/tables.R", "x <- (")
   found <- project_findings(p$home)
-  # loc_per_file cannot parse it either.
+  # The other rules that read the file cannot parse it either.
   expect_setequal(
     failed_rules(found),
-    c("manuscript_reads_real", "loc_per_file")
+    c(
+      "manuscript_reads_real",
+      "built_reads_own_version",
+      "built_reads_source",
+      "loc_per_file"
+    )
   )
   expect_identical(
     found$detail[found$rule == "manuscript_reads_real"],
     with_fix(
       "manuscript_reads_real",
-      "manuscript/built/v01/tables.R: R cannot parse it",
+      "manuscript/built/v01/resources/tables.R: R cannot parse it",
       parse_fix
     )
   )
 
   write_lines(
     p$home,
-    "manuscript/built/v01/paper.qmd",
+    "manuscript/built/v01/resources/paper.qmd",
     c("```{r}", "x <- (", "```")
   )
-  write_lines(p$home, "manuscript/built/v01/tables.R", "x <- 1")
+  write_lines(p$home, "manuscript/built/v01/resources/tables.R", "x <- 1")
   found <- project_findings(p$home)
-  expect_identical(failed_rules(found), "manuscript_reads_real")
   expect_identical(
-    found$path[found$status == "FAIL"],
-    "manuscript/built/v01/paper.qmd"
+    found$path[found$rule == "manuscript_reads_real"],
+    "manuscript/built/v01/resources/paper.qmd"
   )
 })

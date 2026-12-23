@@ -5,7 +5,7 @@ title <- "Running on an air-gapped server"
 
 # The first chunk of the draft in the manual, for the blocks of the scenario folder `folder`.
 imported_chunk <- function(folder) {
-  code <- chunk_with(manual_section(title), "blocks_only <- TRUE")
+  code <- chunk_with(manual_section(title), "number <- function(name, ...)")
   return(c(
     "```{r}",
     sub("v001/real/", paste0("v001/", folder, "/"), code, fixed = TRUE),
@@ -63,20 +63,29 @@ imported_draft <- function(folder) {
 }
 
 # Writes the draft `lines` and builds it with the calls of the manual, on the scenario
-# folder `folder`.
+# folder `folder`. Returns the error of each step as a list, `render` and `checklists`,
+# with NULL for a step that works.
 build_imported <- function(home, lines, folder) {
   for (f in names(lines)) {
     write_lines(home, file.path(complete_draft, "resources", f), lines[[f]])
   }
-  render <- chunk_with(manual_section("Manuscripts"), "writeit::render_built(")
-  checklists <- chunk_with(manual_section(title), "writeit::make_checklists(")
-  code <- gsub(
-    "v001/real/",
-    paste0("v001/", folder, "/"),
-    c(render, checklists),
-    fixed = TRUE
-  )
-  return(run_in_project(home, code))
+  step <- function(section) {
+    code <- chunk_with(manual_section(section), complete_draft)
+    code <- gsub("v001/real/", paste0("v001/", folder, "/"), code, fixed = TRUE)
+    return(error_of(run_in_project(home, code)))
+  }
+  render <- step("Manuscripts")
+  if (!is.null(render)) {
+    return(list(render = render, checklists = "not run"))
+  }
+  return(list(render = NULL, checklists = step(title)))
+}
+
+# Expects that each step of build_imported() worked. FALSE when one did not.
+expect_built <- function(result) {
+  expect_null(result$render)
+  expect_null(result$checklists)
+  return(is.null(result$render) && is.null(result$checklists))
 }
 
 # A one-file project whose run on another folder, as on the server, gave the pages that
@@ -145,10 +154,14 @@ import_from_server <- function(p) {
 }
 
 test_that("a draft of a one-file project builds on fake/, and on imported blocks without a results file after a change of the lines that the manual lists", {
+  call <- call_with(manual_section(title), complete_draft)
+  expect_identical(call[[1]], quote(writeit::make_checklists))
   p <- imported_project()
   home <- p$home
   fake <- imported_draft("fake")
-  build_imported(home, fake, "fake")
+  if (!expect_built(build_imported(home, fake, "fake"))) {
+    return(invisible(NULL))
+  }
   md <- file.path(home, complete_draft, "resources/manuscript.md")
   expect_true("**FAKE DATA**" %in% readLines(md))
 
@@ -182,7 +195,9 @@ test_that("a draft of a one-file project builds on fake/, and on imported blocks
     )
     return(sub("../fake_data_fig_", "../fig_", x, fixed = TRUE))
   })
-  build_imported(home, changed, "real")
+  if (!expect_built(build_imported(home, changed, "real"))) {
+    return(invisible(NULL))
+  }
 
   blocks <- file.path(home, "manuscript/blocks.R")
   number <- writeit::txt(
@@ -273,25 +288,20 @@ test_that("the manual says which functions need blocks_only = TRUE on imported b
     }
   )
   for (k in names(uses)) {
-    expect_error(
-      uses[[k]](),
-      "set blocks_only to TRUE",
-      fixed = TRUE,
-      label = k
-    )
-    expect_no_error(uses[[k]](blocks_only = TRUE))
+    expect_stops(uses[[k]](), "set blocks_only to TRUE", label = k)
+    expect_null(error_of(uses[[k]](blocks_only = TRUE)), label = k)
   }
   # Without a block that names an item, make_checklists() reads no value and does not stop.
   code <- readLines(blocks)
   untagged <- code[!grepl("items = \"guide:1a\"", code, fixed = TRUE)]
   expect_length(untagged, length(code) - 1)
   writeLines(untagged, blocks)
-  expect_no_error(uses$make_checklists())
+  expect_null(error_of(uses$make_checklists()))
   writeLines(code, blocks)
   # With the switch, a results file that is there is still compared.
   results <- file.path(home, "results/v001/real/results.qs2")
   writeLines("another file", results)
-  expect_error(uses$txt(blocks_only = TRUE), "results.qs2", fixed = TRUE)
+  expect_stops(uses$txt(blocks_only = TRUE), "results.qs2")
   unlink(results)
   # render_built() reads no value, so a draft without a number builds.
   expect_false("blocks_only" %in% names(formals(writeit::render_built)))
@@ -301,6 +311,6 @@ test_that("the manual says which functions need blocks_only = TRUE on imported b
     c(qmd_header, "# Methods", "", "We compared two groups.")
   )
   unlink(file.path(home, complete_draft, "resources/supplement.qmd"))
-  render <- chunk_with(manual_section("Manuscripts"), "writeit::render_built(")
-  expect_no_error(run_in_project(home, render))
+  render <- chunk_with(manual_section("Manuscripts"), complete_draft)
+  expect_null(error_of(run_in_project(home, render)))
 })

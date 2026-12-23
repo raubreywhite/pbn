@@ -20,7 +20,8 @@ manual_section <- function(title) {
   return(lines[seq(start + 1, min(ends[ends > start], length(lines) + 1) - 1)])
 }
 
-# The code of the one chunk of `lines` that holds the text `text`.
+# The code of the one chunk of `lines` that holds the text `text`. Find a chunk by a text
+# that the test does not check, so that a wrong chunk fails an assertion.
 chunk_with <- function(lines, text) {
   fences <- which(startsWith(lines, "```"))
   at <- grep(text, lines, fixed = TRUE)
@@ -33,6 +34,11 @@ chunk_with <- function(lines, text) {
   from <- max(fences[fences < at])
   to <- min(fences[fences > at])
   return(lines[seq(from + 1, to - 1)])
+}
+
+# The call in the one chunk of `lines` that holds the text `text`.
+call_with <- function(lines, text) {
+  return(str2lang(paste(chunk_with(lines, text), collapse = "\n")))
 }
 
 # Expects the text `text` in one line of the section `title`.

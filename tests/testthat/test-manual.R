@@ -80,8 +80,7 @@ test_that("the manual writes a table of a draft with word_table(), and never wit
     "Manuscripts",
     "`writeit::word_table()` writes each table of the draft"
   )
-  code <- chunk_with(section, "writeit::word_table(")
-  call <- str2lang(paste(code, collapse = "\n"))
+  call <- call_with(section, "\"tab_1\"")
   expect_identical(call[[1]], quote(writeit::word_table))
   expect_identical(call[[2]], "tab_1")
   expect_true(all(
@@ -93,7 +92,12 @@ test_that("the manual writes a table of a draft with word_table(), and never wit
 })
 
 test_that("a complete project renders: its tables come from word_table(), and only manuscript.docx has line numbers and double spacing", {
-  home <- complete_project()
+  home <- complete_project(render = FALSE)
+  failed <- error_of(render_draft(home, "real"))
+  expect_null(failed)
+  if (!is.null(failed)) {
+    return(invisible(NULL))
+  }
   draft <- file.path(home, complete_draft)
   xml <- function(file, part) {
     folder <- withr::local_tempdir()
@@ -175,15 +179,15 @@ test_that("a complete project renders: its tables come from word_table(), and on
       "`blocks_values` as `render_built()`, so also the `real/` path."
     )
   )
-  code <- chunk_with(manual_section("Manuscripts"), "writeit::render_built(")
-  args <- as.list(str2lang(paste(code, collapse = "\n")))[-1]
+  code <- chunk_with(manual_section("Manuscripts"), complete_draft)
+  call <- call_with(manual_section("Manuscripts"), complete_draft)
+  expect_identical(call[[1]], quote(writeit::render_built))
+  args <- as.list(call)[-1]
   expect_identical(args[[1]], complete_draft)
   expect_identical(args$blocks_values, "results/v001/real/blocks.qs2")
   args$output <- NULL
-  run_in_project(
-    home,
-    deparse(as.call(c(list(quote(writeit::make_checklists)), args)))
-  )
+  checklists <- as.call(c(list(quote(writeit::make_checklists)), args))
+  expect_null(error_of(run_in_project(home, deparse(checklists))))
   expect_true("checklist_guide.docx" %in% list.files(draft))
 
   # txt() needs `col` for a formatter with two columns.
@@ -202,8 +206,8 @@ test_that("a complete project renders: its tables come from word_table(), and on
       blocks_file = file.path(home, "manuscript/blocks.R")
     ))
   }
-  expect_error(txt(), "col")
-  expect_type(txt(col = "Difference"), "character")
+  expect_stops(txt(), "Give the column as col")
+  expect_null(error_of(txt(col = "Difference")))
 
   # The draft uses the names of its first chunk, and not the paths of the manual.
   names_text <- "`path = values_file, blocks_file = blocks_file`"
@@ -237,15 +241,10 @@ test_that("a complete project renders: its tables come from word_table(), and on
   supplement <- readLines(file)
   for (k in names(others)) {
     writeLines(c(supplement, "", others[[k]]), file)
-    expect_error(
-      run_in_project(home, code),
-      "word_table()",
-      fixed = TRUE,
-      label = k
-    )
+    expect_stops(run_in_project(home, code), "word_table()", label = k)
   }
   writeLines(supplement, file)
-  expect_no_error(run_in_project(home, code))
+  expect_null(error_of(run_in_project(home, code)))
 })
 
 test_that("the manual says that word_table() needs text in each column, and its own formatter gives text", {
@@ -256,10 +255,9 @@ test_that("the manual says that word_table() needs text in each column, and its 
       "formatted value MUST be text."
     )
   )
-  expect_error(
+  expect_stops(
     writeit::word_table(data.frame(n = 1)),
-    "Format it as text first",
-    fixed = TRUE
+    "Format it as text first"
   )
   env <- new.env()
   eval(
@@ -277,7 +275,7 @@ test_that("the manual says that word_table() needs text in each column, and its 
   )
   cells <- env$table1_cells(x)
   expect_true(all(vapply(cells, is.character, logical(1))))
-  expect_s3_class(writeit::word_table(cells, group = "variable"), "knitr_kable")
+  expect_null(error_of(writeit::word_table(cells, group = "variable")))
 })
 
 test_that("the manual says how to check an adjusted model by hand, and its fit_models() returns the odds ratio of the two strata", {

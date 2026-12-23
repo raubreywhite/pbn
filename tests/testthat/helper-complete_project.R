@@ -210,6 +210,29 @@ run_in_project <- function(home, code) {
   return(res$stdout)
 }
 
+# NULL when `code` ends without an error, and else the message of the error. So a test
+# asserts that a step works, and does not stop before its assertion.
+error_of <- function(code) {
+  return(tryCatch(
+    {
+      force(code)
+      NULL
+    },
+    error = function(e) return(conditionMessage(e))
+  ))
+}
+
+# Expects that `code` stops with the text `text` in its message. Another message, or no
+# error, fails the assertion.
+expect_stops <- function(code, text, label = NULL) {
+  said <- error_of(code)
+  if (is.null(said)) {
+    said <- "no error"
+  }
+  expect_match(said, text, fixed = TRUE, label = label)
+  return(invisible(NULL))
+}
+
 # Renders the draft `draft` of `home` on the scenario `scenario`, with Quarto.
 render_draft <- function(home, scenario, draft = complete_draft) {
   prefix <- if (scenario == "real") "" else "fake_data_"
@@ -239,8 +262,9 @@ render_draft <- function(home, scenario, draft = complete_draft) {
   ))
 }
 
-# The complete project in a new folder. It needs pbn in the library, and Quarto.
-complete_project <- function(env = parent.frame()) {
+# The complete project in a new folder. It needs pbn in the library, and Quarto. With
+# `render = FALSE`, it has no draft.
+complete_project <- function(render = TRUE, env = parent.frame()) {
   skip_if_pbn_not_installed()
   skip_if_not_installed("cohort")
   skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on the PATH")
@@ -253,7 +277,9 @@ complete_project <- function(env = parent.frame()) {
   dir.create(home)
   write_complete_sources(home)
   run_in_project(home, readLines(file.path(home, "v001_run.R")))
-  render_draft(home, "real")
+  if (render) {
+    render_draft(home, "real")
+  }
   return(home)
 }
 

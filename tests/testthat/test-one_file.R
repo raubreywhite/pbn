@@ -1,6 +1,7 @@
 # to_one_file() and check_one_file(): the run of the real data as one file.
 
 test_that("to_one_file writes the header, the server paths as given, the code in the order of org without the fake expect_ functions, and the run script for real", {
+  local_midday()
   p <- local_project()
   add_one_file_files(p)
   sourced <- init(

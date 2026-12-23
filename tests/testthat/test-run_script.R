@@ -80,6 +80,7 @@ test_that("the data function runs exactly once for each scenario and simulation,
 })
 
 test_that("the script run twice in new R sessions gives byte-identical results.qs2 and check.csv", {
+  local_midday()
   skip_if_pbn_not_installed()
   p <- local_project()
   first_run <- run_script(p$home)
@@ -129,6 +130,7 @@ test_that("scenarios(CFG, only = \"null\") writes only under null/, leaves real/
 })
 
 test_that("workers = 2 gives results identical to workers = 1, with the functions of the folder in the global environment", {
+  local_midday()
   skip_if_pbn_not_installed()
   run_with <- function(workers) {
     p <- local_project(env = parent.frame())

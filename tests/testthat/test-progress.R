@@ -216,6 +216,10 @@ test_that("pbn::progress() checks its arguments at each call, also outside run_p
     "needs `done`, one number of 0 or more"
   )
   expect_error(progress(NA, 10), "needs `done`, one number of 0 or more")
+  # A fixed clock, so the speed of the computer changes no value here.
+  clock <- new.env()
+  clock$now <- 110
+  local_mocked_bindings(progress_now = function() return(clock$now))
   run <- new.env()
   run$cur_argset <- NULL
   withr::local_options(pbn.run = run)
@@ -227,7 +231,7 @@ test_that("pbn::progress() checks its arguments at each call, also outside run_p
     k = 1L,
     index_analysis = 7L
   )
-  run$cur_start <- proc.time()[["elapsed"]] - 10
+  run$cur_start <- 100
   run$cur_wrote <- FALSE
   run$cur_last <- -Inf
   run$here <- Sys.getpid()
@@ -243,6 +247,7 @@ test_that("pbn::progress() checks its arguments at each call, also outside run_p
   progress(5, 20, "boot")
   # A second call within 0.5 seconds is dropped, but its arguments are
   # checked.
+  clock$now <- 110.4
   progress(6, 20, "boot")
   expect_length(sent, 1)
   expect_error(progress(NA, 20), "needs `done`, one number of 0 or more")
@@ -253,7 +258,7 @@ test_that("pbn::progress() checks its arguments at each call, also outside run_p
   expect_identical(detail$key, "7")
   expect_identical(detail$scenario, "null")
   # 10 seconds for 5 of 20 steps: 30 seconds left.
-  expect_equal(detail$left, 30, tolerance = 0.01)
+  expect_identical(detail$left, 30)
   # Another R session, as in a forked child, shows nothing.
   run$cur_wrote <- FALSE
   run$here <- -1L
@@ -504,8 +509,11 @@ test_that("in a session with global progressr handlers, run_plan shows only its 
   )
   res <- run_script(root, "global.R")
   expect_identical(res$status, 0L, info = res$stdout)
+  # The display of pbn shows lines when the run takes 60 seconds or more, as on
+  # a slow computer. Each other line comes from the script or from a handler.
+  said <- strsplit(res$stdout, "\n", fixed = TRUE)[[1]]
   expect_identical(
-    strsplit(res$stdout, "\n", fixed = TRUE)[[1]],
+    said[!startsWith(said, "pbn: ")],
     c("global: TRUE ", "results: 6 ")
   )
 })

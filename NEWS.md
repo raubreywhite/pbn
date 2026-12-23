@@ -1,3 +1,8 @@
+# pbn 2027.1.5
+
+- A slow computer no longer makes the tests of `run_plan()`, its progress and its run log fail. They use a fixed clock or wait longer. The behaviour of pbn does not change.
+- The manual gives the path of the blocks file, and the place of the block names, for a draft that starts from `paper.qmd` of writeit.
+
 # pbn 2027.1.4
 
 - `manifest$data_files` of the real results holds the md5 of each data file. `run_plan()` computes it once for a run with the scenario `real`, so a large data file adds the time of one read. The cache key does not change.

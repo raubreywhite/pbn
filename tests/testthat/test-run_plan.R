@@ -565,35 +565,52 @@ test_that("run_error_message cuts a long error at a whole character below 900 by
   expect_true(endsWith(run_error_message("short"), "The error is: \"short\"."))
 })
 
-test_that("a run stops at its first failed analysis: no later data function or analysis runs, with 1 worker, and with 2 workers fewer than all", {
+test_that("a run stops at its first failed analysis: no later data function or analysis runs, with 1 worker, and on the other one of 2 workers", {
   skip_if_pbn_not_installed()
   marks <- withr::local_tempdir()
+  # With `hold`, the data of real fails only after the other worker began the
+  # data of a simulation of null. That data waits until the run knows of the
+  # failure. So the other worker always has work left when the run stops.
   data_fn <- function(scenario, sim) {
     if (scenario == "real") {
+      wait_for(function() return(length(list.files(marks)) > 0))
       stop("the raw data is missing")
     }
     file.create(file.path(marks, paste0("data_", sim)))
+    wait_for(function() return(dir.exists(getOption("pbn.run")$stop_path)))
     return(data.frame(x = 1))
+  }
+  wait_for <- function(ready) {
+    deadline <- Sys.time() + 600
+    while (hold && !ready()) {
+      if (Sys.time() > deadline) {
+        stop("the other worker was not ready within 10 minutes")
+      }
+      Sys.sleep(0.01)
+    }
+    return(invisible(NULL))
   }
   action_fn <- function(data, argset) {
     file.create(file.path(marks, paste0("analysis_", argset$sim)))
-    Sys.sleep(0.2)
     return(1)
   }
-  environment(data_fn) <- list2env(list(marks = marks), parent = globalenv())
-  environment(action_fn) <- environment(data_fn)
+  shared <- list2env(list(marks = marks), parent = globalenv())
+  environment(wait_for) <- shared
+  shared$wait_for <- wait_for
+  environment(data_fn) <- shared
+  environment(action_fn) <- shared
   sc <- scenarios(list(
     scenarios = data.frame(scenario = c("real", "null"), sims = c(1, 20))
   ))
   for (workers in 1:2) {
     unlink(list.files(marks, full.names = TRUE))
+    shared$hold <- workers == 2
     p <- plnr::Plan$new()
     add_data(p, "d", fn = data_fn)
     add_analyses(p, sc, "a", fn = action_fn)
     out <- utils::capture.output(
       err <- tryCatch(run_plan(p, workers = workers), error = function(e) e)
     )
-    ran <- list.files(marks, pattern = "^analysis_")
     if (workers == 1) {
       # The analyses that count the rows come first, so the data of real
       # fails before any data of null.
@@ -607,7 +624,16 @@ test_that("a run stops at its first failed analysis: no later data function or a
         conditionMessage(err),
         "^2 of 42 analyses failed, and the run stopped early: [0-9]+ analyses did not run\\. "
       )
-      expect_lt(length(ran), 20)
+      # Only the data that waited for the stop ran. The worker looks for the
+      # stop at most every 0.5 seconds before an analysis, so the analysis of
+      # that data MAY still run.
+      began <- list.files(marks, pattern = "^data_")
+      expect_length(began, 1)
+      ran <- list.files(marks, pattern = "^analysis_")
+      expect_identical(
+        setdiff(ran, sub("data", "analysis", began)),
+        character(0)
+      )
     }
     expect_identical(
       grep("^pbn: the analysis", out, value = TRUE),
@@ -620,16 +646,17 @@ test_that("a run stops at its first failed analysis: no later data function or a
   }
 })
 
-test_that("run_stopping sees the folder of a stop that another R session made, before each data function and at most every 0.5 seconds before an analysis", {
+test_that("run_stopping sees the folder of a stop that another R session made, before each data function and at most every `run$every` seconds before an analysis", {
   run <- new.env()
   run$stop_path <- file.path(withr::local_tempdir(), "stop")
-  run$every <- 0.5
+  # An hour, so a slow computer makes the second look below in this time.
+  run$every <- 3600
   run$progressor <- NULL
   run_reset(run)
   expect_false(run_stopping(run))
   # Another R session fails an analysis.
   dir.create(run$stop_path)
-  # Within 0.5 seconds of the last look, an analysis does not look again.
+  # Within `run$every` seconds of the last look, an analysis does not look again.
   expect_false(run_stopping(run))
   expect_true(run_stopping(run, force = TRUE))
   expect_true(run_stopping(run))

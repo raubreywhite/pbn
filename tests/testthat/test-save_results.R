@@ -61,6 +61,7 @@ test_that("save_results writes one object for each scenario and simulation, with
 })
 
 test_that("the manifest names the run, the data, the rows of the data and the analysis kinds", {
+  local_midday()
   p <- local_project()
   run <- run_project(p)
   quiet_save(run)
@@ -707,6 +708,7 @@ test_that("in a git repository, save_results stops until git ignores sims_gitexc
 })
 
 test_that("a run of one scenario writes only under its folder and leaves the others byte-identical", {
+  local_midday()
   p <- local_project()
   run <- run_project(p)
   quiet_save(run)

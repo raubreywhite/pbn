@@ -1028,7 +1028,7 @@ A path of `v001_functions/` under `allow:` in `pbn.yml` gets a copy for `v002_fu
 
 ## Manuscripts
 
-pbn gives the results and the blocks, and [writeit](https://www.rwhite.no/writeit/) builds the paper from them. The article [Writing a manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.html) tells how. In a pbn project, `pbn.yml`, `pbn::check_all()` and `pbn::make_outputs()` take the place of `writeit.yml`, `writeit::check_all()` and `writeit::draw_blocks()` in that article.
+pbn gives the results and the blocks, and [writeit](https://www.rwhite.no/writeit/) builds the paper from them. The article [Writing a manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.html) tells how. In a pbn project, `pbn.yml`, `pbn::check_all()` and `pbn::make_outputs()` take the place of `writeit.yml`, `writeit::check_all()` and `writeit::draw_blocks()` in that article. In its `paper.qmd`, change each `../../../../results/v001/blocks.qs2` to `../../../../results/v001/real/blocks.qs2`, and use the block names of the project's own `manuscript/blocks.R`. Here `v001` is the version of the analysis, and `blocks_file` stays as it is.
 
 A draft is the folder `manuscript/built/vNNN_mKK/`: the version of the analysis, and the number of the draft. Its `.qmd` files go in `resources/`. They take each number from the blocks, for example in inline R code. `writeit::txt()` formats one cell of a block:
 

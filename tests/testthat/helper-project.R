@@ -103,7 +103,7 @@ counter_lines <- function(indent) {
       "tries <- 0",
       "while (!dir.create(lock, showWarnings = FALSE)) {",
       "  tries <- tries + 1",
-      "  if (tries > 1000) stop(\"the counter stays locked: \", lock)",
+      "  if (tries > 60000) stop(\"the counter stays locked: \", lock)",
       "  Sys.sleep(0.01)",
       "}",
       "cat(paste0(scenario, \" \", sim, \"\\n\"), file = CFG$counter, append = TRUE)",
@@ -517,6 +517,28 @@ local_clean_state <- function(env = parent.frame()) {
   }
   clean()
   withr::defer(clean(), envir = env)
+  # The clock of the display stands still, so a run in this R session stays
+  # within the first 60 seconds of its display, also on a slow computer. Such
+  # a run shows no line of the display in a log.
+  now <- display_now()
+  testthat::local_mocked_bindings(
+    display_now = function() return(now),
+    .package = "pbn",
+    .env = env
+  )
+  return(invisible(NULL))
+}
+
+# Sets a time zone where it is between 12:00 and 13:00 now, until the calling
+# test ends. So no midnight falls in a test that compares two runs, or a run
+# with Sys.Date(): the results hold the date of their run. The sign in the name
+# Etc/GMT is the opposite of the usual one: Etc/GMT-3 is 3 hours ahead of UTC.
+local_midday <- function(env = parent.frame()) {
+  hour <- as.POSIXlt(Sys.time(), tz = "UTC")$hour
+  withr::local_envvar(
+    TZ = sprintf("Etc/GMT%+d", hour - 12L),
+    .local_envir = env
+  )
   return(invisible(NULL))
 }
 

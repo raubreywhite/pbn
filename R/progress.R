@@ -65,7 +65,7 @@ progress <- function(done, total, label = NULL) {
   if (is.null(argset)) {
     return(invisible(NULL))
   }
-  now <- proc.time()[["elapsed"]]
+  now <- progress_now()
   # A forked child has the pid of another session than the one of `run`.
   if (
     (run$cur_wrote && now - run$cur_last < progress_interval) ||
@@ -88,6 +88,12 @@ progress <- function(done, total, label = NULL) {
     )
   )
   return(invisible(NULL))
+}
+
+# The elapsed time now, in seconds, on the clock of `run$cur_start`. A test
+# gives it a fixed value.
+progress_now <- function() {
+  return(proc.time()[["elapsed"]])
 }
 
 # progress() shows a call at most every this many seconds.

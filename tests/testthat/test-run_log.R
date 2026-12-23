@@ -942,7 +942,8 @@ test_that("the section History holds one line for each run, oldest first: a full
   ))
   # kill_tree() also ends the R process that Rscript starts on Windows.
   withr::defer(slow$kill_tree())
-  deadline <- Sys.time() + 60
+  # The loop ends as soon as the line is there. A slow computer needs longer.
+  deadline <- Sys.time() + 600
   while (Sys.time() < deadline && length(history_table(run_md(p))) < 4) {
     Sys.sleep(0.2)
   }

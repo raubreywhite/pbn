@@ -345,7 +345,7 @@ run_shown <- function(p, info, index, workers, started) {
     workers,
     started,
     display_mode(),
-    lag = max(0, as.numeric(Sys.time()) - as.numeric(started))
+    lag = max(0, display_now() - as.numeric(started))
   )
   console <- display$mode != "log"
   return(progressr::with_progress(

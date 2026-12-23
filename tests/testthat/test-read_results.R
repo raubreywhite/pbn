@@ -147,6 +147,7 @@ test_that("read_results for real does not read the check.csv of another scenario
 })
 
 test_that("two runs on one day with the same inputs write the same bytes of the real results, with and without a failed fake scenario", {
+  local_midday()
   p <- local_project()
   real_md5 <- function() {
     return(unname(tools::md5sum(file.path(

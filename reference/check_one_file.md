@@ -102,8 +102,8 @@ again in this R session, with `one_file_home` and `one_file_folders`.
     identical, see
     [`writeit::blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.html).
 
-Seven fields of the manifest MAY differ, and the comparison leaves them
-out:
+The values of eight fields of the manifest MAY differ, and the
+comparison ignores them:
 
 - `run_date`, the date of the run.
 
@@ -112,8 +112,13 @@ out:
 
 - `writer$version`, the version of writeit that wrote the file.
 
+- `pbn_version`, the version of pbn that made the results.
+
 - the column `from_cache` of `data_cache`, because the copy has no
   cache.
+
+- the column `cache_key` of `data_cache`, because the key holds the
+  version of pbn. It says which cache file belongs to the results.
 
 - `fake`, because the file never runs on fake real data. See
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
@@ -121,13 +126,22 @@ out:
 - `failed_fake_checks`, because the file runs no fake scenario. Step 4
   checks it on the real results of the project.
 
-The comparison of the stamps leaves out the same fields, and
-`results_md5`, because the two results files differ in these fields.
+`pbn_version` and `cache_key` MUST be there in both results, so a file
+without one of them stops the check.
 
-Every other element MUST be the same, also `source_md5`, `data_files`
-and `cache_key`. Two doubles are the same when they differ by at most
-1e-6 of the larger absolute value, or by at most
-`sqrt(.Machine$double.eps)`, about 1.5e-8, the tolerance of
+The comparison of the stamps ignores the same values, and `results_md5`,
+because the two results files differ in these fields.
+
+Three things have no field of their own, and are compared only through
+the results: the kind of random number generator, see
+[`RNGkind()`](https://rdrr.io/r/base/Random.html), a value of `CFG` from
+outside the project, such as an environment variable, and the body of a
+data function from another package.
+
+Every other element MUST be the same, also `source_md5` and
+`data_files`. Two doubles are the same when they differ by at most 1e-6
+of the larger absolute value, or by at most `sqrt(.Machine$double.eps)`,
+about 1.5e-8, the tolerance of
 [`all.equal()`](https://rdrr.io/r/base/all.equal.html), which counts
 near zero. The same model in two R sessions MAY differ in the last
 digits, and an iterative fit such as `lme4::lmer()` MAY differ in the
@@ -137,9 +151,9 @@ double with a class, such as a `Date` or a `POSIXct`. The attributes
 MUST be identical too, in any order. So the results do not depend on the
 place of the project and of its folders. The copies keep the
 modification times of the files, with `file.copy(copy.date = TRUE)`.
-That is why `data_files` and the cache key agree. A copy with new times
-looks like changed data. The times are whole seconds, so a copy that
-loses a part of a second, as on Windows, still agrees.
+That is why `data_files` agrees. A copy with new times looks like
+changed data. The times are whole seconds, so a copy that loses a part
+of a second, as on Windows, still agrees.
 
 The line of the PASS says that the results and the raw values are
 identical, or gives the largest relative difference of each. It is the

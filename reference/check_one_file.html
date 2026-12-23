@@ -13,7 +13,7 @@ stops with the first difference."><meta property="og:image" content="https://www
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -136,20 +136,29 @@ results are identical, the raw values of the blocks MUST be identical too.
 When the results differ within the tolerance below, the raw values have the
 same tolerance. The stamps MUST be identical, see
 <code><a href="https://www.rwhite.no/writeit/reference/blocks_stamp.html" class="external-link">writeit::blocks_stamp()</a></code>.</p></li>
-</ol><p>Seven fields of the manifest MAY differ, and the comparison leaves them
-out:</p><ul><li><p><code>run_date</code>, the date of the run.</p></li>
+</ol><p>The values of eight fields of the manifest MAY differ, and the comparison
+ignores them:</p><ul><li><p><code>run_date</code>, the date of the run.</p></li>
 <li><p><code>packages</code>, the loaded packages, because the new R session loads other
 packages than the R session of the normal run.</p></li>
 <li><p><code>writer$version</code>, the version of writeit that wrote the file.</p></li>
+<li><p><code>pbn_version</code>, the version of pbn that made the results.</p></li>
 <li><p>the column <code>from_cache</code> of <code>data_cache</code>, because the copy has no cache.</p></li>
+<li><p>the column <code>cache_key</code> of <code>data_cache</code>, because the key holds the version
+of pbn. It says which cache file belongs to the results.</p></li>
 <li><p><code>fake</code>, because the file never runs on fake real data.
 See <code><a href="initialize_project.html">initialize_project()</a></code>.</p></li>
 <li><p><code>failed_fake_checks</code>, because the file runs no fake scenario. Step 4
 checks it on the real results of the project.</p></li>
-</ul><p>The comparison of the stamps leaves out the same fields, and <code>results_md5</code>,
+</ul><p><code>pbn_version</code> and <code>cache_key</code> MUST be there in both results, so a file
+without one of them stops the check.</p>
+<p>The comparison of the stamps ignores the same values, and <code>results_md5</code>,
 because the two results files differ in these fields.</p>
-<p>Every other element MUST be the same, also <code>source_md5</code>, <code>data_files</code> and
-<code>cache_key</code>. Two doubles are the same when they differ by at most 1e-6 of
+<p>Three things have no field of their own, and are compared only through the
+results: the kind of random number generator, see <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">RNGkind()</a></code>, a value of
+<code>CFG</code> from outside the project, such as an environment variable, and the
+body of a data function from another package.</p>
+<p>Every other element MUST be the same, also <code>source_md5</code> and <code>data_files</code>.
+Two doubles are the same when they differ by at most 1e-6 of
 the larger absolute value, or by at most <code>sqrt(.Machine$double.eps)</code>,
 about 1.5e-8, the tolerance of <code><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal()</a></code>, which counts near zero. The same model in two R sessions MAY differ in the last digits,
 and an iterative fit such as <code>lme4::lmer()</code> MAY differ in the eighth
@@ -158,8 +167,8 @@ number shows it. Every other value
 MUST be identical, also a double with a class, such as a <code>Date</code> or a
 <code>POSIXct</code>. The attributes MUST be identical too, in any order. So the results do not depend on the place of the project
 and of its folders. The copies keep the modification times of the files,
-with <code>file.copy(copy.date = TRUE)</code>. That is why <code>data_files</code> and the cache
-key agree. A copy with new times looks like changed data. The times are whole seconds, so a copy that
+with <code>file.copy(copy.date = TRUE)</code>. That is why <code>data_files</code>
+agrees. A copy with new times looks like changed data. The times are whole seconds, so a copy that
 loses a part of a second, as on Windows, still agrees.</p>
 <p>The line of the PASS says that the results and the raw values are identical, or
 gives the largest relative difference of each. It is the difference of two

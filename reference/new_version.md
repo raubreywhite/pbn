@@ -120,7 +120,7 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_new_version_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 15 files in /tmp/RtmpMHbXFi/pbn_new_version_example. The project is at version v001. Run pbn::verify("v001") in that folder.
+#> create_project(): wrote 15 files in /tmp/RtmpJ42r6u/pbn_new_version_example. The project is at version v001. Run pbn::verify("v001") in that folder.
 pbn::new_version("v001", home = home)
 #> new_version(): v001 is now frozen in v001.frozen.md5. Wrote v002_run.R and v002_functions/. Added the section ## v002 to CHANGELOG.md.
 pbn::check_all(home)

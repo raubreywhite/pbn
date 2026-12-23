@@ -1,5 +1,19 @@
 # Changelog
 
+## pbn 2027.1.6
+
+- [`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)
+  accepts results of another version of pbn. It ignores the values of
+  `pbn_version` and of the column `cache_key` of `data_cache`, also in
+  the stamps of the blocks. A results file without one of these fields
+  still stops. Before, the check stopped after each update of pbn.
+- [`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)
+  compares three things only through the results: the kind of random
+  number generator, a value of `CFG` from outside the project, such as
+  an environment variable, and the body of a data function from another
+  package. Before, `cache_key` showed them too, for data with
+  `cache = TRUE`.
+
 ## pbn 2027.1.5
 
 - A slow computer no longer makes the tests of

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,6 +49,13 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2027.1.6" id="pbn-202716">pbn 2027.1.6<a class="anchor" aria-label="anchor" href="#pbn-202716"></a></h2>
+<ul><li>
+<code><a href="../reference/check_one_file.html">check_one_file()</a></code> accepts results of another version of pbn. It ignores the values of <code>pbn_version</code> and of the column <code>cache_key</code> of <code>data_cache</code>, also in the stamps of the blocks. A results file without one of these fields still stops. Before, the check stopped after each update of pbn.</li>
+<li>
+<code><a href="../reference/check_one_file.html">check_one_file()</a></code> compares three things only through the results: the kind of random number generator, a value of <code>CFG</code> from outside the project, such as an environment variable, and the body of a data function from another package. Before, <code>cache_key</code> showed them too, for data with <code>cache = TRUE</code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2027.1.5" id="pbn-202715">pbn 2027.1.5<a class="anchor" aria-label="anchor" href="#pbn-202715"></a></h2>
 <ul><li>A slow computer no longer makes the tests of <code><a href="../reference/run_plan.html">run_plan()</a></code>, its progress and its run log fail. They use a fixed clock or wait longer. The behaviour of pbn does not change.</li>

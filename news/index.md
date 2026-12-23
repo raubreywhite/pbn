@@ -1,5 +1,29 @@
 # Changelog
 
+## pbn 2027.1.7
+
+- pbn needs writeit 2026.12.30, whose `render_built()` stops on a table
+  that does not come from
+  [`writeit::word_table()`](https://www.rwhite.no/writeit/reference/word_table.html).
+  Run
+  [`pbn::make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md)
+  once in each project, and render its draft again. Until then,
+  `drawings_current` fails each older workbook, and `draft_current`
+  fails each older draft whose blocks declare a table.
+- The main file of a draft is `manuscript.qmd`, as in the example of
+  writeit. Only this file gets double line spacing and line numbers in
+  Word. The manual says so, and shows a table with
+  [`writeit::word_table()`](https://www.rwhite.no/writeit/reference/word_table.html).
+- The manual says when to run `git init`, and what to do with the
+  example files of
+  [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md).
+  It also says how to check an adjusted model by hand, when `txt()`
+  needs `col`, and which paths `make_checklists()` takes.
+- The manual shows the first chunk of a draft on blocks from
+  [`import_blocks()`](https://www.rwhite.no/pbn/reference/export_blocks.md),
+  with `blocks_only = TRUE`. It lists the lines that change from the
+  fake to the real blocks.
+
 ## pbn 2027.1.6
 
 - [`check_one_file()`](https://www.rwhite.no/pbn/reference/check_one_file.md)

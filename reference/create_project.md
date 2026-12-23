@@ -108,7 +108,7 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_create_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 15 files in /tmp/RtmpxShPQ8/pbn_create_example. The project is at version v001. Run pbn::verify("v001") in that folder.
+#> create_project(): wrote 15 files in /tmp/Rtmpv6UMQP/pbn_create_example. The project is at version v001. Run pbn::verify("v001") in that folder.
 pbn::check_all(home)
 #> Rules: pbn_2026_12_22, 0 overrides, 0 allowed paths (pbn.yml)
 #> PASS  run_script_initialises  the newest vNNN_run.R calls pbn::initialize_project() with its own version

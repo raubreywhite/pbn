@@ -120,11 +120,11 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_new_version_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 15 files in /tmp/Rtmpv6UMQP/pbn_new_version_example. The project is at version v001. Run pbn::verify("v001") in that folder.
+#> create_project(): wrote 15 files in /tmp/RtmpuLY7RE/pbn_new_version_example. The project is at version v001. Run pbn::verify("v001") in that folder.
 pbn::new_version("v001", home = home)
 #> new_version(): v001 is now frozen in v001.frozen.md5. Wrote v002_run.R and v002_functions/. Added the section ## v002 to CHANGELOG.md.
 pbn::check_all(home)
-#> Rules: pbn_2026_12_22, 0 overrides, 0 allowed paths (pbn.yml)
+#> Rules: pbn_2026_12_22, 1 override, 0 allowed paths (pbn.yml)
 #> PASS  run_script_initialises  the newest vNNN_run.R calls pbn::initialize_project() with its own version
 #> PASS  version_items_complete  every vNNN_run.R has a vNNN_functions/, and the reverse
 #> PASS  unknown_path  the house layout names every path at the top level, in results/ and in manuscript/
@@ -159,6 +159,7 @@ pbn::check_all(home)
 #> SKIP  guidelines_covered  there is no checklist file guidelines/*.yml
 #> SKIP  methods_no_results  there is no label, because no entry results/* matches ^(v[0-9]{3})$, so there are no block values
 #> SKIP  limitations_heading  there is no draft and no manuscript file, so there is no text to check
+#> SKIP  document_sections  there is no .md file of the newest draft, so there is no section to check
 #> PASS  no_plot_title  no .R file gives a figure a title
 #> PASS  no_plot_subtitle  no .R file gives a figure a subtitle
 #> PASS  no_plot_caption  no .R file gives a figure a caption
@@ -178,7 +179,7 @@ pbn::check_all(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 30 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF
+#> 30 PASS, 0 WARN, 0 FAIL, 24 SKIP, 0 OFF
 
 unlink(home, recursive = TRUE)
 ```

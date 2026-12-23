@@ -11,7 +11,7 @@ not interactive, it quits R with status 1 when a rule fails."><meta property="og
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,9 +80,9 @@ not interactive, it quits R with status 1 when a rule fails.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>It runs the 16 rules of pbn below, then the 25 rules of <code><a href="https://www.rwhite.no/writeit/reference/writeit_rules.html" class="external-link">writeit::writeit_rules()</a></code>, then
+    <p>It runs the 16 rules of pbn below, then the 26 rules of <code><a href="https://www.rwhite.no/writeit/reference/writeit_rules.html" class="external-link">writeit::writeit_rules()</a></code>, then
 the 12 rules of <code><a href="https://www.rwhite.no/checkit/reference/general_rules.html" class="external-link">checkit::general_rules()</a></code>, each rule once. The help pages of writeit
-and checkit give the details of their rules. <code><a href="rules.html">rules()</a></code> prints all 53 rules.</p>
+and checkit give the details of their rules. <code><a href="rules.html">rules()</a></code> prints all 54 rules.</p>
 <p>The first line names the rule set of <code>pbn.yml</code>, and counts its changes and its allowed
 paths. Each finding prints <code>PASS|WARN|FAIL|SKIP|OFF  &lt;rule&gt;  &lt;detail&gt;</code>. The detail of a
 WARN or a FAIL ends with <code>Fix:</code> and the change that removes the finding. SKIP means that
@@ -282,6 +282,7 @@ rules are <code>results_pbn</code>, <code>fake_data_names</code>, <code>no_nonum
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  guidelines_covered  there is no checklist file guidelines/*.yml</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  methods_no_results  there is no label, because no entry results/* matches ^(v[0-9]{3})$, so there are no block values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  limitations_heading  there is no draft and no manuscript file, so there is no text to check</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  document_sections  no document has a list of sections</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_title  no .R file gives a figure a title</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_subtitle  no .R file gives a figure a subtitle</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_caption  no .R file gives a figure a caption</span>
@@ -301,11 +302,11 @@ rules are <code>results_pbn</code>, <code>fake_data_names</code>, <code>no_nonum
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses &lt;&lt;- or -&gt;&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 30 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">found</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS SKIP </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   30   23 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   31   23 </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">home</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 </code></pre></div>

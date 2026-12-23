@@ -24,13 +24,13 @@ Invisibly, a data.frame of the findings with the columns `rule`,
 
 ## Details
 
-It runs the 16 rules of pbn below, then the 25 rules of
+It runs the 16 rules of pbn below, then the 26 rules of
 [`writeit::writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.html),
 then the 12 rules of
 [`checkit::general_rules()`](https://www.rwhite.no/checkit/reference/general_rules.html),
 each rule once. The help pages of writeit and checkit give the details
 of their rules.
-[`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints all 53
+[`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints all 54
 rules.
 
 The first line names the rule set of `pbn.yml`, and counts its changes
@@ -313,6 +313,7 @@ found <- pbn::check_all(home)
 #> SKIP  guidelines_covered  there is no checklist file guidelines/*.yml
 #> SKIP  methods_no_results  there is no label, because no entry results/* matches ^(v[0-9]{3})$, so there are no block values
 #> SKIP  limitations_heading  there is no draft and no manuscript file, so there is no text to check
+#> PASS  document_sections  no document has a list of sections
 #> PASS  no_plot_title  no .R file gives a figure a title
 #> PASS  no_plot_subtitle  no .R file gives a figure a subtitle
 #> PASS  no_plot_caption  no .R file gives a figure a caption
@@ -332,11 +333,11 @@ found <- pbn::check_all(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 30 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF
+#> 31 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF
 table(found$status)
 #> 
 #> PASS SKIP 
-#>   30   23 
+#>   31   23 
 
 unlink(home, recursive = TRUE)
 ```

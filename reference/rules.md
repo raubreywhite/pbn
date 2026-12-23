@@ -93,6 +93,7 @@ pbn::rules(home)
 #> guidelines_covered (WARN): each result item of guidelines/*.yml has a block, and each item of a block is in guidelines/*.yml
 #> methods_no_results (FAIL): the Methods section of the manuscript holds no interval, no p-value, no number with three or more significant digits and no number with a number in brackets of a block
 #> limitations_heading (FAIL): the Discussion section of each manuscript file has a heading that holds the word "limitation"
+#> document_sections (FAIL): each listed document has its sections within their limits
 #> no_plot_title (FAIL): no .R file gives a figure a title
 #> no_plot_subtitle (FAIL): no .R file gives a figure a subtitle
 #> no_plot_caption (FAIL): no .R file gives a figure a caption

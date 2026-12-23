@@ -179,8 +179,10 @@ stops on a value without the stamp of its plan.
 After
 [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
 `run_plan()` first lists the files of the folders of the project again,
-with their sizes and modification times. It reads no content of a file.
-The value carries this fingerprint in its stamp, and
+with their sizes and modification times. When the plan has the scenario
+`"real"`, it also computes the md5 of each file, once for the run. So a
+large data file adds the time of one read. The value carries this
+fingerprint in its stamp, and
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
 writes it to `manifest$data_files`.
 

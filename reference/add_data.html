@@ -13,7 +13,7 @@ each analysis of that scenario and simulation."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -243,10 +243,10 @@ each scenario and simulation, <code><a href="run_plan.html">run_plan()</a></code
 value is the data.table and its exclusion table for a cohort. The cache
 key goes to <code>sim_&lt;kkkk&gt;_key.qs2</code> in the same folder. The cache key is the
 md5 of these parts:</p><ul><li><p>the scenario, the simulation and the settings of the scenario.</p></li>
-<li><p>for <code>"real"</code> only, the fingerprint of the data at the time of the use.
-It holds the name <code>&lt;folder name&gt;/&lt;path in the folder&gt;</code>, the size and
+<li><p>for <code>"real"</code> only, the fingerprint of the data at the time of the use,
+without the md5. It holds the name <code>&lt;folder name&gt;/&lt;path in the folder&gt;</code>, the size and
 the modification time of each file under each folder of <code>folders</code> of
-<code><a href="initialize_project.html">initialize_project()</a></code>. pbn reads no content of a data file. The path
+<code><a href="initialize_project.html">initialize_project()</a></code>. The path
 of a folder is not in the key. So the same files in another place give
 the same key when they keep their modification times. A copy with new
 times looks like changed data, so the data is computed again. A file

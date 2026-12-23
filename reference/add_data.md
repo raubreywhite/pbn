@@ -231,15 +231,16 @@ is the md5 of these parts:
 
 - the scenario, the simulation and the settings of the scenario.
 
-- for `"real"` only, the fingerprint of the data at the time of the use.
-  It holds the name `<folder name>/<path in the folder>`, the size and
-  the modification time of each file under each folder of `folders` of
+- for `"real"` only, the fingerprint of the data at the time of the use,
+  without the md5. It holds the name
+  `<folder name>/<path in the folder>`, the size and the modification
+  time of each file under each folder of `folders` of
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
-  pbn reads no content of a data file. The path of a folder is not in
-  the key. So the same files in another place give the same key when
-  they keep their modification times. A copy with new times looks like
-  changed data, so the data is computed again. A file that changed in
-  place, and kept its size and its modification time, is not seen.
+  The path of a folder is not in the key. So the same files in another
+  place give the same key when they keep their modification times. A
+  copy with new times looks like changed data, so the data is computed
+  again. A file that changed in place, and kept its size and its
+  modification time, is not seen.
 
 - the md5 of each file of `<version>_functions/` whose name starts with
   `data_`, for example `data_raw.R`, `data_clean.R`, `data_cohort.R` and

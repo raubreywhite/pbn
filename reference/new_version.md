@@ -120,7 +120,7 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_new_version_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 15 files in /tmp/Rtmpps8azf/pbn_new_version_example. The project is at version v001. Run pbn::verify("v001") in that folder.
+#> create_project(): wrote 15 files in /tmp/RtmpxvH4WL/pbn_new_version_example. The project is at version v001. Run pbn::verify("v001") in that folder.
 pbn::new_version("v001", home = home)
 #> new_version(): v001 is now frozen in v001.frozen.md5. Wrote v002_run.R and v002_functions/. Added the section ## v002 to CHANGELOG.md.
 pbn::check_all(home)
@@ -134,6 +134,7 @@ pbn::check_all(home)
 #> PASS  pbn_yml_committed  the project is not a git repository, so nothing to compare
 #> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNNN for every version, a section ## vNNN_mKK for every draft, and the name of every manuscript/manual/vNNN_mKK_<INITIALS>.docx in one of the two
 #> SKIP  results_pbn  there is no folder results/v002/<scenario>/ yet
+#> PASS  data_file_times  each data file of the real results of the newest version has the time that it had in the run, or the results hold its md5
 #> PASS  scenario_checks  every results/vNNN/<scenario>/check.csv of the newest version passes
 #> PASS  fake_data_names  every output file of a scenario with fake data, and no file elsewhere, has a name that starts with fake_data_
 #> PASS  real_results_are_fake  no real results of the newest version come from fake real data
@@ -177,7 +178,7 @@ pbn::check_all(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 29 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF
+#> 30 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF
 
 unlink(home, recursive = TRUE)
 ```

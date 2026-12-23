@@ -11,7 +11,7 @@ verify() gives a PASS on the fake scenarios without the real data."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -141,7 +141,7 @@ folder that the call created. So a second call can start again.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">home</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"pbn_create_example"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu">create_project</span><span class="op">(</span>home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> create_project(): wrote 15 files in /tmp/Rtmpps8azf/pbn_create_example. The project is at version v001. Run pbn::verify("v001") in that folder.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> create_project(): wrote 15 files in /tmp/RtmpxvH4WL/pbn_create_example. The project is at version v001. Run pbn::verify("v001") in that folder.</span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="check_all.html">check_all</a></span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rules: pbn_2026_12_22, 0 overrides, 0 allowed paths (pbn.yml)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  run_script_initialises  the newest vNNN_run.R calls pbn::initialize_project() with its own version</span>
@@ -153,6 +153,7 @@ folder that the call created. So a second call can start again.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  pbn_yml_committed  the project is not a git repository, so nothing to compare</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNNN for every version, a section ## vNNN_mKK for every draft, and the name of every manuscript/manual/vNNN_mKK_&lt;INITIALS&gt;.docx in one of the two</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  results_pbn  there is no folder results/v001/&lt;scenario&gt;/ yet</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  data_file_times  each data file of the real results of the newest version has the time that it had in the run, or the results hold its md5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  scenario_checks  every results/vNNN/&lt;scenario&gt;/check.csv of the newest version passes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  fake_data_names  every output file of a scenario with fake data, and no file elsewhere, has a name that starts with fake_data_</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  real_results_are_fake  no real results of the newest version come from fake real data</span>
@@ -196,7 +197,7 @@ folder that the call created. So a second call can start again.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses &lt;&lt;- or -&gt;&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 29 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">home</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 </code></pre></div>

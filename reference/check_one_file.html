@@ -13,7 +13,7 @@ stops with the first difference."><meta property="og:image" content="https://www
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -136,10 +136,11 @@ results are identical, the raw values of the blocks MUST be identical too.
 When the results differ within the tolerance below, the raw values have the
 same tolerance. The stamps MUST be identical, see
 <code><a href="https://www.rwhite.no/writeit/reference/blocks_stamp.html" class="external-link">writeit::blocks_stamp()</a></code>.</p></li>
-</ol><p>Six fields of the manifest MAY differ, and the comparison leaves them
+</ol><p>Seven fields of the manifest MAY differ, and the comparison leaves them
 out:</p><ul><li><p><code>run_date</code>, the date of the run.</p></li>
 <li><p><code>packages</code>, the loaded packages, because the new R session loads other
 packages than the R session of the normal run.</p></li>
+<li><p><code>writer$version</code>, the version of writeit that wrote the file.</p></li>
 <li><p>the column <code>from_cache</code> of <code>data_cache</code>, because the copy has no cache.</p></li>
 <li><p><code>fake</code>, because the file never runs on fake real data.
 See <code><a href="initialize_project.html">initialize_project()</a></code>.</p></li>
@@ -158,8 +159,7 @@ MUST be identical, also a double with a class, such as a <code>Date</code> or a
 <code>POSIXct</code>. The attributes MUST be identical too, in any order. So the results do not depend on the place of the project
 and of its folders. The copies keep the modification times of the files,
 with <code>file.copy(copy.date = TRUE)</code>. That is why <code>data_files</code> and the cache
-key agree. pbn reads no content of a data file, so a copy with new times
-looks like changed data. The times are whole seconds, so a copy that
+key agree. A copy with new times looks like changed data. The times are whole seconds, so a copy that
 loses a part of a second, as on Windows, still agrees.</p>
 <p>The line of the PASS says that the results and the raw values are identical, or
 gives the largest relative difference of each. It is the difference of two
@@ -175,8 +175,8 @@ R and of the packages there.</p></li>
 <li><p>It runs the file with <code>Rscript</code>, and on the server a person pastes it
 into an interactive R session. So it does not cover code that depends
 on <code><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive()</a></code>.</p></li>
-<li><p>pbn reads no content of a data file. A data file that changed in place
-and kept its size and its modification time is not seen.</p></li>
+<li><p>The cache does not see a data file that changed in place and kept its size and
+its modification time.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

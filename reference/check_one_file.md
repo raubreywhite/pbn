@@ -102,13 +102,15 @@ again in this R session, with `one_file_home` and `one_file_folders`.
     identical, see
     [`writeit::blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.html).
 
-Six fields of the manifest MAY differ, and the comparison leaves them
+Seven fields of the manifest MAY differ, and the comparison leaves them
 out:
 
 - `run_date`, the date of the run.
 
 - `packages`, the loaded packages, because the new R session loads other
   packages than the R session of the normal run.
+
+- `writer$version`, the version of writeit that wrote the file.
 
 - the column `from_cache` of `data_cache`, because the copy has no
   cache.
@@ -135,10 +137,9 @@ double with a class, such as a `Date` or a `POSIXct`. The attributes
 MUST be identical too, in any order. So the results do not depend on the
 place of the project and of its folders. The copies keep the
 modification times of the files, with `file.copy(copy.date = TRUE)`.
-That is why `data_files` and the cache key agree. pbn reads no content
-of a data file, so a copy with new times looks like changed data. The
-times are whole seconds, so a copy that loses a part of a second, as on
-Windows, still agrees.
+That is why `data_files` and the cache key agree. A copy with new times
+looks like changed data. The times are whole seconds, so a copy that
+loses a part of a second, as on Windows, still agrees.
 
 The line of the PASS says that the results and the raw values are
 identical, or gives the largest relative difference of each. It is the
@@ -162,8 +163,8 @@ data once more. These are its limits:
   into an interactive R session. So it does not cover code that depends
   on [`interactive()`](https://rdrr.io/r/base/interactive.html).
 
-- pbn reads no content of a data file. A data file that changed in place
-  and kept its size and its modification time is not seen.
+- The cache does not see a data file that changed in place and kept its
+  size and its modification time.
 
 ## See also
 

@@ -65,7 +65,8 @@ pbn::rules(home)
 #> agents_points_to_rules (FAIL): AGENTS.md tells an agent to run pbn::rules() before it writes code, and pbn::check_all() before it reports
 #> pbn_yml_committed (WARN): pbn.yml has no uncommitted change
 #> readme_and_changelog (FAIL): README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNNN for every version, a section ## vNNN_mKK for every draft, and the name of every manuscript/manual/vNNN_mKK_<INITIALS>.docx in one of the two
-#> results_pbn (FAIL): in every results/vNNN/<scenario>/ of the newest version, the results files pass the checks of pbn, and come from the run script and the files of the functions folder that are there now
+#> results_pbn (FAIL): in every results/vNNN/<scenario>/ of the newest version, the results files pass the checks of pbn, and come from the run script, the files of the functions folder and the data files that are there now
+#> data_file_times (WARN): each data file of the real results of the newest version has the time that it had in the run, or the results hold its md5
 #> scenario_checks (FAIL): every results/vNNN/<scenario>/check.csv of the newest version passes
 #> fake_data_names (FAIL): every output file of a scenario with fake data, and no file elsewhere, has a name that starts with fake_data_
 #> real_results_are_fake (WARN): no real results of the newest version come from fake real data

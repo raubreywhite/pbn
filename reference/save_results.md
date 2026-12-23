@@ -110,10 +110,10 @@ elements `writer`, `r_version`, `packages`, `run_date`, `version`,
   fingerprint of the files under the folders of `folders` of
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   when [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md)
-  started. It is a data.frame with the columns `file`, `size` and
-  `mtime`. Each `file` is `<folder name>/<path in the folder>`, for
-  example `main/sub/d.csv`, and never the path of the folder. pbn reads
-  no content of a data file. The section The fingerprint of the data of
+  started. It is a data.frame with the columns `file`, `size`, `mtime`
+  and `md5`. Each `file` is `<folder name>/<path in the folder>`, for
+  example `main/sub/d.csv`, and never the path of the folder. The
+  section The fingerprint of the data of
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
   gives the rules. So the manifest names the data that the run read,
   also after a change of a file since
@@ -553,7 +553,7 @@ writeLines(
 env <- new.env()
 pbn::initialize_project("v001", home, c(main = file.path(home, "data")), env = env)
 #> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/Rtmpps8azf/pbn_save_example/v001_functions into 
+#> Sourcing all code inside /tmp/RtmpxvH4WL/pbn_save_example/v001_functions into 
 
 scenarios <- pbn::scenarios(env$CFG)
 p <- plnr::Plan$new()

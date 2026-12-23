@@ -136,8 +136,10 @@ folders.
 
 3.  It lists each file under each folder of `folders` that exists, at
     any depth, with its size and its modification time. This is the
-    fingerprint of the data. pbn never reads the content of a data file,
+    fingerprint of the data. This step reads no content of a data file,
     so a file of 60 GB costs what a small file costs.
+    [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md) adds
+    the md5 of each file, which reads each file once.
     [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
     stores the fingerprint in `manifest$data_files` of the scenario
     `"real"`. A file that the run writes later is not in the list. The
@@ -195,6 +197,11 @@ The fingerprint is a data.frame with one row for each file, sorted by
   of that fraction, for example on Windows, and whole seconds stay the
   same.
 
+- `md5`, the md5 of the bytes of the file.
+  [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md) adds
+  it for a run with the scenario `"real"`. It is `NA` for a file that R
+  cannot read. The cache key does not hold it.
+
 Hidden files count. A link to a file gives the size and the time of its
 target, and [`list.files()`](https://rdrr.io/r/base/list.files.html)
 follows a link to a folder. A broken link stops `initialize_project()`.
@@ -203,10 +210,12 @@ same folder. It stops when a folder holds or is inside
 `results/<version>/` or `<version>_cache_gitexclude/`, because pbn
 writes there in each run. A folder elsewhere inside `home` is allowed.
 
-A file that changed in place, and kept its size and the second of its
-modification time, is not seen. A copy that does not keep the
-modification times looks like changed data, so the cache computes the
-data again. `file.copy(..., copy.date = TRUE)` keeps them.
+The cache and
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) do not
+see a file that changed in place, and kept its size and the second of
+its modification time. A copy that does not keep the modification times
+looks like changed data, so the cache computes the data again.
+`file.copy(..., copy.date = TRUE)` keeps them.
 
 ## Fake real data
 
@@ -430,11 +439,11 @@ p <- pbn::initialize_project(
   env = env
 )
 #> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/Rtmpps8azf/pbn_initialize_example/v001_functions into 
+#> Sourcing all code inside /tmp/RtmpxvH4WL/pbn_initialize_example/v001_functions into 
 p$results
-#> [1] "/tmp/Rtmpps8azf/pbn_initialize_example/results/v001"
+#> [1] "/tmp/RtmpxvH4WL/pbn_initialize_example/results/v001"
 pbn::folder("main")
-#> [1] "/tmp/Rtmpps8azf/pbn_initialize_example/data"
+#> [1] "/tmp/RtmpxvH4WL/pbn_initialize_example/data"
 env$CFG$scenarios
 #>   scenario sims
 #> 1     real    1

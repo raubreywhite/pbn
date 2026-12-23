@@ -9,7 +9,7 @@ functions folder. It MUST be the first call in every vNNN_run.R."><meta property
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -174,8 +174,9 @@ The section The md5 of the run script gives the text of the run script
 that the md5 leaves out.</p></li>
 <li><p>It lists each file under each folder of <code>folders</code> that exists, at any
 depth, with its size and its modification time. This is the
-fingerprint of the data. pbn never reads the content of a data file, so
-a file of 60 GB costs what a small file costs. <code><a href="save_results.html">save_results()</a></code> stores
+fingerprint of the data. This step reads no content of a data file, so
+a file of 60 GB costs what a small file costs. <code><a href="run_plan.html">run_plan()</a></code> adds the md5 of
+each file, which reads each file once. <code><a href="save_results.html">save_results()</a></code> stores
 the fingerprint in <code>manifest$data_files</code> of the scenario <code>"real"</code>. A
 file that the run writes later is not in the list. The section The
 fingerprint of the data gives the rules.</p></li>
@@ -213,14 +214,17 @@ example <code>main/sub/d.csv</code>. It never holds the path of the folder.</p><
 with the fraction of a second cut off. A copy of a file can lose part
 of that fraction, for example on Windows, and whole seconds stay the
 same.</p></li>
+<li><p><code>md5</code>, the md5 of the bytes of the file. <code><a href="run_plan.html">run_plan()</a></code> adds it for a run with
+the scenario <code>"real"</code>. It is <code>NA</code> for a file that R cannot read. The cache
+key does not hold it.</p></li>
 </ul><p>Hidden files count. A link to a file gives the size and the time of its
 target, and <code><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files()</a></code> follows a link to a folder. A broken link stops
 <code>initialize_project()</code>. It also stops when a folder of <code>folders</code> is inside
 another or is the same folder. It stops when a folder holds or is inside
 <code>results/&lt;version&gt;/</code> or <code>&lt;version&gt;_cache_gitexclude/</code>, because pbn writes
 there in each run. A folder elsewhere inside <code>home</code> is allowed.</p>
-<p>A file that changed in place, and kept its size and the second of its
-modification time, is not seen. A copy that does not keep the modification times looks
+<p>The cache and <code><a href="check_all.html">check_all()</a></code> do not see a file that changed in place, and kept
+its size and the second of its modification time. A copy that does not keep the modification times looks
 like changed data, so the cache computes the data again. <code>file.copy(..., copy.date = TRUE)</code> keeps them.</p>
     </div>
     <div class="section level2">
@@ -389,11 +393,11 @@ file.</p>
 <span class="r-in"><span>  env <span class="op">=</span> <span class="va">env</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Sourcing all code inside /tmp/Rtmpps8azf/pbn_initialize_example/v001_functions into </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Sourcing all code inside /tmp/RtmpxvH4WL/pbn_initialize_example/v001_functions into </span>
 <span class="r-in"><span><span class="va">p</span><span class="op">$</span><span class="va">results</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/Rtmpps8azf/pbn_initialize_example/results/v001"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpxvH4WL/pbn_initialize_example/results/v001"</span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="folder.html">folder</a></span><span class="op">(</span><span class="st">"main"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/Rtmpps8azf/pbn_initialize_example/data"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpxvH4WL/pbn_initialize_example/data"</span>
 <span class="r-in"><span><span class="va">env</span><span class="op">$</span><span class="va">CFG</span><span class="op">$</span><span class="va">scenarios</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   scenario sims</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     real    1</span>

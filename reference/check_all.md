@@ -24,13 +24,13 @@ Invisibly, a data.frame of the findings with the columns `rule`,
 
 ## Details
 
-It runs the 15 rules of pbn below, then the 25 rules of
+It runs the 16 rules of pbn below, then the 25 rules of
 [`writeit::writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.html),
 then the 12 rules of
 [`checkit::general_rules()`](https://www.rwhite.no/checkit/reference/general_rules.html),
 each rule once. The help pages of writeit and checkit give the details
 of their rules.
-[`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints all 52
+[`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints all 53
 rules.
 
 The first line names the rule set of `pbn.yml`, and counts its changes
@@ -155,6 +155,26 @@ draft shows.
   - The run script has the md5 `run_script_md5` of the manifest, and no
     file of the functions folder came or went.
 
+  - Each data file of the real results is that of `data_files` of the
+    manifest, in the folders that the run script gives. Another size
+    fails. For a file with another modification time, `check_all()`
+    computes the md5, and another md5 fails. So a copy with the same
+    content passes. This holds for each file that is on this computer,
+    also in a clone. A file that went fails too, when another file of
+    its folder is still there. `.gitkeep` and each file that git tracks
+    do not count as another file, because a clone has them without the
+    data. No rule sees a new data file before the next run.
+
+- `data_file_times` (WARN): a data file of the real results has another
+  modification time and the same size. No md5 shows whether its content
+  changed. The results of an older pbn than 2027.1.4 hold none, and R
+  cannot compute one of a file that it cannot read. An empty file gives
+  no finding. In a one-file version, this rule and `results_pbn` compare
+  the fake data of `results/vNNN/fake/`. Data files that are not there
+  give no finding when their folder is absent, as in a clone, and the
+  PASS line names the folder. So does a folder whose path is no string
+  in the run script.
+
 - `scenario_checks` (FAIL): a `check.csv` of the newest version has a
   value of `pass` that is not `TRUE`, no assertion, or no column `pass`
   that R can read.
@@ -268,6 +288,7 @@ found <- pbn::check_all(home)
 #> PASS  pbn_yml_committed  the project is not a git repository, so nothing to compare
 #> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNNN for every version, a section ## vNNN_mKK for every draft, and the name of every manuscript/manual/vNNN_mKK_<INITIALS>.docx in one of the two
 #> SKIP  results_pbn  there is no folder results/v001/<scenario>/ yet
+#> PASS  data_file_times  each data file of the real results of the newest version has the time that it had in the run, or the results hold its md5
 #> PASS  scenario_checks  every results/vNNN/<scenario>/check.csv of the newest version passes
 #> PASS  fake_data_names  every output file of a scenario with fake data, and no file elsewhere, has a name that starts with fake_data_
 #> PASS  real_results_are_fake  no real results of the newest version come from fake real data
@@ -311,11 +332,11 @@ found <- pbn::check_all(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 29 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF
+#> 30 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF
 table(found$status)
 #> 
 #> PASS SKIP 
-#>   29   23 
+#>   30   23 
 
 unlink(home, recursive = TRUE)
 ```

@@ -11,7 +11,7 @@ not interactive, it quits R with status 1 when a rule fails."><meta property="og
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,9 +80,9 @@ not interactive, it quits R with status 1 when a rule fails.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>It runs the 15 rules of pbn below, then the 25 rules of <code><a href="https://www.rwhite.no/writeit/reference/writeit_rules.html" class="external-link">writeit::writeit_rules()</a></code>, then
+    <p>It runs the 16 rules of pbn below, then the 25 rules of <code><a href="https://www.rwhite.no/writeit/reference/writeit_rules.html" class="external-link">writeit::writeit_rules()</a></code>, then
 the 12 rules of <code><a href="https://www.rwhite.no/checkit/reference/general_rules.html" class="external-link">checkit::general_rules()</a></code>, each rule once. The help pages of writeit
-and checkit give the details of their rules. <code><a href="rules.html">rules()</a></code> prints all 52 rules.</p>
+and checkit give the details of their rules. <code><a href="rules.html">rules()</a></code> prints all 53 rules.</p>
 <p>The first line names the rule set of <code>pbn.yml</code>, and counts its changes and its allowed
 paths. Each finding prints <code>PASS|WARN|FAIL|SKIP|OFF  &lt;rule&gt;  &lt;detail&gt;</code>. The detail of a
 WARN or a FAIL ends with <code>Fix:</code> and the change that removes the finding. SKIP means that
@@ -160,7 +160,21 @@ simulation.</p></li>
 holds for each <code>sim_NNNN_gitexclude.qs2</code>.</p></li>
 <li><p>The run script has the md5 <code>run_script_md5</code> of the manifest, and no file of the
 functions folder came or went.</p></li>
+<li><p>Each data file of the real results is that of <code>data_files</code> of the manifest, in the
+folders that the run script gives. Another size fails. For a file with another
+modification time, <code>check_all()</code> computes the md5, and another md5 fails. So a copy
+with the same content passes. This holds for each file that is on this computer,
+also in a clone. A file that went fails too, when another file of its
+folder is still there. <code>.gitkeep</code> and each file that git tracks do not count as
+another file, because a clone has them without the data. No rule sees a new data
+file before the next run.</p></li>
 </ul></li>
+<li><p><code>data_file_times</code> (WARN): a data file of the real results has another modification
+time and the same size. No md5 shows whether its content changed. The results of
+an older pbn than 2027.1.4 hold none, and R cannot compute one of a file that it
+cannot read. An empty file gives no finding. In a one-file version, this rule and <code>results_pbn</code> compare the fake data of
+<code>results/vNNN/fake/</code>. Data files that are not there give no finding when their
+folder is absent, as in a clone, and the PASS line names the folder. So does a folder whose path is no string in the run script.</p></li>
 <li><p><code>scenario_checks</code> (FAIL): a <code>check.csv</code> of the newest version has a value of <code>pass</code>
 that is not <code>TRUE</code>, no assertion, or no column <code>pass</code> that R can read.</p></li>
 <li><p><code>fake_data_names</code> (FAIL, locked): in <code>results/vNNN/&lt;scenario&gt;/output/</code>, the name of a
@@ -243,6 +257,7 @@ rules are <code>results_pbn</code>, <code>fake_data_names</code>, <code>no_nonum
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  pbn_yml_committed  the project is not a git repository, so nothing to compare</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  readme_and_changelog  README.md and CHANGELOG.md exist, and CHANGELOG.md has a section ## vNNN for every version, a section ## vNNN_mKK for every draft, and the name of every manuscript/manual/vNNN_mKK_&lt;INITIALS&gt;.docx in one of the two</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  results_pbn  there is no folder results/v001/&lt;scenario&gt;/ yet</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  data_file_times  each data file of the real results of the newest version has the time that it had in the run, or the results hold its md5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  scenario_checks  every results/vNNN/&lt;scenario&gt;/check.csv of the newest version passes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  fake_data_names  every output file of a scenario with fake data, and no file elsewhere, has a name that starts with fake_data_</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  real_results_are_fake  no real results of the newest version come from fake real data</span>
@@ -286,11 +301,11 @@ rules are <code>results_pbn</code>, <code>fake_data_names</code>, <code>no_nonum
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses &lt;&lt;- or -&gt;&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 29 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">found</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS SKIP </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   29   23 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   30   23 </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">home</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 </code></pre></div>

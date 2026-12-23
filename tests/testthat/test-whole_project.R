@@ -125,14 +125,15 @@ test_that("a project of create_project() runs from the run script to writeit::re
   draft <- "manuscript/built/v001_m01"
   write_lines(
     home,
-    file.path(draft, "resources/paper.qmd"),
+    file.path(draft, "resources/manuscript.qmd"),
     c(
       "---",
       "title: A paper",
       "engine: knitr",
-      "format: {docx: default, gfm: default}",
+      "format: {docx: default, gfm: {wrap: none}}",
       "---",
       "",
+      draft_paths("known_3"),
       "# Methods",
       "",
       "We compared two groups.",
@@ -141,14 +142,13 @@ test_that("a project of create_project() runs from the run script to writeit::re
       "",
       paste0(
         "The table has the difference `r writeit::txt(\"effect_estimate\", ",
-        "col = \"Difference\", ",
-        "path = \"../../../../results/v001/known_3/blocks.qs2\", ",
-        "blocks_file = \"../../../blocks.R\")`. Figure 1 and Table 1 show it."
+        "col = \"Difference\", path = values_file, blocks_file = blocks_file)`. ",
+        "Figure 1 and Table 1 show it."
       ),
       "",
       "![Figure 1. The difference.](../fake_data_fig_1_effect.png)",
       "",
-      "Table 1. The difference.",
+      draft_table("tab_1", "**Table 1.** The difference."),
       "",
       "# Discussion",
       "",
@@ -176,10 +176,10 @@ test_that("a project of create_project() runs from the run script to writeit::re
   expect_identical(built$status, 0L, info = built$stdout)
   expect_setequal(
     list.files(file.path(home, draft)),
-    c("paper.docx", "resources", basename(output))
+    c("manuscript.docx", "resources", basename(output))
   )
-  file <- file.path(home, draft, "resources/paper.md")
-  md <- if (file.exists(file)) readLines(file) else "no paper.md"
+  file <- file.path(home, draft, "resources/manuscript.md")
+  md <- if (file.exists(file)) readLines(file) else "no manuscript.md"
   expect_true(any(grepl(
     "The table has the difference 0.35 (",
     md,

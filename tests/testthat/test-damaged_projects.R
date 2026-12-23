@@ -72,7 +72,7 @@ commit_all <- function(home) {
 real_results <- "results/v001/real/results.qs2"
 known_results <- "results/v001/known/results.qs2"
 sim_2 <- "results/v001/known_3/sims_gitexclude/sim_0002.qs2"
-paper_qmd <- file.path(complete_draft, "resources/paper.qmd")
+manuscript_qmd <- file.path(complete_draft, "resources/manuscript.qmd")
 
 damages <- list(
   # checkit
@@ -198,7 +198,7 @@ damages <- list(
     "manual_manuscript_names",
     "draft_names",
     "manuscript/manual/v001_AB.docx",
-    function(home) return(hand_edit(home, "paper.docx", "v001_AB.docx"))
+    function(home) return(hand_edit(home, "manuscript.docx", "v001_AB.docx"))
   ),
   damaged(
     "draft_manuscript_names",
@@ -227,7 +227,7 @@ damages <- list(
     "display_numbering",
     "results/v002/real/output",
     function(home) {
-      hand_edit(home, "paper.docx", "v002_m01_AB.docx")
+      hand_edit(home, "manuscript.docx", "v002_m01_AB.docx")
       return(hand_edit(home, "supplement.docx", "v002_m01_AB_si.docx"))
     }
   ),
@@ -235,7 +235,9 @@ damages <- list(
     "manual_has_supplement",
     "display_numbering",
     "results/v001/real/output/tables.xlsx",
-    function(home) return(hand_edit(home, "paper.docx", "v001_m02_AB.docx"))
+    function(home) {
+      return(hand_edit(home, "manuscript.docx", "v001_m02_AB.docx"))
+    }
   ),
   damaged(
     "manual_si_has_main",
@@ -286,9 +288,9 @@ damages <- list(
   damaged(
     "built_reads_own_version",
     "built_reads_own_version",
-    paper_qmd,
+    manuscript_qmd,
     function(home) {
-      return(change_text(home, paper_qmd, "v001/real", "v009/real"))
+      return(change_text(home, manuscript_qmd, "v001/real", "v009/real"))
     }
   ),
   damaged(
@@ -334,11 +336,11 @@ damages <- list(
   damaged(
     "figures_from_blocks, an image of the draft",
     "image_paths",
-    paper_qmd,
+    manuscript_qmd,
     function(home) {
       from <- file.path(home, complete_draft, "fig_1_effect.png")
       file.copy(from, file.path(home, complete_draft, "resources/old.png"))
-      change_text(home, paper_qmd, "../fig_1_effect.png", "old.png")
+      change_text(home, manuscript_qmd, "../fig_1_effect.png", "old.png")
       return(run_in_project(
         home,
         sprintf(

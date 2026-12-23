@@ -516,7 +516,12 @@ read_code <- function(path = right_path) {
 
 # Writes the lines `lines` as the file `file` of resources/ of the draft
 # `draft` of `p`.
-write_source <- function(p, lines, file = "paper.qmd", draft = "v001_m01") {
+write_source <- function(
+  p,
+  lines,
+  file = "manuscript.qmd",
+  draft = "v001_m01"
+) {
   rel <- file.path("manuscript/built", draft, "resources", file)
   return(write_lines(p$home, rel, lines))
 }
@@ -538,9 +543,9 @@ source_rows <- function(p) {
   return(found[found$rule == "built_reads_source", ])
 }
 
-# The FAIL row of a wrong text `text` in the line `line` of paper.qmd, without
+# The FAIL row of a wrong text `text` in the line `line` of manuscript.qmd, without
 # the fix.
-wrong_text <- function(line, text, file = "paper.qmd") {
+wrong_text <- function(line, text, file = "manuscript.qmd") {
   return(paste0(
     "manuscript/built/v001_m01/resources/",
     file,
@@ -615,7 +620,7 @@ test_that("built_reads_source fails the text read_results, because the results o
   p <- rule_project(c(read_code(), "r <- pbn::read_results(\"v001\")"))
   expect_identical(
     source_rows(p)$detail,
-    with_fix("built_reads_source", results_text(2, "paper.qmd"))
+    with_fix("built_reads_source", results_text(2, "manuscript.qmd"))
   )
   # The same in a project that is not one-file, on fake or real values.
   q <- local_project()
@@ -625,13 +630,13 @@ test_that("built_reads_source fails the text read_results, because the results o
   )
   expect_identical(
     source_rows(q)$detail,
-    with_fix("built_reads_source", results_text(2, "paper.qmd"))
+    with_fix("built_reads_source", results_text(2, "manuscript.qmd"))
   )
 })
 
 test_that("built_reads_source fails a draft whose only right path is in an .Rmd file, which render_built() does not render", {
   p <- rule_project("No number.")
-  write_source(p, read_code(), "paper.Rmd")
+  write_source(p, read_code(), "manuscript.Rmd")
   expect_identical(
     source_rows(p)$detail,
     with_fix("built_reads_source", no_text)
@@ -650,7 +655,7 @@ test_that("built_reads_source reads a hidden file: read_results() in resources/.
 test_that("built_reads_source reads the files that built_reads_own_version of writeit reads", {
   p <- rule_project("x")
   files <- c(
-    "paper.qmd",
+    "manuscript.qmd",
     "UPPER.QMD",
     "setup.R",
     "lower.r",

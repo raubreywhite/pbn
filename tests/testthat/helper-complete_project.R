@@ -39,32 +39,64 @@ qmd_header <- c(
   "---",
   "title: A made-up paper",
   "engine: knitr",
-  "format: {docx: default, gfm: default}",
+  "format: {docx: default, gfm: {wrap: none}}",
   "---",
   ""
 )
+
+# The first chunk of a draft, as in manuscript.qmd of writeit: the two paths, once.
+draft_paths <- function(scenario) {
+  return(c(
+    "```{r}",
+    "#| include: false",
+    paste0(
+      "values_file <- \"../../../../results/v001/",
+      scenario,
+      "/blocks.qs2\""
+    ),
+    "blocks_file <- \"../../../blocks.R\"",
+    "```",
+    ""
+  ))
+}
+
+# The chunk with the table of the sheet `sheet`.
+draft_table <- function(sheet, caption) {
+  return(c(
+    "```{r}",
+    "#| echo: false",
+    "writeit::word_table(",
+    paste0("  \"", sheet, "\","),
+    paste0("  caption = \"", caption, "\","),
+    "  path = values_file,",
+    "  blocks_file = blocks_file",
+    ")",
+    "```"
+  ))
+}
 
 # The lines of the paper and of its supplement, on the scenario `scenario`.
 complete_paper <- function(scenario, prefix = "") {
   return(c(
     qmd_header,
+    draft_paths(scenario),
     "# Methods",
     "",
     "We compared the risks of two groups.",
+    "",
+    "Each person was in one group.",
     "",
     "# Results",
     "",
     paste0(
       "The difference was `r writeit::txt(\"effect_estimate\", ",
-      "col = \"Difference\", path = \"../../../../results/v001/",
-      scenario,
-      "/blocks.qs2\", blocks_file = \"../../../blocks.R\")`. ",
+      "col = \"Difference\", path = values_file, blocks_file = blocks_file)`. ",
       "Figure 1 shows it. Table 1 gives it."
     ),
     "",
     paste0("![Figure 1. The difference.](../", prefix, "fig_1_effect.png)"),
     "",
-    "Table 1. The difference.",
+    draft_table("tab_1", "**Table 1.** The difference."),
     "",
     "# Discussion",
     "",
@@ -76,14 +108,17 @@ complete_paper <- function(scenario, prefix = "") {
   ))
 }
 
-complete_supplement <- c(
-  qmd_header,
-  "# Supplement",
-  "",
-  "Table S1 gives the difference again.",
-  "",
-  "Table S1. The difference."
-)
+complete_supplement <- function(scenario) {
+  return(c(
+    qmd_header,
+    draft_paths(scenario),
+    "# Supplement",
+    "",
+    "Table S1 gives the difference again.",
+    "",
+    draft_table("tab_s1", "**Table S1.** The difference.")
+  ))
+}
 
 complete_draft <- "manuscript/built/v001_m01"
 
@@ -181,10 +216,14 @@ render_draft <- function(home, scenario, draft = complete_draft) {
   resources <- file.path(draft, "resources")
   write_lines(
     home,
-    file.path(resources, "paper.qmd"),
+    file.path(resources, "manuscript.qmd"),
     complete_paper(scenario, prefix)
   )
-  write_lines(home, file.path(resources, "supplement.qmd"), complete_supplement)
+  write_lines(
+    home,
+    file.path(resources, "supplement.qmd"),
+    complete_supplement(scenario)
+  )
   folder <- paste0("results/v001/", scenario)
   return(run_in_project(
     home,

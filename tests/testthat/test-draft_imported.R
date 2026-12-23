@@ -1,0 +1,306 @@
+# A draft on the blocks of import_blocks(), as the manual shows it: the folder real/ then has
+# blocks.qs2 and no results.qs2.
+
+title <- "Running on an air-gapped server"
+
+# The first chunk of the draft in the manual, for the blocks of the scenario folder `folder`.
+imported_chunk <- function(folder) {
+  code <- chunk_with(manual_section(title), "blocks_only <- TRUE")
+  return(c(
+    "```{r}",
+    sub("v001/real/", paste0("v001/", folder, "/"), code, fixed = TRUE),
+    "```",
+    ""
+  ))
+}
+
+# The lines of manuscript.qmd and supplement.qmd on the scenario folder `folder`.
+imported_draft <- function(folder) {
+  prefix <- if (folder == "real") "" else "fake_data_"
+  table_chunk <- function(sheet, caption) {
+    return(c(
+      "```{r}",
+      "#| echo: false",
+      sprintf("paper_table(\"%s\", caption = \"%s\")", sheet, caption),
+      "```"
+    ))
+  }
+  return(list(
+    manuscript.qmd = c(
+      qmd_header,
+      imported_chunk(folder),
+      "# Methods",
+      "",
+      "We compared two groups.",
+      "",
+      "# Results",
+      "",
+      paste(
+        "The difference was `r number(\"effect_estimate\", col = \"Difference\")`.",
+        "Figure 1 shows it. Table 1 gives it."
+      ),
+      "",
+      paste0("![Figure 1. The difference.](../", prefix, "fig_1_effect.png)"),
+      "",
+      table_chunk("tab_1", "**Table 1.** The difference."),
+      "",
+      "# Discussion",
+      "",
+      "## Limitations",
+      "",
+      "The data are made up."
+    ),
+    supplement.qmd = c(
+      qmd_header,
+      imported_chunk(folder),
+      "# Supplement",
+      "",
+      "Table S1 gives the difference again.",
+      "",
+      table_chunk("tab_s1", "**Table S1.** The difference.")
+    )
+  ))
+}
+
+# Writes the draft `lines` and builds it with the calls of the manual, on the scenario
+# folder `folder`.
+build_imported <- function(home, lines, folder) {
+  for (f in names(lines)) {
+    write_lines(home, file.path(complete_draft, "resources", f), lines[[f]])
+  }
+  render <- chunk_with(manual_section("Manuscripts"), "writeit::render_built(")
+  checklists <- chunk_with(manual_section(title), "writeit::make_checklists(")
+  code <- gsub(
+    "v001/real/",
+    paste0("v001/", folder, "/"),
+    c(render, checklists),
+    fixed = TRUE
+  )
+  return(run_in_project(home, code))
+}
+
+# A one-file project whose run on another folder, as on the server, gave the pages that
+# import_blocks() read. This computer has the fake real results only.
+imported_project <- function(env = parent.frame()) {
+  skip_if_pbn_not_installed()
+  skip_if_not_installed("cohort")
+  skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on the PATH")
+  root <- normalizePath(
+    withr::local_tempdir(.local_envir = env),
+    winslash = "/"
+  )
+  withr::local_envvar(GIT_CEILING_DIRECTORIES = root, .local_envir = env)
+  home <- file.path(root, "study")
+  server <- file.path(root, "server")
+  server_data <- file.path(root, "server_data")
+  for (d in c(home, server, server_data)) {
+    dir.create(d)
+  }
+  write_complete_sources(home)
+  # The real data differ from the fake real data of this computer.
+  writeLines(
+    c(
+      "Group,Outcome",
+      paste0(rep(c("a", "b"), each = 10), ",", c(0, 1, 0, 1, 1, 1, 0))[1:20]
+    ),
+    file.path(server_data, "d.csv")
+  )
+  run <- file.path(home, "v001_run.R")
+  lines <- readLines(run)
+  lines[1] <- sub(
+    ")$",
+    sprintf(
+      ", one_file_home = \"%s\", one_file_folders = c(main = \"%s\"))",
+      server,
+      server_data
+    ),
+    lines[1]
+  )
+  writeLines(lines, run)
+  run_in_project(home, c(lines, "pbn::to_one_file()"))
+  return(list(
+    home = home,
+    server = server,
+    pages = file.path(home, "results/v001/real/export_blocks.txt")
+  ))
+}
+
+# Runs the file of to_one_file() on the server, and imports its export.
+import_from_server <- function(p) {
+  dir.create(dirname(p$pages))
+  run_in_project(
+    p$server,
+    c(
+      sprintf("source(\"%s\")", file.path(p$home, "v001_one_file.R")),
+      sprintf(
+        "writeLines(utils::capture.output(pbn::export_blocks()), \"%s\")",
+        p$pages
+      )
+    )
+  )
+  run_in_project(p$home, "pbn::import_blocks(\"v001\")")
+  # As the manual says, in a new R session.
+  run_in_project(p$home, "pbn::make_outputs()")
+  return(invisible(p))
+}
+
+test_that("a draft of a one-file project builds on fake/, and on imported blocks without a results file after a change of the lines that the manual lists", {
+  p <- imported_project()
+  home <- p$home
+  fake <- imported_draft("fake")
+  build_imported(home, fake, "fake")
+  md <- file.path(home, complete_draft, "resources/manuscript.md")
+  expect_true("**FAKE DATA**" %in% readLines(md))
+
+  import_from_server(p)
+  real <- file.path(home, "results/v001/real")
+  expect_true(file.exists(file.path(real, "blocks.qs2")))
+  expect_false(file.exists(file.path(real, "results.qs2")))
+
+  # The list of the manual gives each line that changes, and no other.
+  section <- manual_section(title)
+  at <- grep(
+    "run `pbn::make_outputs()` and change these lines:",
+    section,
+    fixed = TRUE
+  )
+  expect_length(at, 1)
+  expect_identical(
+    section[at + 2:4],
+    c(
+      "- In the first chunk of each `.qmd` file, `results/v001/fake/blocks.qs2` becomes `results/v001/real/blocks.qs2`.",
+      "- In the path of each figure, `../fake_data_fig_1_outcome.png` becomes `../fig_1_outcome.png`.",
+      "- In the calls of `render_built()` and `make_checklists()`, `results/v001/fake/` becomes `results/v001/real/`."
+    )
+  )
+  changed <- lapply(fake, function(x) {
+    x <- sub(
+      "results/v001/fake/blocks.qs2",
+      "results/v001/real/blocks.qs2",
+      x,
+      fixed = TRUE
+    )
+    return(sub("../fake_data_fig_", "../fig_", x, fixed = TRUE))
+  })
+  build_imported(home, changed, "real")
+
+  blocks <- file.path(home, "manuscript/blocks.R")
+  number <- writeit::txt(
+    "effect_estimate",
+    col = "Difference",
+    path = file.path(real, "blocks.qs2"),
+    blocks_file = blocks,
+    blocks_only = TRUE
+  )
+  lines <- readLines(md)
+  expect_false("**FAKE DATA**" %in% lines)
+  expect_true(any(startsWith(
+    lines,
+    paste0("The difference was ", number, ".")
+  )))
+  expect_true(any(startsWith(lines, "|") & grepl(number, lines, fixed = TRUE)))
+  expect_true(all(
+    c("manuscript.docx", "supplement.docx", "checklist_guide.docx") %in%
+      list.files(file.path(home, complete_draft))
+  ))
+  checklist <- readLines(file.path(
+    home,
+    complete_draft,
+    "resources/checklist_guide.md"
+  ))
+  expect_true(any(grepl("numbers found", checklist, fixed = TRUE)))
+  found <- project_findings(home)
+  expect_identical(
+    paste(found$rule, found$detail)[found$status == "FAIL"],
+    character(0)
+  )
+})
+
+test_that("the manual says which functions need blocks_only = TRUE on imported blocks, and when each one stops without it", {
+  skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on the PATH")
+  expect_in_section(
+    title,
+    paste(
+      "`writeit::txt()`, `writeit::word_table()` and `writeit::read_blocks()`",
+      "then stop without `blocks_only = TRUE`. `writeit::make_checklists()`",
+      "stops too, but only when it reads the value of a block whose `items`",
+      "name a checklist item.",
+      "`writeit::render_built()` has no such argument and needs none."
+    )
+  )
+  expect_in_section(
+    "Manuscripts",
+    paste(
+      "After `pbn::import_blocks()`, the draft and `make_checklists()` also take",
+      "`blocks_only = TRUE`, see \"The draft on imported blocks\"."
+    )
+  )
+  expect_true("#### The draft on imported blocks" %in% manual_section(title))
+  # Blocks without their results file.
+  home <- complete_project()
+  unlink(file.path(home, "results/v001/real/results.qs2"))
+  values <- file.path(home, "results/v001/real/blocks.qs2")
+  blocks <- file.path(home, "manuscript/blocks.R")
+  uses <- list(
+    txt = function(...) {
+      return(writeit::txt(
+        "effect_estimate",
+        col = "Difference",
+        path = values,
+        blocks_file = blocks,
+        ...
+      ))
+    },
+    word_table = function(...) {
+      return(writeit::word_table(
+        "tab_1",
+        path = values,
+        blocks_file = blocks,
+        ...
+      ))
+    },
+    read_blocks = function(...) {
+      return(writeit::read_blocks(values, blocks, ...))
+    },
+    make_checklists = function(...) {
+      return(writeit::make_checklists(
+        complete_draft,
+        blocks_file = "manuscript/blocks.R",
+        blocks_values = "results/v001/real/blocks.qs2",
+        home = home,
+        ...
+      ))
+    }
+  )
+  for (k in names(uses)) {
+    expect_error(
+      uses[[k]](),
+      "set blocks_only to TRUE",
+      fixed = TRUE,
+      label = k
+    )
+    expect_no_error(uses[[k]](blocks_only = TRUE))
+  }
+  # Without a block that names an item, make_checklists() reads no value and does not stop.
+  code <- readLines(blocks)
+  untagged <- code[!grepl("items = \"guide:1a\"", code, fixed = TRUE)]
+  expect_length(untagged, length(code) - 1)
+  writeLines(untagged, blocks)
+  expect_no_error(uses$make_checklists())
+  writeLines(code, blocks)
+  # With the switch, a results file that is there is still compared.
+  results <- file.path(home, "results/v001/real/results.qs2")
+  writeLines("another file", results)
+  expect_error(uses$txt(blocks_only = TRUE), "results.qs2", fixed = TRUE)
+  unlink(results)
+  # render_built() reads no value, so a draft without a number builds.
+  expect_false("blocks_only" %in% names(formals(writeit::render_built)))
+  write_lines(
+    home,
+    file.path(complete_draft, "resources/manuscript.qmd"),
+    c(qmd_header, "# Methods", "", "We compared two groups.")
+  )
+  unlink(file.path(home, complete_draft, "resources/supplement.qmd"))
+  render <- chunk_with(manual_section("Manuscripts"), "writeit::render_built(")
+  expect_no_error(run_in_project(home, render))
+})

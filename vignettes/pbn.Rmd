@@ -404,7 +404,7 @@ table1_cells <- function(x) {
     sprintf("%.1f (%.1f)", x$mean, x$sd),
     sprintf("%.0f (%.1f%%)", x$events, x$pct)
   )
-  return(data.frame(variable = x$variable, group = x$group, n = x$n, value = value))
+  return(data.frame(variable = x$variable, group = x$group, n = sprintf("%.0f", x$n), value = value))
 }
 
 or_90 <- function(x) {
@@ -601,7 +601,7 @@ The section History has one line for each run of this version, oldest first, wit
 
 `save_results()` calls `expect_<scenario>()` on the results of each fake scenario, and writes the assertions to `check.csv`. It stops when one did not pass.
 
-`expect_known()` tests two outputs against numbers that a person computed by hand. It does not test how the analysis behaves on data as large or as untidy as the real data.
+`expect_known()` tests two outputs against numbers that a person computed by hand. It does not test how the analysis behaves on data as large or as untidy as the real data. To check an adjusted model by hand, give `known` two strata of the covariate with the same odds ratio in each: the model returns it.
 
 `expect_null()` and `expect_confounded()` are recovery checks. `pbn::expect_recovers()` checks the bias, the standard error and the coverage of the estimate over the simulations. Each limit comes from the Monte Carlo standard error of the measure. `pbn::expect_biased()` checks that the control is biased. These are the assertions of `confounded`:
 
@@ -977,6 +977,10 @@ utils::tail(out, 1)
 stopifnot(res$status == 0, identical(utils::tail(out, 1), "Verdict: PASS on the fake scenarios only. The scenario `real` did not run."), !dir.exists(file.path(new_home, "results/v001", "real")))
 ```
 
+Run `git init` right after `create_project()`: without a repository, the rules `pbn_yml_committed`, `changelog_with_code` and `gitexclude_not_tracked` pass and check nothing.
+
+Replace the examples `fit_risk_difference.R` and `expect_known.R` with your own analysis and checks, and name the analysis in `v001_run.R` and `manuscript/blocks.R`.
+
 `data_raw()` stops for the scenario `real`, with the message to replace the `stop()` with code that reads the real data. When that code is there, remove the argument `only` of `pbn::scenarios()` in `v001_run.R`. `?create_project` lists each file.
 
 ## Freezing a version
@@ -1028,9 +1032,9 @@ A path of `v001_functions/` under `allow:` in `pbn.yml` gets a copy for `v002_fu
 
 ## Manuscripts
 
-pbn gives the results and the blocks, and [writeit](https://www.rwhite.no/writeit/) builds the paper from them. The article [Writing a manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.html) tells how. In a pbn project, `pbn.yml`, `pbn::check_all()` and `pbn::make_outputs()` take the place of `writeit.yml`, `writeit::check_all()` and `writeit::draw_blocks()` in that article. In its `paper.qmd`, change each `../../../../results/v001/blocks.qs2` to `../../../../results/v001/real/blocks.qs2`, and use the block names of the project's own `manuscript/blocks.R`. Here `v001` is the version of the analysis, and `blocks_file` stays as it is.
+pbn gives the results and the blocks, and [writeit](https://www.rwhite.no/writeit/) builds the paper from them. The article [Writing a manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.html) tells how. In a pbn project, `pbn.yml`, `pbn::check_all()` and `pbn::make_outputs()` take the place of `writeit.yml`, `writeit::check_all()` and `writeit::draw_blocks()` in that article. In its `manuscript.qmd`, the first chunk holds the two paths once. Change `../../../../results/v001/blocks.qs2` there to `../../../../results/v001/real/blocks.qs2`, and use the block names of the project's own `manuscript/blocks.R`. Here `v001` is the version of the analysis, and `blocks_file` stays as it is.
 
-A draft is the folder `manuscript/built/vNNN_mKK/`: the version of the analysis, and the number of the draft. Its `.qmd` files go in `resources/`. They take each number from the blocks, for example in inline R code. `writeit::txt()` formats one cell of a block:
+A draft is the folder `manuscript/built/vNNN_mKK/`: the version of the analysis, and the number of the draft. Its `.qmd` files go in `resources/`. The main file is `manuscript.qmd`: it gets double line spacing and line numbers in Word, and no other file does. The `.qmd` files take each number from the blocks, for example in inline R code. `writeit::txt()` formats one cell of a block:
 
 ```{r}
 writeit::txt(
@@ -1044,7 +1048,25 @@ writeit::txt(
 stopifnot(identical(writeit::txt("exclusions", path = file.path(home, "results/v001", "fake", "blocks.qs2"), blocks_file = blocks_file), "388 (97.0%)"))
 ```
 
-A document that reads fake values starts with the line **FAKE DATA**. This vignette starts with it, because the chunk above reads fake values.
+When the formatter of your own block returns more than one column, `txt()` also needs the name of the column, such as `col = "value"`.
+
+`writeit::word_table()` writes each table of the draft, in an R chunk of its own. It takes the name of a `writeit::table_sheet()`, and each column of the formatted value MUST be text. In Word it gives a finished table, and here a Markdown table of the same cells:
+
+```{r}
+writeit::word_table(
+  "tab_1",
+  caption = "**Table 1.** The outcome and x in each group.",
+  group = "variable",
+  path = file.path(home, "results/v001", "fake", "blocks.qs2"),
+  blocks_file = file.path(home, "manuscript", "blocks.R")
+)
+```
+
+The chunks here read `fake/` of this article. In the draft, write `path = values_file, blocks_file = blocks_file`, the names of its first chunk.
+
+`render_built()` stops on a table from `knitr::kable()` and on a table that you type in Markdown.
+
+A document that reads fake values starts with the line **FAKE DATA**. This vignette starts with it, because the chunks above read fake values.
 
 `writeit::render_built()` copies the output into the draft, and renders each `.qmd` file:
 
@@ -1056,6 +1078,10 @@ writeit::render_built(
   output = "results/v001/real/output"
 )
 ```
+
+`writeit::make_checklists()` takes the same folder, `blocks_file` and `blocks_values` as `render_built()`, so also the `real/` path.
+
+After `pbn::import_blocks()`, the draft and `make_checklists()` also take `blocks_only = TRUE`, see "The draft on imported blocks".
 
 A coauthor returns the edited draft as `manuscript/manual/v001_m01_<INITIALS>.docx`, with the initials in upper case. A second file of the same edit, such as the supporting information, adds one word: `v001_m01_<INITIALS>_si.docx`. These rules read the two folders, and `pbn::rules()` prints the others:
 
@@ -1228,6 +1254,42 @@ unlink(file.path(home, "results/v001", "real"), recursive = TRUE)
 After an import, `pbn::make_outputs()` also draws `results/v001/real/output/`, from the imported values. So a new style of a figure needs no new run on the server.
 
 In a one-file version, a draft reads `results/v001/real/blocks.qs2`. After an import, the rule `built_reads_source` reads the text of the files in `resources/` of the newest draft. It fails a draft that does not name that file, that names another `.qs2` file, or that holds the text `read_results`. It also fails a draft on imported fake values.
+
+#### The draft on imported blocks
+
+After an import, `results/v001/real/` holds `blocks.qs2` and no `results.qs2`. `writeit::txt()`, `writeit::word_table()` and `writeit::read_blocks()` then stop without `blocks_only = TRUE`. `writeit::make_checklists()` stops too, but only when it reads the value of a block whose `items` name a checklist item. `writeit::render_built()` has no such argument and needs none.
+
+Write the switch once, in the first chunk of each `.qmd` file:
+
+```r
+#| include: false
+values_file <- "../../../../results/v001/real/blocks.qs2"
+blocks_file <- "../../../blocks.R"
+blocks_only <- TRUE
+number <- function(name, ...) {
+  return(writeit::txt(name, ..., path = values_file, blocks_file = blocks_file, blocks_only = blocks_only))
+}
+paper_table <- function(name, ...) {
+  return(writeit::word_table(name, ..., path = values_file, blocks_file = blocks_file, blocks_only = blocks_only))
+}
+```
+
+The text then takes a number with `number("exclusions")`, and a chunk of its own writes a table with `paper_table("tab_1", caption = "**Table 1.** The groups.")`. Make the checklists after `render_built()`:
+
+```r
+writeit::make_checklists(
+  "manuscript/built/v001_m01",
+  blocks_file = "manuscript/blocks.R",
+  blocks_values = "results/v001/real/blocks.qs2",
+  blocks_only = TRUE
+)
+```
+
+Before the import, the same draft MAY read `fake/`. `blocks_only = TRUE` works there too, and writeit still compares a `results.qs2` that is there. After the import, run `pbn::make_outputs()` and change these lines:
+
+- In the first chunk of each `.qmd` file, `results/v001/fake/blocks.qs2` becomes `results/v001/real/blocks.qs2`.
+- In the path of each figure, `../fake_data_fig_1_outcome.png` becomes `../fig_1_outcome.png`.
+- In the calls of `render_built()` and `make_checklists()`, `results/v001/fake/` becomes `results/v001/real/`.
 
 #### Big blocks
 

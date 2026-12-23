@@ -1,3 +1,10 @@
+# pbn 2027.1.7
+
+- pbn needs writeit 2026.12.30, whose `render_built()` stops on a table that does not come from `writeit::word_table()`. Run `pbn::make_outputs()` once in each project, and render its draft again. Until then, `drawings_current` fails each older workbook, and `draft_current` fails each older draft whose blocks declare a table.
+- The main file of a draft is `manuscript.qmd`, as in the example of writeit. Only this file gets double line spacing and line numbers in Word. The manual says so, and shows a table with `writeit::word_table()`.
+- The manual says when to run `git init`, and what to do with the example files of `create_project()`. It also says how to check an adjusted model by hand, when `txt()` needs `col`, and which paths `make_checklists()` takes.
+- The manual shows the first chunk of a draft on blocks from `import_blocks()`, with `blocks_only = TRUE`. It lists the lines that change from the fake to the real blocks.
+
 # pbn 2027.1.6
 
 - `check_one_file()` accepts results of another version of pbn. It ignores the values of `pbn_version` and of the column `cache_key` of `data_cache`, also in the stamps of the blocks. A results file without one of these fields still stops. Before, the check stopped after each update of pbn.

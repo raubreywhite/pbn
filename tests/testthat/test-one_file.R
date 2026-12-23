@@ -282,7 +282,8 @@ test_that("check_one_file prints PASS for the file of the project, and the first
     paste0(
       "PASS: the file of pbn::to_one_file() gives the real results of the ",
       "project, apart from manifest$run_date, manifest$packages, ",
-      "manifest$writer$version, manifest$data_cache$from_cache, manifest$fake and ",
+      "manifest$writer$version, manifest$pbn_version, manifest$data_cache$from_cache, ",
+      "manifest$data_cache$cache_key, manifest$fake and ",
       "manifest$failed_fake_checks. It gives the names, the raw values and the stamps of 2 blocks too. ",
       "The results and the raw values are identical."
     )
@@ -818,5 +819,208 @@ test_that("check_one_file() gives PASS for results of an older writeit, and stop
   expect_match(
     check$out[1],
     "^FAIL: results.qs2\\$models\\$estimate\\[1\\] is "
+  )
+})
+
+# The real results of the project `p` changed with `f`, and their blocks made again.
+change_results <- function(p, f) {
+  file <- file.path(p$home, "results/v001/real/results.qs2")
+  qs2::qs_save(f(qs2::qs_read(file)), file)
+  return(make_scenario_blocks("real"))
+}
+
+# The results `x` as another version of pbn, with a cache, writes them.
+as_other_pbn <- function(x) {
+  x$manifest$pbn_version <- "2027.1.1"
+  x$manifest$data_cache$cache_key <- strrep("0", 32)
+  return(x)
+}
+
+test_that("check_one_file() ignores the version of pbn and the cache key in the results and in the stamps, and still finds each other change", {
+  p <- local_project()
+  save_run(p, only = c("real", "known"))
+  folder <- file.path(p$home, "results/v001/real")
+  read <- function() return(qs2::qs_read(file.path(folder, "results.qs2")))
+  x <- read()
+  own <- blocks_of_run(folder)
+  change_results(p, as_other_pbn)
+  y <- read()
+  other <- blocks_of_run(folder)
+  extra <- other$stamp$manifest_extra
+  expect_identical(extra$pbn_version, "2027.1.1")
+  expect_identical(extra$data_cache$cache_key, strrep("0", 32))
+  difference <- function(y) {
+    return(first_difference(comparable_results(x), comparable_results(y), "r"))
+  }
+  expect_null(difference(y))
+  expect_null(blocks_difference(own, other, TRUE))
+  # Each other change beside them is found.
+  # toString() gives "" for NULL, so each expectation below reports by itself.
+  changed <- function(f) return(toString(difference(f(y))))
+  expect_match(
+    changed(function(y) {
+      y$models$estimate[1] <- y$models$estimate[1] + 1
+      return(y)
+    }),
+    "^r\\$models\\$estimate\\[1\\] is "
+  )
+  expect_match(
+    changed(function(y) {
+      y$manifest$source_md5[1] <- "0"
+      return(y)
+    }),
+    "^r\\$manifest\\$source_md5"
+  )
+  expect_match(
+    changed(function(y) {
+      y$manifest$data_files$md5[1] <- "0"
+      return(y)
+    }),
+    "^r\\$manifest\\$data_files\\$md5\\[1\\] is "
+  )
+  expect_match(
+    changed(function(y) {
+      y$manifest$data_files$md5 <- NULL
+      return(y)
+    }),
+    "^r\\$manifest\\$data_files.* has other names or another length"
+  )
+  expect_match(
+    changed(function(y) {
+      y$manifest$data_cache$cache <- TRUE
+      return(y)
+    }),
+    "^r\\$manifest\\$data_cache\\$cache\\[1\\] is "
+  )
+  other$stamp$manifest_extra$run_script_md5 <- "0"
+  expect_match(
+    blocks_difference(own, other, TRUE),
+    "^the stamp of blocks.qs2\\$manifest_extra\\$run_script_md5"
+  )
+})
+
+test_that("check_one_file() stops when the results or the stamp have no pbn_version or no cache_key", {
+  p <- local_project()
+  save_run(p, only = c("real", "known"))
+  folder <- file.path(p$home, "results/v001/real")
+  x <- qs2::qs_read(file.path(folder, "results.qs2"))
+  own <- blocks_of_run(folder)
+  without <- list(
+    pbn_version = function(m) {
+      m$pbn_version <- NULL
+      return(m)
+    },
+    cache_key = function(m) {
+      m$data_cache$cache_key <- NULL
+      return(m)
+    }
+  )
+  for (field in names(without)) {
+    y <- x
+    y$manifest <- without[[field]](x$manifest)
+    expect_match(
+      toString(first_difference(
+        comparable_results(y),
+        comparable_results(x),
+        "r"
+      )),
+      "^r\\$manifest.* has other names or another length",
+      info = field
+    )
+    other <- own
+    other$stamp$manifest_extra <- without[[field]](own$stamp$manifest_extra)
+    expect_match(
+      toString(blocks_difference(other, own, TRUE)),
+      "^the stamp of blocks.qs2\\$manifest_extra.* has other names or another length",
+      info = field
+    )
+  }
+})
+
+test_that("check_one_file() gives PASS for results of another pbn with another cache key, and stops on a changed estimate, function or data file and on a missing md5 column", {
+  skip_if_pbn_not_installed()
+  p <- local_project()
+  save_run(p, only = c("real", "known"))
+  init_server(p)
+  utils::capture.output(to_one_file())
+  file <- file.path(p$home, "results/v001/real/results.qs2")
+  change_results(p, as_other_pbn)
+  passing <- qs2::qs_read(file)
+  check <- said_check()
+  expect_true(check$ok, label = paste(check$out, collapse = " "))
+  says <- function() {
+    check <- said_check()
+    expect_false(check$ok)
+    return(check$out[1])
+  }
+  change_results(p, function(x) {
+    x$models$estimate[1] <- x$models$estimate[1] + 1
+    return(x)
+  })
+  expect_match(says(), "^FAIL: results.qs2\\$models\\$estimate\\[1\\] is ")
+  change_results(p, function(x) {
+    x <- passing
+    x$manifest$data_files$md5 <- NULL
+    return(x)
+  })
+  expect_match(says(), "^FAIL: results.qs2\\$manifest\\$data_files")
+  # The data file gets a column that no analysis reads, so only data_files differs.
+  change_results(p, function(x) return(passing))
+  csv <- file.path(p$data_default, "d.csv")
+  old <- withr::local_tempfile()
+  file.copy(csv, old, copy.date = TRUE)
+  writeLines(paste0(readLines(csv), c(",\"unread\"", rep(",1", 10))), csv)
+  expect_match(
+    says(),
+    "^FAIL: results.qs2\\$manifest\\$data_files\\$size\\[1\\] is "
+  )
+  file.copy(old, csv, overwrite = TRUE, copy.date = TRUE)
+  # A function that no analysis calls changes after the run, so only source_md5
+  # differs. The check of the age of the results finds it before the run.
+  cat(
+    "\nanother <- function() return(1)\n",
+    file = file.path(p$home, "v001_functions/double_it.R"),
+    append = TRUE
+  )
+  init_server(p)
+  utils::capture.output(to_one_file())
+  expect_match(
+    says(),
+    "^FAIL: the results of the project are older than its code\\. .*: v001_functions/double_it.R\\. "
+  )
+  # Without that check, the comparison of the results finds it.
+  local_mocked_bindings(stale_results = function(...) return(NULL))
+  expect_match(says(), "^FAIL: results.qs2\\$manifest\\$source_md5")
+})
+
+test_that("check_one_file() stops at the estimate when the project ran with another kind of random number generator and its data draws random numbers", {
+  skip_if_pbn_not_installed()
+  p <- local_project()
+  file <- file.path(p$home, "v001_functions/get_data.R")
+  lines <- readLines(file)
+  real <- grep("utils::read.csv", lines, fixed = TRUE)
+  expect_length(real, 1)
+  lines[real] <- paste(
+    "    d <- utils::read.csv(pbn::folder(\"main\", \"d.csv\"))",
+    "    d$z <- stats::rnorm(nrow(d))",
+    "    return(d)",
+    sep = "\n"
+  )
+  writeLines(lines, file)
+  check_after <- function(kind) {
+    old <- RNGkind(kind)
+    on.exit(RNGkind(old[1], old[2], old[3]))
+    save_run(p, only = c("real", "known"))
+    init_server(p)
+    utils::capture.output(to_one_file())
+    return(said_check())
+  }
+  check <- check_after("default")
+  expect_true(check$ok, label = paste(check$out, collapse = " "))
+  check <- check_after("L'Ecuyer-CMRG")
+  expect_false(check$ok)
+  expect_match(
+    check$out[1],
+    "^FAIL: results.qs2\\$models\\$estimate\\[[0-9]+\\] is "
   )
 })

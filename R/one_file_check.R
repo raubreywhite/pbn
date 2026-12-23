@@ -64,23 +64,34 @@
 #'    same tolerance. The stamps MUST be identical, see
 #'    [writeit::blocks_stamp()].
 #'
-#' Seven fields of the manifest MAY differ, and the comparison leaves them
-#' out:
+#' The values of eight fields of the manifest MAY differ, and the comparison
+#' ignores them:
 #' - `run_date`, the date of the run.
 #' - `packages`, the loaded packages, because the new R session loads other
 #'   packages than the R session of the normal run.
 #' - `writer$version`, the version of writeit that wrote the file.
+#' - `pbn_version`, the version of pbn that made the results.
 #' - the column `from_cache` of `data_cache`, because the copy has no cache.
+#' - the column `cache_key` of `data_cache`, because the key holds the version
+#'   of pbn. It says which cache file belongs to the results.
 #' - `fake`, because the file never runs on fake real data.
 #'   See [initialize_project()].
 #' - `failed_fake_checks`, because the file runs no fake scenario. Step 4
 #'   checks it on the real results of the project.
 #'
-#' The comparison of the stamps leaves out the same fields, and `results_md5`,
+#' `pbn_version` and `cache_key` MUST be there in both results, so a file
+#' without one of them stops the check.
+#'
+#' The comparison of the stamps ignores the same values, and `results_md5`,
 #' because the two results files differ in these fields.
 #'
-#' Every other element MUST be the same, also `source_md5`, `data_files` and
-#' `cache_key`. Two doubles are the same when they differ by at most 1e-6 of
+#' Three things have no field of their own, and are compared only through the
+#' results: the kind of random number generator, see [RNGkind()], a value of
+#' `CFG` from outside the project, such as an environment variable, and the
+#' body of a data function from another package.
+#'
+#' Every other element MUST be the same, also `source_md5` and `data_files`.
+#' Two doubles are the same when they differ by at most 1e-6 of
 #' the larger absolute value, or by at most `sqrt(.Machine$double.eps)`,
 #' about 1.5e-8, the tolerance of [all.equal()], which counts near zero. The same model in two R sessions MAY differ in the last digits,
 #' and an iterative fit such as [lme4::lmer()] MAY differ in the eighth
@@ -89,8 +100,8 @@
 #' MUST be identical, also a double with a class, such as a `Date` or a
 #' `POSIXct`. The attributes MUST be identical too, in any order. So the results do not depend on the place of the project
 #' and of its folders. The copies keep the modification times of the files,
-#' with `file.copy(copy.date = TRUE)`. That is why `data_files` and the cache
-#' key agree. A copy with new times looks like changed data. The times are whole seconds, so a copy that
+#' with `file.copy(copy.date = TRUE)`. That is why `data_files`
+#' agrees. A copy with new times looks like changed data. The times are whole seconds, so a copy that
 #' loses a part of a second, as on Windows, still agrees.
 #'
 #' The line of the PASS says that the results and the raw values are identical, or
@@ -180,8 +191,9 @@ check_one_file <- function(...) {
   cat(
     "PASS: the file of pbn::to_one_file() gives the real results of the ",
     "project, apart from manifest$run_date, manifest$packages, ",
-    "manifest$writer$version, ",
-    "manifest$data_cache$from_cache, manifest$fake and ",
+    "manifest$writer$version, manifest$pbn_version, ",
+    "manifest$data_cache$from_cache, manifest$data_cache$cache_key, ",
+    "manifest$fake and ",
     "manifest$failed_fake_checks. It gives the names, the raw values and the ",
     "stamps of ",
     length(own$names),
@@ -593,17 +605,26 @@ comparable_results <- function(x) {
   return(x)
 }
 
-# The elements `m` of a manifest without those that MAY differ.
+# The elements `m` of a manifest without the values that MAY differ.
 comparable_manifest <- function(m) {
   # check_one_file() refuses real results with a failed fake scenario
   # before the run, and the file runs no fake scenario.
   m[c("run_date", "packages", "fake", "failed_fake_checks")] <- NULL
+  # pbn_version and cache_key, which holds that version, say who made the
+  # results and which cache file belongs to them. Each keeps its place with one
+  # fixed value, so a manifest without the field still differs.
+  if ("pbn_version" %in% names(m)) {
+    m$pbn_version <- "any"
+  }
   # An update of writeit changes no result, as an update of a package in `packages`.
   if (is.list(m$writer)) {
     m$writer$version <- NULL
   }
   if (is.data.frame(m$data_cache)) {
     m$data_cache$from_cache <- NULL
+    if ("cache_key" %in% names(m$data_cache)) {
+      m$data_cache$cache_key <- rep("any", nrow(m$data_cache))
+    }
   }
   return(m)
 }

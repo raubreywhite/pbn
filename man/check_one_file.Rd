@@ -78,25 +78,36 @@ same tolerance. The stamps MUST be identical, see
 \code{\link[writeit:blocks_stamp]{writeit::blocks_stamp()}}.
 }
 
-Seven fields of the manifest MAY differ, and the comparison leaves them
-out:
+The values of eight fields of the manifest MAY differ, and the comparison
+ignores them:
 \itemize{
 \item \code{run_date}, the date of the run.
 \item \code{packages}, the loaded packages, because the new R session loads other
 packages than the R session of the normal run.
 \item \code{writer$version}, the version of writeit that wrote the file.
+\item \code{pbn_version}, the version of pbn that made the results.
 \item the column \code{from_cache} of \code{data_cache}, because the copy has no cache.
+\item the column \code{cache_key} of \code{data_cache}, because the key holds the version
+of pbn. It says which cache file belongs to the results.
 \item \code{fake}, because the file never runs on fake real data.
 See \code{\link[=initialize_project]{initialize_project()}}.
 \item \code{failed_fake_checks}, because the file runs no fake scenario. Step 4
 checks it on the real results of the project.
 }
 
-The comparison of the stamps leaves out the same fields, and \code{results_md5},
+\code{pbn_version} and \code{cache_key} MUST be there in both results, so a file
+without one of them stops the check.
+
+The comparison of the stamps ignores the same values, and \code{results_md5},
 because the two results files differ in these fields.
 
-Every other element MUST be the same, also \code{source_md5}, \code{data_files} and
-\code{cache_key}. Two doubles are the same when they differ by at most 1e-6 of
+Three things have no field of their own, and are compared only through the
+results: the kind of random number generator, see \code{\link[=RNGkind]{RNGkind()}}, a value of
+\code{CFG} from outside the project, such as an environment variable, and the
+body of a data function from another package.
+
+Every other element MUST be the same, also \code{source_md5} and \code{data_files}.
+Two doubles are the same when they differ by at most 1e-6 of
 the larger absolute value, or by at most \code{sqrt(.Machine$double.eps)},
 about 1.5e-8, the tolerance of \code{\link[=all.equal]{all.equal()}}, which counts near zero. The same model in two R sessions MAY differ in the last digits,
 and an iterative fit such as \code{\link[lme4:lmer]{lme4::lmer()}} MAY differ in the eighth
@@ -105,8 +116,8 @@ number shows it. Every other value
 MUST be identical, also a double with a class, such as a \code{Date} or a
 \code{POSIXct}. The attributes MUST be identical too, in any order. So the results do not depend on the place of the project
 and of its folders. The copies keep the modification times of the files,
-with \code{file.copy(copy.date = TRUE)}. That is why \code{data_files} and the cache
-key agree. A copy with new times looks like changed data. The times are whole seconds, so a copy that
+with \code{file.copy(copy.date = TRUE)}. That is why \code{data_files}
+agrees. A copy with new times looks like changed data. The times are whole seconds, so a copy that
 loses a part of a second, as on Windows, still agrees.
 
 The line of the PASS says that the results and the raw values are identical, or

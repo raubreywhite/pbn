@@ -56,10 +56,9 @@
 #' - `data_files` is there for the scenario `"real"` only. It is the
 #'   fingerprint of the files under the folders of `folders` of
 #'   [initialize_project()] when [run_plan()] started. It is a data.frame with
-#'   the columns `file`, `size` and `mtime`. Each `file` is
+#'   the columns `file`, `size`, `mtime` and `md5`. Each `file` is
 #'   `<folder name>/<path in the folder>`, for example `main/sub/d.csv`, and
-#'   never the path of the folder. pbn reads no content of a data file. The
-#'   section The fingerprint of the data of [initialize_project()] gives the
+#'   never the path of the folder. The section The fingerprint of the data of [initialize_project()] gives the
 #'   rules. So the manifest names the data that the run read, also after a
 #'   change of a file since [initialize_project()]. The same files in another
 #'   place, with the same modification times, give the same manifest.

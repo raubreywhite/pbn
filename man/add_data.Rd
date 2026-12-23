@@ -189,10 +189,10 @@ key goes to \verb{sim_<kkkk>_key.qs2} in the same folder. The cache key is the
 md5 of these parts:
 \itemize{
 \item the scenario, the simulation and the settings of the scenario.
-\item for \code{"real"} only, the fingerprint of the data at the time of the use.
-It holds the name \verb{<folder name>/<path in the folder>}, the size and
+\item for \code{"real"} only, the fingerprint of the data at the time of the use,
+without the md5. It holds the name \verb{<folder name>/<path in the folder>}, the size and
 the modification time of each file under each folder of \code{folders} of
-\code{\link[=initialize_project]{initialize_project()}}. pbn reads no content of a data file. The path
+\code{\link[=initialize_project]{initialize_project()}}. The path
 of a folder is not in the key. So the same files in another place give
 the same key when they keep their modification times. A copy with new
 times looks like changed data, so the data is computed again. A file

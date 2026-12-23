@@ -585,7 +585,7 @@ test_that("in a new R session, the run script up to the add_ calls and p$get_dat
   expect_length(calls(p), 3)
 })
 
-test_that("a raw data file changed after initialize_project() changes the key and the manifest, and pbn hashes no data file", {
+test_that("a raw data file changed after initialize_project() changes the key and the manifest, and each run hashes the data file once", {
   skip_if_not_installed("cohort")
   p <- local_cohort_project()
   run <- cohort_run(p)
@@ -614,6 +614,7 @@ test_that("a raw data file changed after initialize_project() changes the key an
     size = file.size(csv),
     mtime = floor(as.numeric(file.mtime(csv)))
   )
+  read_md5 <- md5_of(csv)
   # The file changes again after the run, and a step by hand reads it. The
   # manifest of the run still names the data that the run read.
   write_cohort_data(p$data_default, age = c(16, 16, 16, 16, 40, 50, 60, 25))
@@ -626,11 +627,12 @@ test_that("a raw data file changed after initialize_project() changes the key an
     data.frame(
       file = "main/d.csv",
       size = read_stat[["size"]],
-      mtime = read_stat[["mtime"]]
+      mtime = read_stat[["mtime"]],
+      md5 = read_md5
     )
   )
-  # No data file was hashed in any of these steps.
-  expect_identical(hashed$files, character(0))
+  # Each run_plan() hashed the data file once, and no other step did.
+  expect_identical(hashed$files, rep("d.csv", 2))
 })
 
 test_that("a data_*.R file changed after initialize_project() stops run_plan and p$get_data() with its name", {

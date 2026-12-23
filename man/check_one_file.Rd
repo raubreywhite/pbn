@@ -78,12 +78,13 @@ same tolerance. The stamps MUST be identical, see
 \code{\link[writeit:blocks_stamp]{writeit::blocks_stamp()}}.
 }
 
-Six fields of the manifest MAY differ, and the comparison leaves them
+Seven fields of the manifest MAY differ, and the comparison leaves them
 out:
 \itemize{
 \item \code{run_date}, the date of the run.
 \item \code{packages}, the loaded packages, because the new R session loads other
 packages than the R session of the normal run.
+\item \code{writer$version}, the version of writeit that wrote the file.
 \item the column \code{from_cache} of \code{data_cache}, because the copy has no cache.
 \item \code{fake}, because the file never runs on fake real data.
 See \code{\link[=initialize_project]{initialize_project()}}.
@@ -105,8 +106,7 @@ MUST be identical, also a double with a class, such as a \code{Date} or a
 \code{POSIXct}. The attributes MUST be identical too, in any order. So the results do not depend on the place of the project
 and of its folders. The copies keep the modification times of the files,
 with \code{file.copy(copy.date = TRUE)}. That is why \code{data_files} and the cache
-key agree. pbn reads no content of a data file, so a copy with new times
-looks like changed data. The times are whole seconds, so a copy that
+key agree. A copy with new times looks like changed data. The times are whole seconds, so a copy that
 loses a part of a second, as on Windows, still agrees.
 
 The line of the PASS says that the results and the raw values are identical, or
@@ -127,8 +127,8 @@ R and of the packages there.
 \item It runs the file with \code{Rscript}, and on the server a person pastes it
 into an interactive R session. So it does not cover code that depends
 on \code{interactive()}.
-\item pbn reads no content of a data file. A data file that changed in place
-and kept its size and its modification time is not seen.
+\item The cache does not see a data file that changed in place and kept its size and
+its modification time.
 }
 }
 \seealso{

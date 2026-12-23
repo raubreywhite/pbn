@@ -158,7 +158,7 @@ check_folders <- function(folders, arg = "folders") {
 # the names of the folders that do not exist; and `files`, the fingerprint
 # of the files of the folders that exist, see folder_files(). Stops on a
 # folder inside another, and on a folder that holds or is inside the results
-# folder or the cache folder of `version`. pbn reads no content of a file.
+# folder or the cache folder of `version`. It reads no content of a file.
 folders_listing <- function(folders, home, version) {
   exists <- dir.exists(folders)
   folders[exists] <- normalizePath(folders[exists], winslash = "/")
@@ -267,6 +267,25 @@ folder_files <- function(folders) {
     )
   }
   return(x)
+}
+
+# The fingerprint `files` of folder_files() for the named paths `folders`, with the
+# column `md5`, the md5 of the bytes of each file. run_plan() calls it once for a run
+# with the scenario "real". The cache key does not hold the md5, so a use of the cache
+# reads no content of a file. The md5 is NA for a file that R cannot read, such as the
+# lock file of an open workbook on Windows. The analysis stops itself when it needs it.
+with_file_md5 <- function(files, folders) {
+  files$md5 <- hash_files(data_file_paths(files$file, folders))
+  return(files)
+}
+
+# The paths of the data files `file`, named <folder name>/<path in the folder>, in the
+# named paths `folders`. NA for a folder that `folders` does not have.
+data_file_paths <- function(file, folders) {
+  paths <- unname(folders[sub("/.*$", "", file)])
+  out <- paste0(paths, "/", sub("^[^/]*/", "", file), recycle0 = TRUE)
+  out[is.na(paths)] <- NA
+  return(out)
 }
 
 # The paths `x` without a final / or \, so that file.path() and folder()

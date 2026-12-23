@@ -478,6 +478,8 @@ current_results <- function(home) {
   md5 <- source_md5(home, "v001")
   x$manifest$source_md5 <- md5[names(md5) != "v001_run.R"]
   x$manifest$run_script_md5 <- md5[["v001_run.R"]]
+  # The data files that the run script names, as they are now.
+  x$manifest$data_files <- folder_files(script_folders(home, "v001"))
   return(x)
 }
 

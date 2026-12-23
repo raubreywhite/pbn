@@ -11,6 +11,7 @@ pbn_names <- c(
   "pbn_yml_committed",
   "readme_and_changelog",
   "results_pbn",
+  "data_file_times",
   "scenario_checks",
   "fake_data_names",
   "real_results_are_fake",
@@ -85,6 +86,7 @@ test_that("inst/rules/ holds the one set, with every rule in the order of check_
     c(
       "unknown_path",
       "pbn_yml_committed",
+      "data_file_times",
       "real_results_are_fake",
       "draft_is_real",
       "guidelines_covered",
@@ -178,6 +180,11 @@ test_that("each rule of pbn passes a project, and fails it after one damage", {
     results_pbn = function(p) {
       return(write_lines(p$home, "v001_functions/new.R", "x <- 1"))
     },
+    data_file_times = function(p) {
+      x <- current_results(p$home)
+      x$manifest$data_files$mtime <- x$manifest$data_files$mtime - 60
+      return(save_scenario(p$home, "real", x))
+    },
     scenario_checks = function(p) {
       return(write_lines(
         p$home,
@@ -208,7 +215,8 @@ test_that("each rule of pbn passes a project, and fails it after one damage", {
   for (rule in names(damage)) {
     q <- project_with_results()
     damage[[rule]](q)
-    level <- if (rule %in% c("unknown_path", "real_results_are_fake")) {
+    warns <- c("unknown_path", "data_file_times", "real_results_are_fake")
+    level <- if (rule %in% warns) {
       "warn"
     } else {
       "fail"
@@ -227,7 +235,7 @@ test_that("each rule of pbn passes a project, and fails it after one damage", {
   checkit::expect_rules_covered(pbn_rules())
 })
 
-test_that("rules() prints one line for each of the 52 rules, with the level after pbn.yml, under the name of its package", {
+test_that("rules() prints one line for each of the 53 rules, with the level after pbn.yml, under the name of its package", {
   p <- local_project()
   write_pbn_yml(
     p$home,
@@ -250,11 +258,11 @@ test_that("rules() prints one line for each of the 52 rules, with the level afte
     character(0)
   )
   expect_true(all(lines %in% out))
-  expect_length(lines, 52)
+  expect_length(lines, 53)
   expect_identical(table$rule, names(all_rules()))
   expect_identical(
     table$package,
-    rep(c("pbn", "writeit", "checkit"), c(15, 25, 12))
+    rep(c("pbn", "writeit", "checkit"), c(16, 25, 12))
   )
   expect_true(any(startsWith(out, "comment_share (OFF)")))
   expect_true(any(startsWith(

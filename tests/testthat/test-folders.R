@@ -274,3 +274,26 @@ test_that("a copy that keeps the modification time with less than its fraction o
     fixed = TRUE
   )
 })
+
+test_that("the cache key of real data is the same before and after the md5 of the data files", {
+  p <- local_project()
+  sourced <- init(p)
+  # The key of a run, and the names of the fingerprint in its stamp.
+  key <- function() {
+    run <- real_plan(sourced)
+    unlink(file.path(p$home, "v001_cache_gitexclude"), recursive = TRUE)
+    utils::capture.output(r <- run_plan(run$plan))
+    utils::capture.output(save_results(r, run$plan, run$scenarios))
+    m <- read_results("v001", home = p$home)$manifest
+    return(list(key = m$data_cache$cache_key, names = names(m$data_files)))
+  }
+  before <- with_mocked_bindings(
+    key(),
+    with_file_md5 = function(files, folders) return(files)
+  )
+  after <- key()
+  expect_match(after$key, "^[0-9a-f]{32}$")
+  expect_identical(before$names, c("file", "size", "mtime"))
+  expect_identical(after$names, c("file", "size", "mtime", "md5"))
+  expect_identical(after$key, before$key)
+})

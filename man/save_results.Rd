@@ -75,10 +75,9 @@ figure keeps the results current.
 \item \code{data_files} is there for the scenario \code{"real"} only. It is the
 fingerprint of the files under the folders of \code{folders} of
 \code{\link[=initialize_project]{initialize_project()}} when \code{\link[=run_plan]{run_plan()}} started. It is a data.frame with
-the columns \code{file}, \code{size} and \code{mtime}. Each \code{file} is
+the columns \code{file}, \code{size}, \code{mtime} and \code{md5}. Each \code{file} is
 \verb{<folder name>/<path in the folder>}, for example \code{main/sub/d.csv}, and
-never the path of the folder. pbn reads no content of a data file. The
-section The fingerprint of the data of \code{\link[=initialize_project]{initialize_project()}} gives the
+never the path of the folder. The section The fingerprint of the data of \code{\link[=initialize_project]{initialize_project()}} gives the
 rules. So the manifest names the data that the run read, also after a
 change of a file since \code{\link[=initialize_project]{initialize_project()}}. The same files in another
 place, with the same modification times, give the same manifest.

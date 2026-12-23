@@ -876,3 +876,17 @@ in_git_repository <- function(git, path) {
   ))
   return(identical(as.character(inside), "true"))
 }
+
+# The files under `folder` that git tracks, relative to `folder`. None without git, and
+# none for a folder outside a git repository.
+git_tracked <- function(folder) {
+  git <- git_binary()
+  folder <- path.expand(folder)
+  if (!nzchar(git) || !in_git_repository(git, folder)) {
+    return(character(0))
+  }
+  args <- c("-C", shQuote(folder), "-c", "core.quotePath=false", "ls-files")
+  out <- suppressWarnings(system2(git, args, stdout = TRUE, stderr = FALSE))
+  Encoding(out) <- "UTF-8"
+  return(out)
+}

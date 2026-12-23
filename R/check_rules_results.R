@@ -65,6 +65,7 @@ pbn_contract_rows <- function(x) {
 # - the run script has the md5 of the manifest, and the functions folder has the files
 #   that the manifest names. results_current compares the md5 of these files, but it
 #   does not see a new file, and gives SKIP for a file that went.
+# - the data files of the manifest have their content, see changed_data_files().
 # For the imported real blocks, the stamp gives these names and this md5. The rule reads
 # the disk, because git ignores the results of fake data. A file that qs2 cannot read
 # gives no finding here, because results_contract fails it.
@@ -74,27 +75,32 @@ rule_results_pbn <- function(path, files) {
   if (nrow(cases) == 0) {
     return(no_scenario_row(rule, files$newest))
   }
-  rows <- lapply(seq_len(nrow(cases)), function(i) {
+  found <- lapply(seq_len(nrow(cases)), function(i) {
     case <- cases[i, ]
     folder <- paste0("results/", case$version, "/", case$scenario)
     if (case$imported) {
       file <- paste0(folder, "/", blocks_qs2_file)
       record <- case_record(path, case)
-      return(rbind(
+      rows <- rbind(
         absent_file_rows(rule, path, case),
         stamp_md5_rows(file, record),
         code_rows(path, case$version, file, record)
-      ))
+      )
+      return(list(rows = rows, absent = character(0)))
     }
     file <- paste0(folder, "/results.qs2")
     manifest <- results_manifest(file.path(path, folder))
-    return(rbind(
+    recorded <- manifest[["data_files"]]
+    now <- data_file_changes(path, case$version, recorded)
+    rows <- rbind(
       absent_file_rows(rule, path, case),
       contract_findings(path, c(file, sim_files_on_disk(path, folder))),
-      code_rows(path, case$version, file, manifest)
-    ))
+      code_rows(path, case$version, file, manifest),
+      data_file_rows(path, case$version, file, recorded, now)
+    )
+    return(list(rows = rows, absent = now$absent))
   })
-  return(bind_rows(rows))
+  return(with_absent_folders(rule, found))
 }
 
 # The findings of results_pbn on the content of the results files `found`, relative to

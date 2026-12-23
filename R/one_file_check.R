@@ -64,11 +64,12 @@
 #'    same tolerance. The stamps MUST be identical, see
 #'    [writeit::blocks_stamp()].
 #'
-#' Six fields of the manifest MAY differ, and the comparison leaves them
+#' Seven fields of the manifest MAY differ, and the comparison leaves them
 #' out:
 #' - `run_date`, the date of the run.
 #' - `packages`, the loaded packages, because the new R session loads other
 #'   packages than the R session of the normal run.
+#' - `writer$version`, the version of writeit that wrote the file.
 #' - the column `from_cache` of `data_cache`, because the copy has no cache.
 #' - `fake`, because the file never runs on fake real data.
 #'   See [initialize_project()].
@@ -89,8 +90,7 @@
 #' `POSIXct`. The attributes MUST be identical too, in any order. So the results do not depend on the place of the project
 #' and of its folders. The copies keep the modification times of the files,
 #' with `file.copy(copy.date = TRUE)`. That is why `data_files` and the cache
-#' key agree. pbn reads no content of a data file, so a copy with new times
-#' looks like changed data. The times are whole seconds, so a copy that
+#' key agree. A copy with new times looks like changed data. The times are whole seconds, so a copy that
 #' loses a part of a second, as on Windows, still agrees.
 #'
 #' The line of the PASS says that the results and the raw values are identical, or
@@ -110,8 +110,8 @@
 #' - It runs the file with `Rscript`, and on the server a person pastes it
 #'   into an interactive R session. So it does not cover code that depends
 #'   on `interactive()`.
-#' - pbn reads no content of a data file. A data file that changed in place
-#'   and kept its size and its modification time is not seen.
+#' - The cache does not see a data file that changed in place and kept its size and
+#'   its modification time.
 #' @return Invisibly, `TRUE`. It stops when the check does not pass.
 #' @family one file
 #' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
@@ -180,6 +180,7 @@ check_one_file <- function(...) {
   cat(
     "PASS: the file of pbn::to_one_file() gives the real results of the ",
     "project, apart from manifest$run_date, manifest$packages, ",
+    "manifest$writer$version, ",
     "manifest$data_cache$from_cache, manifest$fake and ",
     "manifest$failed_fake_checks. It gives the names, the raw values and the ",
     "stamps of ",
@@ -597,6 +598,10 @@ comparable_manifest <- function(m) {
   # check_one_file() refuses real results with a failed fake scenario
   # before the run, and the file runs no fake scenario.
   m[c("run_date", "packages", "fake", "failed_fake_checks")] <- NULL
+  # An update of writeit changes no result, as an update of a package in `packages`.
+  if (is.list(m$writer)) {
+    m$writer$version <- NULL
+  }
   if (is.data.frame(m$data_cache)) {
     m$data_cache$from_cache <- NULL
   }

@@ -18,7 +18,7 @@ test_that("check_all() makes one call of checkit::check_folder(), which runs eac
   expect_identical(names(given$rules), names(all_rules()))
   expect_identical(found$rule, names(all_rules()))
   expect_identical(names(found), c("rule", "status", "path", "detail"))
-  expect_length(out, 52 + 2)
+  expect_length(out, 53 + 2)
   expect_identical(
     out[1],
     "Rules: pbn_2026_12_22, 0 overrides, 0 allowed paths (pbn.yml)"

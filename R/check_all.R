@@ -9,9 +9,9 @@
 #'
 #' @param home The project folder. It MUST hold the file `pbn.yml`.
 #' @details
-#' It runs the 15 rules of pbn below, then the 25 rules of [writeit::writeit_rules()], then
+#' It runs the 16 rules of pbn below, then the 25 rules of [writeit::writeit_rules()], then
 #' the 12 rules of [checkit::general_rules()], each rule once. The help pages of writeit
-#' and checkit give the details of their rules. [rules()] prints all 52 rules.
+#' and checkit give the details of their rules. [rules()] prints all 53 rules.
 #'
 #' The first line names the rule set of `pbn.yml`, and counts its changes and its allowed
 #' paths. Each finding prints `PASS|WARN|FAIL|SKIP|OFF  <rule>  <detail>`. The detail of a
@@ -89,6 +89,20 @@
 #'     holds for each `sim_NNNN_gitexclude.qs2`.
 #'   - The run script has the md5 `run_script_md5` of the manifest, and no file of the
 #'     functions folder came or went.
+#'   - Each data file of the real results is that of `data_files` of the manifest, in the
+#'     folders that the run script gives. Another size fails. For a file with another
+#'     modification time, `check_all()` computes the md5, and another md5 fails. So a copy
+#'     with the same content passes. This holds for each file that is on this computer,
+#'     also in a clone. A file that went fails too, when another file of its
+#'     folder is still there. `.gitkeep` and each file that git tracks do not count as
+#'     another file, because a clone has them without the data. No rule sees a new data
+#'     file before the next run.
+#' - `data_file_times` (WARN): a data file of the real results has another modification
+#'   time and the same size. No md5 shows whether its content changed. The results of
+#'   an older pbn than 2027.1.4 hold none, and R cannot compute one of a file that it
+#'   cannot read. An empty file gives no finding. In a one-file version, this rule and `results_pbn` compare the fake data of
+#'   `results/vNNN/fake/`. Data files that are not there give no finding when their
+#'   folder is absent, as in a clone, and the PASS line names the folder. So does a folder whose path is no string in the run script.
 #' - `scenario_checks` (FAIL): a `check.csv` of the newest version has a value of `pass`
 #'   that is not `TRUE`, no assertion, or no column `pass` that R can read.
 #' - `fake_data_names` (FAIL, locked): in `results/vNNN/<scenario>/output/`, the name of a

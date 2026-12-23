@@ -119,8 +119,10 @@
 #'
 #' After [initialize_project()], `run_plan()` first lists the files of the
 #' folders of the project again, with their sizes and modification times.
-#' It reads no content of a file. The value carries this fingerprint in its
-#' stamp, and [save_results()] writes it to `manifest$data_files`.
+#' When the plan has the scenario `"real"`, it also computes the md5 of each file,
+#' once for the run. So a large data file adds the time of one read. The value
+#' carries this fingerprint in its stamp, and [save_results()] writes it to
+#' `manifest$data_files`.
 #'
 #' An analysis that changes the shared data in place fails, also for a change
 #' of values such as `data$d[1, x := 0]`. The error names the data and each
@@ -267,10 +269,7 @@ run_plan <- function(p, workers = 1) {
   write_started_log(plan_scenarios(index), started, workers)
   # The fingerprint of the raw data of this run, also after a change of a
   # file since initialize_project(). The stamp carries it to the manifest.
-  if (!is.null(state$results)) {
-    refresh_data_files()
-  }
-  data_files <- state$data_files
+  data_files <- run_data_files(index)
   cached <- set_cache(p, info, workers)
   on.exit(clear_cache(info, cached), add = TRUE)
   set_catch(info, TRUE)
@@ -305,6 +304,20 @@ run_plan <- function(p, workers = 1) {
   # holds no count of the runs, so two runs of one plan stay identical().
   attr(r, "pbn_run") <- list(plan = info$token, data_files = data_files)
   return(invisible(r))
+}
+
+# The fingerprint of the data files for the stamp of a run with the analyses `index`,
+# as they are now. With the scenario "real", it has the md5 of each file. NULL without
+# initialize_project().
+run_data_files <- function(index) {
+  if (is.null(state$results)) {
+    return(state$data_files)
+  }
+  refresh_data_files()
+  if (!"real" %in% index$scenario) {
+    return(state$data_files)
+  }
+  return(with_file_md5(state$data_files, state$folders))
 }
 
 # Stops when a package of a run with workers > 1 is missing.

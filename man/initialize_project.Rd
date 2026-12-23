@@ -97,8 +97,9 @@ The section The md5 of the run script gives the text of the run script
 that the md5 leaves out.
 \item It lists each file under each folder of \code{folders} that exists, at any
 depth, with its size and its modification time. This is the
-fingerprint of the data. pbn never reads the content of a data file, so
-a file of 60 GB costs what a small file costs. \code{\link[=save_results]{save_results()}} stores
+fingerprint of the data. This step reads no content of a data file, so
+a file of 60 GB costs what a small file costs. \code{\link[=run_plan]{run_plan()}} adds the md5 of
+each file, which reads each file once. \code{\link[=save_results]{save_results()}} stores
 the fingerprint in \code{manifest$data_files} of the scenario \code{"real"}. A
 file that the run writes later is not in the list. The section The
 fingerprint of the data gives the rules.
@@ -141,6 +142,9 @@ example \code{main/sub/d.csv}. It never holds the path of the folder.
 with the fraction of a second cut off. A copy of a file can lose part
 of that fraction, for example on Windows, and whole seconds stay the
 same.
+\item \code{md5}, the md5 of the bytes of the file. \code{\link[=run_plan]{run_plan()}} adds it for a run with
+the scenario \code{"real"}. It is \code{NA} for a file that R cannot read. The cache
+key does not hold it.
 }
 
 Hidden files count. A link to a file gives the size and the time of its
@@ -150,8 +154,8 @@ another or is the same folder. It stops when a folder holds or is inside
 \verb{results/<version>/} or \verb{<version>_cache_gitexclude/}, because pbn writes
 there in each run. A folder elsewhere inside \code{home} is allowed.
 
-A file that changed in place, and kept its size and the second of its
-modification time, is not seen. A copy that does not keep the modification times looks
+The cache and \code{\link[=check_all]{check_all()}} do not see a file that changed in place, and kept
+its size and the second of its modification time. A copy that does not keep the modification times looks
 like changed data, so the cache computes the data again. \code{file.copy(..., copy.date = TRUE)} keeps them.
 }
 

@@ -663,10 +663,10 @@ environment(count_rows) <- list2env(
 #' key goes to `sim_<kkkk>_key.qs2` in the same folder. The cache key is the
 #' md5 of these parts:
 #' - the scenario, the simulation and the settings of the scenario.
-#' - for `"real"` only, the fingerprint of the data at the time of the use.
-#'   It holds the name `<folder name>/<path in the folder>`, the size and
+#' - for `"real"` only, the fingerprint of the data at the time of the use,
+#'   without the md5. It holds the name `<folder name>/<path in the folder>`, the size and
 #'   the modification time of each file under each folder of `folders` of
-#'   [initialize_project()]. pbn reads no content of a data file. The path
+#'   [initialize_project()]. The path
 #'   of a folder is not in the key. So the same files in another place give
 #'   the same key when they keep their modification times. A copy with new
 #'   times looks like changed data, so the data is computed again. A file

@@ -190,7 +190,7 @@ The data has four steps, and each step has its own file in `v001_functions/`. `p
 
 pbn takes the steps apart to count the rows between them. Each exclusion MUST go through `$exclude_and_track()` in `data_cohort()`, so that the exclusion table counts it. So `data_clean()` MUST return as many rows as `data_raw()` gave it, and the cohort MUST start with all of them. Otherwise the data fails, and the error gives both numbers of rows. The section A cleaning step that drops a row shows the error.
 
-`data_raw()` reads the real file `d.csv` of the folder `main`, with `pbn::folder("main", "d.csv")`. Project code reaches a folder outside the project only through `pbn::folder()`. A project MAY declare more folders, for example `folders = c(main = "../data", lookup = "../codes")`. pbn records the name, the size and the modification time of each file under each folder. It never reads the content of a data file, so a data file of 60 GB costs no time. A file that changed in place, and kept its size and its modification time, is not seen. pbn sets the seed to `sim` once, before `data_raw()`, so each simulation has its own data, and a second run gives the same data.
+`data_raw()` reads the real file `d.csv` of the folder `main`, with `pbn::folder("main", "d.csv")`. Project code reaches a folder outside the project only through `pbn::folder()`. A project MAY declare more folders, for example `folders = c(main = "../data", lookup = "../codes")`. pbn records the name, the size and the modification time of each file under each folder. `run_plan()` also computes the md5 of each file, once for a run with the scenario `real`. So a data file of 60 GB adds the time of one read. The cache compares the size and the time only. It does not see a file that changed in place, and kept both. pbn sets the seed to `sim` once, before `data_raw()`, so each simulation has its own data, and a second run gives the same data.
 
 ```{cat, engine.opts = list(file = file.path(home, "v001_functions", "data_raw.R"), lang = "r")}
 data_raw <- function(scenario, sim) {
@@ -534,7 +534,7 @@ confounded <- pbn::read_results("v001", scenario = "confounded", home = home)
 head(confounded$models, 3)
 ```
 
-`writeit::write_results()` writes each results file with its manifest, which records where the results come from. It holds the date, the scenario and the simulation. It also holds the versions of R and of the packages of this R session and of the workers. `fake` is `TRUE` for each fake scenario, and for real results from fake real data. `source_md5` holds the md5 of each file in `v001_functions/`. No file of `manuscript/` is there, so a change of a figure keeps the results current. `run_script_md5` holds the md5 of `v001_run.R` without the paths of the server and the two commented lines. So a run script that gains them keeps its results current. `?initialize_project` gives the rule. For the real data, `data_files` holds the name, the size and the modification time of each data file. The name is `<folder>/<path in the folder>`, for example `main/d.csv`. It never holds the path of a folder. So the same files in another place give the same results, when the copy keeps the modification times. A copy with new times looks like changed data, and the cache computes the data again. For a fake scenario, `fake_md5` holds the md5 of the code of the data steps and of each function of `v001_functions/` that they call. `n_rows_data` holds the number of rows of the data after the exclusions.
+`writeit::write_results()` writes each results file with its manifest, which records where the results come from. It holds the date, the scenario and the simulation. It also holds the versions of R and of the packages of this R session and of the workers. `fake` is `TRUE` for each fake scenario, and for real results from fake real data. `source_md5` holds the md5 of each file in `v001_functions/`. No file of `manuscript/` is there, so a change of a figure keeps the results current. `run_script_md5` holds the md5 of `v001_run.R` without the paths of the server and the two commented lines. So a run script that gains them keeps its results current. `?initialize_project` gives the rule. For the real data, `data_files` holds the name, the size, the modification time and the md5 of each data file. The name is `<folder>/<path in the folder>`, for example `main/d.csv`. It never holds the path of a folder. So the same files in another place give the same results, when the copy keeps the modification times. A copy with new times looks like changed data, and the cache computes the data again. For a fake scenario, `fake_md5` holds the md5 of the code of the data steps and of each function of `v001_functions/` that they call. `n_rows_data` holds the number of rows of the data after the exclusions.
 
 ```{r}
 str(res$manifest[c("scenario", "sim", "sims", "data_files", "n_rows_data", "n_rows_before_exclusions", "analyses")])
@@ -932,7 +932,7 @@ stopifnot(out$status == 1, length(stale) > 0, all(grepl("v001_functions/analyses
 writeBin(fit_bytes, fit_file)
 ```
 
-The fix is to run `v001_run.R` again. The rule reads the manifest only, and never `results_gitexclude.qs2`.
+The fix is to run `v001_run.R` again. The rule reads the manifest only, and never `results_gitexclude.qs2`. `results_pbn` fails the real results in the same way when the content of a data file changed. It computes an md5 only for a file with another time and the same size.
 
 ## Verifying a version
 
@@ -1028,7 +1028,7 @@ A path of `v001_functions/` under `allow:` in `pbn.yml` gets a copy for `v002_fu
 
 ## Manuscripts
 
-pbn gives the results and the blocks, and [writeit](https://www.rwhite.no/writeit/) builds the paper from them. The article [Writing a manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.html) tells how.
+pbn gives the results and the blocks, and [writeit](https://www.rwhite.no/writeit/) builds the paper from them. The article [Writing a manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.html) tells how. In a pbn project, `pbn.yml`, `pbn::check_all()` and `pbn::make_outputs()` take the place of `writeit.yml`, `writeit::check_all()` and `writeit::draw_blocks()` in that article.
 
 A draft is the folder `manuscript/built/vNNN_mKK/`: the version of the analysis, and the number of the draft. Its `.qmd` files go in `resources/`. They take each number from the blocks, for example in inline R code. `writeit::txt()` formats one cell of a block:
 

@@ -1,3 +1,12 @@
+# pbn 2027.1.4
+
+- `manifest$data_files` of the real results holds the md5 of each data file. `run_plan()` computes it once for a run with the scenario `real`, so a large data file adds the time of one read. The cache key does not change.
+- Behaviour change: `results_pbn` fails real results when a data file changed after the run. It fails a data file that went only when another file of its folder is still there, so a clone without the data passes. It compares each data file that is there, also in such a clone. `check_all()` compares the size and the time with the folders of the run script, and runs nothing. It computes the md5 of a file only when its time differs and its size does not.
+- New rule `data_file_times`, at `warn`. It names a data file with another time and the same size, when no md5 shows whether it changed. The results of an older pbn hold none, and R gives none for a file that it cannot read. pbn has 16 rules now, and `rules()` prints 53.
+- `check_one_file()` accepts another version of writeit in `manifest$writer`. Before, it stopped after each update of writeit.
+- pbn needs writeit 2026.12.29, whose `results_current` compares `source_md5` and no data file.
+- The manual says what takes the place of `writeit.yml`, `writeit::check_all()` and `writeit::draw_blocks()` in a pbn project.
+
 # pbn 2027.1.3
 
 **A project from an older pbn needs pbn 2027.1.2 until its conversion.** To keep that version, run `pak::pak("raubreywhite/pbn@e6b8650")`.

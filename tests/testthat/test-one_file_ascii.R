@@ -214,7 +214,7 @@ test_that("check_one_file passes a project whose labels are not ASCII", {
     paste0(
       "PASS: the file of pbn::to_one_file() gives the real results of the ",
       "project, apart from manifest$run_date, manifest$packages, ",
-      "manifest$data_cache$from_cache, manifest$fake and ",
+      "manifest$writer$version, manifest$data_cache$from_cache, manifest$fake and ",
       "manifest$failed_fake_checks. It gives the names, the raw values and the stamps of 2 blocks too. ",
       "The results and the raw values are identical."
     )

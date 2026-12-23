@@ -92,8 +92,8 @@ results_registry <- function() {
       rule_results_pbn,
       paste(
         "in every results/vNNN/<scenario>/ of the newest version, the results",
-        "files pass the checks of pbn, and come from the run script and the",
-        "files of the functions folder that are there now"
+        "files pass the checks of pbn, and come from the run script, the",
+        "files of the functions folder and the data files that are there now"
       ),
       paste(
         "run vNNN_run.R again, or delete the scenario folder when CFG$scenarios",
@@ -102,6 +102,17 @@ results_registry <- function() {
       locked_reason = paste(
         "It keeps data for each person out of the results files that git",
         "tracks."
+      )
+    ),
+    data_file_times = checkit::rule(
+      rule_data_file_times,
+      paste(
+        "each data file of the real results of the newest version has the time",
+        "that it had in the run, or the results hold its md5"
+      ),
+      paste(
+        "run vNNN_run.R again. A copy of a file has another time too, and then",
+        "the results stay the same"
       )
     ),
     scenario_checks = checkit::rule(

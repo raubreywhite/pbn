@@ -64,8 +64,9 @@ state <- new.env(parent = emptyenv())
 #'    that the md5 leaves out.
 #' 3. It lists each file under each folder of `folders` that exists, at any
 #'    depth, with its size and its modification time. This is the
-#'    fingerprint of the data. pbn never reads the content of a data file, so
-#'    a file of 60 GB costs what a small file costs. [save_results()] stores
+#'    fingerprint of the data. This step reads no content of a data file, so
+#'    a file of 60 GB costs what a small file costs. [run_plan()] adds the md5 of
+#'    each file, which reads each file once. [save_results()] stores
 #'    the fingerprint in `manifest$data_files` of the scenario `"real"`. A
 #'    file that the run writes later is not in the list. The section The
 #'    fingerprint of the data gives the rules.
@@ -104,6 +105,9 @@ state <- new.env(parent = emptyenv())
 #'   with the fraction of a second cut off. A copy of a file can lose part
 #'   of that fraction, for example on Windows, and whole seconds stay the
 #'   same.
+#' - `md5`, the md5 of the bytes of the file. [run_plan()] adds it for a run with
+#'   the scenario `"real"`. It is `NA` for a file that R cannot read. The cache
+#'   key does not hold it.
 #'
 #' Hidden files count. A link to a file gives the size and the time of its
 #' target, and [list.files()] follows a link to a folder. A broken link stops
@@ -112,8 +116,8 @@ state <- new.env(parent = emptyenv())
 #' `results/<version>/` or `<version>_cache_gitexclude/`, because pbn writes
 #' there in each run. A folder elsewhere inside `home` is allowed.
 #'
-#' A file that changed in place, and kept its size and the second of its
-#' modification time, is not seen. A copy that does not keep the modification times looks
+#' The cache and [check_all()] do not see a file that changed in place, and kept
+#' its size and the second of its modification time. A copy that does not keep the modification times looks
 #' like changed data, so the cache computes the data again. `file.copy(...,
 #' copy.date = TRUE)` keeps them.
 #' @section Fake real data:
@@ -636,9 +640,9 @@ file_stat <- function(files, names) {
   ))
 }
 
-# tools::md5sum() of the source files `files`, without names. In one place,
-# so that the tests can count the files that pbn hashes. pbn hashes no data
-# file.
+# tools::md5sum() of the files `files`, without names, and NA for a file that R
+# cannot read. In one place, so that the tests can count the files that pbn
+# hashes: source files, and the data files in run_plan() and check_all().
 hash_files <- function(files) {
   return(unname(tools::md5sum(files)))
 }

@@ -281,7 +281,7 @@ test_that("check_one_file prints PASS for the file of the project, and the first
     paste0(
       "PASS: the file of pbn::to_one_file() gives the real results of the ",
       "project, apart from manifest$run_date, manifest$packages, ",
-      "manifest$data_cache$from_cache, manifest$fake and ",
+      "manifest$writer$version, manifest$data_cache$from_cache, manifest$fake and ",
       "manifest$failed_fake_checks. It gives the names, the raw values and the stamps of 2 blocks too. ",
       "The results and the raw values are identical."
     )
@@ -766,4 +766,56 @@ test_that("the comparison of check_one_file leaves failed_fake_checks out, so ch
   )
   without <- list(manifest = list(version = "v001"))
   expect_identical(comparable_results(with), comparable_results(without))
+})
+
+test_that("check_one_file() passes after an update of writeit, and finds another package that wrote the results", {
+  results <- function(package, version) {
+    return(list(
+      manifest = list(
+        version = "v001",
+        writer = list(package = package, version = version)
+      ),
+      n = 1
+    ))
+  }
+  here <- comparable_results(results("writeit", "2026.12.27"))
+  there <- comparable_results(results("writeit", "2026.12.28"))
+  expect_identical(here, there)
+  other <- comparable_results(results("another", "2026.12.28"))
+  expect_identical(
+    first_difference(here, other, "results.qs2"),
+    paste0(
+      "results.qs2$manifest$writer$package[1] is writeit in the project and ",
+      "another in the file of pbn::to_one_file()."
+    )
+  )
+})
+
+test_that("check_one_file() gives PASS for results of an older writeit, and stops on a changed number beside it", {
+  skip_if_pbn_not_installed()
+  p <- local_project()
+  save_run(p, only = c("real", "known"))
+  init_server(p)
+  utils::capture.output(to_one_file())
+  change <- function(f) {
+    file <- file.path(p$home, "results/v001/real/results.qs2")
+    qs2::qs_save(f(qs2::qs_read(file)), file)
+    return(make_scenario_blocks("real"))
+  }
+  change(function(x) {
+    x$manifest$writer$version <- "2026.1.1"
+    return(x)
+  })
+  check <- said_check()
+  expect_true(check$ok, label = paste(check$out, collapse = " "))
+  change(function(x) {
+    x$models$estimate[1] <- x$models$estimate[1] + 1
+    return(x)
+  })
+  check <- said_check()
+  expect_false(check$ok)
+  expect_match(
+    check$out[1],
+    "^FAIL: results.qs2\\$models\\$estimate\\[1\\] is "
+  )
 })

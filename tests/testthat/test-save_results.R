@@ -123,7 +123,8 @@ test_that("the manifest names the run, the data, the rows of the data and the an
     data.frame(
       file = "main/d.csv",
       size = as.numeric(file.size(csv)),
-      mtime = floor(as.numeric(file.mtime(csv)))
+      mtime = floor(as.numeric(file.mtime(csv))),
+      md5 = md5_of(csv)
     )
   )
   expect_identical(m$n_rows_data, c(d = 10L))

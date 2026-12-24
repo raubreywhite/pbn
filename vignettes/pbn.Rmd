@@ -59,10 +59,14 @@ dir.create(file.path(home, "v001_functions"), recursive = TRUE)
 dir.create(file.path(home, "manuscript"))
 ```
 
-Each project MUST have the file `pbn.yml`. It names the set of house rules that `check_all()` and `initialize_project()` use. This project uses the set as it is:
+Each project MUST have the file `pbn.yml`. It names the set of house rules that `check_all()` and `initialize_project()` use. This project adds one written reason, and the section An analysis kind without a check explains it:
 
 ```{cat, engine.opts = list(file = file.path(home, "pbn.yml"), lang = "yaml")}
 extends: pbn_2026_12_22
+rules:
+  estimates_checked:
+    without_check:
+      predicted: "It holds the fitted risk of each person, and the paper does not report it."
 ```
 
 `CHANGELOG.md` has a section `## vNNN` for each version and `## vNNN_mKK` for each draft, with what changed and why. The rule `readme_and_changelog` of `check_all()` fails a project without `CHANGELOG.md`, without `README.md`, or without one of these sections:
@@ -227,7 +231,7 @@ This project compares a 0/1 outcome between two groups, a and b, adjusted for a 
 
 ## The fake scenarios
 
-- `known`: group a has 11 rows, 2 with the outcome, 8 without and 1 missing. Group b has 11 rows, 6 with the outcome, 4 without and 1 missing. The odds ratio of b against a is (6 / 4) / (2 / 8) = 6.
+- `known`: group a has 11 rows, 2 with the outcome, 8 without and 1 missing. Group b has 11 rows, 6 with the outcome, 4 without and 1 missing. The mean of x in group b, without the row with the missing outcome, is 414 / 10 = 41.4. The odds ratio of b against a is (6 / 4) / (2 / 8) = 6.
 - `null`: the outcome does not depend on the group or on x.
 - `confounded`: x raises the chance of group b and of the outcome. The log odds ratio of b against a, adjusted for x, is 0.5.
 ```
@@ -318,12 +322,12 @@ Each fake scenario needs a function `expect_<scenario>(results)`. It gets the re
 expect_known <- function(results) {
   t1 <- results$table1
   observed <- c(
-    t1$events[t1$var == "outcome" & t1$grp == "b"],
+    t1$mean[t1$var == "x" & t1$grp == "b"],
     exp(results$crude$estimate)
   )
-  expected <- c(6, 6)
+  expected <- c(41.4, 6)
   data.frame(
-    assertion = c("outcome events in group b", "crude odds ratio of b against a"),
+    assertion = c("mean of x in group b", "crude odds ratio of b against a"),
     expected = expected,
     observed = observed,
     pass = abs(observed - expected) < 1e-6
@@ -376,7 +380,7 @@ blocks <- list(
       ))
     },
     format = "table1_cells",
-    table = writeit::table_sheet("tab_1")
+    table = writeit::table_sheet("tab_1_characteristics")
   ),
   exclusions = writeit::block(
     function(results) {
@@ -624,6 +628,35 @@ The crude model does not recover the truth of `confounded`. These are the assert
 pbn::expect_recovers(confounded$crude, truth = 0.5, level = CFG$level, label = "crude model")[, c("assertion", "observed", "pass")]
 ```
 
+### An analysis kind without a check
+
+A new analysis kind can have a wrong formula and no assertion on its numbers. So `save_results()` tests the assertions of each fake scenario after they pass. It changes numbers of one kind at a time, in memory, and calls `expect_<scenario>()` again. A kind is checked when an assertion then fails in one scenario or more. An assertion on the number of rows or on the names of the columns does not fail, so it is no check of an estimate. When a column of a kind has decimals, such as an estimate, only such columns change. An assertion on a year or a count alone is then no check either. So `expect_known()` checks the mean of `x` in `table1`, and no count. The manifest records the result for each kind without `control = TRUE`:
+
+```{r}
+pbn::read_results("v001", scenario = "known", home = home)$manifest$estimates_checked
+pbn::read_results("v001", scenario = "null", home = home)$manifest$estimates_checked
+```
+
+```{r, include = FALSE}
+stopifnot(
+  identical(
+    pbn::read_results("v001", scenario = "known", home = home)$manifest$estimates_checked,
+    c(table1 = "checked", models = "not_checked", predicted = "not_checked")
+  ),
+  identical(
+    pbn::read_results("v001", scenario = "null", home = home)$manifest$estimates_checked,
+    c(table1 = "not_checked", models = "checked", predicted = "not_checked")
+  )
+)
+```
+
+The rule `estimates_checked` of `check_all()` fails a kind that no fake scenario checks. Here that is `predicted`. There are two ways to correct it:
+
+- Add an assertion on the numbers of the kind to an `expect_` function, and run the script again.
+- Write in `pbn.yml` why the kind needs no check, as this project does for `predicted`. A person decides the reason, and no run is necessary. An empty reason stops `check_all()`.
+
+A good reason says what the kind holds, and why a wrong number there does not reach the paper or fails somewhere else. A kind without a number, such as a table of formatted text, needs a reason too. The rule does not show that an expected value is right: a person confirms the expected values. `?save_results` describes the test.
+
 ### A check that goes red
 
 The runs below need the scenarios `real` and `known` only. Change the line of `pbn::scenarios()` in `v001_run.R`, so that each run takes a few seconds:
@@ -844,6 +877,16 @@ stopifnot(identical(unname(tools::md5sum(c(results_file, png)) == before), c(TRU
 
 The results file is the same, and the figure is new. `make_outputs()` also makes the raw values again when the code of a block changed. It stops when a file of `v001_functions/` changed after the run, because the results are then old.
 
+To change the number of a figure or a table, run no analysis:
+
+1. Change the number in `manuscript/blocks.R`, in `writeit::figure()` or `writeit::table_sheet()`. Keep the name after the number, such as `effect` in `tab_1_effect`.
+2. Run `pbn::make_outputs()`.
+3. Correct the numbers in the `.qmd` files of the draft, also in the captions, and render the draft again.
+
+The name shows which table it is. So after two tables swap their numbers, a call of `word_table()` with an old name stops, and does not show the other table.
+
+The rule `fake_displays` fails a version whose blocks declare a figure or a table when no scenario with fake data has output. Give one fake scenario `output = TRUE`. The output in `fake/` of a one-file project counts too.
+
 The rule `fake_data_names` fails a file of fake values without the prefix, and a file with the prefix in another folder. The locked rule `no_nonum_outputs` fails each output name and each sheet name that starts with `nonum_`.
 
 ## Checking the project
@@ -889,6 +932,9 @@ extends: pbn_2026_12_22
 rules:
   cyclomatic_complexity: {limit: 25}
   unknown_path: off
+  estimates_checked:
+    without_check:
+      predicted: "It holds the fitted risk of each person, and the paper does not report it."
 allow:
   lower_case_names: [adhoc/Notes.txt]
 ```
@@ -912,7 +958,8 @@ stopifnot(
   identical(found$status[found$rule == "unknown_path"], "OFF"),
   !any(found$status == "FAIL")
 )
-writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
+yml <- readLines(file.path(home, "pbn.yml"))
+writeLines(yml[!grepl("cyclomatic|unknown_path|^allow|lower_case", yml)], file.path(home, "pbn.yml"))
 unlink(file.path(home, "adhoc"), recursive = TRUE)
 ```
 
@@ -1054,7 +1101,7 @@ When the formatter of your own block returns more than one column, `txt()` also 
 
 ```{r}
 writeit::word_table(
-  "tab_1",
+  "tab_1_characteristics",
   caption = "**Table 1.** The outcome and x in each group.",
   group = "variable",
   path = file.path(home, "results/v001", "fake", "blocks.qs2"),
@@ -1089,6 +1136,8 @@ A coauthor returns the edited draft as `manuscript/manual/v001_m01_<INITIALS>.do
 - `draft_current` fails the newest draft when the values, the code of the blocks or a file of the draft changed after its render.
 - `real_values_used` fails a draft with fake values when the real values of its version are there.
 - `display_numbering` fails a figure or a table of the output that the manuscript does not name, and the reverse.
+- `display_names` fails a table whose headers or rows are out of the order that `pbn.yml` lists, such as `display_names: {names: {groups: [Unexposed, Exposed]}}` under `rules`. Without a list it finds nothing.
+- `pointers_kept` compares the newest draft with the draft before. It fails a pointer such as "Table S2" that now names another table in the same sentence.
 - `readme_and_changelog` fails a draft without its section `## vNNN_mKK` in `CHANGELOG.md`, and a file in `manuscript/manual/` that neither `README.md` nor `CHANGELOG.md` names.
 
 ### The sections and the word limits of a draft
@@ -1310,7 +1359,7 @@ paper_table <- function(name, ...) {
 }
 ```
 
-The text then takes a number with `number("exclusions")`, and a chunk of its own writes a table with `paper_table("tab_1", caption = "**Table 1.** The groups.")`. Make the checklists after `render_built()`:
+The text then takes a number with `number("exclusions")`, and a chunk of its own writes a table with `paper_table("tab_1_characteristics", caption = "**Table 1.** The groups.")`. Make the checklists after `render_built()`:
 
 ```r
 writeit::make_checklists(

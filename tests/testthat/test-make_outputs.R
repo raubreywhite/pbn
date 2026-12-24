@@ -4,7 +4,7 @@ out_path <- function(p, scenario, ...) {
   return(file.path(p$home, "results/v001", scenario, "output", ...))
 }
 
-# A project with the figure fig_1_a and the sheet tab_1, and output = TRUE for
+# A project with the figure fig_1_a and the sheet tab_1_events, and output = TRUE for
 # known. `shapes` counts the points of the figure.
 output_project <- function(env = parent.frame()) {
   p <- local_project(env = env)
@@ -58,7 +58,10 @@ test_that("make_outputs(scenarios) draws the blocks of real and of each scenario
       said
   )
   expect_equal(
-    openxlsx::read.xlsx(out_path(p, "real", "tables.xlsx"), "tab_1")$events,
+    openxlsx::read.xlsx(
+      out_path(p, "real", "tables.xlsx"),
+      "tab_1_events"
+    )$events,
     read_results("v001", home = p$home)$table1$events
   )
 })
@@ -139,7 +142,10 @@ test_that("make_outputs() alone makes the values again after a change of value c
     file
   )
   expect_identical(draw_alone(p)$err, "no error")
-  sheet <- openxlsx::read.xlsx(out_path(p, "real", "tables.xlsx"), "tab_1")
+  sheet <- openxlsx::read.xlsx(
+    out_path(p, "real", "tables.xlsx"),
+    "tab_1_events"
+  )
   expect_identical(nrow(sheet), 1L)
   expect_no_error(writeit::read_blocks(
     file.path(p$home, "results/v001/real/blocks.qs2"),
@@ -337,4 +343,77 @@ test_that("output is not a setting: it is not in the argsets, the manifest setti
   expect_identical(setting_columns(table), character(0))
   expect_identical(settings_of(table, "a"), list())
   expect_identical(output_scenarios(table), c("real", "a"))
+})
+
+test_that("a new number for two figures and two tables needs make_outputs() only: no results, no blocks and no run log change", {
+  p <- local_project()
+  known_has_output(p$home)
+  other <- "results$table1[, c(\"var\", \"n\")]"
+  same <- "results$table1[, c(\"var\", \"events\")]"
+  figure <- function(name, colour) {
+    x <- sub("fig_1_a", name, figure_block(), fixed = TRUE)
+    return(sub("y = 1)", paste0("y = 1), size = ", colour), x, fixed = TRUE))
+  }
+  write_blocks_file(
+    p$home,
+    small = figure("fig_1_small", 2),
+    large = figure("fig_2_large", 9),
+    events = sheet_block,
+    people = sub(
+      "tab_1_events",
+      "tab_2_people",
+      sub(same, other, sheet_block, fixed = TRUE)
+    )
+  )
+  run <- save_run(p)
+  utils::capture.output(make_outputs(run$scenarios))
+  results <- file.path(p$home, "results/v001")
+  kept <- function() {
+    found <- file_states(results)
+    return(found[!grepl("/output", found$file), ])
+  }
+  before <- kept()
+  expect_true(all(
+    c("run.md", "real/results.qs2", "real/blocks.qs2", "known/blocks.qs2") %in%
+      before$file
+  ))
+  sheet <- function(s, tab) {
+    prefix <- if (s == "real") "" else "fake_data_"
+    file <- out_path(p, s, paste0(prefix, "tables.xlsx"))
+    return(names(openxlsx::read.xlsx(file, tab)))
+  }
+  expect_identical(sheet("real", "tab_1_events"), c("var", "events"))
+
+  file <- file.path(p$home, "manuscript/blocks.R")
+  swap <- c(
+    fig_1_small = "fig_2_small",
+    fig_2_large = "fig_1_large",
+    tab_1_events = "tab_2_events",
+    tab_2_people = "tab_1_people"
+  )
+  lines <- readLines(file)
+  for (old in names(swap)) {
+    lines <- gsub(old, swap[[old]], lines, fixed = TRUE)
+  }
+  writeLines(lines, file)
+  expect_rule_red("drawings_current", project_findings(p$home))
+
+  expect_identical(draw_alone(p)$err, "no error")
+  expect_identical(kept(), before)
+  figures <- c("fig_1_large.png", "fig_2_small.png")
+  expect_identical(
+    list.files(out_path(p, "real"), "^fig"),
+    figures
+  )
+  expect_identical(
+    list.files(out_path(p, "known"), "^fake_data_fig"),
+    paste0("fake_data_", figures)
+  )
+  for (s in c("real", "known")) {
+    expect_identical(sheet(s, "tab_1_people"), c("var", "n"))
+    expect_identical(sheet(s, "tab_2_events"), c("var", "events"))
+  }
+  found <- project_findings(p$home)
+  expect_rule_green("drawings_current", found)
+  expect_rule_green("fake_displays", found)
 })

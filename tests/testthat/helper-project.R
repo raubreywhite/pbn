@@ -163,22 +163,27 @@ analysis_lines <- function() {
   ))
 }
 
-# The crude model of y on g in known is the difference of the means, 3 - 1.
+# The SD of y in group a of known is sqrt(2 / 4).
+# The crude model of y on g in known is the difference of the means, 3 - 1. The slope of y
+# on x in each group is -1.25, so the difference adjusted for x is 2 - 1.25 * 0.6 = 1.25.
 expect_known_lines <- function(events_a = 4) {
   return(c(
     "expect_known <- function(results) {",
     "  t1 <- results$table1",
     "  events_a <- t1$events[t1$var == \"x\" & t1$grp == \"a\"]",
+    "  sd_a <- t1$sd[t1$var == \"y\" & t1$grp == \"a\"]",
     "  m <- results$models_crude",
     "  diff_y <- m$estimate[m$outcome == \"y\" & m$term == \"gb\"]",
+    "  m <- results$models",
+    "  adjusted <- m$estimate[m$outcome == \"y\" & m$term == \"gb\"]",
     "  data.frame(",
     "    assertion = c(\"events of x in group a\", \"crude difference of y\"),",
     paste0("    expected = c(", events_a, ", 2),"),
     "    observed = c(events_a, diff_y),",
     paste0(
-      "    pass = c(events_a == ",
+      "    pass = c(isTRUE(all.equal(sd_a, sqrt(0.5))) && events_a == ",
       events_a,
-      ", isTRUE(all.equal(diff_y, 2)))"
+      ", isTRUE(all.equal(c(diff_y, adjusted), c(2, 1.25))))"
     ),
     "  )",
     "}"
@@ -340,17 +345,18 @@ write_blocks_file <- function(home, ..., defs = character(0)) {
   ))
 }
 
-# The code of a writeit::block() whose table is the sheet tab_1 of tables.xlsx.
+# The code of a writeit::block() whose table is the sheet tab_1_events of tables.xlsx.
 sheet_block <- paste0(
   "writeit::block(function(results) return(results$table1[, c(\"var\", \"events\")]), ",
-  "format = \"as_is\", table = writeit::table_sheet(\"tab_1\"))"
+  "format = \"as_is\", table = writeit::table_sheet(\"tab_1_events\"))"
 )
 
-# local_project() with one block, so that each run writes the blocks.qs2 that each
-# scenario folder needs.
+# local_project() with the block of a table, and output = TRUE for known, which
+# fake_displays needs.
 local_project_with_block <- function(env = parent.frame()) {
   p <- local_project(env = env)
   write_blocks_file(p$home, sheet = sheet_block)
+  known_has_output(p$home)
   return(p)
 }
 
@@ -465,6 +471,11 @@ as_null <- function(x) {
   m$fake <- TRUE
   m$output <- FALSE
   m$fake_md5 <- "fedcba9876543210fedcba9876543210"
+  m$estimates_checked <- c(
+    estimates = "checked",
+    tables = "checked",
+    extra = "checked"
+  )
   x$manifest <- m[
     !names(m) %in% c("data_files", "failed_fake_checks")
   ]

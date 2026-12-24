@@ -1,4 +1,4 @@
-# The rule no_nonum_outputs of check_all().
+# The rules no_nonum_outputs and fake_displays of check_all().
 
 display_nonum_pattern <- "^nonum_"
 
@@ -92,4 +92,78 @@ xml_decode <- function(x) {
   })
   x <- gsub("&amp;", "&", x, fixed = TRUE)
   return(x)
+}
+
+# The rule fake_displays. When the blocks declare a figure or a table, one results folder of
+# fake data or more has the output that make_outputs() drew. drawings_current checks that
+# this output is complete and new. git ignores the results of fake data, so a clone has none.
+rule_fake_displays <- function(path, files) {
+  rule <- "fake_displays"
+  version <- files$newest
+  if (declared_displays(path) == 0) {
+    return(project_row(
+      rule,
+      "SKIP",
+      "",
+      paste(blocks_r_file, "declares no figure and no table")
+    ))
+  }
+  results <- newest_scenario_files(path, files, "results.qs2")
+  folders <- dirname(results)
+  fake <- vapply(file.path(path, folders), holds_fake_values, logical(1))
+  folders <- folders[fake]
+  if (length(folders) == 0) {
+    return(project_row(
+      rule,
+      "SKIP",
+      "",
+      paste(
+        "there are no results of fake data, as in a clone or after a run of the",
+        "scenario real alone"
+      )
+    ))
+  }
+  drawn <- vapply(
+    file.path(path, folders),
+    function(f) {
+      return(
+        file.exists(file.path(f, drawn_record)) &&
+          length(list.files(file.path(f, output_folder))) > 0
+      )
+    },
+    logical(1)
+  )
+  none <- !any(drawn)
+  return(project_row(
+    rule,
+    "FAIL",
+    paste0("results/", version)[none],
+    paste0(
+      "results/",
+      version,
+      ": ",
+      blocks_r_file,
+      " declares a figure or a table, and no results folder of fake data has output. ",
+      "The folders are: ",
+      paste(basename(folders), collapse = ", ")
+    )[none]
+  ))
+}
+
+# The number of figures and tables that manuscript/blocks.R of the project in `path`
+# declares. 0 without a file that R can parse, which blocks_list of writeit finds.
+declared_displays <- function(path) {
+  file <- file.path(path, blocks_r_file)
+  if (!file.exists(file)) {
+    return(0L)
+  }
+  declares <- list(
+    quote(writeit::figure),
+    quote(writeit::table_sheet),
+    quote(writeit::external)
+  )
+  found <- find_calls(parse_or_null(file), function(cl) {
+    return(any(vapply(declares, identical, logical(1), cl[[1]])))
+  })
+  return(length(found))
 }

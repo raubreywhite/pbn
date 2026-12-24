@@ -238,7 +238,8 @@ set_value_attr <- function(x, which, value) {
 # The value of the data from the cache when the key is the same, and from
 # compute() otherwise. Either way, the value carries the attribute pbn_cache:
 # the name of the data, whether it came from the cache, the key and the
-# printed line.
+# printed line. Data from the cache adds the versions of the packages that computed it.
+# Without the cache, they would differ between runs with other numbers of workers.
 cache_value <- function(compute, name, where, ctx) {
   parts <- cache_parts(ctx, where)
   key <- cache_md5(parts)
@@ -286,7 +287,10 @@ cache_value <- function(compute, name, where, ctx) {
   return(set_value_attr(
     value,
     "pbn_cache",
-    list(data = name, from_cache = from_cache, key = key, line = line)
+    c(
+      list(data = name, from_cache = from_cache, key = key, line = line),
+      if (from_cache) qs2::qs_read(key_file)["packages"]
+    )
   ))
 }
 
@@ -753,6 +757,30 @@ cache_versions <- function() {
     R = R.version.string,
     pbn = as.character(getNamespaceVersion("pbn"))
   ))
+}
+
+# The versions `packages` of the workers, or NULL, with those of the records of the cache
+# that the run read. A package that only the data code loads is in no R session of such a
+# run. `counted` holds the values of the analyses that count the rows.
+with_cached_packages <- function(packages, counted) {
+  for (x in unlist(lapply(unname(counted), attr, "cache"), recursive = FALSE)) {
+    new <- x[["packages"]]
+    new <- new[!names(new) %in% names(packages)]
+    packages <- c(packages, installed_form(new))
+  }
+  return(packages)
+}
+
+# The versions `versions` of a cache record, as DESCRIPTION writes them, for example
+# "1.1.1-1" for "1.1.1.1". pbn uses a cache only when each version is the installed one.
+installed_form <- function(versions) {
+  for (nm in names(versions)) {
+    now <- suppressWarnings(utils::packageDescription(nm, fields = "Version"))
+    if (!is.na(now)) {
+      versions[[nm]] <- now
+    }
+  }
+  return(versions)
 }
 
 # Prints the cache line of each scenario and simulation of the run `r`, in

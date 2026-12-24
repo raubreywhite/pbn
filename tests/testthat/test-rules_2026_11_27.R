@@ -26,7 +26,7 @@ nonum_fix <- paste0(
 
 test_that("a project without nonum_ outputs passes no_nonum_outputs", {
   p <- local_project()
-  write_xlsx_sheets(p$home, file.path(real_out, "tables.xlsx"), "tab_1")
+  write_xlsx_sheets(p$home, file.path(real_out, "tables.xlsx"), "tab_1_events")
   found <- project_findings(p$home)
   expect_rule_green("no_nonum_outputs", found)
   expect_identical(
@@ -48,7 +48,7 @@ test_that("no_nonum_outputs matches the prefix nonum_ in any case, in a sheet na
   write_xlsx_sheets(
     p$home,
     file.path(real_out, "tables.xlsx"),
-    c("tab_1", "Nonum_x", "NONUM_y")
+    c("tab_1_events", "Nonum_x", "NONUM_y")
   )
   books <- file.path(real_out, "tables.xlsx")
   png <- file.path(real_out, "NONUM_x.png")

@@ -89,6 +89,9 @@
 #'   functions folder that `fn` or a step calls. A function counts also when
 #'   another such function calls it. These are the functions of the cache
 #'   key of `add_data(cache = TRUE)`.
+#' - For a fake scenario only, `estimates_checked`, in `results.qs2`. It is a named
+#'   character vector with one element for each analysis kind without `control = TRUE`.
+#'   See the section The test of the assertions.
 #' - `n_rows_data`, a named integer vector with the number of rows of each
 #'   data element. A list of data.frames with one number of rows, for
 #'   example a list of imputed data sets, has the rows of one of them. Each
@@ -181,6 +184,44 @@
 #'    name of the block and of the scenario. No scenario of the call then keeps a
 #'    `blocks.qs2`. So a block MUST work on the results of each fake scenario
 #'    too. The run log of step 5 does not record this step.
+#' @section The test of the assertions:
+#' After each assertion of a fake scenario passed, `save_results()` tests whether they check
+#' each analysis kind. For one kind at a time, it changes numbers of the kind to 1.5 times
+#' the number, plus 1. When a column of the kind holds a number that is not whole, only such
+#' columns change. So a check of a year or of the number of a group is no check of an
+#' estimate. Otherwise each column of numbers changes. A matrix with names of its columns
+#' counts as a table. Another matrix, and an array with more dimensions, count as one column.
+#' It then calls `expect_<scenario>()` again on these results:
+#' - `checked`: an assertion failed or stopped, so a wrong number of this kind fails.
+#' - `not_checked`: each assertion still passed. A check of the number of rows or of the
+#'   names of the columns gives this too. So does a wide limit, such as `estimate > 0`. A
+#'   function that fails when pbn calls it again on the same results checks no kind.
+#' - `no_number`: the kind holds no number to change, for example only text or dates. The
+#'   rule `estimates_checked` treats it as not checked.
+#' - `not_run`: an assertion failed before the test, so there was no test.
+#'
+#' The test does not show that an expected value is right. It leaves the columns `sim` and
+#' those of the extra dimensions as they are. In a kind with whole numbers only, a year
+#' changes with the counts, so a check of the year counts as a check.
+#'
+#' When another column has decimals, an estimate that is a whole number in each row stays
+#' too. An example is `estimate = 2` beside `se = 0.4`. An assertion on that estimate
+#' alone is then `not_checked` in this scenario. Plant a value with decimals, or add an
+#' assertion on the other column.
+#'
+#' The changed results stay in memory. The test changes no result, no `check.csv` and no
+#' object of the functions folder, and the run date stays. It adds one call of the function
+#' for each kind, and one last call on the results of the run. These calls have limits:
+#' - An `expect_` function SHOULD NOT write a file, because each call writes it again. A log
+#'   that it appends to then holds changed numbers.
+#' - The output, the messages and the warnings of R do not show. The output of another
+#'   program that the function starts, for example with [system2()], can show a changed
+#'   number.
+#' - `.Random.seed` is the same after the test. With `RNGkind(normal.kind = "Box-Muller")`,
+#'   R also keeps a second normal value, and the test can use it. A later `expect_` function
+#'   or block that draws a normal value can then get another one. No result changes.
+#'
+#' The rule `estimates_checked` of [check_all()] fails a kind that no fake scenario checks.
 #' @section The run log:
 #' [run_plan()] replaces the run log at its start with a short log that says
 #' that the run has not finished. A run that ends before the next log, for
@@ -472,10 +513,10 @@ save_steps <- function(r, index, table, info, gitexclude, done) {
     mark_not_checked(scenario_dir(state, "real"))
   }
   fakes <- table$scenario[table$scenario != "real"]
-  checks <- write_and_check(objects, fakes, done, list())
+  checks <- write_and_check(objects, fakes, done, list(), info)
   if ("real" %in% table$scenario) {
     objects$real <- record_failed_fakes(objects$real, checks)
-    checks <- write_and_check(objects, "real", done, checks)
+    checks <- write_and_check(objects, "real", done, checks, info)
   }
   checks <- checks[intersect(table$scenario, names(checks))]
   checks <- if (length(checks) == 0) {
@@ -489,9 +530,10 @@ save_steps <- function(r, index, table, info, gitexclude, done) {
 
 # Writes the results of the scenarios `scenarios`, then checks
 # each with its expect_ function. Returns `checks`, the list of the
-# assertions of each scenario, with these scenarios added. The environment
+# assertions of each scenario, with these scenarios added. The results of a fake
+# scenario also get the record of record_probe(). The environment
 # `done` gets the seconds of the writes and of the checks.
-write_and_check <- function(objects, scenarios, done, checks) {
+write_and_check <- function(objects, scenarios, done, checks, info) {
   start <- proc.time()[["elapsed"]]
   for (s in scenarios) {
     write_scenario(objects[[s]], s)
@@ -501,7 +543,12 @@ write_and_check <- function(objects, scenarios, done, checks) {
   for (s in scenarios) {
     fn <- expect_function(s)
     if (!is.null(fn)) {
+      seed <- random_state()
       checks[[s]] <- check_expectations(fn, s)
+      if (s != "real") {
+        passed <- all(checks[[s]]$pass %in% TRUE)
+        record_probe(fn, s, passed, info, seed)
+      }
     } else {
       # Only "real" MAY have no expect_ function.
       delete_paths(file.path(scenario_dir(state, s), "check.csv"))

@@ -1,3 +1,12 @@
+# pbn 2027.1.10
+
+- New rule `estimates_checked`, at `fail`. It fails an analysis kind whose numbers no assertion of a fake scenario checks, unless `without_check` in `pbn.yml` gives a written reason. `save_results()` tests the assertions and records the result in the manifest, see `?save_results`. The rule gives SKIP while the results of one fake scenario or more come from an older pbn.
+- New rule `fake_displays`, at `fail`. It fails a version whose blocks declare a figure or a table when no results folder of fake data has output. The folder `fake/` of a one-file version counts. The set has 18 rules of pbn and 28 rules of writeit, and `rules()` prints 58.
+- pbn needs writeit 2027.1.3. A table sheet now has a name after its number, such as `tab_1_effect`, and `tab_1` stops. Give each table a name in `manuscript/blocks.R` and in the `.qmd` files of the draft. Then run `pbn::make_outputs()`, and render the draft. No run of the analysis is necessary.
+- The rules `display_names` and `pointers_kept` of writeit join the set, at `fail`. Without a list of names in `pbn.yml`, `display_names` finds nothing. With one draft, `pointers_kept` gives SKIP.
+- `manifest$packages` keeps the packages that only the data code loads when the data comes from the cache. Before, a second run lost them.
+- The manual and `AGENTS.md` of a new project give the steps for a new number of a figure or a table. They need no run of the analysis.
+
 # pbn 2027.1.9
 
 - Behaviour change: the words of a heading do not count for a word limit of `document_sections`. An abstract of 250 words passes `max: 250`. The manual and the comment in the `pbn.yml` of a new project say so.

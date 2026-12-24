@@ -45,7 +45,7 @@ add_server_files <- function(p) {
     labelled = paste(
       "writeit::block(function(results) return(data.table::data.table(",
       "label = label_it(results$table1$var), n = length(CFG$outcomes))),",
-      "format = \"as_is\", table = writeit::table_sheet(\"tab_1\"))"
+      "format = \"as_is\", table = writeit::table_sheet(\"tab_1_labels\"))"
     ),
     models = "writeit::block(function(results) return(results$models), format = \"as_is\")",
     plot = figure_block()

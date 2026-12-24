@@ -412,8 +412,12 @@ test_that("verify() gives the verdict FAIL for a run with a failed assertion, wi
   )
   expect_identical(attr(res, "verdict"), "FAIL")
   fail <- res$findings[res$findings$status == "FAIL", ]
-  # save_results() stops before the blocks, so each scenario lacks its blocks.qs2.
-  expect_identical(fail$rule, c("scenario_checks", rep("check_blocks", 3)))
+  # save_results() stops before the blocks, so each scenario lacks its blocks.qs2, and
+  # known has no output.
+  expect_identical(
+    fail$rule,
+    c("scenario_checks", "fake_displays", rep("check_blocks", 3))
+  )
   expect_identical(
     attr(res, "lines"),
     c(
@@ -423,7 +427,7 @@ test_that("verify() gives the verdict FAIL for a run with a failed assertion, wi
       "Scenarios missing: none.",
       "Failed assertions: 1.",
       "  results/v001/known/check.csv: events of x in group a: expected 3, observed 4",
-      "check_all(): 4 FAIL, 0 WARN.",
+      "check_all(): 5 FAIL, 0 WARN.",
       paste0("FAIL  ", fail$rule, "  ", fail$detail),
       paste0(
         "Verdict: FAIL, because the run ended with status 1, an assertion ",

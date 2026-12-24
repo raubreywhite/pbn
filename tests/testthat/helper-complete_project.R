@@ -25,12 +25,12 @@ complete_blocks <- c(
   "    effect,",
   "    format = \"effect_table\",",
   "    items = \"guide:1a\",",
-  "    table = writeit::table_sheet(\"tab_1\")",
+  "    table = writeit::table_sheet(\"tab_1_effect\")",
   "  ),",
   "  effect_again = writeit::block(",
   "    effect,",
   "    format = \"effect_table\",",
-  "    table = writeit::table_sheet(\"tab_s1\")",
+  "    table = writeit::table_sheet(\"tab_s1_effect\")",
   "  )",
   ")"
 )
@@ -126,7 +126,7 @@ complete_paper <- function(scenario, prefix = "") {
     "",
     paste0("![Figure 1. The difference.](../", prefix, "fig_1_effect.png)"),
     "",
-    draft_table("tab_1", "**Table 1.** The difference."),
+    draft_table("tab_1_effect", "**Table 1.** The difference."),
     "",
     draft_closing
   ))
@@ -140,7 +140,7 @@ complete_supplement <- function(scenario) {
     "",
     "Table S1 gives the difference again.",
     "",
-    draft_table("tab_s1", "**Table S1.** The difference.")
+    draft_table("tab_s1_effect", "**Table S1.** The difference.")
   ))
 }
 

@@ -118,7 +118,10 @@ test_that("a project of create_project() runs from the run script to writeit::re
     expect_true(stamp$fake)
     expect_true("run_script_md5" %in% names(stamp$manifest_extra))
   }
-  expect_identical(open_findings(project_findings(home)), character(0))
+  found <- project_findings(home)
+  expect_identical(open_findings(found), character(0))
+  expect_rule_green("estimates_checked", found)
+  expect_rule_green("fake_displays", found)
 
   # A draft of writeit from these files.
   skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on the PATH")
@@ -145,7 +148,7 @@ test_that("a project of create_project() runs from the run script to writeit::re
       "",
       "![Figure 1. The difference.](../fake_data_fig_1_effect.png)",
       "",
-      draft_table("tab_1", "**Table 1.** The difference."),
+      draft_table("tab_1_effect", "**Table 1.** The difference."),
       "",
       draft_closing
     )

@@ -344,6 +344,33 @@ check_expectations <- function(fn, scenario) {
   main <- file.path(folder, "results.qs2")
   results <- merge_gitexclude(qs2::qs_read(main), main)
   objects <- main_fingerprint()
+  found <- assertion_rows(fn, scenario, results)
+  changed <- main_change(objects)
+  if (!is.null(changed)) {
+    found <- rbind(
+      found,
+      failed_assertion(
+        paste(fn_name, "changes no object of the functions folder"),
+        paste0(
+          fn_name,
+          " changed ",
+          changed$where,
+          " in place: ",
+          changed$how
+        )
+      )
+    )
+  }
+  write_csv_atomic(found, file.path(folder, "check.csv"))
+  cat("Assertions of the scenario \"", scenario, "\":\n", sep = "")
+  print(found, row.names = FALSE)
+  return(data.frame(scenario = rep(scenario, nrow(found)), found))
+}
+
+# The assertions of `fn`, the function expect_<scenario>(), on `results`. An error, zero
+# rows or a wrong shape is one failed assertion.
+assertion_rows <- function(fn, scenario, results) {
+  fn_name <- paste0("expect_", scenario, "()")
   found <- tryCatch(fn(results), error = function(e) {
     return(failed_assertion(
       paste(fn_name, "runs without an error"),
@@ -373,27 +400,7 @@ check_expectations <- function(fn, scenario) {
       "0 rows"
     )
   }
-  found <- as.data.frame(found)[, columns, drop = FALSE]
-  changed <- main_change(objects)
-  if (!is.null(changed)) {
-    found <- rbind(
-      found,
-      failed_assertion(
-        paste(fn_name, "changes no object of the functions folder"),
-        paste0(
-          fn_name,
-          " changed ",
-          changed$where,
-          " in place: ",
-          changed$how
-        )
-      )
-    )
-  }
-  write_csv_atomic(found, file.path(folder, "check.csv"))
-  cat("Assertions of the scenario \"", scenario, "\":\n", sep = "")
-  print(found, row.names = FALSE)
-  return(data.frame(scenario = rep(scenario, nrow(found)), found))
+  return(as.data.frame(found)[, columns, drop = FALSE])
 }
 
 # Writes `x` to a temporary file in the folder of `file`, then renames it to

@@ -19,9 +19,9 @@ Invisibly, a data.frame of the findings with the columns \code{rule}, \code{stat
 not interactive, it quits R with status 1 when a rule fails.
 }
 \details{
-It runs the 16 rules of pbn below, then the 26 rules of \code{\link[writeit:writeit_rules]{writeit::writeit_rules()}}, then
+It runs the 18 rules of pbn below, then the 28 rules of \code{\link[writeit:writeit_rules]{writeit::writeit_rules()}}, then
 the 12 rules of \code{\link[checkit:general_rules]{checkit::general_rules()}}, each rule once. The help pages of writeit
-and checkit give the details of their rules. \code{\link[=rules]{rules()}} prints all 54 rules.
+and checkit give the details of their rules. \code{\link[=rules]{rules()}} prints all 58 rules.
 
 The first line names the rule set of \code{pbn.yml}, and counts its changes and its allowed
 paths. Each finding prints \verb{PASS|WARN|FAIL|SKIP|OFF  <rule>  <detail>}. The detail of a
@@ -129,6 +129,24 @@ cannot read. An empty file gives no finding. In a one-file version, this rule an
 folder is absent, as in a clone, and the PASS line names the folder. So does a folder whose path is no string in the run script.
 \item \code{scenario_checks} (FAIL): a \code{check.csv} of the newest version has a value of \code{pass}
 that is not \code{TRUE}, no assertion, or no column \code{pass} that R can read.
+\item \code{estimates_checked} (FAIL): for an analysis kind without \code{control = TRUE}, no assertion
+of a fake scenario fails when \code{\link[=save_results]{save_results()}} changes the numbers of the kind. One
+scenario that checks it is enough. The section The test of the assertions of
+\code{\link[=save_results]{save_results()}} describes the test.
+\itemize{
+\item The parameter \code{without_check} is a map from a kind to the written reason why no
+assertion checks it. An empty reason stops \code{check_all()}. A kind that the newest
+version does not have fails, also when there are real results only.
+\item The rule gives SKIP without results of a fake scenario, and when an older pbn made
+the results of one or more. For a kind that no scenario checks, it also gives SKIP
+when an assertion of a scenario failed.
+}
+\item \code{fake_displays} (FAIL): \code{manuscript/blocks.R} declares a figure or a table, and no
+results folder of fake data has an \verb{output/} of \code{\link[=make_outputs]{make_outputs()}}. The folder \verb{fake/}
+of a one-file version counts. \code{drawings_current} checks that the output is complete and
+new. The rule gives SKIP without results of fake data. A clone and a run of the scenario
+\code{real} alone look the same here. \code{\link[=verify]{verify()}} fails such a run when a fake scenario has
+its \code{expect_} function.
 \item \code{fake_data_names} (FAIL, locked): in \verb{results/vNNN/<scenario>/output/}, the name of a
 file of fake values does not start with \code{fake_data_}. Any other file with such a name
 fails too. \code{fake} of the stamp of \code{blocks.qs2} decides, or else \code{fake} of the manifest.
@@ -174,6 +192,9 @@ folders that only the locked rules read. It cannot name a folder of the layout.
 rules:
   cyclomatic_complexity: \{limit: 25\}
   unknown_path: off
+  estimates_checked:
+    without_check:
+      table1: "It describes the cohort, and holds no estimate."
 allow:
   lower_case_names: [adhoc/Old_notes.txt, adhoc/Drafts/]
 ignore: [old_work/]

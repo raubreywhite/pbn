@@ -905,6 +905,9 @@ test_that("check.csv is written to a temporary file in its folder and renamed in
   seen$from <- character(0)
   # The last of the two renames, the one of the checked file, is kept.
   local_mocked_bindings(rename_file = function(from, to) {
+    if (basename(to) != "check.csv") {
+      return(file.rename(from, to))
+    }
     seen$from <- from
     seen$to <- to
     seen$target_then <- readLines(to)

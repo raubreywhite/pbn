@@ -80,9 +80,9 @@ test_that("the manual writes a table of a draft with word_table(), and never wit
     "Manuscripts",
     "`writeit::word_table()` writes each table of the draft"
   )
-  call <- call_with(section, "\"tab_1\"")
+  call <- call_with(section, "\"tab_1_characteristics\"")
   expect_identical(call[[1]], quote(writeit::word_table))
-  expect_identical(call[[2]], "tab_1")
+  expect_identical(call[[2]], "tab_1_characteristics")
   expect_true(all(
     names(call)[-(1:2)] %in% names(formals(writeit::word_table))
   ))

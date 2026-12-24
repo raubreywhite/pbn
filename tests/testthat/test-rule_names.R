@@ -13,6 +13,8 @@ pbn_names <- c(
   "results_pbn",
   "data_file_times",
   "scenario_checks",
+  "estimates_checked",
+  "fake_displays",
   "fake_data_names",
   "real_results_are_fake",
   "real_folder_from_server",
@@ -35,6 +37,7 @@ writeit_names <- c(
   "built_reads_own_version",
   "draft_names",
   "display_numbering",
+  "display_names",
   "guidelines_valid",
   "guidelines_covered",
   "methods_no_results",
@@ -46,7 +49,8 @@ writeit_names <- c(
   "no_em_dash",
   "no_list_lines",
   "no_internal_names",
-  "cross_references_found"
+  "cross_references_found",
+  "pointers_kept"
 )
 
 checkit_names <- c(
@@ -133,13 +137,29 @@ test_that("the set names each parameter of each rule of writeit, and gives block
   }
 })
 
-# The project of local_project() with the results of the scenarios real and known, each
-# valid and current.
+# The project of local_project() with the results and the output of the scenarios real and
+# known, each valid and current.
 project_with_results <- function(env = parent.frame()) {
   p <- local_project(env = env)
+  write_blocks_file(
+    p$home,
+    Estimates = paste0(
+      "writeit::block(function(results) return(results$estimates), ",
+      "format = \"as_is\", table = writeit::table_sheet(\"tab_1_estimates\"))"
+    )
+  )
   real <- current_results(p$home)
   save_scenario(p$home, "real", real)
   save_scenario(p$home, "known", as_scenario(real, "known"))
+  for (s in c("real", "known")) {
+    folder <- file.path(p$home, "results/v001", s)
+    writeit::draw_blocks(
+      file.path(folder, "blocks.qs2"),
+      file.path(p$home, "manuscript/blocks.R"),
+      file.path(folder, "output"),
+      home = p$home
+    )
+  }
   return(p)
 }
 
@@ -193,6 +213,17 @@ test_that("each rule of pbn passes a project, and fails it after one damage", {
         c("pass", "FALSE")
       ))
     },
+    estimates_checked = function(p) {
+      x <- as_scenario(current_results(p$home), "known")
+      x$manifest$estimates_checked[["extra"]] <- "not_checked"
+      return(save_scenario(p$home, "known", x))
+    },
+    fake_displays = function(p) {
+      return(unlink(
+        file.path(p$home, "results/v001/known/output"),
+        recursive = TRUE
+      ))
+    },
     fake_data_names = function(p) {
       return(write_lines(p$home, "results/v001/known/output/fig_1_a.png", "x"))
     },
@@ -236,7 +267,7 @@ test_that("each rule of pbn passes a project, and fails it after one damage", {
   checkit::expect_rules_covered(pbn_rules())
 })
 
-test_that("rules() prints one line for each of the 54 rules, with the level after pbn.yml, under the name of its package", {
+test_that("rules() prints one line for each of the 58 rules, with the level after pbn.yml, under the name of its package", {
   p <- local_project()
   write_pbn_yml(
     p$home,
@@ -259,11 +290,11 @@ test_that("rules() prints one line for each of the 54 rules, with the level afte
     character(0)
   )
   expect_true(all(lines %in% out))
-  expect_length(lines, 54)
+  expect_length(lines, 58)
   expect_identical(table$rule, names(all_rules()))
   expect_identical(
     table$package,
-    rep(c("pbn", "writeit", "checkit"), c(16, 26, 12))
+    rep(c("pbn", "writeit", "checkit"), c(18, 28, 12))
   )
   expect_true(any(startsWith(out, "comment_share (OFF)")))
   expect_true(any(startsWith(

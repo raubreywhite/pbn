@@ -171,7 +171,11 @@ test_that("a project with fake runs only passes, also with real on fake real dat
     file.path(p$home, "results/v001/null")
   )
   expect_false(dir.exists(file.path(p$home, "results/v001/null/output")))
-  expect_identical(open_findings(project_findings(p$home)), character(0))
+  # expect_null() checks no kind, and its limit is wide. No other rule fails.
+  expect_identical(
+    open_findings(project_findings(p$home)),
+    c(rep("estimates_checked ", 2), "fake_displays results/v001")
+  )
 
   q <- run_project(fake_real_data = TRUE)
   unlink(file.path(q$home, "results/v001/real"), recursive = TRUE)
@@ -350,6 +354,24 @@ test_that("the imported real blocks of a one-file version need no results file, 
   expect_true(real %in% failed_paths(project_findings(q$home), "results_pbn"))
 })
 
+test_that("estimates_checked compares the names of without_check with the kinds in the stamp of imported real blocks", {
+  p <- imported_project()
+  folders <- scenario_folders(p$home, "v001")
+  unlink(
+    file.path(p$home, "results/v001", setdiff(folders, "real")),
+    recursive = TRUE
+  )
+  status <- function(kind) {
+    write_pbn_yml(
+      p$home,
+      paste0("rules: {estimates_checked: {without_check: {", kind, ": a}}}")
+    )
+    return(rule_findings(p$home, "estimates_checked")$status)
+  }
+  expect_identical(status("table1"), "SKIP")
+  expect_identical(status("table2"), c("FAIL", "SKIP"))
+})
+
 # Changes the element `name` of manifest_extra of the stamp of the imported blocks of `p`.
 change_stamp <- function(p, name, value) {
   file <- file.path(p$home, "results/v001/real/blocks.qs2")
@@ -483,7 +505,9 @@ test_that("each rule that reads output reads what git ignores", {
 
 test_that("drawings_current fails the old output of a scenario that make_outputs() no longer draws, until it is deleted", {
   p <- run_project()
-  drawn <- function() return(failed_paths(project_findings(p$home), "drawings_current"))
+  drawn <- function() {
+    return(failed_paths(project_findings(p$home), "drawings_current"))
+  }
   expect_identical(drawn(), character(0))
   # The scenario known now has no output.
   write_lines(p$home, "v001_functions/_cfg.R", cfg_lines())

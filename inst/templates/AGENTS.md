@@ -22,5 +22,9 @@ Run `pbn::verify("vNNN")` on the newest version before you change anything, so y
 - `fake/` stands in for the real results, and its numbers are fake. It is not one of the fake scenarios, which have planted effects.
 - `vNNN_functions/` holds the analysis only. `manuscript/blocks.R` holds each figure and each table of the paper, and `manuscript/formatters.R` the formatters. In `blocks.R`, a definition that only the drawings use has a name that starts with `draw_`.
 - After a change in `manuscript/`, run `pbn::make_outputs()`. After a change in `vNNN_functions/` or `vNNN_run.R`, run `vNNN_run.R`.
+- To change the number of a figure or a table, run no analysis:
+  1. Change the number in `manuscript/blocks.R`.
+  2. Run `pbn::make_outputs()`.
+  3. Correct the numbers in the `.qmd` files of the draft, also in the captions, and render the draft again.
 - Each draft and each version has a section in `CHANGELOG.md`: `## vNNN_mKK` and `## vNNN`. An old version goes to `archive/`.
 - `manuscript/built/vNNN_mKK/` is one draft. Put its `.qmd` files in `resources/`, and build it with `writeit::render_built()`. The article of writeit tells how: https://www.rwhite.no/writeit/articles/writing-a-manuscript.html.

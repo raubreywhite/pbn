@@ -39,7 +39,7 @@ imported_draft <- function(folder) {
       "",
       paste0("![Figure 1. The difference.](../", prefix, "fig_1_effect.png)"),
       "",
-      table_chunk("tab_1", "**Table 1.** The difference."),
+      table_chunk("tab_1_effect", "**Table 1.** The difference."),
       "",
       draft_closing
     ),
@@ -50,7 +50,7 @@ imported_draft <- function(folder) {
       "",
       "Table S1 gives the difference again.",
       "",
-      table_chunk("tab_s1", "**Table S1.** The difference.")
+      table_chunk("tab_s1_effect", "**Table S1.** The difference.")
     )
   ))
 }
@@ -261,7 +261,7 @@ test_that("the manual says which functions need blocks_only = TRUE on imported b
     },
     word_table = function(...) {
       return(writeit::word_table(
-        "tab_1",
+        "tab_1_effect",
         path = values,
         blocks_file = blocks,
         ...

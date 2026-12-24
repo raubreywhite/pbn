@@ -653,7 +653,7 @@ test_that("a newline in a project string cannot start a heading or a list item i
     p$home,
     Rows = paste0(
       "writeit::block(function(results) return(results$exclusions), ",
-      "format = \"as_is\", table = writeit::table_sheet(\"tab_1\"))"
+      "format = \"as_is\", table = writeit::table_sheet(\"tab_1_exclusions\"))"
     )
   )
   run <- cohort_run(p, steps = cohort_steps)

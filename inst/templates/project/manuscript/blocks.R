@@ -24,6 +24,6 @@ blocks <- list(
   effect_estimate = writeit::block(
     effect,
     format = "effect_table",
-    table = writeit::table_sheet("tab_1")
+    table = writeit::table_sheet("tab_1_effect")
   )
 )

@@ -275,8 +275,8 @@ run_plan <- function(p, workers = 1) {
   set_catch(info, TRUE)
   on.exit(set_catch(info, FALSE), add = TRUE)
   reset_log(info)
-  # The packages that the workers loaded. With 1 worker, this R session is
-  # the worker, and save_results() reads its packages.
+  # The packages that the workers loaded, and those of the data from the cache. With 1
+  # worker, this R session is the worker, and save_results() reads its packages.
   info$worker_packages <- NULL
   # An error outside the wrappers, for example of a worker that stopped,
   # reaches this frame. The run then ends with its own log and message.
@@ -288,10 +288,10 @@ run_plan <- function(p, workers = 1) {
     stop_on_run_error(p, info, run, workers, start, started)
   }
   r <- run$r
-  info$worker_packages <- run$packages
   # The timings leave the value here, so they never reach it.
   taken <- unwrap_timed(r, info$log)
   r <- unbox_results(taken$r, names(p$analyses))
+  info$worker_packages <- with_cached_packages(run$packages, r[info$hidden])
   if (workers > 1 && length(cached) > 0) {
     print_cache_lines(r, info)
   }

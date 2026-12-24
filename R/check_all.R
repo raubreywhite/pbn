@@ -9,9 +9,9 @@
 #'
 #' @param home The project folder. It MUST hold the file `pbn.yml`.
 #' @details
-#' It runs the 16 rules of pbn below, then the 26 rules of [writeit::writeit_rules()], then
+#' It runs the 18 rules of pbn below, then the 28 rules of [writeit::writeit_rules()], then
 #' the 12 rules of [checkit::general_rules()], each rule once. The help pages of writeit
-#' and checkit give the details of their rules. [rules()] prints all 54 rules.
+#' and checkit give the details of their rules. [rules()] prints all 58 rules.
 #'
 #' The first line names the rule set of `pbn.yml`, and counts its changes and its allowed
 #' paths. Each finding prints `PASS|WARN|FAIL|SKIP|OFF  <rule>  <detail>`. The detail of a
@@ -105,6 +105,22 @@
 #'   folder is absent, as in a clone, and the PASS line names the folder. So does a folder whose path is no string in the run script.
 #' - `scenario_checks` (FAIL): a `check.csv` of the newest version has a value of `pass`
 #'   that is not `TRUE`, no assertion, or no column `pass` that R can read.
+#' - `estimates_checked` (FAIL): for an analysis kind without `control = TRUE`, no assertion
+#'   of a fake scenario fails when [save_results()] changes the numbers of the kind. One
+#'   scenario that checks it is enough. The section The test of the assertions of
+#'   [save_results()] describes the test.
+#'   - The parameter `without_check` is a map from a kind to the written reason why no
+#'     assertion checks it. An empty reason stops `check_all()`. A kind that the newest
+#'     version does not have fails, also when there are real results only.
+#'   - The rule gives SKIP without results of a fake scenario, and when an older pbn made
+#'     the results of one or more. For a kind that no scenario checks, it also gives SKIP
+#'     when an assertion of a scenario failed.
+#' - `fake_displays` (FAIL): `manuscript/blocks.R` declares a figure or a table, and no
+#'   results folder of fake data has an `output/` of [make_outputs()]. The folder `fake/`
+#'   of a one-file version counts. `drawings_current` checks that the output is complete and
+#'   new. The rule gives SKIP without results of fake data. A clone and a run of the scenario
+#'   `real` alone look the same here. [verify()] fails such a run when a fake scenario has
+#'   its `expect_` function.
 #' - `fake_data_names` (FAIL, locked): in `results/vNNN/<scenario>/output/`, the name of a
 #'   file of fake values does not start with `fake_data_`. Any other file with such a name
 #'   fails too. `fake` of the stamp of `blocks.qs2` decides, or else `fake` of the manifest.
@@ -147,6 +163,9 @@
 #' rules:
 #'   cyclomatic_complexity: {limit: 25}
 #'   unknown_path: off
+#'   estimates_checked:
+#'     without_check:
+#'       table1: "It describes the cohort, and holds no estimate."
 #' allow:
 #'   lower_case_names: [adhoc/Old_notes.txt, adhoc/Drafts/]
 #' ignore: [old_work/]

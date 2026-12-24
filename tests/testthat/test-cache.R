@@ -896,3 +896,40 @@ test_that("cfg_names() skips o@CFG, takes CFG$\"a b\" and the first element of C
   expect_identical(cfg_names(function(x = CFG[["k"]]) x), "k")
   expect_identical(cfg_names(function() "CFG"), NA_character_)
 })
+
+test_that("the manifest and the run log keep a package that only the data code loads, when the data comes from the cache", {
+  skip_if_not_installed("cohort")
+  p <- local_cohort_project()
+  # The record of the first run names a package that this R session does not load.
+  cohort_run(p)
+  absent <- setdiff(
+    rownames(utils::installed.packages(priority = "recommended")),
+    loadedNamespaces()
+  )[1]
+  skip_if(is.na(absent), "each recommended package is loaded")
+  for (s in list(c("real", 1), c("null", 1), c("null", 2))) {
+    f <- cache_file(p, s[1], as.integer(s[2]), key = TRUE)
+    k <- qs2::qs_read(f)
+    k$packages[[absent]] <- as.character(utils::packageVersion(absent))
+    qs2::qs_save(k, f)
+  }
+  run <- cohort_run(p)
+  expect_identical(run$out, cache_lines(p, rep(NA, 3)))
+  expect_false(absent %in% loadedNamespaces())
+  utils::capture.output(save_results(run$r, run$plan, run$scenarios))
+  for (s in c("real", "null")) {
+    packages <- read_results("v001", s, home = p$home)$manifest$packages
+    # The version is that of DESCRIPTION, as for a loaded package.
+    expect_identical(
+      packages[absent],
+      stats::setNames(
+        utils::packageDescription(absent, fields = "Version"),
+        absent
+      )
+    )
+    expect_identical(anyDuplicated(names(packages)), 0L)
+  }
+  log <- readLines(file.path(p$home, "results/v001/run.md"))
+  n <- length(setdiff(names(packages), c("pbn", "plnr", "cohort")))
+  expect_true(any(grepl(paste(n, "other packages"), log, fixed = TRUE)))
+})

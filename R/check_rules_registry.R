@@ -123,6 +123,32 @@ results_registry <- function() {
         "and pbn::save_results()"
       )
     ),
+    estimates_checked = checkit::rule(
+      rule_estimates_checked,
+      paste(
+        "for each analysis kind without control = TRUE, an assertion of a fake",
+        "scenario fails when the numbers of the kind change, or pbn.yml has a",
+        "written reason"
+      ),
+      paste(
+        "add an assertion on the numbers of the kind to an expect_<scenario>(),",
+        "and run vNNN_run.R again. For a kind that needs no check, a person writes",
+        "the reason in pbn.yml, under rules: estimates_checked: {without_check:",
+        "{<kind>: \"<reason>\"}}"
+      ),
+      check_params = check_without_check
+    ),
+    fake_displays = checkit::rule(
+      rule_fake_displays,
+      paste(
+        "when manuscript/blocks.R declares a figure or a table, the newest version",
+        "has the output of one scenario or more with fake data"
+      ),
+      paste(
+        "set output = TRUE for one fake scenario of CFG$scenarios, and run",
+        "vNNN_run.R again"
+      )
+    ),
     fake_data_names = checkit::rule(
       rule_fake_data_names,
       paste(

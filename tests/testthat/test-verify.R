@@ -76,6 +76,7 @@ last_line <- function(res) {
 test_that("verify() fails when the run leaves out a fake scenario that has an expect function, and names it", {
   skip_if_pbn_not_installed()
   p <- local_project_level()
+  known_has_output(p$home)
   write_blocks_file(p$home, sheet = sheet_block)
   write_lines(
     p$home,
@@ -345,6 +346,7 @@ test_that("verify() uses the scenarios that the run saw when the run changes the
 test_that("verify() fails when the scenario real ran without the check of its expect_real()", {
   skip_if_pbn_not_installed()
   p <- local_project_level()
+  known_has_output(p$home)
   write_blocks_file(p$home, sheet = sheet_block)
   write_lines(
     p$home,
@@ -426,7 +428,11 @@ test_that("verify() passes twice on a project with a rendered draft, although ea
     expect_identical(failed_rules(res), character(0), info = paste("run", i))
     expect_identical(attr(res, "verdict"), "PASS", info = paste("run", i))
     # This run wrote the blocks file again, and its bytes are not those of the draft.
-    expect_gt(as.numeric(file.mtime(blocks)), as.numeric(old), label = paste("run", i))
+    expect_gt(
+      as.numeric(file.mtime(blocks)),
+      as.numeric(old),
+      label = paste("run", i)
+    )
     expect_false(tools::md5sum(blocks) == before)
   }
 })

@@ -110,6 +110,9 @@ is each \code{fn}, each step of the steps form, and each function of the
 functions folder that \code{fn} or a step calls. A function counts also when
 another such function calls it. These are the functions of the cache
 key of \code{add_data(cache = TRUE)}.
+\item For a fake scenario only, \code{estimates_checked}, in \code{results.qs2}. It is a named
+character vector with one element for each analysis kind without \code{control = TRUE}.
+See the section The test of the assertions.
 \item \code{n_rows_data}, a named integer vector with the number of rows of each
 data element. A list of data.frames with one number of rows, for
 example a list of imputed data sets, has the rows of one of them. Each
@@ -206,6 +209,51 @@ name of the block and of the scenario. No scenario of the call then keeps a
 too. The run log of step 5 does not record this step.
 }
 }
+\section{The test of the assertions}{
+
+After each assertion of a fake scenario passed, \code{save_results()} tests whether they check
+each analysis kind. For one kind at a time, it changes numbers of the kind to 1.5 times
+the number, plus 1. When a column of the kind holds a number that is not whole, only such
+columns change. So a check of a year or of the number of a group is no check of an
+estimate. Otherwise each column of numbers changes. A matrix with names of its columns
+counts as a table. Another matrix, and an array with more dimensions, count as one column.
+It then calls \verb{expect_<scenario>()} again on these results:
+\itemize{
+\item \code{checked}: an assertion failed or stopped, so a wrong number of this kind fails.
+\item \code{not_checked}: each assertion still passed. A check of the number of rows or of the
+names of the columns gives this too. So does a wide limit, such as \code{estimate > 0}. A
+function that fails when pbn calls it again on the same results checks no kind.
+\item \code{no_number}: the kind holds no number to change, for example only text or dates. The
+rule \code{estimates_checked} treats it as not checked.
+\item \code{not_run}: an assertion failed before the test, so there was no test.
+}
+
+The test does not show that an expected value is right. It leaves the columns \code{sim} and
+those of the extra dimensions as they are. In a kind with whole numbers only, a year
+changes with the counts, so a check of the year counts as a check.
+
+When another column has decimals, an estimate that is a whole number in each row stays
+too. An example is \code{estimate = 2} beside \code{se = 0.4}. An assertion on that estimate
+alone is then \code{not_checked} in this scenario. Plant a value with decimals, or add an
+assertion on the other column.
+
+The changed results stay in memory. The test changes no result, no \code{check.csv} and no
+object of the functions folder, and the run date stays. It adds one call of the function
+for each kind, and one last call on the results of the run. These calls have limits:
+\itemize{
+\item An \code{expect_} function SHOULD NOT write a file, because each call writes it again. A log
+that it appends to then holds changed numbers.
+\item The output, the messages and the warnings of R do not show. The output of another
+program that the function starts, for example with \code{\link[=system2]{system2()}}, can show a changed
+number.
+\item \code{.Random.seed} is the same after the test. With \code{RNGkind(normal.kind = "Box-Muller")},
+R also keeps a second normal value, and the test can use it. A later \code{expect_} function
+or block that draws a normal value can then get another one. No result changes.
+}
+
+The rule \code{estimates_checked} of \code{\link[=check_all]{check_all()}} fails a kind that no fake scenario checks.
+}
+
 \section{The run log}{
 
 \code{\link[=run_plan]{run_plan()}} replaces the run log at its start with a short log that says

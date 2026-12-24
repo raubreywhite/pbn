@@ -450,7 +450,7 @@ test_that("each rule that left pbn has a damage below", {
   expect_identical(intersect(left_rules, names(pbn_rules())), character(0))
 })
 
-test_that("check_all() passes a complete project with one SKIP, and each damage gives a finding of the rule that replaces the rule of pbn", {
+test_that("check_all() passes a complete project with no other SKIP than those of the pages and of the draft before, and each damage gives a finding of the rule that replaces the rule of pbn", {
   complete <- complete_project()
   # checkit does not quit R after a FAIL.
   local_mocked_bindings(
@@ -459,9 +459,16 @@ test_that("check_all() passes a complete project with one SKIP, and each damage 
   )
   utils::capture.output(found <- check_all(complete))
   expect_identical(found$rule, names(all_rules()))
-  # One draft has no draft before it.
-  expect_identical(found$rule[found$status != "PASS"], "pointers_kept")
-  expect_identical(found$status[found$rule == "pointers_kept"], "SKIP")
+  # One draft has no draft before it, and the rules on the pages need LibreOffice.
+  open <- found[found$status != "PASS", ]
+  expect_identical(
+    open$rule,
+    c(
+      if (!has_page_programs()) c("word_pages", "word_pages_font"),
+      "pointers_kept"
+    )
+  )
+  expect_identical(unique(open$status), "SKIP")
   has_git <- nzchar(Sys.which("git"))
   for (d in damages) {
     if (

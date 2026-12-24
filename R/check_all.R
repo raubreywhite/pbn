@@ -9,9 +9,9 @@
 #'
 #' @param home The project folder. It MUST hold the file `pbn.yml`.
 #' @details
-#' It runs the 18 rules of pbn below, then the 28 rules of [writeit::writeit_rules()], then
+#' It runs the 18 rules of pbn below, then the 30 rules of [writeit::writeit_rules()], then
 #' the 12 rules of [checkit::general_rules()], each rule once. The help pages of writeit
-#' and checkit give the details of their rules. [rules()] prints all 58 rules.
+#' and checkit give the details of their rules. [rules()] prints all 60 rules.
 #'
 #' The first line names the rule set of `pbn.yml`, and counts its changes and its allowed
 #' paths. Each finding prints `PASS|WARN|FAIL|SKIP|OFF  <rule>  <detail>`. The detail of a

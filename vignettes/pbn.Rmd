@@ -1138,6 +1138,7 @@ A coauthor returns the edited draft as `manuscript/manual/v001_m01_<INITIALS>.do
 - `display_numbering` fails a figure or a table of the output that the manuscript does not name, and the reverse.
 - `display_names` fails a table whose headers or rows are out of the order that `pbn.yml` lists, such as `display_names: {names: {groups: [Unexposed, Exposed]}}` under `rules`. Without a list it finds nothing.
 - `pointers_kept` compares the newest draft with the draft before. It fails a pointer such as "Table S2" that now names another table in the same sentence.
+- `word_pages` and `word_pages_font` read the pages of each Word file of the newest draft in LibreOffice. They find a number of a table that is split over lines, a word outside the margins, a blank page, and two displays that follow each other on one page. Without LibreOffice and poppler-utils on the `PATH`, both rules give SKIP.
 - `readme_and_changelog` fails a draft without its section `## vNNN_mKK` in `CHANGELOG.md`, and a file in `manuscript/manual/` that neither `README.md` nor `CHANGELOG.md` names.
 
 ### The sections and the word limits of a draft

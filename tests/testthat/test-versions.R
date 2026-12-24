@@ -10,8 +10,8 @@ test_that("DESCRIPTION and the rule set pin the same minimum of writeit, whose d
   rules <- yaml::read_yaml(
     system.file("rules", "pbn_2026_12_22.yml", package = "pbn")
   )
-  expect_identical(pinned, "2027.1.3")
-  expect_identical(rules$packages$writeit, "2027.1.3")
+  expect_identical(pinned, "2027.1.5")
+  expect_identical(rules$packages$writeit, "2027.1.5")
 })
 
 test_that("the first section of NEWS.md is that of the version of pbn", {

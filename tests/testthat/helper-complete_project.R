@@ -217,6 +217,12 @@ write_complete_sources <- function(home) {
   return(invisible(home))
 }
 
+# TRUE when this computer has each program that word_pages and word_pages_font need.
+has_page_programs <- function() {
+  programs <- c("soffice", "pdftotext", "pdffonts", "pdftoppm")
+  return(all(nzchar(Sys.which(programs))))
+}
+
 # Runs the R code `code` in a new R session with the folder `home` as its working
 # directory, and stops when it fails.
 run_in_project <- function(home, code) {

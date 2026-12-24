@@ -1,3 +1,8 @@
+# pbn 2027.1.9
+
+- Behaviour change: the words of a heading do not count for a word limit of `document_sections`. An abstract of 250 words passes `max: 250`. The manual and the comment in the `pbn.yml` of a new project say so.
+- pbn needs writeit 2027.1.2, which counts this way.
+
 # pbn 2027.1.8
 
 - New rule `document_sections` of writeit, at `fail`. It checks the sections and the word limits that `pbn.yml` lists for each document of the newest draft. The set `pbn_2026_12_22` has 26 rules of writeit now, and `rules()` prints 54. Without a list in `pbn.yml` the rule finds nothing, so an existing project does not change.

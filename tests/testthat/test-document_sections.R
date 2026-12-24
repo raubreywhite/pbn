@@ -35,10 +35,10 @@ draft_lines <- c(
 )
 
 draft_counts <- paste0(
-  "manuscript: Abstract 5 of 250, Introduction 8 of 500, Methods 25 of 1000, ",
-  "Methods > Study population 15, Methods > Statistical analysis 9, ",
-  "Results 5 of 1000, Discussion 12 of 1200, ",
-  "Discussion > Strengths and limitations 8"
+  "manuscript: Abstract 4 of 250, Introduction 7 of 500, Methods 20 of 1000, ",
+  "Methods > Study population 13, Methods > Statistical analysis 7, ",
+  "Results 4 of 1000, Discussion 8 of 1200, ",
+  "Discussion > Strengths and limitations 5"
 )
 
 test_that("the pbn.yml of a new project parses and holds the default sections and limits, with a comment that says how to change them", {
@@ -99,6 +99,7 @@ test_that("the pbn.yml of a new project parses and holds the default sections an
   comment <- paste(sub("^ *# *", "", comment), collapse = " ")
   for (text in c(
     "pbn::check_all() checks that each document of the newest draft has these",
+    "Headings do not count.",
     "The limits are a start: change them for the journal.",
     "A line without `max` has no limit.",
     "`total: 5000`"
@@ -139,11 +140,11 @@ test_that("a draft with the default headings passes, and the line holds the coun
     row$detail,
     paste0(
       draft_counts,
-      "; sap: Background and objectives 5, Data sources 4, ",
-      "Study population 4, Exposure 3, Outcomes 3, Covariates 3, ",
-      "Statistical analysis 15, Statistical analysis > Missing data 4, ",
-      "Statistical analysis > Subgroups 3, ",
-      "Statistical analysis > Sensitivity analyses 4"
+      "; sap: Background and objectives 2, Data sources 2, ",
+      "Study population 2, Exposure 2, Outcomes 2, Covariates 2, ",
+      "Statistical analysis 8, Statistical analysis > Missing data 2, ",
+      "Statistical analysis > Subgroups 2, ",
+      "Statistical analysis > Sensitivity analyses 2"
     )
   )
 })
@@ -178,9 +179,9 @@ test_that("a draft of a new project without a listed section fails", {
 
 test_that("a draft of a new project fails with one word over a limit, and passes at the limit", {
   home <- new_project()
-  # The abstract of `n` words, with its heading.
+  # The abstract of `n` words below its heading, which does not count.
   abstract <- function(n) {
-    text <- paste(rep("word", n - 1), collapse = " ")
+    text <- paste(rep("word", n), collapse = " ")
     return(replace(draft_lines, 3, text))
   }
   expect_identical(sections_of(home, abstract(250))$status, "PASS")
@@ -212,7 +213,7 @@ test_that("the manual says where the list of sections is, how to change it, and 
     "- To change a limit, change the number after `max`.",
     "- To add a section, write its heading on a line of its own",
     "- To remove a section, delete its line",
-    "`check_all()` prints one line with the number of words of each listed section, and its limit."
+    "`check_all()` prints one line with the number of words of each listed section, and its limit. The words of a heading do not count."
   )) {
     expect_in_section("Manuscripts", text)
   }

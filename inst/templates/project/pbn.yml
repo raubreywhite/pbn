@@ -1,8 +1,8 @@
 rules:
   # pbn::check_all() checks that each document of the newest draft has these sections, in
-  # this order, each with text and at most `max` words. The limits are a start: change them
-  # for the journal. A line without `max` has no limit. `total: 5000` beside the first
-  # `sections` of a document limits the sum of its sections.
+  # this order, each with text and at most `max` words. Headings do not count. The limits are
+  # a start: change them for the journal. A line without `max` has no limit. `total: 5000`
+  # beside the first `sections` of a document limits the sum of its sections.
   document_sections:
     documents:
       manuscript:

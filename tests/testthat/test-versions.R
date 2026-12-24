@@ -1,6 +1,6 @@
 # The version of pbn, and the minimum of writeit in each place that pins it.
 
-test_that("DESCRIPTION and the rule set pin the same minimum of writeit, which has the rule document_sections", {
+test_that("DESCRIPTION and the rule set pin the same minimum of writeit, whose document_sections counts no heading", {
   imports <- utils::packageDescription("pbn")$Imports
   pinned <- sub(
     ".*writeit \\(>= ([0-9.]+)\\).*",
@@ -10,8 +10,8 @@ test_that("DESCRIPTION and the rule set pin the same minimum of writeit, which h
   rules <- yaml::read_yaml(
     system.file("rules", "pbn_2026_12_22.yml", package = "pbn")
   )
-  expect_identical(pinned, "2027.1.1")
-  expect_identical(rules$packages$writeit, "2027.1.1")
+  expect_identical(pinned, "2027.1.2")
+  expect_identical(rules$packages$writeit, "2027.1.2")
 })
 
 test_that("the first section of NEWS.md is that of the version of pbn", {

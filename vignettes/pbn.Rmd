@@ -1105,7 +1105,7 @@ The keys `manuscript` and `sap` are the names of `manuscript.qmd` and `sap.qmd` 
 - To add a section, write its heading on a line of its own, at its place in the order. End the line with a colon.
 - To remove a section, delete its line and the lines below it that belong to it. A section that the list does not name is allowed, and its words count for the section above it.
 
-`check_all()` prints one line with the number of words of each listed section, and its limit. This is the line of a short made-up draft:
+`check_all()` prints one line with the number of words of each listed section, and its limit. The words of a heading do not count. This is the line of a short made-up draft:
 
 ```{r, include = FALSE}
 draft_file <- file.path(new_home, "manuscript/built/v002_m01/resources/manuscript.md")
@@ -1122,7 +1122,7 @@ cat(sections, sep = "\n")
 ```
 
 ```{r, include = FALSE}
-stopifnot(identical(sections, "PASS  document_sections  manuscript: Abstract 5 of 250, Introduction 5 of 500, Methods 18 of 1000, Methods > Study population 8, Methods > Statistical analysis 9, Results 5 of 1000, Discussion 12 of 1200, Discussion > Strengths and limitations 8; no sap in the draft"))
+stopifnot(identical(sections, "PASS  document_sections  manuscript: Abstract 4 of 250, Introduction 4 of 500, Methods 13 of 1000, Methods > Study population 6, Methods > Statistical analysis 7, Results 4 of 1000, Discussion 8 of 1200, Discussion > Strengths and limitations 5; no sap in the draft"))
 ```
 
 Each FAIL line names a section and its fault. The first one of a document also gives the counts. `?writeit::writeit_rules` says which words count.

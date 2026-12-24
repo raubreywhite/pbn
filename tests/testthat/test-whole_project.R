@@ -185,6 +185,6 @@ test_that("a project of create_project() runs from the run script to writeit::re
   # The first draft has the sections of the pbn.yml of create_project().
   expect_match(
     found$detail[found$rule == "document_sections"],
-    "^manuscript: Abstract 5 of 250, .*; no sap in the draft$"
+    "^manuscript: Abstract 4 of 250, .*; no sap in the draft$"
   )
 })

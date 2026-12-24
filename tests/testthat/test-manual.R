@@ -340,12 +340,13 @@ test_that("the manual says when to run git init, and names the rules that check 
   )
 })
 
-test_that("the manual says what to do with the two example files of create_project(), and where their analysis has its name", {
+test_that("the manual says what to do with the example files of create_project(), and where their analysis has its name", {
   expect_in_section(
     "Creating a project",
     paste(
-      "Replace the examples `fit_risk_difference.R` and `expect_known.R` with",
-      "your own analysis and checks, and name the analysis in `v001_run.R` and",
+      "Replace the example `fit_risk_difference.R` and the three files",
+      "`expect_known.R`, `expect_null.R` and `expect_confounded.R` with your own",
+      "analysis and checks. Name the analysis in `v001_run.R` and",
       "`manuscript/blocks.R`."
     )
   )
@@ -363,6 +364,8 @@ test_that("the manual says what to do with the two example files of create_proje
     c(
       "v001_functions/fit_risk_difference.R",
       "v001_functions/expect_known.R",
+      "v001_functions/expect_null.R",
+      "v001_functions/expect_confounded.R",
       "v001_run.R",
       "manuscript/blocks.R"
     )

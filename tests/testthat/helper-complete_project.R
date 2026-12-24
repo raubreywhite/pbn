@@ -152,7 +152,10 @@ write_complete_sources <- function(home) {
   write_lines(
     home,
     "../data/d.csv",
-    c("Group,Outcome", paste0(rep(c("a", "b"), each = 10), ",", c(0, 0, 0, 1)))
+    c(
+      "Group,Age,Outcome",
+      paste0(rep(c("a", "b"), each = 10), ",", 41:50, ",", c(0, 0, 0, 1))
+    )
   )
   write_lines(
     home,
@@ -175,6 +178,7 @@ write_complete_sources <- function(home) {
       "  }",
       "  return(data.table::data.table(",
       "    Group = rep(c(\"a\", \"b\"), each = 5),",
+      "    Age = c(40, 50, 60, 50, 50, 40, 50, 60, 45, 55),",
       "    Outcome = c(1, 0, 0, 0, NA, 1, 1, 1, 0, 0)",
       "  ))",
       "}"

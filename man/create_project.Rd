@@ -28,15 +28,17 @@ the folder \code{home}. The project passes \code{\link[=check_all]{check_all()}}
 limits of \code{manuscript.qmd} and \code{sap.qmd} for the rule \code{document_sections} of
 \code{\link[writeit:writeit_rules]{writeit::writeit_rules()}}.
 \item \code{v001_run.R}, the run script. Its data steps are \code{raw}, \code{clean} and
-\code{cohort}, and it has one analysis kind, \code{risk_difference}.
+\code{cohort}. It has the analysis kind \code{risk_difference}, adjusted for age, and the
+control \code{crude}, which is not adjusted.
 \item \verb{v001_functions/}, with \verb{_cfg.R}, the data steps \code{data_raw.R},
 \code{data_clean.R} and \code{data_cohort.R}, the analysis
-\code{fit_risk_difference.R} and the checks \code{expect_known.R}.
+\code{fit_risk_difference.R} and the checks \code{expect_known.R}, \code{expect_null.R} and
+\code{expect_confounded.R}.
 \item \code{manuscript/blocks.R}, with one block with a \code{\link[writeit:figure]{writeit::figure()}} and one
 with a \code{\link[writeit:table_sheet]{writeit::table_sheet()}}, \code{manuscript/formatters.R}, with the
 formatter of the table, and \code{manuscript/display.md}, the display plan.
 \item \code{README.md}, with a title from the name of \code{home}, a section How to run,
-and the arithmetic of the fake scenario.
+and the arithmetic and the truth of each fake scenario.
 \item \code{CHANGELOG.md}, with the section \verb{## v001}.
 \item \code{AGENTS.md}, a copy of
 \code{system.file("templates", "AGENTS.md", package = "pbn")}.
@@ -48,9 +50,15 @@ data in \verb{real/}, from \code{fake_real_data = TRUE}. The same holds for old
 results in \verb{archive/}.
 }
 
-\code{CFG$scenarios} has the scenario \code{real} and the fake scenario \code{known}.
-\code{known} has 10 rows. The step cohort excludes 1, and the difference of the
+\code{CFG$scenarios} has the scenario \code{real} and three fake scenarios:
+\itemize{
+\item \code{known} has 10 rows. The step cohort excludes 1, and the difference of the
 risks is 0.35. \code{expect_known()} checks both numbers.
+\item \code{null} has 100 simulations without a difference of the risks.
+\item \code{confounded} has 100 simulations where age raises the chance of group b and the risk.
+The difference adjusted for age is 0.1. \code{expect_confounded()} checks that the adjusted
+analysis recovers it, and that the crude one does not.
+}
 
 The run script calls \code{pbn::scenarios(CFG, only = setdiff(CFG$scenarios$scenario, "real"))}.
 So a run includes each fake scenario of \code{CFG$scenarios}, and never

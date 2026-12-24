@@ -28,17 +28,28 @@ test_that("a project of create_project() runs from the run script to writeit::re
   home <- file.path(root, "study")
   dir.create(home)
   suppressMessages(create_project(home = home))
-  # A fake scenario with 3 simulations beside those of the template.
+  # The scenario known, and its data in a second one with 3 simulations.
   cfg <- file.path(home, "v001_functions/_cfg.R")
   writeLines(
     c(
       readLines(cfg),
       "CFG$scenarios <- rbind(",
-      "  CFG$scenarios,",
+      "  CFG$scenarios[1:2, ],",
       "  data.frame(scenario = \"known_3\", sims = 3, output = TRUE)",
       ")"
     ),
     cfg
+  )
+  raw <- file.path(home, "v001_functions/data_raw.R")
+  code <- readLines(raw)
+  writeLines(
+    sub(
+      "scenario == \"known\"",
+      "startsWith(scenario, \"known\")",
+      code,
+      fixed = TRUE
+    ),
+    raw
   )
   write_lines(
     home,

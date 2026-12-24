@@ -46,7 +46,7 @@ archive/                   old versions and old work, which no rule reads
 data_describe/             descriptions of the data
 README.md                  what the project is and how to run it
 CHANGELOG.md               the changes of each version
-AGENTS.md                  the pointer to pbn::rules(), and what a person decides
+AGENTS.md                  the pointer to pbn::rules(), and what no rule checks
 .gitignore                 the files that git leaves out
 ```
 
@@ -316,7 +316,9 @@ The kind `crude` has `control = TRUE`, so it runs for the fake scenarios only an
 
 ## The checks of the fake scenarios
 
-Each fake scenario needs a function `expect_<scenario>(results)`. It gets the results of the scenario, with one element for each analysis kind, and returns the assertions on them. `expect_real()` is optional. The section The checks explains these three:
+Each fake scenario needs a function `expect_<scenario>(results)`. It gets the results of the scenario, with one element for each analysis kind, and returns the assertions on them. `expect_real()` is optional. The section The checks explains the three below.
+
+`AGENTS.md` has the rules for the fake scenarios. The reason for them is that a real result has no known answer to compare with. Only fake data can show that a formula is wrong, and only when an assertion can fail:
 
 ```{cat, engine.opts = list(file = file.path(home, "v001_functions", "expect.R"), lang = "r")}
 expect_known <- function(results) {
@@ -345,6 +347,15 @@ expect_confounded <- function(results) {
   )
 }
 ```
+
+### Traps in simulated data
+
+Each of these gives fake data that do not hold what their author planted, or a design that looks better than it is:
+
+- **An effect that is standardised away.** To standardise the outcome after you plant the effect divides the effect by the standard deviation too. Standardise first, and then add the effect.
+- **A share with noise on the logit scale.** With symmetric noise around 0, the mean of `plogis(qlogis(p) + noise)` is `p` only when `p` is 0.5. The reason is that `plogis()` is not linear. Find the intercept that gives the mean `p` with `stats::uniroot()`.
+- **Equal group sizes.** When the outcome varies as much in each group, equal sizes give the smallest standard error for a number of persons. So they can flatter a design whose real groups differ in size. Take the sizes from what you expect in the real data.
+- **Power from a formula with the mean standard error.** A model with a wrong standard error, such as one that ignores clusters, then gives a wrong power. The power is the share of simulations in which the planned test rejects. Do the same in `null`: a share there that is above the level of the test by more than, for example, four Monte Carlo standard errors means that the test rejects too often, and the power is then too high. The spread of the estimates over the simulations shows whether the standard error is right.
 
 ## The figures and the tables
 
@@ -618,6 +629,21 @@ check <- utils::read.csv(file.path(home, "results/v001", "confounded", "check.cs
 stopifnot(nrow(check) == 4, all(check$pass), all(grepl("can detect", check$expected, fixed = TRUE)))
 ```
 
+The limit of the bias is 3.89 Monte Carlo standard errors, a number that pbn fixes before any run. The Monte Carlo standard error is the standard deviation of the estimates, divided by the square root of the number of simulations:
+
+```{r}
+est <- confounded$models$estimate
+mcse <- stats::sd(est) / sqrt(length(est))
+c(bias = mean(est) - 0.5, mcse = mcse, limit = 3.89 * mcse)
+```
+
+```{r, include = FALSE}
+stopifnot(
+  abs(mean(est) - 0.5) < 3.89 * mcse,
+  startsWith(check$expected[1], paste0("|bias| <= ", trimws(formatC(3.89 * mcse, digits = 3, format = "fg")), " (3.89 MCSE)"))
+)
+```
+
 "can detect" is the smallest error that the check finds with a probability of 80% at this number of simulations. A row passes when `observed` is inside the limit in `expected`, and a large "can detect" means that the row passes almost anything.
 
 Give the checks the estimate on the scale where it is near normal: a log odds ratio, with a truth on the log scale. Below 100 simulations, or 137 for the coverage at the level 0.9, each assertion fails with "too few simulations to check". `expect_recovers(coverage = FALSE)` makes no coverage assertion, so 100 simulations are enough, and `x` needs no `lower` and `upper`. `?expect_recovers` gives the formulas, the rule for missing estimates and the probability of a false alarm.
@@ -681,7 +707,7 @@ run_lines <- function(status = 0) {
 }
 ```
 
-Make one small error in the analysis: swap the two branches of the `if` in `fit_models()`. The crude model is then adjusted for `x`, and the adjusted model is crude. Keep a copy of the file first.
+An assertion that never failed shows nothing. So make one small error in the analysis on purpose: swap the two branches of the `if` in `fit_models()`. The crude model is then adjusted for `x`, and the adjusted model is crude. Keep a copy of the file first.
 
 ```{r}
 file <- file.path(home, "v001_functions", "fit_models.R")
@@ -947,7 +973,7 @@ pbn::check_all(home)
 
 The allowed file is now a WARN, and `unknown_path` is OFF. An entry covers its path and each path under it, with or without a final `/`. So `lower_case_names: [adhoc]` allows each finding in `adhoc/` at any depth, and no finding in `adhoc2/`. `initialize_project()` applies `loc_per_file` in the same way to each `.R` file at the top of `v001_functions/`. It stops on a FAIL, so an allowed long file does not stop it. `?check_all` lists the levels, the parameters, and the locked rules that `pbn.yml` cannot change.
 
-`pbn.yml` and its set hold every rule of a project. In the tests of pbn, each rule has a fixture that makes it fail and a fixture that makes it pass. `AGENTS.md` holds no rule. It holds the line that points to `pbn::rules()`, what a person decides, and notes on the project.
+`pbn.yml` and its set hold every rule of `check_all()`. In the tests of pbn, each rule has a fixture that makes it fail and a fixture that makes it pass. `AGENTS.md` holds none of them. It holds the line that points to `pbn::rules()`, and what no rule can check in full, such as what a person decides.
 
 Old versions, and old work that nothing runs, go in the folder `archive/`. No rule reads it, except that `gitexclude_not_tracked` still fails a tracked file with `gitexclude` in its name there.
 
@@ -1026,7 +1052,7 @@ stopifnot(res$status == 0, identical(utils::tail(out, 1), "Verdict: PASS on the 
 
 Run `git init` right after `create_project()`: without a repository, the rules `pbn_yml_committed`, `changelog_with_code` and `gitexclude_not_tracked` pass and check nothing.
 
-Replace the examples `fit_risk_difference.R` and `expect_known.R` with your own analysis and checks, and name the analysis in `v001_run.R` and `manuscript/blocks.R`.
+Replace the example `fit_risk_difference.R` and the three files `expect_known.R`, `expect_null.R` and `expect_confounded.R` with your own analysis and checks. Name the analysis in `v001_run.R` and `manuscript/blocks.R`.
 
 `data_raw()` stops for the scenario `real`, with the message to replace the `stop()` with code that reads the real data. When that code is there, remove the argument `only` of `pbn::scenarios()` in `v001_run.R`. `?create_project` lists each file.
 

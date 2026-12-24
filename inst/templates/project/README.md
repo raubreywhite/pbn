@@ -16,4 +16,6 @@ The draft `mKK` of version vNNN is the folder `manuscript/built/vNNN_mKK/`, from
 
 ## The fake scenarios
 
-- `known` has 10 rows. Group a has 5 rows: 1 with the outcome, 3 without, and 1 with a missing outcome, which the step cohort excludes. Group b has 5 rows: 3 with the outcome and 2 without. The difference of the risks, b minus a, is 3/5 - 1/4 = 0.35.
+- `known` has 10 rows. Group a has 5 rows: 1 with the outcome, 3 without, and 1 with a missing outcome, which the step cohort excludes. Group b has 5 rows: 3 with the outcome and 2 without. The difference of the risks, b minus a, is 3/5 - 1/4 = 0.35. Without the excluded row, the mean age is 50 in both groups, so the adjustment for age leaves 0.35.
+- `null` has 100 simulations of 200 rows. The risk of the outcome is 0.3 in both groups at each age, so the difference is 0.
+- `confounded` has 100 simulations of 200 rows. Age raises the chance of group b and the risk of the outcome. At each age, the risk is 0.1 higher in group b, so the difference adjusted for age is 0.1. The crude difference MUST show a bias.

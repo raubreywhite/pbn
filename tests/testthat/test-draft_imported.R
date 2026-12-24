@@ -102,8 +102,14 @@ imported_project <- function(env = parent.frame()) {
   # The real data differ from the fake real data of this computer.
   writeLines(
     c(
-      "Group,Outcome",
-      paste0(rep(c("a", "b"), each = 10), ",", c(0, 1, 0, 1, 1, 1, 0))[1:20]
+      "Group,Age,Outcome",
+      paste0(
+        rep(c("a", "b"), each = 10),
+        ",",
+        41:50,
+        ",",
+        rep_len(c(0, 1, 0, 1, 1, 1, 0), 20)
+      )
     ),
     file.path(server_data, "d.csv")
   )

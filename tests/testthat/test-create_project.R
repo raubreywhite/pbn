@@ -27,7 +27,9 @@ new_project_files <- c(
   "v001_functions/data_clean.R",
   "v001_functions/data_cohort.R",
   "v001_functions/data_raw.R",
+  "v001_functions/expect_confounded.R",
   "v001_functions/expect_known.R",
+  "v001_functions/expect_null.R",
   "v001_functions/fit_risk_difference.R",
   "v001_run.R"
 )
@@ -108,13 +110,21 @@ test_that("git tracks the real results of a new project and the log beside them,
   expect_setequal(git_in(home, "ls-files"), c(new_project_files, tracked))
 })
 
-test_that("the AGENTS.md template holds the pointer to pbn::rules(), the decisions of a person and notes, and no MUST or SHOULD", {
+test_that("the AGENTS.md template holds the pointer to pbn::rules(), the decisions of a person, the fake scenarios and the empty section of settled decisions, and no MUST or SHOULD", {
   template <- readLines(system.file("templates", "AGENTS.md", package = "pbn"))
   expect_true(any(startsWith(template, agents_rules_sentence)))
   expect_identical(
     grep("^## ", template, value = TRUE),
-    c("## What a person decides", "## Notes")
+    c(
+      "## What a person decides",
+      "## The fake scenarios",
+      "## Data and files",
+      "## The manuscript",
+      "## Settled, do not reopen"
+    )
   )
+  # It stays short.
+  expect_lte(sum(lengths(strsplit(template, "\\s+"))), 900)
   # It names the files and the calls of the layout.
   for (part in c(
     "`manuscript/blocks.R`",
@@ -124,11 +134,17 @@ test_that("the AGENTS.md template holds the pointer to pbn::rules(), the decisio
     "`manuscript/manual/vNNN_mKK_<INITIALS>.docx`",
     "`results/vNNN/real/`",
     "`pbn::make_outputs()`",
-    "`writeit::render_built()`"
+    "`writeit::render_built()`",
+    "`pbn::folder()`",
+    "`git pull`",
+    "`TODO.md`",
+    "`archive/`",
+    "Labels are identifiers",
+    "`output = TRUE` in `CFG$scenarios`"
   )) {
     expect_true(any(grepl(part, template, fixed = TRUE)), label = part)
   }
-  # AGENTS.md holds no rule: the rules are in pbn.yml and its set.
+  # AGENTS.md holds no rule of check_all(): those are in pbn.yml and its set.
   expect_false(any(grepl("\\b(MUST|SHOULD)\\b", template)))
 })
 
@@ -179,8 +195,8 @@ test_that("verify() gives the verdict PASS on a new project without real data, a
     attr(res, "lines"),
     c(
       "verify(v001): v001_run.R ended with status 0.",
-      "check.csv files of this run: 1.",
-      "Scenarios checked: known.",
+      "check.csv files of this run: 3.",
+      "Scenarios checked: confounded, known, null.",
       "Scenarios missing: none.",
       "Failed assertions: 0.",
       "check_all(): 0 FAIL, 0 WARN.",
@@ -196,9 +212,9 @@ test_that("verify() gives the verdict PASS on a new project without real data, a
   expect_identical(
     utils::read.csv(record),
     data.frame(
-      scenario = c("real", "known"),
-      selected = c(FALSE, TRUE),
-      expect = c(FALSE, TRUE)
+      scenario = c("real", "known", "null", "confounded"),
+      selected = c(FALSE, TRUE, TRUE, TRUE),
+      expect = c(FALSE, TRUE, TRUE, TRUE)
     )
   )
   expect_identical(open_findings(project_findings(home)), character(0))
@@ -236,6 +252,51 @@ test_that("verify() gives the verdict PASS on a new project without real data, a
     out,
     fixed = TRUE
   )))
+})
+
+test_that("the fake scenarios of a new project find an analysis without its adjustment, and recover the planted effects without that error", {
+  skip_if_pbn_not_installed()
+  skip_if_not_installed("cohort")
+  home <- local_empty_home()
+  suppressMessages(create_project(home = home))
+  passes <- function() {
+    utils::capture.output(verify_result("v001", home))
+    scenarios <- c("known", "null", "confounded")
+    files <- file.path(home, "results/v001", scenarios, "check.csv")
+    out <- lapply(files, function(f) return(utils::read.csv(f)$pass))
+    return(stats::setNames(out, scenarios))
+  }
+  # In confounded, the last assertion is that the crude control is biased.
+  expect_identical(
+    passes(),
+    list(
+      known = c(TRUE, TRUE),
+      null = c(TRUE, TRUE),
+      confounded = c(TRUE, TRUE, TRUE)
+    )
+  )
+  expect_identical(
+    results_manifest(file.path(
+      home,
+      "results/v001/confounded"
+    ))$estimates_checked,
+    c(risk_difference = "checked")
+  )
+  fit <- file.path(home, "v001_functions/fit_risk_difference.R")
+  writeLines(
+    sub(
+      "outcome ~ group + age",
+      "outcome ~ group",
+      readLines(fit),
+      fixed = TRUE
+    ),
+    fit
+  )
+  wrong <- passes()
+  # known has the same mean age in both groups, so only confounded shows the error.
+  expect_identical(wrong$known, c(TRUE, TRUE))
+  expect_identical(wrong$null, c(TRUE, TRUE))
+  expect_identical(wrong$confounded[1], FALSE)
 })
 
 test_that("new_version freezes the old version, copies it, changes the version of the run script, adds the section of CHANGELOG.md, and the project passes", {

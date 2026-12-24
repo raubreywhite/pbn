@@ -17,15 +17,17 @@
 #'   limits of `manuscript.qmd` and `sap.qmd` for the rule `document_sections` of
 #'   [writeit::writeit_rules()].
 #' - `v001_run.R`, the run script. Its data steps are `raw`, `clean` and
-#'   `cohort`, and it has one analysis kind, `risk_difference`.
+#'   `cohort`. It has the analysis kind `risk_difference`, adjusted for age, and the
+#'   control `crude`, which is not adjusted.
 #' - `v001_functions/`, with `_cfg.R`, the data steps `data_raw.R`,
 #'   `data_clean.R` and `data_cohort.R`, the analysis
-#'   `fit_risk_difference.R` and the checks `expect_known.R`.
+#'   `fit_risk_difference.R` and the checks `expect_known.R`, `expect_null.R` and
+#'   `expect_confounded.R`.
 #' - `manuscript/blocks.R`, with one block with a [writeit::figure()] and one
 #'   with a [writeit::table_sheet()], `manuscript/formatters.R`, with the
 #'   formatter of the table, and `manuscript/display.md`, the display plan.
 #' - `README.md`, with a title from the name of `home`, a section How to run,
-#'   and the arithmetic of the fake scenario.
+#'   and the arithmetic and the truth of each fake scenario.
 #' - `CHANGELOG.md`, with the section `## v001`.
 #' - `AGENTS.md`, a copy of
 #'   `system.file("templates", "AGENTS.md", package = "pbn")`.
@@ -36,9 +38,13 @@
 #'   data in `real/`, from `fake_real_data = TRUE`. The same holds for old
 #'   results in `archive/`.
 #'
-#' `CFG$scenarios` has the scenario `real` and the fake scenario `known`.
-#' `known` has 10 rows. The step cohort excludes 1, and the difference of the
-#' risks is 0.35. `expect_known()` checks both numbers.
+#' `CFG$scenarios` has the scenario `real` and three fake scenarios:
+#' - `known` has 10 rows. The step cohort excludes 1, and the difference of the
+#'   risks is 0.35. `expect_known()` checks both numbers.
+#' - `null` has 100 simulations without a difference of the risks.
+#' - `confounded` has 100 simulations where age raises the chance of group b and the risk.
+#'   The difference adjusted for age is 0.1. `expect_confounded()` checks that the adjusted
+#'   analysis recovers it, and that the crude one does not.
 #'
 #' The run script calls `pbn::scenarios(CFG, only = setdiff(CFG$scenarios$scenario, "real"))`.
 #' So a run includes each fake scenario of `CFG$scenarios`, and never

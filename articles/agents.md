@@ -151,7 +151,7 @@ cat(grep("^FAIL|PASS, ", strsplit(checked$stdout, "\r?\n")[[1]], value = TRUE), 
 #> FAIL  results_current  results/v001/real/results.qs2: these files differ from their md5 in the manifest: v001_functions/data_raw.R. Fix: run vNNN_run.R again.
 #> FAIL  no_environment_variables  v001_functions/data_folder.R: Sys.getenv on line 2. Fix: put the value in CFG, and the folder of data in the argument folders of pbn::initialize_project().
 #> FAIL  no_absolute_paths  v001_functions/data_raw.R:3: "/home/ana/project/data/d.csv". Fix: start a path to data from pbn::folder(), and draw each output with a block of manuscript/blocks.R.
-#> 32 PASS, 0 WARN, 9 FAIL, 17 SKIP, 0 OFF
+#> 34 PASS, 0 WARN, 9 FAIL, 19 SKIP, 0 OFF
 writeLines(raw_code, raw_file)
 unlink(file.path(home, "v001_functions", "data_folder.R"))
 ```
@@ -238,10 +238,10 @@ failed assertion:
 ``` r
 pbn::read_results("v001", scenario = "confounded", home = home)
 #> Error:
-#> ! /tmp/RtmpG37kT6/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpG37kT6/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpG37kT6/pbn_agents/project/results/v001/confounded/results.qs2").
+#> ! /tmp/RtmpV4mmxj/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpV4mmxj/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpV4mmxj/pbn_agents/project/results/v001/confounded/results.qs2").
 pbn::read_results("v001", home = home)
 #> Error:
-#> ! manifest$failed_fake_checks of /tmp/RtmpG37kT6/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpG37kT6/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpG37kT6/pbn_agents/project/results/v001/real/results.qs2").
+#> ! manifest$failed_fake_checks of /tmp/RtmpV4mmxj/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpV4mmxj/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpV4mmxj/pbn_agents/project/results/v001/real/results.qs2").
 ```
 
 [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) also
@@ -316,6 +316,10 @@ Run `pbn::verify("vNNN")` on the newest version before you change anything, so y
 - `fake/` stands in for the real results, and its numbers are fake. It is not one of the fake scenarios, which have planted effects.
 - `vNNN_functions/` holds the analysis only. `manuscript/blocks.R` holds each figure and each table of the paper, and `manuscript/formatters.R` the formatters. In `blocks.R`, a definition that only the drawings use has a name that starts with `draw_`.
 - After a change in `manuscript/`, run `pbn::make_outputs()`. After a change in `vNNN_functions/` or `vNNN_run.R`, run `vNNN_run.R`.
+- To change the number of a figure or a table, run no analysis:
+  1. Change the number in `manuscript/blocks.R`.
+  2. Run `pbn::make_outputs()`.
+  3. Correct the numbers in the `.qmd` files of the draft, also in the captions, and render the draft again.
 - Each draft and each version has a section in `CHANGELOG.md`: `## vNNN_mKK` and `## vNNN`. An old version goes to `archive/`.
 - `manuscript/built/vNNN_mKK/` is one draft. Put its `.qmd` files in `resources/`, and build it with `writeit::render_built()`. The article of writeit tells how: https://www.rwhite.no/writeit/articles/writing-a-manuscript.html.
 ```

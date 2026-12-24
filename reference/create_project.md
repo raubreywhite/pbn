@@ -111,7 +111,7 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_create_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 15 files in /tmp/RtmpXBKo2T/pbn_create_example. The project is at version v001. Run pbn::verify("v001") in that folder.
+#> create_project(): wrote 15 files in /tmp/Rtmp26RHae/pbn_create_example. The project is at version v001. Run pbn::verify("v001") in that folder.
 pbn::check_all(home)
 #> Rules: pbn_2026_12_22, 1 override, 0 allowed paths (pbn.yml)
 #> PASS  run_script_initialises  the newest vNNN_run.R calls pbn::initialize_project() with its own version
@@ -125,6 +125,8 @@ pbn::check_all(home)
 #> SKIP  results_pbn  there is no folder results/v001/<scenario>/ yet
 #> PASS  data_file_times  each data file of the real results of the newest version has the time that it had in the run, or the results hold its md5
 #> PASS  scenario_checks  every results/vNNN/<scenario>/check.csv of the newest version passes
+#> SKIP  estimates_checked  there are no results of a fake scenario
+#> SKIP  fake_displays  there are no results of fake data, as in a clone or after a run of the scenario real alone
 #> PASS  fake_data_names  every output file of a scenario with fake data, and no file elsewhere, has a name that starts with fake_data_
 #> PASS  real_results_are_fake  no real results of the newest version come from fake real data
 #> PASS  real_folder_from_server  in a one-file version, results/vNNN/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 and session_info.txt of pbn::import_blocks()
@@ -144,6 +146,7 @@ pbn::check_all(home)
 #> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
 #> SKIP  draft_names  there is no draft, because there is no folder in manuscript/built/ and no .docx file in manuscript/manual/
 #> SKIP  display_numbering  there is no output file and no manuscript file, so nothing to check
+#> PASS  display_names  names has no set, so no order is checked
 #> SKIP  guidelines_valid  there is no checklist file guidelines/*.yml
 #> SKIP  guidelines_covered  there is no checklist file guidelines/*.yml
 #> SKIP  methods_no_results  there is no label, because no entry results/* matches ^(v[0-9]{3})$, so there are no block values
@@ -156,6 +159,7 @@ pbn::check_all(home)
 #> SKIP  no_list_lines  there is no .md file of the newest draft, so there is no text to check
 #> SKIP  no_internal_names  there is no .md file of the newest draft, so there is no text to check
 #> SKIP  cross_references_found  there is no .md file of the newest draft, so there is no cross-reference to check
+#> SKIP  pointers_kept  there is no .md file of the newest draft, so there is no pointer to check
 #> PASS  rule_set_pinned  each package of the rule set is installed at its minimum version or newer
 #> PASS  lower_case_names  no capital letter in a name
 #> PASS  frozen_versions_unchanged  every version but the newest has a vNNN.frozen.md5, and no file of a frozen version or draft changed
@@ -168,7 +172,7 @@ pbn::check_all(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 30 PASS, 0 WARN, 0 FAIL, 24 SKIP, 0 OFF
+#> 31 PASS, 0 WARN, 0 FAIL, 27 SKIP, 0 OFF
 
 unlink(home, recursive = TRUE)
 ```

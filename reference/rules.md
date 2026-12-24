@@ -68,6 +68,8 @@ pbn::rules(home)
 #> results_pbn (FAIL): in every results/vNNN/<scenario>/ of the newest version, the results files pass the checks of pbn, and come from the run script, the files of the functions folder and the data files that are there now
 #> data_file_times (WARN): each data file of the real results of the newest version has the time that it had in the run, or the results hold its md5
 #> scenario_checks (FAIL): every results/vNNN/<scenario>/check.csv of the newest version passes
+#> estimates_checked (FAIL): for each analysis kind without control = TRUE, an assertion of a fake scenario fails when the numbers of the kind change, or pbn.yml has a written reason
+#> fake_displays (FAIL): when manuscript/blocks.R declares a figure or a table, the newest version has the output of one scenario or more with fake data
 #> fake_data_names (FAIL): every output file of a scenario with fake data, and no file elsewhere, has a name that starts with fake_data_
 #> real_results_are_fake (WARN): no real results of the newest version come from fake real data
 #> real_folder_from_server (FAIL): in a one-file version, results/vNNN/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 and session_info.txt of pbn::import_blocks()
@@ -88,7 +90,8 @@ pbn::rules(home)
 #> draft_is_real (WARN): the newest draft has no fake values
 #> built_reads_own_version (FAIL): each .qs2 file that the sources of the newest draft folder manuscript/built/{version} name is the blocks file of its record
 #> draft_names (FAIL): each folder of manuscript/built and each .docx file of manuscript/manual has a name that matches its pattern
-#> display_numbering (FAIL): every output name and sheet name has a number or nonum_, and the manuscript cites each series in the order 1, 2, 3
+#> display_numbering (FAIL): every output name has a number or is a nonum_ file that is no workbook, every sheet name has a number, and the manuscript cites each series in the order 1, 2, 3
+#> display_names (FAIL): the names of each set have one order in each table
 #> guidelines_valid (FAIL): each guidelines/*.yml follows the checklist schema
 #> guidelines_covered (WARN): each result item of guidelines/*.yml has a block, and each item of a block is in guidelines/*.yml
 #> methods_no_results (FAIL): the Methods section of the manuscript holds no interval, no p-value, no number with three or more significant digits and no number with a number in brackets of a block
@@ -101,6 +104,7 @@ pbn::rules(home)
 #> no_list_lines (FAIL): no line of the main text of the .md files of the newest draft is a list line, outside the sections of lists_under
 #> no_internal_names (FAIL): no line of the .md files of the newest draft, outside the reference section, holds an internal name
 #> cross_references_found (FAIL): each pointer of the .md files of the newest draft names an item with a caption or a heading
+#> pointers_kept (FAIL): each pointer names the same display as in the draft before
 #> 
 #> Rules of checkit:
 #> rule_set_pinned (FAIL): each package of the rule set is installed at its minimum version or newer

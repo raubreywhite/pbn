@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.9</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,6 +49,16 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2027.1.10" id="pbn-2027110">pbn 2027.1.10<a class="anchor" aria-label="anchor" href="#pbn-2027110"></a></h2>
+<ul><li>New rule <code>estimates_checked</code>, at <code>fail</code>. It fails an analysis kind whose numbers no assertion of a fake scenario checks, unless <code>without_check</code> in <code>pbn.yml</code> gives a written reason. <code><a href="../reference/save_results.html">save_results()</a></code> tests the assertions and records the result in the manifest, see <code><a href="../reference/save_results.html">?save_results</a></code>. The rule gives SKIP while the results of one fake scenario or more come from an older pbn.</li>
+<li>New rule <code>fake_displays</code>, at <code>fail</code>. It fails a version whose blocks declare a figure or a table when no results folder of fake data has output. The folder <code>fake/</code> of a one-file version counts. The set has 18 rules of pbn and 28 rules of writeit, and <code><a href="../reference/rules.html">rules()</a></code> prints 58.</li>
+<li>pbn needs writeit 2027.1.3. A table sheet now has a name after its number, such as <code>tab_1_effect</code>, and <code>tab_1</code> stops. Give each table a name in <code>manuscript/blocks.R</code> and in the <code>.qmd</code> files of the draft. Then run <code><a href="../reference/make_outputs.html">pbn::make_outputs()</a></code>, and render the draft. No run of the analysis is necessary.</li>
+<li>The rules <code>display_names</code> and <code>pointers_kept</code> of writeit join the set, at <code>fail</code>. Without a list of names in <code>pbn.yml</code>, <code>display_names</code> finds nothing. With one draft, <code>pointers_kept</code> gives SKIP.</li>
+<li>
+<code>manifest$packages</code> keeps the packages that only the data code loads when the data comes from the cache. Before, a second run lost them.</li>
+<li>The manual and <code>AGENTS.md</code> of a new project give the steps for a new number of a figure or a table. They need no run of the analysis.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2027.1.9" id="pbn-202719">pbn 2027.1.9<a class="anchor" aria-label="anchor" href="#pbn-202719"></a></h2>
 <ul><li>Behaviour change: the words of a heading do not count for a word limit of <code>document_sections</code>. An abstract of 250 words passes <code>max: 250</code>. The manual and the comment in the <code>pbn.yml</code> of a new project say so.</li>

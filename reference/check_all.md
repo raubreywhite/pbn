@@ -24,13 +24,13 @@ Invisibly, a data.frame of the findings with the columns `rule`,
 
 ## Details
 
-It runs the 16 rules of pbn below, then the 26 rules of
+It runs the 18 rules of pbn below, then the 28 rules of
 [`writeit::writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.html),
 then the 12 rules of
 [`checkit::general_rules()`](https://www.rwhite.no/checkit/reference/general_rules.html),
 each rule once. The help pages of writeit and checkit give the details
 of their rules.
-[`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints all 54
+[`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints all 58
 rules.
 
 The first line names the rule set of `pbn.yml`, and counts its changes
@@ -179,6 +179,34 @@ draft shows.
   value of `pass` that is not `TRUE`, no assertion, or no column `pass`
   that R can read.
 
+- `estimates_checked` (FAIL): for an analysis kind without
+  `control = TRUE`, no assertion of a fake scenario fails when
+  [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
+  changes the numbers of the kind. One scenario that checks it is
+  enough. The section The test of the assertions of
+  [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
+  describes the test.
+
+  - The parameter `without_check` is a map from a kind to the written
+    reason why no assertion checks it. An empty reason stops
+    `check_all()`. A kind that the newest version does not have fails,
+    also when there are real results only.
+
+  - The rule gives SKIP without results of a fake scenario, and when an
+    older pbn made the results of one or more. For a kind that no
+    scenario checks, it also gives SKIP when an assertion of a scenario
+    failed.
+
+- `fake_displays` (FAIL): `manuscript/blocks.R` declares a figure or a
+  table, and no results folder of fake data has an `output/` of
+  [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md).
+  The folder `fake/` of a one-file version counts. `drawings_current`
+  checks that the output is complete and new. The rule gives SKIP
+  without results of fake data. A clone and a run of the scenario `real`
+  alone look the same here.
+  [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) fails such
+  a run when a fake scenario has its `expect_` function.
+
 - `fake_data_names` (FAIL, locked): in
   `results/vNNN/<scenario>/output/`, the name of a file of fake values
   does not start with `fake_data_`. Any other file with such a name
@@ -240,6 +268,9 @@ gives the details. This `pbn.yml` uses each key:
     rules:
       cyclomatic_complexity: {limit: 25}
       unknown_path: off
+      estimates_checked:
+        without_check:
+          table1: "It describes the cohort, and holds no estimate."
     allow:
       lower_case_names: [adhoc/Old_notes.txt, adhoc/Drafts/]
     ignore: [old_work/]
@@ -290,6 +321,8 @@ found <- pbn::check_all(home)
 #> SKIP  results_pbn  there is no folder results/v001/<scenario>/ yet
 #> PASS  data_file_times  each data file of the real results of the newest version has the time that it had in the run, or the results hold its md5
 #> PASS  scenario_checks  every results/vNNN/<scenario>/check.csv of the newest version passes
+#> SKIP  estimates_checked  there are no results of a fake scenario
+#> SKIP  fake_displays  manuscript/blocks.R declares no figure and no table
 #> PASS  fake_data_names  every output file of a scenario with fake data, and no file elsewhere, has a name that starts with fake_data_
 #> PASS  real_results_are_fake  no real results of the newest version come from fake real data
 #> PASS  real_folder_from_server  in a one-file version, results/vNNN/real/ of the newest version holds only export_blocks.txt and the blocks.qs2 and session_info.txt of pbn::import_blocks()
@@ -309,6 +342,7 @@ found <- pbn::check_all(home)
 #> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
 #> SKIP  draft_names  there is no draft, because there is no folder in manuscript/built/ and no .docx file in manuscript/manual/
 #> SKIP  display_numbering  there is no output file and no manuscript file, so nothing to check
+#> PASS  display_names  names has no set, so no order is checked
 #> SKIP  guidelines_valid  there is no checklist file guidelines/*.yml
 #> SKIP  guidelines_covered  there is no checklist file guidelines/*.yml
 #> SKIP  methods_no_results  there is no label, because no entry results/* matches ^(v[0-9]{3})$, so there are no block values
@@ -321,6 +355,7 @@ found <- pbn::check_all(home)
 #> SKIP  no_list_lines  there is no .md file of the newest draft, so there is no text to check
 #> SKIP  no_internal_names  there is no .md file of the newest draft, so there is no text to check
 #> SKIP  cross_references_found  there is no .md file of the newest draft, so there is no cross-reference to check
+#> SKIP  pointers_kept  there is no .md file of the newest draft, so there is no pointer to check
 #> PASS  rule_set_pinned  each package of the rule set is installed at its minimum version or newer
 #> PASS  lower_case_names  no capital letter in a name
 #> PASS  frozen_versions_unchanged  every version but the newest has a vNNN.frozen.md5, and no file of a frozen version or draft changed
@@ -333,11 +368,11 @@ found <- pbn::check_all(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 31 PASS, 0 WARN, 0 FAIL, 23 SKIP, 0 OFF
+#> 32 PASS, 0 WARN, 0 FAIL, 26 SKIP, 0 OFF
 table(found$status)
 #> 
 #> PASS SKIP 
-#>   31   23 
+#>   32   26 
 
 unlink(home, recursive = TRUE)
 ```

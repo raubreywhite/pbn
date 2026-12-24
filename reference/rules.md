@@ -86,6 +86,8 @@ pbn::rules(home)
 #> draft_current (FAIL): the newest draft is not older than the values and the code of the blocks
 #> drawings_current (FAIL): every figure and table in results/vNNN/<scenario>/output/ of the newest version is one of a block, and is not older than its values and its code
 #> image_paths (FAIL): each image of the newest draft is a file at the top of the draft
+#> word_pages (FAIL): the pages of the newest draft have no fault
+#> word_pages_font (WARN): no finding of word_pages depends on a font that this computer does not have
 #> real_values_used (FAIL): the newest draft has no fake values while real values of its version exist
 #> draft_is_real (WARN): the newest draft has no fake values
 #> built_reads_own_version (FAIL): each .qs2 file that the sources of the newest draft folder manuscript/built/{version} name is the blocks file of its record

@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -268,7 +268,7 @@ absolute path. It also adds its own version of
 <span><span class="co">#&gt; FAIL  results_current  results/v001/real/results.qs2: these files differ from their md5 in the manifest: v001_functions/data_raw.R. Fix: run vNNN_run.R again.</span></span>
 <span><span class="co">#&gt; FAIL  no_environment_variables  v001_functions/data_folder.R: Sys.getenv on line 2. Fix: put the value in CFG, and the folder of data in the argument folders of pbn::initialize_project().</span></span>
 <span><span class="co">#&gt; FAIL  no_absolute_paths  v001_functions/data_raw.R:3: "/home/ana/project/data/d.csv". Fix: start a path to data from pbn::folder(), and draw each output with a block of manuscript/blocks.R.</span></span>
-<span><span class="co">#&gt; 34 PASS, 0 WARN, 9 FAIL, 19 SKIP, 0 OFF</span></span>
+<span><span class="co">#&gt; 34 PASS, 0 WARN, 9 FAIL, 21 SKIP, 0 OFF</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="va">raw_code</span>, <span class="va">raw_file</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"v001_functions"</span>, <span class="st">"data_folder.R"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Each finding names the rule, the file, the line where one applies,
@@ -340,10 +340,10 @@ a fake scenario with a failed assertion:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="../reference/read_results.html">read_results</a></span><span class="op">(</span><span class="st">"v001"</span>, scenario <span class="op">=</span> <span class="st">"confounded"</span>, home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> /tmp/RtmpV4mmxj/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpV4mmxj/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpV4mmxj/pbn_agents/project/results/v001/confounded/results.qs2").</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> /tmp/RtmpjOrKci/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpjOrKci/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpjOrKci/pbn_agents/project/results/v001/confounded/results.qs2").</span></span>
 <span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="../reference/read_results.html">read_results</a></span><span class="op">(</span><span class="st">"v001"</span>, home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> manifest$failed_fake_checks of /tmp/RtmpV4mmxj/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpV4mmxj/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpV4mmxj/pbn_agents/project/results/v001/real/results.qs2").</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> manifest$failed_fake_checks of /tmp/RtmpjOrKci/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpjOrKci/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpjOrKci/pbn_agents/project/results/v001/real/results.qs2").</span></span></code></pre></div>
 <p><code><a href="../reference/check_all.html">check_all()</a></code> also fails the project. The run stopped
 before it wrote the blocks, so <code>check_blocks</code> fails too:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">

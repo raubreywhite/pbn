@@ -120,7 +120,7 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_new_version_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 15 files in /tmp/Rtmp26RHae/pbn_new_version_example. The project is at version v001. Run pbn::verify("v001") in that folder.
+#> create_project(): wrote 15 files in /tmp/RtmprHAo6P/pbn_new_version_example. The project is at version v001. Run pbn::verify("v001") in that folder.
 pbn::new_version("v001", home = home)
 #> new_version(): v001 is now frozen in v001.frozen.md5. Wrote v002_run.R and v002_functions/. Added the section ## v002 to CHANGELOG.md.
 pbn::check_all(home)
@@ -152,6 +152,8 @@ pbn::check_all(home)
 #> SKIP  draft_current  there is no draft
 #> SKIP  drawings_current  there is no folder results/v002/<scenario>/ yet
 #> SKIP  image_paths  there is no draft
+#> SKIP  word_pages  there is no draft
+#> SKIP  word_pages_font  there is no draft
 #> SKIP  real_values_used  there is no draft
 #> SKIP  draft_is_real  there is no draft
 #> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
@@ -183,7 +185,7 @@ pbn::check_all(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 31 PASS, 0 WARN, 0 FAIL, 27 SKIP, 0 OFF
+#> 31 PASS, 0 WARN, 0 FAIL, 29 SKIP, 0 OFF
 
 unlink(home, recursive = TRUE)
 ```

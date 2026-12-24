@@ -24,13 +24,13 @@ Invisibly, a data.frame of the findings with the columns `rule`,
 
 ## Details
 
-It runs the 18 rules of pbn below, then the 28 rules of
+It runs the 18 rules of pbn below, then the 30 rules of
 [`writeit::writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.html),
 then the 12 rules of
 [`checkit::general_rules()`](https://www.rwhite.no/checkit/reference/general_rules.html),
 each rule once. The help pages of writeit and checkit give the details
 of their rules.
-[`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints all 58
+[`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints all 60
 rules.
 
 The first line names the rule set of `pbn.yml`, and counts its changes
@@ -337,6 +337,8 @@ found <- pbn::check_all(home)
 #> SKIP  draft_current  there is no draft
 #> SKIP  drawings_current  there is no folder results/v001/<scenario>/ yet
 #> SKIP  image_paths  there is no draft
+#> SKIP  word_pages  there is no draft
+#> SKIP  word_pages_font  there is no draft
 #> SKIP  real_values_used  there is no draft
 #> SKIP  draft_is_real  there is no draft
 #> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
@@ -368,11 +370,11 @@ found <- pbn::check_all(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 32 PASS, 0 WARN, 0 FAIL, 26 SKIP, 0 OFF
+#> 32 PASS, 0 WARN, 0 FAIL, 28 SKIP, 0 OFF
 table(found$status)
 #> 
 #> PASS SKIP 
-#>   32   26 
+#>   32   28 
 
 unlink(home, recursive = TRUE)
 ```

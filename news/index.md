@@ -1,5 +1,20 @@
 # Changelog
 
+## pbn 2027.1.11
+
+- pbn needs writeit 2027.1.5. Its rules `word_pages`, at `fail`, and
+  `word_pages_font`, at `warn`, join the set. They read the pages of
+  each Word file of the newest draft in LibreOffice, and give SKIP
+  without LibreOffice and poppler-utils. The set has 30 rules of writeit
+  now, and [`rules()`](https://www.rwhite.no/pbn/reference/rules.md)
+  prints 60.
+- `render_built()` starts a new page between two displays that follow
+  each other. A draft of an older writeit with two of them on one page
+  fails `word_pages`. Render it again, in a new folder when it is
+  frozen.
+- `no_list_lines` passes a list in `sap.md`, the statistical analysis
+  plan.
+
 ## pbn 2027.1.10
 
 - New rule `estimates_checked`, at `fail`. It fails an analysis kind

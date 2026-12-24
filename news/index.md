@@ -1,5 +1,20 @@
 # Changelog
 
+## pbn 2027.1.12
+
+- The `AGENTS.md` of a new project has a section on the fake scenarios:
+  which ones to start with, where an expected value comes from, and how
+  to set a limit. It also says how to handle data, where to write what,
+  and that labels are identifiers. An empty section at its end is for
+  settled decisions. A project that exists keeps its file: copy the
+  sections by hand.
+- [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  writes the fake scenarios `known`, `null` and `confounded`, and the
+  control `crude`. Its example analysis adjusts for age. Before, it
+  wrote `known` only.
+- The manual computes one limit from the Monte Carlo standard error, and
+  has a section on four traps in simulated data.
+
 ## pbn 2027.1.11
 
 - pbn needs writeit 2027.1.5. Its rules `word_pages`, at `fail`, and

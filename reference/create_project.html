@@ -11,7 +11,7 @@ verify() gives a PASS on the fake scenarios without the real data."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.11</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.12</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,15 +89,17 @@ for <code><a href="initialize_project.html">initialize_project()</a></code>. The
 limits of <code>manuscript.qmd</code> and <code>sap.qmd</code> for the rule <code>document_sections</code> of
 <code><a href="https://www.rwhite.no/writeit/reference/writeit_rules.html" class="external-link">writeit::writeit_rules()</a></code>.</p></li>
 <li><p><code>v001_run.R</code>, the run script. Its data steps are <code>raw</code>, <code>clean</code> and
-<code>cohort</code>, and it has one analysis kind, <code>risk_difference</code>.</p></li>
+<code>cohort</code>. It has the analysis kind <code>risk_difference</code>, adjusted for age, and the
+control <code>crude</code>, which is not adjusted.</p></li>
 <li><p><code>v001_functions/</code>, with <code>_cfg.R</code>, the data steps <code>data_raw.R</code>,
 <code>data_clean.R</code> and <code>data_cohort.R</code>, the analysis
-<code>fit_risk_difference.R</code> and the checks <code>expect_known.R</code>.</p></li>
+<code>fit_risk_difference.R</code> and the checks <code>expect_known.R</code>, <code>expect_null.R</code> and
+<code>expect_confounded.R</code>.</p></li>
 <li><p><code>manuscript/blocks.R</code>, with one block with a <code><a href="https://www.rwhite.no/writeit/reference/figure.html" class="external-link">writeit::figure()</a></code> and one
 with a <code><a href="https://www.rwhite.no/writeit/reference/table_sheet.html" class="external-link">writeit::table_sheet()</a></code>, <code>manuscript/formatters.R</code>, with the
 formatter of the table, and <code>manuscript/display.md</code>, the display plan.</p></li>
 <li><p><code>README.md</code>, with a title from the name of <code>home</code>, a section How to run,
-and the arithmetic of the fake scenario.</p></li>
+and the arithmetic and the truth of each fake scenario.</p></li>
 <li><p><code>CHANGELOG.md</code>, with the section <code>## v001</code>.</p></li>
 <li><p><code>AGENTS.md</code>, a copy of
 <code>system.file("templates", "AGENTS.md", package = "pbn")</code>.</p></li>
@@ -107,10 +109,13 @@ result of a fake scenario, and none in <code>fake/</code> of a one-file project.
 tracks <code>run.md</code> and <code>scenarios.csv</code> of each version. It also tracks fake
 data in <code>real/</code>, from <code>fake_real_data = TRUE</code>. The same holds for old
 results in <code>archive/</code>.</p></li>
-</ul><p><code>CFG$scenarios</code> has the scenario <code>real</code> and the fake scenario <code>known</code>.
-<code>known</code> has 10 rows. The step cohort excludes 1, and the difference of the
-risks is 0.35. <code>expect_known()</code> checks both numbers.</p>
-<p>The run script calls <code>pbn::scenarios(CFG, only = setdiff(CFG$scenarios$scenario, "real"))</code>.
+</ul><p><code>CFG$scenarios</code> has the scenario <code>real</code> and three fake scenarios:</p><ul><li><p><code>known</code> has 10 rows. The step cohort excludes 1, and the difference of the
+risks is 0.35. <code>expect_known()</code> checks both numbers.</p></li>
+<li><p><code>null</code> has 100 simulations without a difference of the risks.</p></li>
+<li><p><code>confounded</code> has 100 simulations where age raises the chance of group b and the risk.
+The difference adjusted for age is 0.1. <code>expect_confounded()</code> checks that the adjusted
+analysis recovers it, and that the crude one does not.</p></li>
+</ul><p>The run script calls <code>pbn::scenarios(CFG, only = setdiff(CFG$scenarios$scenario, "real"))</code>.
 So a run includes each fake scenario of <code>CFG$scenarios</code>, and never
 <code>real</code>. That is why <code>verify("v001")</code> gives a PASS on a computer without
 the real data. Its verdict line then says that the PASS covers the fake
@@ -143,7 +148,7 @@ folder that the call created. So a second call can start again.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">home</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"pbn_create_example"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu">create_project</span><span class="op">(</span>home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> create_project(): wrote 15 files in /tmp/RtmprHAo6P/pbn_create_example. The project is at version v001. Run pbn::verify("v001") in that folder.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> create_project(): wrote 17 files in /tmp/RtmpJ4xJOK/pbn_create_example. The project is at version v001. Run pbn::verify("v001") in that folder.</span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="check_all.html">check_all</a></span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rules: pbn_2026_12_22, 1 override, 0 allowed paths (pbn.yml)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  run_script_initialises  the newest vNNN_run.R calls pbn::initialize_project() with its own version</span>

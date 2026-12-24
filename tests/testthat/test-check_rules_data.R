@@ -21,8 +21,8 @@ data_project <- function(one_file = FALSE, env = parent.frame()) {
 }
 
 # The rows of `rule` for the project `p` that are not a PASS: status and detail.
-data_rows <- function(p, rule) {
-  found <- rows_of(p$home, rule)
+data_findings <- function(p, rule) {
+  found <- rule_findings(p$home, rule)
   return(found[found$status != "PASS", c("status", "path", "detail")])
 }
 
@@ -82,24 +82,24 @@ changed_text <- function(folder, name = "d.csv") {
 
 test_that("results_pbn fails the real results after a data file got another size, and no other rule needs a run", {
   p <- data_project()
-  expect_identical(nrow(data_rows(p, "results_pbn")), 0L)
-  expect_identical(nrow(data_rows(p, "data_file_times")), 0L)
+  expect_identical(nrow(data_findings(p, "results_pbn")), 0L)
+  expect_identical(nrow(data_findings(p, "data_file_times")), 0L)
   time <- file.mtime(data_file(p))
   cat("\"b\",0,7,1\n", file = data_file(p), append = TRUE)
   # The size decides, also when a tool set the time back.
   Sys.setFileTime(data_file(p), time)
-  found <- data_rows(p, "results_pbn")
+  found <- data_findings(p, "results_pbn")
   expect_identical(found$status, "FAIL")
   expect_identical(found$path, "results/v001/real/results.qs2")
   expect_identical(found$detail, changed_text("real"))
-  expect_identical(nrow(data_rows(p, "data_file_times")), 0L)
+  expect_identical(nrow(data_findings(p, "data_file_times")), 0L)
 })
 
 test_that("results_pbn compares the fake data of a one-file project with fake/", {
   p <- data_project(one_file = TRUE)
-  expect_identical(nrow(data_rows(p, "results_pbn")), 0L)
+  expect_identical(nrow(data_findings(p, "results_pbn")), 0L)
   cat("\"b\",0,7,1\n", file = data_file(p), append = TRUE)
-  expect_identical(data_rows(p, "results_pbn")$detail, changed_text("fake"))
+  expect_identical(data_findings(p, "results_pbn")$detail, changed_text("fake"))
 })
 
 test_that("run_plan() records the md5 of each data file once for a run with real, and none for a run without it", {
@@ -129,26 +129,29 @@ test_that("results_pbn fails other content with the same size and another time, 
     md5_of(file.path(p$data_default, c("codes.csv", "d.csv")))
   )
   # Without another time, check_all() reads no data file.
-  expect_identical(hashed_by(rows_of(p$home, "results_pbn")), character(0))
+  expect_identical(
+    hashed_by(rule_findings(p$home, "results_pbn")),
+    character(0)
+  )
   Sys.setFileTime(data_file(p), file.mtime(data_file(p)) + 60)
-  expect_identical(nrow(data_rows(p, "results_pbn")), 0L)
-  expect_identical(nrow(data_rows(p, "data_file_times")), 0L)
+  expect_identical(nrow(data_findings(p, "results_pbn")), 0L)
+  expect_identical(nrow(data_findings(p, "data_file_times")), 0L)
   # check_all() reads the file once, for all its rules.
   expect_identical(hashed_by(project_findings(p$home)), "d.csv")
   change_content(p)
-  found <- data_rows(p, "results_pbn")
+  found <- data_findings(p, "results_pbn")
   expect_identical(found$status, "FAIL")
   expect_identical(found$detail, changed_text("real"))
-  expect_identical(nrow(data_rows(p, "data_file_times")), 0L)
+  expect_identical(nrow(data_findings(p, "data_file_times")), 0L)
 })
 
 test_that("results_current passes real results with the md5 of data files, fails a changed function, and leaves a data file to results_pbn", {
   p <- data_project()
-  row <- function() return(rows_of(p$home, "results_current"))
+  row <- function() return(rule_findings(p$home, "results_current"))
   expect_identical(row()$status, "PASS")
   change_content(p)
   expect_identical(row()$status, "PASS")
-  expect_identical(data_rows(p, "results_pbn")$status, "FAIL")
+  expect_identical(data_findings(p, "results_pbn")$status, "FAIL")
   cat(
     "# a change\n",
     file = file.path(p$home, "v001_functions/double_it.R"),
@@ -196,7 +199,7 @@ test_that("data_file_times warns on another time with the same size when the res
   for (name in c("d.csv", "codes.csv")) {
     Sys.setFileTime(data_file(p, name), file.mtime(data_file(p, name)) + 60)
   }
-  found <- data_rows(p, "data_file_times")
+  found <- data_findings(p, "data_file_times")
   expect_identical(found$status, "WARN")
   expect_identical(
     found$detail,
@@ -209,16 +212,16 @@ test_that("data_file_times warns on another time with the same size when the res
       )
     )
   )
-  expect_identical(nrow(data_rows(p, "results_pbn")), 0L)
+  expect_identical(nrow(data_findings(p, "results_pbn")), 0L)
   # The size of the other file changes too, so one file is left.
   cat("1,x\n", file = data_file(p, "codes.csv"), append = TRUE)
   expect_match(
-    data_rows(p, "data_file_times")$detail,
+    data_findings(p, "data_file_times")$detail,
     "the data file main/d.csv got another time after",
     fixed = TRUE
   )
   expect_identical(
-    data_rows(p, "results_pbn")$detail,
+    data_findings(p, "results_pbn")$detail,
     changed_text("real", "codes.csv")
   )
 })
@@ -249,12 +252,12 @@ test_that("each file has its own md5 in the manifest, and one with NA keeps the 
 test_that("a folder that is absent gives no finding, and the PASS line names it; a file that went from a folder that is there fails", {
   p <- data_project()
   file.remove(data_file(p))
-  expect_identical(data_rows(p, "results_pbn")$detail, changed_text("real"))
+  expect_identical(data_findings(p, "results_pbn")$detail, changed_text("real"))
   # An empty folder.
   file.remove(data_file(p, "codes.csv"))
   absent <- function() {
     for (rule in c("results_pbn", "data_file_times")) {
-      row <- rows_of(p$home, rule)
+      row <- rule_findings(p$home, rule)
       expect_identical(row$status, "PASS")
       expect_match(row$detail, "\\(absent: main\\)$")
     }
@@ -282,11 +285,11 @@ test_that("a computed path of one folder hides no change in the others", {
     fixed = TRUE
   )
   writeLines(lines, script)
-  absent <- rows_of(p$home, "data_file_times")
+  absent <- rule_findings(p$home, "data_file_times")
   expect_match(absent$detail, "\\(absent: lookup\\)$")
   cat("x\n", file = data_file(p), append = TRUE)
   cat("x\n", file = file.path(lookup, "codes.csv"), append = TRUE)
-  details <- data_rows(p, "results_pbn")$detail
+  details <- data_findings(p, "results_pbn")$detail
   expect_true(changed_text("real") %in% details)
   expect_false(any(grepl("codes.csv", details, fixed = TRUE)))
 })
@@ -318,7 +321,7 @@ test_that("a clone with the placeholders of a data folder gives no finding for t
   file.remove(data_file(p))
   absent <- function(p) {
     for (rule in c("results_pbn", "data_file_times")) {
-      row <- rows_of(p$home, rule)
+      row <- rule_findings(p$home, rule)
       expect_identical(row$status, "PASS")
       expect_match(row$detail, "\\(absent: main\\)$")
     }
@@ -332,7 +335,7 @@ test_that("a clone with the placeholders of a data folder gives no finding for t
     recorded(q),
     c("main/.gitkeep", "main/README.md", "main/d.csv")
   )
-  expect_identical(nrow(data_rows(q, "results_pbn")), 0L)
+  expect_identical(nrow(data_findings(q, "results_pbn")), 0L)
   file.remove(data_file(q))
   absent(q)
 })
@@ -349,17 +352,17 @@ test_that("a clone compares each data file that is there: a tracked file with an
   # With the old time, so the size decides alone.
   Sys.setFileTime(file, time)
   expect_identical(
-    data_rows(p, "results_pbn")$detail,
+    data_findings(p, "results_pbn")$detail,
     changed_text("real", "README.md")
   )
   # The old content with another time, and then other content of the same size.
   writeBin(bytes, file)
   Sys.setFileTime(file, time + 60)
-  expect_identical(nrow(data_rows(p, "results_pbn")), 0L)
-  expect_identical(nrow(data_rows(p, "data_file_times")), 0L)
+  expect_identical(nrow(data_findings(p, "results_pbn")), 0L)
+  expect_identical(nrow(data_findings(p, "data_file_times")), 0L)
   change_content(p, "README.md")
   expect_identical(
-    data_rows(p, "results_pbn")$detail,
+    data_findings(p, "results_pbn")$detail,
     changed_text("real", "README.md")
   )
 })
@@ -374,16 +377,16 @@ test_that("a clone of older results warns on a tracked file with another time, a
     return(Sys.setFileTime(file, file.mtime(file) + 60))
   }
   later(".gitkeep")
-  row <- rows_of(p$home, "data_file_times")
+  row <- rule_findings(p$home, "data_file_times")
   expect_identical(row$status, "PASS")
   expect_match(row$detail, "\\(absent: main\\)$")
   later("README.md")
   expect_match(
-    data_rows(p, "data_file_times")$detail,
+    data_findings(p, "data_file_times")$detail,
     "the data file main/README.md got another time after",
     fixed = TRUE
   )
-  expect_identical(nrow(data_rows(p, "results_pbn")), 0L)
+  expect_identical(nrow(data_findings(p, "results_pbn")), 0L)
   # The folder with its data, so that .gitkeep is no placeholder of a clone.
   q <- local_project()
   file.create(data_file(q, ".gitkeep"))
@@ -391,7 +394,7 @@ test_that("a clone of older results warns on a tracked file with another time, a
   as_older_results(q)
   file <- data_file(q, ".gitkeep")
   Sys.setFileTime(file, file.mtime(file) + 60)
-  expect_identical(nrow(data_rows(q, "data_file_times")), 0L)
+  expect_identical(nrow(data_findings(q, "data_file_times")), 0L)
 })
 
 test_that("a data file that R cannot read stops no run, has NA as its md5, and later keeps the warning", {
@@ -409,11 +412,11 @@ test_that("a data file that R cannot read stops no run, has NA as its md5, and l
   expect_identical(recorded$md5, c(NA, md5_of(data_file(p))))
   Sys.setFileTime(data_file(p, "codes.csv"), Sys.time() + 60)
   expect_match(
-    data_rows(p, "data_file_times")$detail,
+    data_findings(p, "data_file_times")$detail,
     "the data file main/codes.csv got another time after",
     fixed = TRUE
   )
-  expect_identical(nrow(data_rows(p, "results_pbn")), 0L)
+  expect_identical(nrow(data_findings(p, "results_pbn")), 0L)
 })
 
 test_that("a data file with an md5 that R cannot read now is not changed: results_pbn passes, and data_file_times warns", {
@@ -429,9 +432,9 @@ test_that("a data file with an md5 that R cannot read now is not changed: result
       hash_files = function(files) return(rep(NA_character_, length(files)))
     )
   }
-  expect_no_warning(changed <- data_rows(p, "results_pbn"))
+  expect_no_warning(changed <- data_findings(p, "results_pbn"))
   expect_identical(nrow(changed), 0L)
-  found <- data_rows(p, "data_file_times")
+  found <- data_findings(p, "data_file_times")
   expect_identical(found$status, "WARN")
   expect_match(
     found$detail,
@@ -446,7 +449,7 @@ test_that("the hash decides alone when R loses a data file after can_read()", {
   local_mocked_bindings(hash_files = function(files) {
     return(rep(NA_character_, length(files)))
   })
-  expect_identical(nrow(data_rows(p, "results_pbn")), 0L)
+  expect_identical(nrow(data_findings(p, "results_pbn")), 0L)
 })
 
 test_that("the two rules read the manifest of a scenario folder once for the data files", {

@@ -29,10 +29,7 @@ imported_draft <- function(folder) {
     manuscript.qmd = c(
       qmd_header,
       imported_chunk(folder),
-      "# Methods",
-      "",
-      "We compared two groups.",
-      "",
+      draft_opening,
       "# Results",
       "",
       paste(
@@ -44,11 +41,7 @@ imported_draft <- function(folder) {
       "",
       table_chunk("tab_1", "**Table 1.** The difference."),
       "",
-      "# Discussion",
-      "",
-      "## Limitations",
-      "",
-      "The data are made up."
+      draft_closing
     ),
     supplement.qmd = c(
       qmd_header,

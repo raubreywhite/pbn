@@ -1091,6 +1091,42 @@ A coauthor returns the edited draft as `manuscript/manual/v001_m01_<INITIALS>.do
 - `display_numbering` fails a figure or a table of the output that the manuscript does not name, and the reverse.
 - `readme_and_changelog` fails a draft without its section `## vNNN_mKK` in `CHANGELOG.md`, and a file in `manuscript/manual/` that neither `README.md` nor `CHANGELOG.md` names.
 
+### The sections and the word limits of a draft
+
+The `pbn.yml` of a new project lists the sections of the manuscript and of the statistical analysis plan (SAP). This is the file that `create_project()` wrote above:
+
+```{r}
+cat(readLines(file.path(new_home, "pbn.yml")), sep = "\n")
+```
+
+The keys `manuscript` and `sap` are the names of `manuscript.qmd` and `sap.qmd` without the extension. The rule `document_sections` of `check_all()` reads the newest draft. It fails a listed section that is missing, is there twice, has no text, is out of order or has more words than `max`.
+
+- To change a limit, change the number after `max`. A section without `max` has no limit.
+- To add a section, write its heading on a line of its own, at its place in the order. End the line with a colon.
+- To remove a section, delete its line and the lines below it that belong to it. A section that the list does not name is allowed, and its words count for the section above it.
+
+`check_all()` prints one line with the number of words of each listed section, and its limit. This is the line of a short made-up draft:
+
+```{r, include = FALSE}
+draft_file <- file.path(new_home, "manuscript/built/v002_m01/resources/manuscript.md")
+dir.create(dirname(draft_file), recursive = TRUE)
+writeLines(c("# Abstract", "", "We compared two groups.", "", "# Introduction", "", "The risk can differ.", "", "# Methods", "", "## Study population", "", "Each person was in one group.", "", "## Statistical analysis", "", "We estimated the difference of the risks.", "", "# Results", "", "The difference was 0.35.", "", "# Discussion", "", "The groups differ.", "", "## Strengths and limitations", "", "The data are made up."), draft_file)
+file.copy(draft_file, sub("md$", "qmd", draft_file))
+out <- callr::rscript(check_file, wd = new_home, show = FALSE, fail_on_status = FALSE)
+sections <- grep("  document_sections  ", strsplit(out$stdout, "\r?\n")[[1]], fixed = TRUE, value = TRUE)
+unlink(file.path(new_home, "manuscript/built"), recursive = TRUE)
+```
+
+```{r, echo = FALSE}
+cat(sections, sep = "\n")
+```
+
+```{r, include = FALSE}
+stopifnot(identical(sections, "PASS  document_sections  manuscript: Abstract 5 of 250, Introduction 5 of 500, Methods 18 of 1000, Methods > Study population 8, Methods > Statistical analysis 9, Results 5 of 1000, Discussion 12 of 1200, Discussion > Strengths and limitations 8; no sap in the draft"))
+```
+
+Each FAIL line names a section and its fault. The first one of a document also gives the counts. `?writeit::writeit_rules` says which words count.
+
 ## Running on an air-gapped server
 
 Some real data stays on a server without a network, and the numbers leave it only as screenshots. pbn runs the scenario `real` there from one file that you paste into R.

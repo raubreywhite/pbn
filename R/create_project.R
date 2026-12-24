@@ -13,7 +13,9 @@
 #'   for [initialize_project()]. The run script gets them as they are given.
 #' @details
 #' `create_project()` writes these files:
-#' - `pbn.yml`, with the line `extends: pbn_2026_12_22`.
+#' - `pbn.yml`, with the line `extends: pbn_2026_12_22`, and the sections and word
+#'   limits of `manuscript.qmd` and `sap.qmd` for the rule `document_sections` of
+#'   [writeit::writeit_rules()].
 #' - `v001_run.R`, the run script. Its data steps are `raw`, `clean` and
 #'   `cohort`, and it has one analysis kind, `risk_difference`.
 #' - `v001_functions/`, with `_cfg.R`, the data steps `data_raw.R`,
@@ -146,11 +148,11 @@ project_template <- function(home, folders) {
   agents <- system.file("templates", "AGENTS.md", package = "pbn")
   return(c(
     list(
-      pbn.yml = starter_line(),
+      pbn.yml = c(starter_line(), "", files[["pbn.yml"]]),
       .gitignore = gitignore_lines,
       AGENTS.md = readLines(agents, warn = FALSE, encoding = "UTF-8")
     ),
-    files
+    files[names(files) != "pbn.yml"]
   ))
 }
 

@@ -1,3 +1,10 @@
+# pbn 2027.1.8
+
+- New rule `document_sections` of writeit, at `fail`. It checks the sections and the word limits that `pbn.yml` lists for each document of the newest draft. The set `pbn_2026_12_22` has 26 rules of writeit now, and `rules()` prints 54. Without a list in `pbn.yml` the rule finds nothing, so an existing project does not change.
+- `create_project()` writes a default list for `manuscript.qmd` and `sap.qmd` into `pbn.yml`. The word limits of the manuscript are a start: change them for the journal.
+- The manual says how to change the list, and shows the line of `check_all()` with the counts.
+- pbn needs writeit 2027.1.1, which has the rule.
+
 # pbn 2027.1.7
 
 - pbn needs writeit 2026.12.30, whose `render_built()` stops on a table that does not come from `writeit::word_table()`. Run `pbn::make_outputs()` once in each project, and render its draft again. Until then, `drawings_current` fails each older workbook, and `draft_current` fails each older draft whose blocks declare a table.

@@ -235,7 +235,7 @@ project_findings <- function(home) {
 }
 
 # The findings of the rule `rule` on the project in `home`.
-rows_of <- function(home, rule) {
+rule_findings <- function(home, rule) {
   found <- project_findings(home)
   return(found[found$rule == rule, , drop = FALSE])
 }

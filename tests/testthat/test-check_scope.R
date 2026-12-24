@@ -44,7 +44,7 @@ test_that("each code rule reads the newest version and the .R files directly in 
       write_lines(p$home, f, code_faults[[rule]])
     }
     freeze_after()
-    expect_setequal(rows_of(p$home, rule)$path, read)
+    expect_setequal(rule_findings(p$home, rule)$path, read)
   }
 })
 
@@ -52,9 +52,12 @@ test_that("loc_per_file fails a file with 1,001 code lines, and passes manuscrip
   p <- local_project()
   lines <- paste0("x", 1:1001, " <- 1")
   write_lines(p$home, "manuscript/blocks.R", lines)
-  expect_identical(rows_of(p$home, "loc_per_file")$status, "PASS")
+  expect_identical(rule_findings(p$home, "loc_per_file")$status, "PASS")
   write_lines(p$home, "manuscript/more.R", lines)
-  expect_identical(rows_of(p$home, "loc_per_file")$path, "manuscript/more.R")
+  expect_identical(
+    rule_findings(p$home, "loc_per_file")$path,
+    "manuscript/more.R"
+  )
 })
 
 test_that("no_absolute_paths passes the arguments of pbn::initialize_project() only", {
@@ -70,14 +73,14 @@ test_that("no_absolute_paths passes the arguments of pbn::initialize_project() o
     ) ||
       .Platform$OS.type == "windows"
   )
-  expect_identical(rows_of(p$home, "no_absolute_paths")$status, "PASS")
+  expect_identical(rule_findings(p$home, "no_absolute_paths")$status, "PASS")
   write_lines(
     p$home,
     "v001_functions/a.R",
     "x <- other::initialize_project(home = \"/home/a/x\")"
   )
   expect_identical(
-    rows_of(p$home, "no_absolute_paths")$path,
+    rule_findings(p$home, "no_absolute_paths")$path,
     "v001_functions/a.R"
   )
 })
@@ -105,7 +108,7 @@ test_that("no rule reads archive/, also a locked rule, but git MUST NOT track a 
   git_in(p$home, "init", "-q")
   git_in(p$home, "add", "-f", "archive/x_gitexclude.qs2")
   expect_identical(
-    rows_of(p$home, "gitexclude_not_tracked")$path,
+    rule_findings(p$home, "gitexclude_not_tracked")$path,
     "archive/x_gitexclude.qs2"
   )
 })
@@ -125,7 +128,7 @@ test_that("a manifest vNNN.frozen.md5 covers its version and not the whole proje
   # A new file of the version is one of the manifest.
   write_lines(p$home, "v001_functions/.new.txt", "x")
   expect_identical(
-    rows_of(p$home, "frozen_versions_unchanged")$path,
+    rule_findings(p$home, "frozen_versions_unchanged")$path,
     "v001_functions/.new.txt"
   )
 })
@@ -135,10 +138,13 @@ test_that("frozen_versions_unchanged also reads the manifest of a frozen draft",
   draft <- "manuscript/built/v001_m01"
   write_lines(p$home, file.path(draft, "resources/a.qmd"), "x")
   writeit::freeze_built(draft, home = p$home)
-  expect_identical(rows_of(p$home, "frozen_versions_unchanged")$status, "PASS")
+  expect_identical(
+    rule_findings(p$home, "frozen_versions_unchanged")$status,
+    "PASS"
+  )
   write_lines(p$home, file.path(draft, "resources/a.qmd"), "y")
   expect_identical(
-    rows_of(p$home, "frozen_versions_unchanged")$path,
+    rule_findings(p$home, "frozen_versions_unchanged")$path,
     file.path(draft, "resources/a.qmd")
   )
 })
@@ -154,7 +160,7 @@ test_that("lower_case_names passes background/, the standard files and a hand ed
   )) {
     write_lines(p$home, f, "x")
   }
-  expect_identical(rows_of(p$home, "lower_case_names")$status, "PASS")
+  expect_identical(rule_findings(p$home, "lower_case_names")$status, "PASS")
   bad <- c(
     "adhoc/NEWS.md",
     "adhoc/v001_m01_AB.docx",
@@ -165,7 +171,7 @@ test_that("lower_case_names passes background/, the standard files and a hand ed
     write_lines(p$home, f, "x")
   }
   expect_setequal(
-    rows_of(p$home, "lower_case_names")$path,
+    rule_findings(p$home, "lower_case_names")$path,
     c(bad[1:3], "adhoc/R")
   )
 })
@@ -185,7 +191,7 @@ test_that("unknown_path names what the layout does not have in the project, resu
   )) {
     write_lines(p$home, f, "x")
   }
-  expect_identical(rows_of(p$home, "unknown_path")$status, "PASS")
+  expect_identical(rule_findings(p$home, "unknown_path")$status, "PASS")
   unknown <- c(
     "check_project.R",
     "v001_frozen.md5",
@@ -201,7 +207,7 @@ test_that("unknown_path names what the layout does not have in the project, resu
       "x"
     )
   }
-  found <- rows_of(p$home, "unknown_path")
+  found <- rule_findings(p$home, "unknown_path")
   expect_setequal(found$path, unknown)
   expect_identical(unique(found$status), "WARN")
 })
@@ -212,7 +218,7 @@ test_that("readme_and_changelog needs a section for each draft, and takes the na
   write_lines(p$home, "manuscript/manual/v001_m01_AB.docx", "x")
   changelog <- function(...) {
     write_lines(p$home, "CHANGELOG.md", c("# Changelog", "", "## v001", ...))
-    return(rows_of(p$home, "readme_and_changelog")$detail)
+    return(rule_findings(p$home, "readme_and_changelog")$detail)
   }
   text <- function(x) return(with_fix("readme_and_changelog", x))
   edit <- paste(

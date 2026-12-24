@@ -57,10 +57,7 @@ test_that("create_project writes the files of a project that passes every rule w
   )
   expect_rule_green("pbn_yml_committed", found)
   expect_rule_green("real_folder_from_server", found)
-  expect_identical(
-    readLines(file.path(home, "pbn.yml")),
-    house_line
-  )
+  expect_identical(readLines(file.path(home, "pbn.yml"))[1], house_line)
   expect_identical(readLines(file.path(home, ".gitignore")), gitignore_lines)
   expect_identical(
     readLines(file.path(home, "AGENTS.md")),

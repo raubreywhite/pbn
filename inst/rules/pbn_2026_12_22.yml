@@ -1,4 +1,4 @@
-# The rule set pbn_2026_12_22 of pbn::check_all(). It holds the 16 rules of pbn, the 25
+# The rule set pbn_2026_12_22 of pbn::check_all(). It holds the 16 rules of pbn, the 26
 # rules of writeit::writeit_rules() and the 12 rules of checkit::general_rules(), in the
 # order that pbn::check_all() runs them.
 #
@@ -23,7 +23,7 @@
 # of each rule.
 
 # The packages that this set needs, each with its minimum version.
-packages: {checkit: 2026.12.22, writeit: 2026.12.30}
+packages: {checkit: 2026.12.22, writeit: 2027.1.1}
 
 # The rules of pbn ----------------------------------------------------------------
 
@@ -297,6 +297,18 @@ limitations_heading:
   word: limitation
   drafts: manuscript/built/*
   draft_pattern: ^(v[0-9]{3})_m[0-9]{2}$
+
+# Each document of documents has its sections: there, once, in order, with text and within
+# their limits. documents is a map from the name of a .qmd file, without its extension, to its
+# list. Without one, the rule finds nothing. The pbn.yml of pbn::create_project() has a list.
+document_sections:
+  level: fail
+  manual: manuscript/manual
+  manual_pattern: ^(v[0-9]{3}_m[0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\.docx$
+  si_pattern: _si\.docx$
+  built_md: ^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\.md$
+  rendered: true
+  documents: {}
 
 # No .R file gives a figure a title.
 no_plot_title: fail

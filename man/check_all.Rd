@@ -19,9 +19,9 @@ Invisibly, a data.frame of the findings with the columns \code{rule}, \code{stat
 not interactive, it quits R with status 1 when a rule fails.
 }
 \details{
-It runs the 16 rules of pbn below, then the 25 rules of \code{\link[writeit:writeit_rules]{writeit::writeit_rules()}}, then
+It runs the 16 rules of pbn below, then the 26 rules of \code{\link[writeit:writeit_rules]{writeit::writeit_rules()}}, then
 the 12 rules of \code{\link[checkit:general_rules]{checkit::general_rules()}}, each rule once. The help pages of writeit
-and checkit give the details of their rules. \code{\link[=rules]{rules()}} prints all 53 rules.
+and checkit give the details of their rules. \code{\link[=rules]{rules()}} prints all 54 rules.
 
 The first line names the rule set of \code{pbn.yml}, and counts its changes and its allowed
 paths. Each finding prints \verb{PASS|WARN|FAIL|SKIP|OFF  <rule>  <detail>}. The detail of a

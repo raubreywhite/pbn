@@ -2,7 +2,7 @@
 # stats::fisher.test() is too small.
 
 # One row per count: `counts` is a matrix of groups by levels.
-rows_of <- function(counts, groups, levels) {
+people_of_counts <- function(counts, groups, levels) {
   cells <- expand.grid(g = seq_along(groups), x = seq_along(levels))
   n <- as.vector(counts)
   return(data.table::data.table(
@@ -27,7 +27,11 @@ race_counts <- rbind(
   c(47, 50, 1, 27, 173, 3, 8),
   c(24, 39, 0, 19, 91, 1, 6)
 )
-race <- rows_of(race_counts, c("INR >1.5", "No FFP", "FFP"), race_levels)
+race <- people_of_counts(
+  race_counts,
+  c("INR >1.5", "No FFP", "FFP"),
+  race_levels
+)
 vars_x <- data.table::data.table(var = "x", type = "cat")
 
 test_that("the Liao race table of 3 groups gets the exact P of a workspace of 2e7", {
@@ -100,7 +104,7 @@ big_counts <- matrix(
   ),
   nrow = 3
 )
-big <- rows_of(big_counts, c("a", "b", "c"), sprintf("l%02d", 1:14))
+big <- people_of_counts(big_counts, c("a", "b", "c"), sprintf("l%02d", 1:14))
 
 test_that("a Fisher test that stops with a workspace of 2e7 gives P NA, the test fisher_failed and a warning", {
   expect_warning(

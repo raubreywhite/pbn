@@ -24,7 +24,9 @@ the folder \code{home}. The project passes \code{\link[=check_all]{check_all()}}
 \details{
 \code{create_project()} writes these files:
 \itemize{
-\item \code{pbn.yml}, with the line \code{extends: pbn_2026_12_22}.
+\item \code{pbn.yml}, with the line \code{extends: pbn_2026_12_22}, and the sections and word
+limits of \code{manuscript.qmd} and \code{sap.qmd} for the rule \code{document_sections} of
+\code{\link[writeit:writeit_rules]{writeit::writeit_rules()}}.
 \item \code{v001_run.R}, the run script. Its data steps are \code{raw}, \code{clean} and
 \code{cohort}, and it has one analysis kind, \code{risk_difference}.
 \item \verb{v001_functions/}, with \verb{_cfg.R}, the data steps \code{data_raw.R},

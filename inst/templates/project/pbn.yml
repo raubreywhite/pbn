@@ -1,0 +1,34 @@
+rules:
+  # pbn::check_all() checks that each document of the newest draft has these sections, in
+  # this order, each with text and at most `max` words. The limits are a start: change them
+  # for the journal. A line without `max` has no limit. `total: 5000` beside the first
+  # `sections` of a document limits the sum of its sections.
+  document_sections:
+    documents:
+      manuscript:
+        sections:
+          Abstract: {max: 250}
+          Introduction: {max: 500}
+          Methods:
+            max: 1000
+            sections:
+              Study population:
+              Statistical analysis:
+          Results: {max: 1000}
+          Discussion:
+            max: 1200
+            sections:
+              Strengths and limitations:
+      sap:
+        sections:
+          Background and objectives:
+          Data sources:
+          Study population:
+          Exposure:
+          Outcomes:
+          Covariates:
+          Statistical analysis:
+            sections:
+              Missing data:
+              Subgroups:
+              Sensitivity analyses:

@@ -39,6 +39,7 @@ writeit_names <- c(
   "guidelines_covered",
   "methods_no_results",
   "limitations_heading",
+  "document_sections",
   "no_plot_title",
   "no_plot_subtitle",
   "no_plot_caption",
@@ -235,7 +236,7 @@ test_that("each rule of pbn passes a project, and fails it after one damage", {
   checkit::expect_rules_covered(pbn_rules())
 })
 
-test_that("rules() prints one line for each of the 53 rules, with the level after pbn.yml, under the name of its package", {
+test_that("rules() prints one line for each of the 54 rules, with the level after pbn.yml, under the name of its package", {
   p <- local_project()
   write_pbn_yml(
     p$home,
@@ -258,11 +259,11 @@ test_that("rules() prints one line for each of the 53 rules, with the level afte
     character(0)
   )
   expect_true(all(lines %in% out))
-  expect_length(lines, 53)
+  expect_length(lines, 54)
   expect_identical(table$rule, names(all_rules()))
   expect_identical(
     table$package,
-    rep(c("pbn", "writeit", "checkit"), c(16, 25, 12))
+    rep(c("pbn", "writeit", "checkit"), c(16, 26, 12))
   )
   expect_true(any(startsWith(out, "comment_share (OFF)")))
   expect_true(any(startsWith(
@@ -275,7 +276,7 @@ test_that("agents_points_to_rules needs the whole line with pbn::rules() and pbn
   p <- local_project()
   status <- function(...) {
     write_lines(p$home, "AGENTS.md", c(...))
-    return(rows_of(p$home, "agents_points_to_rules")$status)
+    return(rule_findings(p$home, "agents_points_to_rules")$status)
   }
   expect_identical(
     status("# Agents", "", sub("run ", "run\n  ", agents_line)),
@@ -289,7 +290,7 @@ test_that("agents_points_to_rules needs the whole line with pbn::rules() and pbn
   expect_identical(status(tolower(agents_line)), "FAIL")
   file.remove(file.path(p$home, "AGENTS.md"))
   expect_identical(
-    rows_of(p$home, "agents_points_to_rules")$detail,
+    rule_findings(p$home, "agents_points_to_rules")$detail,
     with_fix("agents_points_to_rules", "AGENTS.md: there is no file")
   )
 })

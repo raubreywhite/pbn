@@ -75,17 +75,47 @@ draft_table <- function(sheet, caption) {
   ))
 }
 
+# The sections of a draft before and after its Results, with the headings of the list that
+# create_project() writes into pbn.yml.
+draft_opening <- c(
+  "# Abstract",
+  "",
+  "We compared two groups.",
+  "",
+  "# Introduction",
+  "",
+  "The risk can differ between the groups.",
+  "",
+  "# Methods",
+  "",
+  "## Study population",
+  "",
+  "We compared the risks of two groups.",
+  "",
+  "Each person was in one group.",
+  "",
+  "## Statistical analysis",
+  "",
+  "We estimated the difference of the risks.",
+  ""
+)
+
+draft_closing <- c(
+  "# Discussion",
+  "",
+  "The groups differ.",
+  "",
+  "## Strengths and limitations",
+  "",
+  "The data are made up."
+)
+
 # The lines of the paper and of its supplement, on the scenario `scenario`.
 complete_paper <- function(scenario, prefix = "") {
   return(c(
     qmd_header,
     draft_paths(scenario),
-    "# Methods",
-    "",
-    "We compared the risks of two groups.",
-    "",
-    "Each person was in one group.",
-    "",
+    draft_opening,
     "# Results",
     "",
     paste0(
@@ -98,13 +128,7 @@ complete_paper <- function(scenario, prefix = "") {
     "",
     draft_table("tab_1", "**Table 1.** The difference."),
     "",
-    "# Discussion",
-    "",
-    "The groups differ.",
-    "",
-    "## Limitations",
-    "",
-    "The data are made up."
+    draft_closing
   ))
 }
 

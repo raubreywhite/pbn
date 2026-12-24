@@ -59,7 +59,7 @@ test_that("each scenario folder with results needs its blocks.qs2, also in a pro
     files
   )
   file.remove(file.path(p$home, "manuscript/blocks.R"))
-  found <- rows_of(p$home, "check_blocks")
+  found <- rule_findings(p$home, "check_blocks")
   expect_identical(found$status, rep("FAIL", 3))
   expect_identical(found$path, files)
 })
@@ -228,7 +228,7 @@ test_that("results_pbn reads the disk, names the run script and each file that c
     "manuscript/formatters.R",
     c(plain_formatters, "more <- 1")
   )
-  expect_identical(rows_of(p$home, "results_pbn")$status, "PASS")
+  expect_identical(rule_findings(p$home, "results_pbn")$status, "PASS")
   write_lines(p$home, "v001_functions/.new.txt", "x")
   file.remove(file.path(p$home, "v001_functions/double_it.R"))
   cat("x <- 1\n", file = file.path(p$home, "v001_run.R"), append = TRUE)
@@ -236,7 +236,7 @@ test_that("results_pbn reads the disk, names the run script and each file that c
   if (nzchar(Sys.which("git"))) {
     git_in(p$home, "init", "-q")
   }
-  found <- rows_of(p$home, "results_pbn")
+  found <- rule_findings(p$home, "results_pbn")
   file <- paste0("results/v001/", c("known", "null", "real"), "/results.qs2")
   expect_identical(
     found$detail,
@@ -368,7 +368,7 @@ test_that("results_pbn fails imported blocks whose stamp has no valid run_script
   for (bad in list(NULL, NA_character_, "x")) {
     p <- imported_project()
     change_stamp(p, "run_script_md5", bad)
-    found <- rows_of(p$home, "results_pbn")
+    found <- rule_findings(p$home, "results_pbn")
     expect_identical(found$path, real)
     expect_identical(
       found$detail,

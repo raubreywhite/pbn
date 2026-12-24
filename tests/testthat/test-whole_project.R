@@ -134,10 +134,7 @@ test_that("a project of create_project() runs from the run script to writeit::re
       "---",
       "",
       draft_paths("known_3"),
-      "# Methods",
-      "",
-      "We compared two groups.",
-      "",
+      draft_opening,
       "# Results",
       "",
       paste0(
@@ -150,11 +147,7 @@ test_that("a project of create_project() runs from the run script to writeit::re
       "",
       draft_table("tab_1", "**Table 1.** The difference."),
       "",
-      "# Discussion",
-      "",
-      "## Limitations",
-      "",
-      "The data are made up."
+      draft_closing
     )
   )
   cat(
@@ -187,8 +180,11 @@ test_that("a project of create_project() runs from the run script to writeit::re
   )))
   expect_true("**FAKE DATA**" %in% md)
   # check_all() finds only that the numbers of the draft are fake.
-  expect_identical(
-    open_findings(project_findings(home)),
-    paste("draft_is_real", draft)
+  found <- project_findings(home)
+  expect_identical(open_findings(found), paste("draft_is_real", draft))
+  # The first draft has the sections of the pbn.yml of create_project().
+  expect_match(
+    found$detail[found$rule == "document_sections"],
+    "^manuscript: Abstract 5 of 250, .*; no sap in the draft$"
   )
 })

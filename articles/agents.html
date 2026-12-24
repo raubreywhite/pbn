@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -340,10 +340,10 @@ a fake scenario with a failed assertion:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="../reference/read_results.html">read_results</a></span><span class="op">(</span><span class="st">"v001"</span>, scenario <span class="op">=</span> <span class="st">"confounded"</span>, home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> /tmp/RtmpUPJx1I/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpUPJx1I/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpUPJx1I/pbn_agents/project/results/v001/confounded/results.qs2").</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> /tmp/RtmpG37kT6/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpG37kT6/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpG37kT6/pbn_agents/project/results/v001/confounded/results.qs2").</span></span>
 <span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="../reference/read_results.html">read_results</a></span><span class="op">(</span><span class="st">"v001"</span>, home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> manifest$failed_fake_checks of /tmp/RtmpUPJx1I/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpUPJx1I/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpUPJx1I/pbn_agents/project/results/v001/real/results.qs2").</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> manifest$failed_fake_checks of /tmp/RtmpG37kT6/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpG37kT6/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpG37kT6/pbn_agents/project/results/v001/real/results.qs2").</span></span></code></pre></div>
 <p><code><a href="../reference/check_all.html">check_all()</a></code> also fails the project. The run stopped
 before it wrote the blocks, so <code>check_blocks</code> fails too:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">

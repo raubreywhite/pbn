@@ -147,14 +147,20 @@ folders.
 
 4.  It calls
     [`org::initialize_project()`](https://www.rwhite.no/org/reference/initialize_project.html)
-    with `folders_to_be_sourced` set to `<version>_functions` and
-    `max_loc_per_file = Inf`, because step 1 checks the code lines, and
-    with `packages_missing_ok`. pbn gives org no folder of `folders`, so
+    with `packages_missing_ok`, which checks the packages that the files
+    of the functions folder name. pbn gives org no folder of `folders`,
+    so
     [`org::project`](https://www.rwhite.no/org/reference/project.html)
     holds `home`, `computer_id` and `env` only. Before this step, it
     sets the value of
     [`real_data_is_fake()`](https://www.rwhite.no/pbn/reference/real_data_is_fake.md),
     so the functions folder can read it.
+
+5.  It sources each `.R` file directly in the functions folder, in the
+    order of
+    [`org::sort_for_sourcing()`](https://www.rwhite.no/org/reference/sort_for_sourcing.html):
+    first the analysis into `env`, and then the assertion files. The
+    section The assertion files gives the rules.
 
 Project code finds a folder with
 [`folder()`](https://www.rwhite.no/pbn/reference/folder.md), for example
@@ -169,6 +175,13 @@ path of `folders`, `one_file_home` and `one_file_folders`. So
 builds from it never holds `//`. A root keeps its separator: `"N:/"` and
 `"/"` stay as they are.
 
+`initialize_project()` stops when the run script runs from another
+folder than `home`. Such a script is a copy whose `home` is the full
+path of the original, and it would write there. Write `home = "."`. The
+paths of a server do not count. It does not see a copy that
+[`source()`](https://rdrr.io/r/base/source.html) runs from a third
+folder.
+
 The results folder is `<home>/results/<version>`.
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
 creates it. `initialize_project()` creates no folder, also no folder
@@ -181,6 +194,45 @@ chooses the scenarios, and
 [`add_data()`](https://www.rwhite.no/pbn/reference/add_data.md) and
 [`add_analyses()`](https://www.rwhite.no/pbn/reference/add_analyses.md)
 set the seeds.
+
+## The assertion files
+
+The files `expect.R` and `expect_*.R` directly in the functions folder
+are the assertion files, and each other file belongs to the analysis.
+pbn sources the assertion files into an environment below `env`. So an
+assertion sees `CFG` and the functions of the analysis. The analysis,
+also on a worker, does not see a function or a constant of an assertion
+file: a use gives an error.
+[`get_expect()`](https://www.rwhite.no/pbn/reference/get_expect.md)
+returns one `expect_` function at the console.
+
+`initialize_project()` stops in these cases:
+
+- The top level of an assertion file holds other code than the
+  assignment of a function or a constant. A constant MAY use a few
+  functions, such as [`c()`](https://rdrr.io/r/base/c.html),
+  [`list()`](https://rdrr.io/r/base/list.html) and
+  [`log()`](https://rdrr.io/r/base/Log.html). The error gives the line.
+
+- An assertion file and an analysis file define one name. The error
+  names both files.
+
+- The workspace already has an object with a name of an assertion file,
+  for example after `source("v001_functions/expect.R")` by hand. The
+  analysis could use it.
+
+[`scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md) stops
+when an analysis file defines `expect_<scenario>()`.
+
+A second call in one R session first removes the objects that the last
+call sourced into `env`. An object that a person assigned since then
+stays.
+
+The limits: an analysis that reads an assertion file itself, for example
+with [`source()`](https://rdrr.io/r/base/source.html), sees it. A block
+of `manuscript/blocks.R` sees the assertion files too. The md5 of each
+assertion file is in `manifest$source_md5`, so a change of one makes the
+results old.
 
 ## The fingerprint of the data
 
@@ -386,8 +438,11 @@ elements:
 - `source_md5`, the md5 of the run script and of each file of the
   functions folder on that computer. The manifest stores them.
 
-- `code`, the code of the functions folder as one quoted block, in the
-  order that org sources the files.
+- `code`, the code of the analysis files as one quoted block, in the
+  order that pbn sources the files.
+
+- `assertions`, the code of the assertion files in the same form,
+  without the functions of the fake scenarios.
 
 - `files`, a list with the md5 and the text of each file of the
   functions folder, of `manuscript/blocks.R` and of
@@ -395,9 +450,9 @@ elements:
 
 With `generated`, `initialize_project()` reads no `pbn.yml`, needs no
 functions folder, and checks no code lines. It evaluates `code` in `env`
-in the place of the source of the functions folder. It writes `files`
-byte by byte into a new temporary folder. It stops when an md5 is not
-that of the project.
+and `assertions` in the environment below it. It writes `files` byte by
+byte into a new temporary folder. It stops when an md5 is not that of
+the project.
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md),
 [`make_outputs()`](https://www.rwhite.no/pbn/reference/make_outputs.md),
 [`show_blocks()`](https://www.rwhite.no/pbn/reference/show_blocks.md)
@@ -438,12 +493,10 @@ p <- pbn::initialize_project(
   folders = c(main = file.path(home, "data")),
   env = env
 )
-#> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/RtmpJ4xJOK/pbn_initialize_example/v001_functions into 
 p$results
-#> [1] "/tmp/RtmpJ4xJOK/pbn_initialize_example/results/v001"
+#> [1] "/tmp/RtmpdAgKSP/pbn_initialize_example/results/v001"
 pbn::folder("main")
-#> [1] "/tmp/RtmpJ4xJOK/pbn_initialize_example/data"
+#> [1] "/tmp/RtmpdAgKSP/pbn_initialize_example/data"
 env$CFG$scenarios
 #>   scenario sims
 #> 1     real    1

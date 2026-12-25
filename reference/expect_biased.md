@@ -74,7 +74,8 @@ missing or infinite estimate, and when all estimates are equal.
 checks a crude model in a scenario with a confounder.
 
 Other checks of fake scenarios:
-[`expect_recovers()`](https://www.rwhite.no/pbn/reference/expect_recovers.md)
+[`expect_recovers()`](https://www.rwhite.no/pbn/reference/expect_recovers.md),
+[`get_expect()`](https://www.rwhite.no/pbn/reference/get_expect.md)
 
 ## Examples
 

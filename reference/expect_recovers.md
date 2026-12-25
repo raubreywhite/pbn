@@ -196,7 +196,8 @@ for a control analysis, and
 [`vignette("pbn")`](https://www.rwhite.no/pbn/articles/pbn.md).
 
 Other checks of fake scenarios:
-[`expect_biased()`](https://www.rwhite.no/pbn/reference/expect_biased.md)
+[`expect_biased()`](https://www.rwhite.no/pbn/reference/expect_biased.md),
+[`get_expect()`](https://www.rwhite.no/pbn/reference/get_expect.md)
 
 ## Examples
 

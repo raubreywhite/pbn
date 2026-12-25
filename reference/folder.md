@@ -78,12 +78,10 @@ pbn::initialize_project(
   folders = c(main = file.path(home, "data"), lookup = file.path(home, "codes")),
   env = new.env()
 )
-#> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/RtmpJ4xJOK/pbn_folder_example/v001_functions into 
 pbn::folder("lookup")
-#> [1] "/tmp/RtmpJ4xJOK/pbn_folder_example/codes"
+#> [1] "/tmp/RtmpdAgKSP/pbn_folder_example/codes"
 pbn::folder("main", "sub", "d.csv")
-#> [1] "/tmp/RtmpJ4xJOK/pbn_folder_example/data/sub/d.csv"
+#> [1] "/tmp/RtmpdAgKSP/pbn_folder_example/data/sub/d.csv"
 
 unlink(home, recursive = TRUE)
 ```

@@ -214,7 +214,7 @@ step that fails:
     [`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md) for
     `p`. It stops when the settings of `scenarios` are not the settings
     in the argsets of `p`. It stops when a fake scenario has no function
-    `expect_<scenario>(results)` in the environment of
+    `expect_<scenario>(results)` in an assertion file of
     [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
     or when an analysis of `r` failed. In a git repository, it stops
     when git does not ignore each file that it would write into a folder
@@ -591,13 +591,18 @@ writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 writeLines("# The run script.", file.path(home, "v001_run.R"))
 writeLines(
   c(
-    "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = 1))",
+    "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = 1))"
+  ),
+  file.path(home, "v001_functions", "_cfg.R")
+)
+writeLines(
+  c(
     "expect_null <- function(results) {",
     "  data.frame(assertion = 'one row', expected = 1,",
     "    observed = nrow(results$means), pass = nrow(results$means) == 1)",
     "}"
   ),
-  file.path(home, "v001_functions", "_cfg.R")
+  file.path(home, "v001_functions", "expect_null.R")
 )
 dir.create(file.path(home, "manuscript"))
 writeLines(
@@ -613,8 +618,6 @@ writeLines(
 )
 env <- new.env()
 pbn::initialize_project("v001", home, c(main = file.path(home, "data")), env = env)
-#> You are NOT sourcing into .GlobalEnv. All functions will be sourced into an environment that is returned from this function.
-#> Sourcing all code inside /tmp/RtmpJ4xJOK/pbn_save_example/v001_functions into 
 
 scenarios <- pbn::scenarios(env$CFG)
 p <- plnr::Plan$new()

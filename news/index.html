@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.12</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.13</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,6 +49,17 @@
       <small>Source: <a href="https://github.com/raubreywhite/pbn/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2027.1.13" id="pbn-2027113">pbn 2027.1.13<a class="anchor" aria-label="anchor" href="#pbn-2027113"></a></h2>
+<ul><li>Behaviour change: the analysis no longer sees the files <code>expect.R</code> and <code>expect_*.R</code> of the functions folder. Before, it could use a constant or a function of them without a sign, also one that replaced its own. Now such a use gives an error. An assertion still sees <code>CFG</code> and the analysis. The md5 values do not change, so results stay current.</li>
+<li>
+<code><a href="../reference/initialize_project.html">initialize_project()</a></code> stops when the top level of such a file holds more than functions and constants. It also stops when a name is in both groups. <code><a href="../reference/scenarios.html">scenarios()</a></code> stops when an analysis file holds an <code>expect_&lt;scenario&gt;()</code>.</li>
+<li>New <code><a href="../reference/get_expect.html">get_expect()</a></code> gives an <code>expect_</code> function at the console, because it is no longer in the workspace.</li>
+<li>
+<code><a href="../reference/initialize_project.html">initialize_project()</a></code> stops when the run script runs from another folder than <code>home</code>. Before, a run of a copy of a project with a full path in <code>home</code> wrote into the original.</li>
+<li>A second <code><a href="../reference/initialize_project.html">initialize_project()</a></code> in one R session removes what the first one sourced. Before, a function that was no longer in a file stayed.</li>
+<li>A file of <code><a href="../reference/to_one_file.html">to_one_file()</a></code> from an older pbn stops. Make it again.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2027.1.12" id="pbn-2027112">pbn 2027.1.12<a class="anchor" aria-label="anchor" href="#pbn-2027112"></a></h2>
 <ul><li>The <code>AGENTS.md</code> of a new project has a section on the fake scenarios: which ones to start with, where an expected value comes from, and how to set a limit. It also says how to handle data, where to write what, and that labels are identifiers. An empty section at its end is for settled decisions. A project that exists keeps its file: copy the sections by hand.</li>

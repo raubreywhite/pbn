@@ -48,6 +48,8 @@
   : Check that an analysis recovers the truth of a fake scenario
 - [`expect_biased()`](https://www.rwhite.no/pbn/reference/expect_biased.md)
   : Check that a control analysis shows its bias
+- [`get_expect()`](https://www.rwhite.no/pbn/reference/get_expect.md) :
+  Get the assertions of one scenario at the console
 
 ## Output
 

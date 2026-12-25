@@ -1,5 +1,33 @@
 # Changelog
 
+## pbn 2027.1.13
+
+- Behaviour change: the analysis no longer sees the files `expect.R` and
+  `expect_*.R` of the functions folder. Before, it could use a constant
+  or a function of them without a sign, also one that replaced its own.
+  Now such a use gives an error. An assertion still sees `CFG` and the
+  analysis. The md5 values do not change, so results stay current.
+- [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
+  stops when the top level of such a file holds more than functions and
+  constants. It also stops when a name is in both groups.
+  [`scenarios()`](https://www.rwhite.no/pbn/reference/scenarios.md)
+  stops when an analysis file holds an `expect_<scenario>()`.
+- New
+  [`get_expect()`](https://www.rwhite.no/pbn/reference/get_expect.md)
+  gives an `expect_` function at the console, because it is no longer in
+  the workspace.
+- [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
+  stops when the run script runs from another folder than `home`.
+  Before, a run of a copy of a project with a full path in `home` wrote
+  into the original.
+- A second
+  [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md)
+  in one R session removes what the first one sourced. Before, a
+  function that was no longer in a file stayed.
+- A file of
+  [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+  from an older pbn stops. Make it again.
+
 ## pbn 2027.1.12
 
 - The `AGENTS.md` of a new project has a section on the fake scenarios:

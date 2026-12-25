@@ -1,5 +1,16 @@
 # Changelog
 
+## pbn 2027.1.15
+
+- The folder of the manuals in a project is `docs/`, in place of
+  `docs_gitexclude/`, and git tracks it. Commit it after an update, so
+  coworkers get the manuals. pbn does not remove the old folder: delete
+  it by hand.
+- pbn replaces a manual only when the installed package is newer than
+  the version in the first line of the file. So an older installed
+  version keeps the newer copy of a coworker. pbn leaves a file without
+  that line, with a message.
+
 ## pbn 2027.1.14
 
 - [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),

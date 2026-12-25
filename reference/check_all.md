@@ -61,7 +61,7 @@ draft. A count line comes last.
   covers. Each version but the newest needs its manifest.
 
 - No rule reads the folder `archive/`. Move an old version there. No
-  rule reads `docs_gitexclude/` either, see
+  rule reads the files that pbn writes into `docs/` either, see
   [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
 
 `results_pbn`, `results_contract`, `results_current`, `check_blocks` and
@@ -311,7 +311,7 @@ file.copy(system.file("templates", "AGENTS.md", package = "pbn"), home)
 writeLines("# A fake project", file.path(home, "README.md"))
 writeLines(c("# Changelog", "", "## v001"), file.path(home, "CHANGELOG.md"))
 found <- pbn::check_all(home)
-#> pbn: wrote docs_gitexclude/pbn.md (pbn 2027.1.14) and docs_gitexclude/writing-a-manuscript.md (writeit 2027.1.7).
+#> pbn: wrote docs/pbn.md (pbn 2027.1.15) and docs/writing-a-manuscript.md (writeit 2027.1.7).
 #> Rules: pbn_2026_12_22, 0 overrides, 0 allowed paths (pbn.yml)
 #> PASS  run_script_initialises  the newest vNNN_run.R calls pbn::initialize_project() with its own version
 #> PASS  version_items_complete  every vNNN_run.R has a vNNN_functions/, and the reverse

@@ -238,10 +238,10 @@ failed assertion:
 ``` r
 pbn::read_results("v001", scenario = "confounded", home = home)
 #> Error:
-#> ! /tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/confounded/results.qs2").
+#> ! /tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/results.qs2").
 pbn::read_results("v001", home = home)
 #> Error:
-#> ! manifest$failed_fake_checks of /tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/real/results.qs2").
+#> ! manifest$failed_fake_checks of /tmp/Rtmp462QXB/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp462QXB/pbn_agents/project/results/v001/real/results.qs2").
 ```
 
 [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) also
@@ -298,7 +298,7 @@ cat(readLines(system.file("templates", "AGENTS.md", package = "pbn")), sep = "\n
 
 Before you write code, run `Rscript -e 'pbn::rules()'`, and before you report, run `Rscript -e 'pbn::check_all()'`. Each finding names its fix.
 
-Before you change code, read the section of your task in `docs_gitexclude/`, which `pbn::rules()` writes. Also on the website: https://www.rwhite.no/pbn/articles/pbn.md and https://www.rwhite.no/writeit/articles/writing-a-manuscript.html.
+Before you change code, read the section of your task in `docs/`. A person commits it after an update. Website: https://www.rwhite.no/pbn/articles/pbn.md and https://www.rwhite.no/writeit/articles/writing-a-manuscript.html.
 
 | For this task | Read this section |
 |---|---|

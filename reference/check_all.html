@@ -11,7 +11,7 @@ not interactive, it quits R with status 1 when a rule fails."><meta property="og
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -103,7 +103,7 @@ read <code>vNNN_one_file.R</code> of <code><a href="to_one_file.html">to_one_fil
 <code><a href="freeze_version.html">freeze_version()</a></code> and each manifest of <code><a href="https://www.rwhite.no/writeit/reference/freeze_built.html" class="external-link">writeit::freeze_built()</a></code> covers. Each version
 but the newest needs its manifest.</p></li>
 <li><p>No rule reads the folder <code>archive/</code>. Move an old version there. No rule reads
-<code>docs_gitexclude/</code> either, see <code><a href="initialize_project.html">initialize_project()</a></code>.</p></li>
+the files that pbn writes into <code>docs/</code> either, see <code><a href="initialize_project.html">initialize_project()</a></code>.</p></li>
 </ul><p><code>results_pbn</code>, <code>results_contract</code>, <code>results_current</code>, <code>check_blocks</code> and
 <code>drawings_current</code> read each scenario folder <code>results/vNNN/&lt;scenario&gt;/</code> of the newest
 version, and the folder that the newest draft reads:</p><ul><li><p>Each folder needs its <code>results.qs2</code> and its <code>blocks.qs2</code>. So a project with results
@@ -267,7 +267,7 @@ rules are <code>results_pbn</code>, <code>fake_data_names</code>, <code>no_nonum
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">"# A fake project"</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"README.md"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"# Changelog"</span>, <span class="st">""</span>, <span class="st">"## v001"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"CHANGELOG.md"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">found</span> <span class="op">&lt;-</span> <span class="fu">pbn</span><span class="fu">::</span><span class="fu">check_all</span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> pbn: wrote docs_gitexclude/pbn.md (pbn 2027.1.14) and docs_gitexclude/writing-a-manuscript.md (writeit 2027.1.7).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> pbn: wrote docs/pbn.md (pbn 2027.1.15) and docs/writing-a-manuscript.md (writeit 2027.1.7).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rules: pbn_2026_12_22, 0 overrides, 0 allowed paths (pbn.yml)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  run_script_initialises  the newest vNNN_run.R calls pbn::initialize_project() with its own version</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  version_items_complete  every vNNN_run.R has a vNNN_functions/, and the reverse</span>

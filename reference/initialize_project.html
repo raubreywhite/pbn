@@ -9,7 +9,7 @@ functions folder. It MUST be the first call in every vNNN_run.R."><meta property
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -201,10 +201,12 @@ builds from it never holds <code>//</code>. A root keeps its separator: <code>"N
 Such a script is a copy whose <code>home</code> is the full path of the original, and it would write
 there. Write <code>home = "."</code>. The paths of a server do not count. It does not see a copy that
 <code><a href="https://rdrr.io/r/base/source.html" class="external-link">source()</a></code> runs from a third folder.</p>
-<p><code>initialize_project()</code>, <code><a href="rules.html">rules()</a></code> and <code><a href="check_all.html">check_all()</a></code> write the folder <code>docs_gitexclude/</code> of
-the project, when it is absent or of another version. It holds <code>pbn.md</code>, the manual of
-pbn, and <code>writing-a-manuscript.md</code>, the article of writeit, from the installed packages.
-The file of <code><a href="to_one_file.html">to_one_file()</a></code> does not write it.</p>
+<p><code>initialize_project()</code>, <code><a href="rules.html">rules()</a></code> and <code><a href="check_all.html">check_all()</a></code> write two files into the folder <code>docs/</code>
+of the project: <code>pbn.md</code>, the manual of pbn, and <code>writing-a-manuscript.md</code>, the article of
+writeit, both from the installed packages. pbn writes a file when it is absent, or when the
+installed package is newer than the version in its first line. It leaves a file without
+that line, with a message. Commit the folder after an update, so coworkers get the
+manuals. The file of <code><a href="to_one_file.html">to_one_file()</a></code> does not write them.</p>
 <p>The results folder is <code>&lt;home&gt;/results/&lt;version&gt;</code>. <code><a href="save_results.html">save_results()</a></code> creates
 it. <code>initialize_project()</code> creates no folder, also no folder with today's
 date. It stops when <code>&lt;version&gt;_functions/</code> does not exist.</p>
@@ -428,11 +430,11 @@ file.</p>
 <span class="r-in"><span>  folders <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"data"</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  env <span class="op">=</span> <span class="va">env</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> pbn: wrote docs_gitexclude/pbn.md (pbn 2027.1.14) and docs_gitexclude/writing-a-manuscript.md (writeit 2027.1.7).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> pbn: wrote docs/pbn.md (pbn 2027.1.15) and docs/writing-a-manuscript.md (writeit 2027.1.7).</span>
 <span class="r-in"><span><span class="va">p</span><span class="op">$</span><span class="va">results</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpE4H9c6/pbn_initialize_example/results/v001"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpMiY0xE/pbn_initialize_example/results/v001"</span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="folder.html">folder</a></span><span class="op">(</span><span class="st">"main"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpE4H9c6/pbn_initialize_example/data"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpMiY0xE/pbn_initialize_example/data"</span>
 <span class="r-in"><span><span class="va">env</span><span class="op">$</span><span class="va">CFG</span><span class="op">$</span><span class="va">scenarios</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   scenario sims</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     real    1</span>

@@ -182,6 +182,16 @@ paths of a server do not count. It does not see a copy that
 [`source()`](https://rdrr.io/r/base/source.html) runs from a third
 folder.
 
+`initialize_project()`,
+[`rules()`](https://www.rwhite.no/pbn/reference/rules.md) and
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) write
+the folder `docs_gitexclude/` of the project, when it is absent or of
+another version. It holds `pbn.md`, the manual of pbn, and
+`writing-a-manuscript.md`, the article of writeit, from the installed
+packages. The file of
+[`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+does not write it.
+
 The results folder is `<home>/results/<version>`.
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
 creates it. `initialize_project()` creates no folder, also no folder
@@ -493,10 +503,11 @@ p <- pbn::initialize_project(
   folders = c(main = file.path(home, "data")),
   env = env
 )
+#> pbn: wrote docs_gitexclude/pbn.md (pbn 2027.1.14) and docs_gitexclude/writing-a-manuscript.md (writeit 2027.1.7).
 p$results
-#> [1] "/tmp/RtmpdAgKSP/pbn_initialize_example/results/v001"
+#> [1] "/tmp/RtmpE4H9c6/pbn_initialize_example/results/v001"
 pbn::folder("main")
-#> [1] "/tmp/RtmpdAgKSP/pbn_initialize_example/data"
+#> [1] "/tmp/RtmpE4H9c6/pbn_initialize_example/data"
 env$CFG$scenarios
 #>   scenario sims
 #> 1     real    1

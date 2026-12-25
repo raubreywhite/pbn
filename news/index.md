@@ -1,5 +1,31 @@
 # Changelog
 
+## pbn 2027.1.14
+
+- [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md),
+  [`rules()`](https://www.rwhite.no/pbn/reference/rules.md) and
+  [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md)
+  write the folder `docs_gitexclude/` of a project. It holds the manual
+  of pbn and the article of writeit, copied from the installed packages,
+  so they have the installed versions. The `.gitignore` of
+  [`create_project()`](https://www.rwhite.no/pbn/reference/create_project.md)
+  covers it.
+- `make_outputs(scenarios)`, the last step of a run, prints the FAIL
+  lines of
+  [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md), at
+  most five WARN lines of each rule and the count of each status. It
+  never stops the run.
+  [`verify()`](https://www.rwhite.no/pbn/reference/verify.md) and the
+  file of
+  [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
+  do not print them twice.
+- The manual starts with a table that names the section for a task. So
+  does `AGENTS.md` of a new project.
+- pbn needs writeit 2027.1.7. Its rule `display_text_length` joins the
+  set, at `warn`: the caption and the note of a table have at most 80
+  words together, and the legend of a figure at most 100.
+  [`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints 61.
+
 ## pbn 2027.1.13
 
 - Behaviour change: the analysis no longer sees the files `expect.R` and

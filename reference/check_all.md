@@ -24,13 +24,13 @@ Invisibly, a data.frame of the findings with the columns `rule`,
 
 ## Details
 
-It runs the 18 rules of pbn below, then the 30 rules of
+It runs the 18 rules of pbn below, then the 31 rules of
 [`writeit::writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.html),
 then the 12 rules of
 [`checkit::general_rules()`](https://www.rwhite.no/checkit/reference/general_rules.html),
 each rule once. The help pages of writeit and checkit give the details
 of their rules.
-[`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints all 60
+[`rules()`](https://www.rwhite.no/pbn/reference/rules.md) prints all 61
 rules.
 
 The first line names the rule set of `pbn.yml`, and counts its changes
@@ -60,7 +60,9 @@ draft. A count line comes last.
   [`writeit::freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.html)
   covers. Each version but the newest needs its manifest.
 
-- No rule reads the folder `archive/`. Move an old version there.
+- No rule reads the folder `archive/`. Move an old version there. No
+  rule reads `docs_gitexclude/` either, see
+  [`initialize_project()`](https://www.rwhite.no/pbn/reference/initialize_project.md).
 
 `results_pbn`, `results_contract`, `results_current`, `check_blocks` and
 `drawings_current` read each scenario folder `results/vNNN/<scenario>/`
@@ -309,6 +311,7 @@ file.copy(system.file("templates", "AGENTS.md", package = "pbn"), home)
 writeLines("# A fake project", file.path(home, "README.md"))
 writeLines(c("# Changelog", "", "## v001"), file.path(home, "CHANGELOG.md"))
 found <- pbn::check_all(home)
+#> pbn: wrote docs_gitexclude/pbn.md (pbn 2027.1.14) and docs_gitexclude/writing-a-manuscript.md (writeit 2027.1.7).
 #> Rules: pbn_2026_12_22, 0 overrides, 0 allowed paths (pbn.yml)
 #> PASS  run_script_initialises  the newest vNNN_run.R calls pbn::initialize_project() with its own version
 #> PASS  version_items_complete  every vNNN_run.R has a vNNN_functions/, and the reverse
@@ -358,6 +361,7 @@ found <- pbn::check_all(home)
 #> SKIP  no_internal_names  there is no .md file of the newest draft, so there is no text to check
 #> SKIP  cross_references_found  there is no .md file of the newest draft, so there is no cross-reference to check
 #> SKIP  pointers_kept  there is no .md file of the newest draft, so there is no pointer to check
+#> SKIP  display_text_length  there is no .md file of the newest draft, so there is no display to check
 #> PASS  rule_set_pinned  each package of the rule set is installed at its minimum version or newer
 #> PASS  lower_case_names  no capital letter in a name
 #> PASS  frozen_versions_unchanged  every version but the newest has a vNNN.frozen.md5, and no file of a frozen version or draft changed
@@ -370,11 +374,11 @@ found <- pbn::check_all(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 32 PASS, 0 WARN, 0 FAIL, 28 SKIP, 0 OFF
+#> 32 PASS, 0 WARN, 0 FAIL, 29 SKIP, 0 OFF
 table(found$status)
 #> 
 #> PASS SKIP 
-#>   32   28 
+#>   32   29 
 
 unlink(home, recursive = TRUE)
 ```

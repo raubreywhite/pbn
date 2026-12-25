@@ -120,10 +120,11 @@ Other project setup:
 home <- file.path(tempdir(), "pbn_new_version_example")
 dir.create(home)
 pbn::create_project(home = home)
-#> create_project(): wrote 17 files in /tmp/RtmpdAgKSP/pbn_new_version_example. The project is at version v001. Run pbn::verify("v001") in that folder.
+#> create_project(): wrote 17 files in /tmp/RtmpE4H9c6/pbn_new_version_example. The project is at version v001. Run pbn::verify("v001") in that folder.
 pbn::new_version("v001", home = home)
 #> new_version(): v001 is now frozen in v001.frozen.md5. Wrote v002_run.R and v002_functions/. Added the section ## v002 to CHANGELOG.md.
 pbn::check_all(home)
+#> pbn: wrote docs_gitexclude/pbn.md (pbn 2027.1.14) and docs_gitexclude/writing-a-manuscript.md (writeit 2027.1.7).
 #> Rules: pbn_2026_12_22, 1 override, 0 allowed paths (pbn.yml)
 #> PASS  run_script_initialises  the newest vNNN_run.R calls pbn::initialize_project() with its own version
 #> PASS  version_items_complete  every vNNN_run.R has a vNNN_functions/, and the reverse
@@ -173,6 +174,7 @@ pbn::check_all(home)
 #> SKIP  no_internal_names  there is no .md file of the newest draft, so there is no text to check
 #> SKIP  cross_references_found  there is no .md file of the newest draft, so there is no cross-reference to check
 #> SKIP  pointers_kept  there is no .md file of the newest draft, so there is no pointer to check
+#> SKIP  display_text_length  there is no .md file of the newest draft, so there is no display to check
 #> PASS  rule_set_pinned  each package of the rule set is installed at its minimum version or newer
 #> PASS  lower_case_names  no capital letter in a name
 #> PASS  frozen_versions_unchanged  every version but the newest has a vNNN.frozen.md5, and no file of a frozen version or draft changed
@@ -185,7 +187,7 @@ pbn::check_all(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 31 PASS, 0 WARN, 0 FAIL, 29 SKIP, 0 OFF
+#> 31 PASS, 0 WARN, 0 FAIL, 30 SKIP, 0 OFF
 
 unlink(home, recursive = TRUE)
 ```

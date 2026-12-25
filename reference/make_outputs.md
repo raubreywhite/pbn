@@ -94,6 +94,19 @@ has the same rule.
 When one scenario fails, `make_outputs()` stops with an error that names
 the scenario. The output of the scenarios before it stays.
 
+With `scenarios`, `make_outputs()` is the last step of a run. So it then
+runs the rules of
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md), and
+prints each FAIL, at most five WARN of each rule and the count of each
+status. A finding does not stop the run or change its exit status, and
+an error of a rule gives one message. The rules took 1 to 30 seconds in
+seven projects. The slowest is `word_pages`, which counts the pages of
+each manuscript with LibreOffice: 6 to 11 seconds in a project with
+drafts. `make_outputs()` does not do this without an argument, in a run
+of [`verify()`](https://www.rwhite.no/pbn/reference/verify.md), which
+runs the rules itself, and in the file of
+[`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md).
+
 ## Examples
 
 ``` r

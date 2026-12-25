@@ -618,6 +618,7 @@ writeLines(
 )
 env <- new.env()
 pbn::initialize_project("v001", home, c(main = file.path(home, "data")), env = env)
+#> pbn: wrote docs_gitexclude/pbn.md (pbn 2027.1.14) and docs_gitexclude/writing-a-manuscript.md (writeit 2027.1.7).
 
 scenarios <- pbn::scenarios(env$CFG)
 p <- plnr::Plan$new()

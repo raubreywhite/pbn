@@ -54,6 +54,7 @@ home <- tempfile()
 dir.create(home)
 writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 pbn::rules(home)
+#> pbn: wrote docs_gitexclude/pbn.md (pbn 2027.1.14) and docs_gitexclude/writing-a-manuscript.md (writeit 2027.1.7).
 #> Rules: pbn_2026_12_22, 0 overrides, 0 allowed paths (pbn.yml)
 #> 
 #> Rules of pbn:
@@ -107,6 +108,7 @@ pbn::rules(home)
 #> no_internal_names (FAIL): no line of the .md files of the newest draft, outside the reference section, holds an internal name
 #> cross_references_found (FAIL): each pointer of the .md files of the newest draft names an item with a caption or a heading
 #> pointers_kept (FAIL): each pointer names the same display as in the draft before
+#> display_text_length (WARN): no caption, note or legend of the newest draft has more words than its limit
 #> 
 #> Rules of checkit:
 #> rule_set_pinned (FAIL): each package of the rule set is installed at its minimum version or newer

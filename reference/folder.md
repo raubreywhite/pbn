@@ -78,10 +78,11 @@ pbn::initialize_project(
   folders = c(main = file.path(home, "data"), lookup = file.path(home, "codes")),
   env = new.env()
 )
+#> pbn: wrote docs_gitexclude/pbn.md (pbn 2027.1.14) and docs_gitexclude/writing-a-manuscript.md (writeit 2027.1.7).
 pbn::folder("lookup")
-#> [1] "/tmp/RtmpdAgKSP/pbn_folder_example/codes"
+#> [1] "/tmp/RtmpE4H9c6/pbn_folder_example/codes"
 pbn::folder("main", "sub", "d.csv")
-#> [1] "/tmp/RtmpdAgKSP/pbn_folder_example/data/sub/d.csv"
+#> [1] "/tmp/RtmpE4H9c6/pbn_folder_example/data/sub/d.csv"
 
 unlink(home, recursive = TRUE)
 ```

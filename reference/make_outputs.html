@@ -13,7 +13,7 @@ without a run of the analysis."><meta property="og:image" content="https://www.r
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -126,6 +126,14 @@ names a fake scenario with a failed assertion. <code><a href="read_results.html"
 same rule.</p>
 <p>When one scenario fails, <code>make_outputs()</code> stops with an error that names the
 scenario. The output of the scenarios before it stays.</p>
+<p>With <code>scenarios</code>, <code>make_outputs()</code> is the last step of a run. So it then runs the rules of
+<code><a href="check_all.html">check_all()</a></code>, and prints each FAIL, at most five WARN of each rule and the count of each
+status. A finding does not stop the run or change its exit status, and an error of a rule
+gives one message.
+The rules took 1 to 30 seconds in seven projects. The slowest is <code>word_pages</code>, which counts
+the pages of each manuscript with LibreOffice: 6 to 11 seconds in a project with drafts.
+<code>make_outputs()</code> does not do this without an argument, in a run of <code><a href="verify.html">verify()</a></code>, which runs the
+rules itself, and in the file of <code><a href="to_one_file.html">to_one_file()</a></code>.</p>
     </div>
 
     <div class="section level2">

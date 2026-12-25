@@ -151,7 +151,7 @@ cat(grep("^FAIL|PASS, ", strsplit(checked$stdout, "\r?\n")[[1]], value = TRUE), 
 #> FAIL  results_current  results/v001/real/results.qs2: these files differ from their md5 in the manifest: v001_functions/data_raw.R. Fix: run vNNN_run.R again.
 #> FAIL  no_environment_variables  v001_functions/data_folder.R: Sys.getenv on line 2. Fix: put the value in CFG, and the folder of data in the argument folders of pbn::initialize_project().
 #> FAIL  no_absolute_paths  v001_functions/data_raw.R:3: "/home/ana/project/data/d.csv". Fix: start a path to data from pbn::folder(), and draw each output with a block of manuscript/blocks.R.
-#> 34 PASS, 0 WARN, 9 FAIL, 21 SKIP, 0 OFF
+#> 34 PASS, 0 WARN, 9 FAIL, 22 SKIP, 0 OFF
 writeLines(raw_code, raw_file)
 unlink(file.path(home, "v001_functions", "data_folder.R"))
 ```
@@ -238,10 +238,10 @@ failed assertion:
 ``` r
 pbn::read_results("v001", scenario = "confounded", home = home)
 #> Error:
-#> ! /tmp/Rtmpkmp0Uo/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/Rtmpkmp0Uo/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmpkmp0Uo/pbn_agents/project/results/v001/confounded/results.qs2").
+#> ! /tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/confounded/results.qs2").
 pbn::read_results("v001", home = home)
 #> Error:
-#> ! manifest$failed_fake_checks of /tmp/Rtmpkmp0Uo/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/Rtmpkmp0Uo/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmpkmp0Uo/pbn_agents/project/results/v001/real/results.qs2").
+#> ! manifest$failed_fake_checks of /tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp19Jkjy/pbn_agents/project/results/v001/real/results.qs2").
 ```
 
 [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) also
@@ -296,11 +296,20 @@ writes it from this template of pbn:
 cat(readLines(system.file("templates", "AGENTS.md", package = "pbn")), sep = "\n")
 # AGENTS.md
 
-Before you write code, run `Rscript -e 'pbn::rules()'`, and before you report, run `Rscript -e 'pbn::check_all()'`. The first prints the rules, and the second checks them. Each finding names its fix.
+Before you write code, run `Rscript -e 'pbn::rules()'`, and before you report, run `Rscript -e 'pbn::check_all()'`. Each finding names its fix.
 
-This project uses the R package pbn. Read its manual before you change code: https://www.rwhite.no/pbn/articles/pbn.md.
+Before you change code, read the section of your task in `docs_gitexclude/`, which `pbn::rules()` writes. Also on the website: https://www.rwhite.no/pbn/articles/pbn.md and https://www.rwhite.no/writeit/articles/writing-a-manuscript.html.
 
-Before you start, run `git pull`. Then run `pbn::verify("vNNN")` on the newest version, so you know which findings were there before you. Run it again after a change of the analysis, until the verdict is PASS. `pbn::verify()` ends with the check of `pbn::check_all()`.
+| For this task | Read this section |
+|---|---|
+| Data, fake scenarios | `pbn.md`: "The data steps", "Traps in simulated data" |
+| Analyses, assertions | `pbn.md`: "The analyses and the controls", "The checks" |
+| Figures, tables | `pbn.md`: "The figures and the tables". `writing-a-manuscript.md`: "Displays" |
+| Text | `writing-a-manuscript.md`: "The fixed rules", "Prose patterns" |
+| Drafts | `pbn.md`: "Manuscripts". `writing-a-manuscript.md`: "Check the draft" |
+| A run on a server | `pbn.md`: "Running on an air-gapped server" |
+
+Before you start, run `git pull`. Then run `pbn::verify("vNNN")` on the newest version, so you know which findings were there before you. Run it again after a change of the analysis, until the verdict is PASS.
 
 ## What a person decides
 
@@ -340,7 +349,7 @@ Before you start, run `git pull`. Then run `pbn::verify("vNNN")` on the newest v
   2. Run `pbn::make_outputs()`.
   3. Correct the numbers in the `.qmd` files of the draft, also in the captions, and render the draft again.
 - Labels are identifiers: the manuscript quotes figure labels, legend titles, panel tags and table headers. To change one, change the code, the README and the text in one commit.
-- `manuscript/built/vNNN_mKK/` is one draft. Put its `.qmd` files in `resources/`, and build it with `writeit::render_built()`. The article of writeit has this and the rules for the text: https://www.rwhite.no/writeit/articles/writing-a-manuscript.html.
+- `manuscript/built/vNNN_mKK/` is one draft. Put its `.qmd` files in `resources/`, and build it with `writeit::render_built()`.
 
 ## Settled, do not reopen
 

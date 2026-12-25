@@ -63,6 +63,7 @@ pbn::expect_biased(x, truth = 0.5)
 confounder.
 
 Other checks of fake scenarios:
-\code{\link[=expect_recovers]{expect_recovers()}}
+\code{\link[=expect_recovers]{expect_recovers()}},
+\code{\link[=get_expect]{get_expect()}}
 }
 \concept{checks of fake scenarios}

@@ -58,6 +58,7 @@ reference:
   contents:
     - expect_recovers
     - expect_biased
+    - get_expect
 
 - title: "Output"
   contents:

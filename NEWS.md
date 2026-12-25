@@ -1,3 +1,12 @@
+# pbn 2027.1.13
+
+- Behaviour change: the analysis no longer sees the files `expect.R` and `expect_*.R` of the functions folder. Before, it could use a constant or a function of them without a sign, also one that replaced its own. Now such a use gives an error. An assertion still sees `CFG` and the analysis. The md5 values do not change, so results stay current.
+- `initialize_project()` stops when the top level of such a file holds more than functions and constants. It also stops when a name is in both groups. `scenarios()` stops when an analysis file holds an `expect_<scenario>()`.
+- New `get_expect()` gives an `expect_` function at the console, because it is no longer in the workspace.
+- `initialize_project()` stops when the run script runs from another folder than `home`. Before, a run of a copy of a project with a full path in `home` wrote into the original.
+- A second `initialize_project()` in one R session removes what the first one sourced. Before, a function that was no longer in a file stayed.
+- A file of `to_one_file()` from an older pbn stops. Make it again.
+
 # pbn 2027.1.12
 
 - The `AGENTS.md` of a new project has a section on the fake scenarios: which ones to start with, where an expected value comes from, and how to set a limit. It also says how to handle data, where to write what, and that labels are identifiers. An empty section at its end is for settled decisions. A project that exists keeps its file: copy the sections by hand.

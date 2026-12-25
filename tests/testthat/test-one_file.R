@@ -62,13 +62,24 @@ test_that("to_one_file writes the header, the server paths as given, the code in
   expect_true(any(lines == "setwd(\"N:/durable/project\")"))
   expect_true(any(lines == "  home = \"N:/durable/project\","))
   expect_true(any(lines == "    main = \"N:/durable/data\""))
-  # The code of each file in the order that org sources the files.
+  # The code of each file in the order of org, the analysis before the assertion files.
   marks <- sub(
     "^# ---- (.*) ----$",
     "\\1",
     grep("^# ---- v001_functions/", lines, value = TRUE)
   )
-  expect_identical(marks, org_order(p))
+  order <- org_order(p)
+  own <- is_assertion_file(order)
+  expect_identical(marks, c(order[!own], order[own]))
+  at <- function(text) return(which(lines == text))
+  expect_lt(
+    at(paste("# ----", order[!own][sum(!own)], "----")),
+    at("    assertions = quote({")
+  )
+  expect_gt(
+    at(paste("# ----", order[own][1], "----")),
+    at("    assertions = quote({")
+  )
   expect_identical(
     marks[1:3],
     c(
@@ -320,6 +331,7 @@ test_that("initialize_project with generated evaluates its code, needs no functi
       CFG <- list(scenarios = data.frame(scenario = "real", sims = 1))
       data_x <- function(scenario, sim) return(data.frame(x = 1:2))
     }),
+    assertions = quote({}),
     files = files
   )
   env <- new.env(parent = globalenv())

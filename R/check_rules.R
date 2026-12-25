@@ -17,6 +17,7 @@ pbn_exports <- c(
   "freeze_version",
   "get_argset",
   "get_data",
+  "get_expect",
   "import_blocks",
   "initialize_project",
   "keep_exclusions",

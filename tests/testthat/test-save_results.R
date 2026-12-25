@@ -197,7 +197,7 @@ test_that("a kind with values other than data.frames is a list keyed by <name>__
     outcome = c("y", "z")
   )
   r <- run_plan(plan)
-  sourced$expect_known <- function(results) {
+  state$assertions$expect_known <- function(results) {
     return(data.frame(assertion = "a", expected = 1, observed = 1, pass = TRUE))
   }
   utils::capture.output(save_results(r, plan, sc))
@@ -290,7 +290,7 @@ test_that("a kind whose analyses return a named list of data.frames is a named l
 test_that("a missing expect_ function for a fake scenario stops before anything is saved", {
   p <- local_project()
   run <- run_project(p)
-  rm("expect_null", envir = run$sourced)
+  rm("expect_null", envir = state$assertions)
   expect_error(
     quiet_save(run),
     paste0(

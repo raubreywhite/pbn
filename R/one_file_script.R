@@ -5,7 +5,8 @@
 # The lines of the run script `script` of `version` for the file of
 # to_one_file(), and `workers`, the text of the argument workers of
 # pbn::run_plan(), "1" without it, or NA when the script has not exactly one
-# such call. `code` is the code of the functions folder, and `files` the lines of
+# such call. `code` is a list with the code of the files of the `analysis` and of the
+# `assertions`, and `files` the lines of
 # embedded_lines().
 one_file_script <- function(script, version, home, folders, code, files) {
   exprs <- parse(text = script, keep.source = TRUE)
@@ -267,7 +268,10 @@ init_call_lines <- function(version, home, folders, env_text, code, files) {
     ),
     "    ),",
     "    code = quote({",
-    code,
+    code$analysis,
+    "    }),",
+    "    assertions = quote({",
+    code$assertions,
     "    }),",
     files,
     "  )",

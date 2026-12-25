@@ -125,7 +125,7 @@
 #' 1. It checks its arguments. It stops when `r` has no stamp of
 #'    [run_plan()] for `p`. It stops when the settings of `scenarios` are not
 #'    the settings in the argsets of `p`. It stops when a fake scenario has no function
-#'    `expect_<scenario>(results)` in the environment of
+#'    `expect_<scenario>(results)` in an assertion file of
 #'    [initialize_project()], or when an analysis of `r` failed. In a git
 #'    repository, it stops when git does not ignore each file that it would
 #'    write into a folder `sims_gitexclude/`. The error names the first 3 of
@@ -401,13 +401,18 @@
 #' writeLines("# The run script.", file.path(home, "v001_run.R"))
 #' writeLines(
 #'   c(
-#'     "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = 1))",
+#'     "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = 1))"
+#'   ),
+#'   file.path(home, "v001_functions", "_cfg.R")
+#' )
+#' writeLines(
+#'   c(
 #'     "expect_null <- function(results) {",
 #'     "  data.frame(assertion = 'one row', expected = 1,",
 #'     "    observed = nrow(results$means), pass = nrow(results$means) == 1)",
 #'     "}"
 #'   ),
-#'   file.path(home, "v001_functions", "_cfg.R")
+#'   file.path(home, "v001_functions", "expect_null.R")
 #' )
 #' dir.create(file.path(home, "manuscript"))
 #' writeLines(
@@ -759,16 +764,6 @@ check_inputs <- function(table) {
     )
   }
   return(invisible(NULL))
-}
-
-# The function expect_<scenario>() of the sourced environment, or NULL.
-expect_function <- function(scenario) {
-  return(get0(
-    paste0("expect_", scenario),
-    envir = state$env,
-    mode = "function",
-    inherits = FALSE
-  ))
 }
 
 # For each scenario of `table`, a list with `sims`, the object of

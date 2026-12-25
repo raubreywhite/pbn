@@ -406,6 +406,7 @@ test_that("the test of the assertions changes no result, seed, file or object, a
 test_that("each call of the test starts with the random numbers of the run, and the state after it is that before it", {
   local_clean_state()
   assign("env", new.env(), envir = state)
+  assign("assertions", new.env(), envir = state)
   drawn <- numeric(0)
   fn <- function(results) {
     drawn <<- c(drawn, stats::runif(1))

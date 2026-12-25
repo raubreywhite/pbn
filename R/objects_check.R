@@ -346,15 +346,16 @@ new_globals <- function(run, before, out) {
 }
 environment(new_globals) <- baseenv()
 
-# The fingerprint of the objects of the functions folder in this R session,
+# The fingerprint of the objects of the analysis and of the assertion files in this R session,
 # before a call of an expect_ function in the main session. NULL without initialize_project()
 # or without such an object.
 main_fingerprint <- function() {
-  names <- checked_names(state$env)
-  if (length(names) == 0) {
-    return(NULL)
-  }
-  return(objects_fingerprint(state$env, names))
+  out <- c(env_fingerprint(state$env), env_fingerprint(state$assertions))
+  return(if (length(out) > 0) out)
+}
+
+env_fingerprint <- function(env) {
+  return(objects_fingerprint(env, checked_names(env)))
 }
 
 # The change of the objects of the functions folder since the fingerprint
@@ -363,7 +364,10 @@ main_change <- function(before) {
   if (is.null(before)) {
     return(NULL)
   }
-  after <- objects_fingerprint(state$env, names(before))
+  own <- names(before) %in% ls(state$assertions, all.names = TRUE)
+  after <- before
+  after[!own] <- objects_fingerprint(state$env, names(before)[!own])
+  after[own] <- objects_fingerprint(state$assertions, names(before)[own])
   return(objects_changed(before, after, object_change))
 }
 

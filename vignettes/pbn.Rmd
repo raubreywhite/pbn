@@ -318,7 +318,9 @@ The kind `crude` has `control = TRUE`, so it runs for the fake scenarios only an
 
 Each fake scenario needs a function `expect_<scenario>(results)`. It gets the results of the scenario, with one element for each analysis kind, and returns the assertions on them. `expect_real()` is optional. The section The checks explains the three below.
 
-`AGENTS.md` has the rules for the fake scenarios. The reason for them is that a real result has no known answer to compare with. Only fake data can show that a formula is wrong, and only when an assertion can fail:
+`AGENTS.md` has the rules for the fake scenarios. The reason for them is that a real result has no known answer to compare with. Only fake data can show that a formula is wrong, and only when an assertion can fail.
+
+The functions go in `expect.R`, or in files `expect_*.R`, directly in `v001_functions/`. pbn keeps these files apart: an assertion sees `CFG` and the functions of the analysis, and the analysis sees nothing of these files. So a number that is there only for a check cannot reach a result by mistake: the analysis stops with an error. The top level of such a file holds functions and constants only:
 
 ```{cat, engine.opts = list(file = file.path(home, "v001_functions", "expect.R"), lang = "r")}
 expect_known <- function(results) {
@@ -739,6 +741,8 @@ pbn::read_results("v001", home = home)
 ```{r, include = FALSE}
 stopifnot(inherits(try(pbn::read_results("v001", home = home), silent = TRUE), "try-error"))
 ```
+
+To call an assertion by hand at the console, take it with `pbn::get_expect("known")`, after `pbn::initialize_project()`. `?get_expect` shows the call.
 
 Put the copy back, and run the script again. Its assertions pass.
 
@@ -1222,7 +1226,7 @@ one <- readLines(file.path(home, "v001_one_file.R"))
 cat(one[seq_len(grep("^pbn::initialize_project\\(", one) + 9)], sep = "\n")
 ```
 
-In the file, the paths of the server are `home` and `folders`, and the call has no `one_file_home` and no `one_file_folders`. The argument `generated` holds the code of each `.R` file of `v001_functions/`, in the order that org sources them. So the server needs no functions folder and no `pbn.yml`. This code has no `expect_known()`, `expect_null()` and `expect_confounded()`, because the file runs the scenario `real` only.
+In the file, the paths of the server are `home` and `folders`, and the call has no `one_file_home` and no `one_file_folders`. The argument `generated` holds the code of each `.R` file of `v001_functions/`: the analysis, and then the assertion files. So the server needs no functions folder and no `pbn.yml`. This code has no `expect_known()`, `expect_null()` and `expect_confounded()`, because the file runs the scenario `real` only.
 
 `generated` also holds a copy of each file of `v001_functions/`, of `manuscript/blocks.R` and of `manuscript/formatters.R`, with its md5. The file writes the copies byte by byte into a temporary folder on the server. It stops there at once when an md5 differs. So the server makes the blocks from the same files as this computer.
 

@@ -19,6 +19,7 @@ Before you start, run `git pull`. Then run `pbn::verify("vNNN")` on the newest v
 
 - Start with three: `known` (a planted effect), `null` (no effect), and one with the bias that the design must handle, such as `confounded`. Add a scenario only for a risk that these do not cover, such as missing data or a rare outcome. A descriptive study has no effect to plant: plant its shares and means.
 - Take each expected value from the code that makes the fake data, never from the result of the analysis.
+- Put each `expect_` function in `expect.R` or `expect_*.R` of `vNNN_functions/`. The analysis cannot see these files.
 - Give each analysis kind an assertion on its estimate. A check of the rows, the names or the sign is not enough. A kind without one needs a written reason in `pbn.yml`.
 - Set the limit before you see the result, for example four Monte Carlo standard errors. When an assertion fails, look for the fault. Do not widen the limit.
 - Break the formula on purpose, such as two swapped groups or a wrong denominator, and see the assertion fail.

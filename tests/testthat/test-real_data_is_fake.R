@@ -122,6 +122,8 @@ init_generated <- function(env = parent.frame()) {
       code = quote({
         CFG <- list(n_impute = if (pbn::real_data_is_fake()) 2L else 20L)
       }),
+      assertions = quote({
+      }),
       files = embedded_texts()
     )
   ))

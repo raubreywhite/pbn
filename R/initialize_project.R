@@ -70,12 +70,14 @@ state <- new.env(parent = emptyenv())
 #'    the fingerprint in `manifest$data_files` of the scenario `"real"`. A
 #'    file that the run writes later is not in the list. The section The
 #'    fingerprint of the data gives the rules.
-#' 4. It calls [org::initialize_project()] with `folders_to_be_sourced` set to
-#'    `<version>_functions` and `max_loc_per_file = Inf`, because step 1
-#'    checks the code lines, and with `packages_missing_ok`. pbn gives org
+#' 4. It calls [org::initialize_project()] with `packages_missing_ok`, which checks the
+#'    packages that the files of the functions folder name. pbn gives org
 #'    no folder of `folders`, so `org::project` holds `home`, `computer_id`
 #'    and `env` only. Before this step, it sets the value of
 #'    [real_data_is_fake()], so the functions folder can read it.
+#' 5. It sources each `.R` file directly in the functions folder, in the order of
+#'    [org::sort_for_sourcing()]: first the analysis into `env`, and then the assertion
+#'    files. The section The assertion files gives the rules.
 #'
 #' Project code finds a folder with [folder()], for example
 #' `file.path(pbn::folder("main"), "d.csv")`. Call [folder()] inside a
@@ -88,6 +90,11 @@ state <- new.env(parent = emptyenv())
 #' builds from it never holds `//`. A root keeps its separator: `"N:/"` and
 #' `"/"` stay as they are.
 #'
+#' `initialize_project()` stops when the run script runs from another folder than `home`.
+#' Such a script is a copy whose `home` is the full path of the original, and it would write
+#' there. Write `home = "."`. The paths of a server do not count. It does not see a copy that
+#' [source()] runs from a third folder.
+#'
 #' The results folder is `<home>/results/<version>`. [save_results()] creates
 #' it. `initialize_project()` creates no folder, also no folder with today's
 #' date. It stops when `<version>_functions/` does not exist.
@@ -95,6 +102,31 @@ state <- new.env(parent = emptyenv())
 #' `initialize_project()` reads no scenario, no simulation, no command-line
 #' argument and no environment variable, and it sets no seed. [scenarios()]
 #' chooses the scenarios, and [add_data()] and [add_analyses()] set the seeds.
+#' @section The assertion files:
+#' The files `expect.R` and `expect_*.R` directly in the functions folder are the assertion
+#' files, and each other file belongs to the analysis. pbn sources the assertion files into
+#' an environment below `env`. So an assertion sees `CFG` and the functions of the
+#' analysis. The analysis, also on a worker, does not see a function or a constant of an
+#' assertion file: a use gives an error. [get_expect()] returns one `expect_` function at
+#' the console.
+#'
+#' `initialize_project()` stops in these cases:
+#' - The top level of an assertion file holds other code than the assignment of a function
+#'   or a constant. A constant MAY use a few functions, such as [c()], [list()] and
+#'   [log()]. The error gives the line.
+#' - An assertion file and an analysis file define one name. The error names both files.
+#' - The workspace already has an object with a name of an assertion file, for example
+#'   after `source("v001_functions/expect.R")` by hand. The analysis could use it.
+#'
+#' [scenarios()] stops when an analysis file defines `expect_<scenario>()`.
+#'
+#' A second call in one R session first removes the objects that the last call sourced into
+#' `env`. An object that a person assigned since then stays.
+#'
+#' The limits: an analysis that reads an assertion file itself, for example with
+#' [source()], sees it. A block of `manuscript/blocks.R` sees the assertion files too. The
+#' md5 of each assertion file is in `manifest$source_md5`, so a change of one makes the
+#' results old.
 #' @section The fingerprint of the data:
 #' The fingerprint is a data.frame with one row for each file, sorted by
 #' `file` in the C locale:
@@ -238,15 +270,17 @@ state <- new.env(parent = emptyenv())
 #'   file. The run log names the project with it.
 #' - `source_md5`, the md5 of the run script and of each file of the
 #'   functions folder on that computer. The manifest stores them.
-#' - `code`, the code of the functions folder as one quoted block, in the
-#'   order that org sources the files.
+#' - `code`, the code of the analysis files as one quoted block, in the
+#'   order that pbn sources the files.
+#' - `assertions`, the code of the assertion files in the same form, without the functions of
+#'   the fake scenarios.
 #' - `files`, a list with the md5 and the text of each file of the functions
 #'   folder, of `manuscript/blocks.R` and of `manuscript/formatters.R`. A list
 #'   without one of them stops.
 #'
 #' With `generated`, `initialize_project()` reads no `pbn.yml`, needs no
 #' functions folder, and checks no code lines. It evaluates `code` in `env`
-#' in the place of the source of the functions folder. It writes `files` byte by
+#' and `assertions` in the environment below it. It writes `files` byte by
 #' byte into a new temporary folder. It stops when an md5 is not that of the
 #' project. [save_results()], [make_outputs()],
 #' [show_blocks()] and [export_blocks()] read the code of the blocks there. R
@@ -295,6 +329,7 @@ initialize_project <- function(
 ) {
   # The state stays empty until the last step sets it. A call that stops
   # leaves no project for run_plan() or save_results().
+  earlier <- list(env = state$env, sourced_at = state$sourced_at)
   rm(list = ls(state, all.names = TRUE), envir = state)
   check_no_dots(...names(), ...length())
   folders <- check_init_args(version, home, folders, env, generated)
@@ -312,6 +347,7 @@ initialize_project <- function(
     mustWork = TRUE
   ))
   if (is.null(generated)) {
+    check_run_folder(version, home)
     code <- functions_folder_code(version, home)
   } else {
     code <- list(
@@ -323,6 +359,8 @@ initialize_project <- function(
   found <- folders_listing(folders, home, version)
   # Before the run, so that a fault of the copy stops at once.
   embedded <- if (!is.null(generated)) write_embedded(generated$files)
+  # A name that went from the analysis since the last run in this R session MUST NOT stay.
+  remove_earlier(env, earlier)
   # The objects that the folder defines are the new ones and those with a
   # new address. run_plan() fails an analysis that changes one of them.
   before <- object_addresses(env)
@@ -341,15 +379,7 @@ initialize_project <- function(
     add = TRUE
   )
   if (is.null(generated)) {
-    # results = NULL: org then creates no folder, also no folder with today's
-    # date.
-    org::initialize_project(
-      env = env,
-      home = home,
-      folders_to_be_sourced = paste0(version, "_functions"),
-      max_loc_per_file = Inf,
-      packages_missing_ok = packages_missing_ok
-    )
+    assertions <- source_functions(home, version, env, packages_missing_ok)
   } else {
     org::initialize_project(
       env = env,
@@ -358,6 +388,8 @@ initialize_project <- function(
       packages_missing_ok = packages_missing_ok
     )
     eval(generated$code, envir = env)
+    assertions <- assertion_env(env, assigned_names(generated$assertions[-1]))
+    eval(generated$assertions, envir = assertions)
   }
   code_folder <- if (is.null(generated)) home else embedded
   out <- list(
@@ -367,6 +399,7 @@ initialize_project <- function(
     folders = found$folders
   )
   script <- paste0(version, "_run.R")
+  sourced <- defined_names(env, before)
   # Every step that can stop is above this line.
   list2env(
     c(
@@ -389,13 +422,39 @@ initialize_project <- function(
         one_file_workers = one_file_workers,
         project = if (is.null(generated)) basename(home) else generated$project,
         env = env,
-        sourced = defined_names(env, before)
+        assertions = assertions,
+        sourced = c(sourced, ls(assertions, all.names = TRUE)),
+        sourced_at = object_addresses(env)[sourced]
       )
     ),
     envir = state
   )
   done <- TRUE
   return(invisible(out))
+}
+
+# Stops when the run script of `version` runs from another folder than `home`, for example
+# in a copy of a project whose `home` is the full path of the original. The folder is that of
+# the script of Rscript. Without one it is the working directory, when that holds the script.
+check_run_folder <- function(version, home) {
+  script <- paste0(version, "_run.R")
+  file <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE))
+  file <- c(gsub("~+~", " ", file, fixed = TRUE), script)
+  file <- utils::head(file[basename(file) == script & file.exists(file)], 1)
+  here <- normalizePath(dirname(file), winslash = "/")
+  other <- here[drop_final_separator(here) != home]
+  if (length(other) > 0) {
+    stop(
+      script,
+      " runs in ",
+      other[1],
+      ", and its `home` is another folder, ",
+      home,
+      ", where the run would write: write home = \".\".",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
 }
 
 # The md5 and the size and mtime of the run script and of each file of the
@@ -494,17 +553,20 @@ check_fake_real_data <- function(fake_real_data, generated, one_file_home) {
 }
 
 # Stops when `generated` is not NULL and not the list that the file of
-# to_one_file() writes: `project`, `source_md5`, `code` and `files`.
+# to_one_file() writes: `project`, `source_md5`, `code`, `assertions` and `files`.
 check_generated_arg <- function(generated) {
   if (is.null(generated)) {
     return(invisible(NULL))
   }
   shape <- is.list(generated) &&
-    identical(names(generated), c("project", "source_md5", "code", "files"))
+    identical(
+      names(generated),
+      c("project", "source_md5", "code", "assertions", "files")
+    )
   ok <- shape &&
     is_one_string(generated$project) &&
     is_data_md5(generated$source_md5) &&
-    is_block_call(generated$code) &&
+    all(vapply(generated[c("code", "assertions")], is_block_call, TRUE)) &&
     is_embedded(generated$files, generated$source_md5)
   if (!ok) {
     stop(

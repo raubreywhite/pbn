@@ -43,9 +43,13 @@ probe_kinds <- function(fn, scenario, results, kinds, labels, seed) {
   is_red <- function(x) {
     set_random_state(seed)
     rows <- NULL
-    with_copied_objects(quietly(
-      rows <- assertion_rows(fn, scenario, data.table::copy(x))
-    ))
+    with_copied_objects(
+      state$env,
+      with_copied_objects(
+        state$assertions,
+        quietly(rows <- assertion_rows(fn, scenario, data.table::copy(x)))
+      )
+    )
     return(!all(rows$pass %in% TRUE))
   }
   out <- vapply(
@@ -185,10 +189,9 @@ table_again <- function(x) {
   return(x)
 }
 
-# Runs `code` while each object of checked_names() is a copy, and then puts the objects
-# back. So a change of CFG in place, or a new object, does not stay.
-with_copied_objects <- function(code) {
-  env <- state$env
+# Runs `code` while each object of checked_names() of `env` is a copy, and then puts the
+# objects back. So a change of CFG in place, or a new object, does not stay.
+with_copied_objects <- function(env, code) {
   names <- as.character(checked_names(env))
   names <- names[!vapply(names, bindingIsLocked, logical(1), env = env)]
   kept <- mget(names, envir = env)

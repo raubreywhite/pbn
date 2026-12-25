@@ -612,3 +612,60 @@ test_that("a version with two digits stops with one line that says that versions
     "`version` must be \"v\" and three digits, for example \"v001\"."
   )
 })
+
+test_that("a copy of a project whose home is the full path of the original stops and writes nothing there", {
+  skip_if_pbn_not_installed()
+  p <- local_project()
+  run <- file.path(p$home, "v001_run.R")
+  lines <- readLines(run)
+  writeLines(
+    sub("home = \".\"", paste0("home = \"", p$home, "\""), lines, fixed = TRUE),
+    run
+  )
+  copy <- file.path(p$root, "a copy")
+  dir.create(copy)
+  file.copy(list.files(p$home, full.names = TRUE), copy, recursive = TRUE)
+  before <- file_states(p$home)
+  text <- paste0(
+    "v001_run.R runs in ",
+    copy,
+    ", and its `home` is another folder, ",
+    p$home,
+    ", where the run would write: write home = \".\"."
+  )
+  # From the folder of the copy, and from a folder without a run script.
+  for (wd in c(copy, p$root)) {
+    res <- callr::rscript(
+      file.path(copy, "v001_run.R"),
+      wd = wd,
+      show = FALSE,
+      stderr = "2>&1",
+      fail_on_status = FALSE
+    )
+    expect_identical(res$status, 1L, label = wd)
+    expect_match(gsub("\\s+", " ", res$stdout), text, fixed = TRUE, label = wd)
+  }
+  expect_identical(file_states(p$home), before)
+  # source() in the folder of the copy.
+  withr::with_dir(
+    copy,
+    expect_match(
+      said_error(suppressMessages(source("v001_run.R", local = new.env()))),
+      text,
+      fixed = TRUE
+    )
+  )
+  expect_identical(file_states(p$home), before)
+  # The original runs from its own folder.
+  expect_identical(run_script(p$home)$status, 0L)
+  # The original also starts from a folder with a run script of its own. The last lines of
+  # this script read a relative path, so they stop there.
+  res <- callr::rscript(
+    run,
+    wd = copy,
+    show = FALSE,
+    stderr = "2>&1",
+    fail_on_status = FALSE
+  )
+  expect_match(res$stdout, "Assertions of the scenario \"null\"", fixed = TRUE)
+})

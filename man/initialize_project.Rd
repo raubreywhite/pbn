@@ -103,12 +103,14 @@ each file, which reads each file once. \code{\link[=save_results]{save_results()
 the fingerprint in \code{manifest$data_files} of the scenario \code{"real"}. A
 file that the run writes later is not in the list. The section The
 fingerprint of the data gives the rules.
-\item It calls \code{\link[org:initialize_project]{org::initialize_project()}} with \code{folders_to_be_sourced} set to
-\verb{<version>_functions} and \code{max_loc_per_file = Inf}, because step 1
-checks the code lines, and with \code{packages_missing_ok}. pbn gives org
+\item It calls \code{\link[org:initialize_project]{org::initialize_project()}} with \code{packages_missing_ok}, which checks the
+packages that the files of the functions folder name. pbn gives org
 no folder of \code{folders}, so \code{org::project} holds \code{home}, \code{computer_id}
 and \code{env} only. Before this step, it sets the value of
 \code{\link[=real_data_is_fake]{real_data_is_fake()}}, so the functions folder can read it.
+\item It sources each \code{.R} file directly in the functions folder, in the order of
+\code{\link[org:sort_for_sourcing]{org::sort_for_sourcing()}}: first the analysis into \code{env}, and then the assertion
+files. The section The assertion files gives the rules.
 }
 
 Project code finds a folder with \code{\link[=folder]{folder()}}, for example
@@ -122,6 +124,11 @@ of \code{folders}, \code{one_file_home} and \code{one_file_folders}. So
 builds from it never holds \verb{//}. A root keeps its separator: \code{"N:/"} and
 \code{"/"} stay as they are.
 
+\code{initialize_project()} stops when the run script runs from another folder than \code{home}.
+Such a script is a copy whose \code{home} is the full path of the original, and it would write
+there. Write \code{home = "."}. The paths of a server do not count. It does not see a copy that
+\code{\link[=source]{source()}} runs from a third folder.
+
 The results folder is \verb{<home>/results/<version>}. \code{\link[=save_results]{save_results()}} creates
 it. \code{initialize_project()} creates no folder, also no folder with today's
 date. It stops when \verb{<version>_functions/} does not exist.
@@ -130,6 +137,36 @@ date. It stops when \verb{<version>_functions/} does not exist.
 argument and no environment variable, and it sets no seed. \code{\link[=scenarios]{scenarios()}}
 chooses the scenarios, and \code{\link[=add_data]{add_data()}} and \code{\link[=add_analyses]{add_analyses()}} set the seeds.
 }
+\section{The assertion files}{
+
+The files \code{expect.R} and \code{expect_*.R} directly in the functions folder are the assertion
+files, and each other file belongs to the analysis. pbn sources the assertion files into
+an environment below \code{env}. So an assertion sees \code{CFG} and the functions of the
+analysis. The analysis, also on a worker, does not see a function or a constant of an
+assertion file: a use gives an error. \code{\link[=get_expect]{get_expect()}} returns one \code{expect_} function at
+the console.
+
+\code{initialize_project()} stops in these cases:
+\itemize{
+\item The top level of an assertion file holds other code than the assignment of a function
+or a constant. A constant MAY use a few functions, such as \code{\link[=c]{c()}}, \code{\link[=list]{list()}} and
+\code{\link[=log]{log()}}. The error gives the line.
+\item An assertion file and an analysis file define one name. The error names both files.
+\item The workspace already has an object with a name of an assertion file, for example
+after \code{source("v001_functions/expect.R")} by hand. The analysis could use it.
+}
+
+\code{\link[=scenarios]{scenarios()}} stops when an analysis file defines \verb{expect_<scenario>()}.
+
+A second call in one R session first removes the objects that the last call sourced into
+\code{env}. An object that a person assigned since then stays.
+
+The limits: an analysis that reads an assertion file itself, for example with
+\code{\link[=source]{source()}}, sees it. A block of \code{manuscript/blocks.R} sees the assertion files too. The
+md5 of each assertion file is in \code{manifest$source_md5}, so a change of one makes the
+results old.
+}
+
 \section{The fingerprint of the data}{
 
 The fingerprint is a data.frame with one row for each file, sorted by
@@ -298,8 +335,10 @@ a list with these elements:
 file. The run log names the project with it.
 \item \code{source_md5}, the md5 of the run script and of each file of the
 functions folder on that computer. The manifest stores them.
-\item \code{code}, the code of the functions folder as one quoted block, in the
-order that org sources the files.
+\item \code{code}, the code of the analysis files as one quoted block, in the
+order that pbn sources the files.
+\item \code{assertions}, the code of the assertion files in the same form, without the functions of
+the fake scenarios.
 \item \code{files}, a list with the md5 and the text of each file of the functions
 folder, of \code{manuscript/blocks.R} and of \code{manuscript/formatters.R}. A list
 without one of them stops.
@@ -307,7 +346,7 @@ without one of them stops.
 
 With \code{generated}, \code{initialize_project()} reads no \code{pbn.yml}, needs no
 functions folder, and checks no code lines. It evaluates \code{code} in \code{env}
-in the place of the source of the functions folder. It writes \code{files} byte by
+and \code{assertions} in the environment below it. It writes \code{files} byte by
 byte into a new temporary folder. It stops when an md5 is not that of the
 project. \code{\link[=save_results]{save_results()}}, \code{\link[=make_outputs]{make_outputs()}},
 \code{\link[=show_blocks]{show_blocks()}} and \code{\link[=export_blocks]{export_blocks()}} read the code of the blocks there. R

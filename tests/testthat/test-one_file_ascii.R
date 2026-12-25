@@ -93,7 +93,8 @@ test_that("to_one_file writes each character that is not ASCII of a string as an
   ))
   expect_true(any(lines == "  age = \"age \\u2265 18\","))
   expect_true(any(lines == "  smile = \"\\U0001f600 1\","))
-  # The code of each file of the functions folder, in the order of org, is
+  # The code of each file of the functions folder, in the order of org and with the
+  # assertion files last, is
   # identical to the code in the file, without the fake expect_ functions.
   gen <- parse(file, keep.source = FALSE, encoding = "UTF-8")
   is_init <- vapply(
@@ -104,9 +105,10 @@ test_that("to_one_file writes each character that is not ASCII of a string as an
     logical(1)
   )
   one <- eval(gen[[which(is_init)]]$generated)
-  in_file <- as.list(one$code)[-1]
+  in_file <- c(as.list(one$code)[-1], as.list(one$assertions)[-1])
   from_project <- list()
-  for (f in org_order(p)) {
+  order <- org_order(p)
+  for (f in order[order(is_assertion_file(order))]) {
     e <- as.list(parse(
       file.path(p$home, f),
       keep.source = FALSE,

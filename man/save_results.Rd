@@ -148,7 +148,7 @@ that fails:
 \item It checks its arguments. It stops when \code{r} has no stamp of
 \code{\link[=run_plan]{run_plan()}} for \code{p}. It stops when the settings of \code{scenarios} are not
 the settings in the argsets of \code{p}. It stops when a fake scenario has no function
-\verb{expect_<scenario>(results)} in the environment of
+\verb{expect_<scenario>(results)} in an assertion file of
 \code{\link[=initialize_project]{initialize_project()}}, or when an analysis of \code{r} failed. In a git
 repository, it stops when git does not ignore each file that it would
 write into a folder \verb{sims_gitexclude/}. The error names the first 3 of
@@ -450,13 +450,18 @@ writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 writeLines("# The run script.", file.path(home, "v001_run.R"))
 writeLines(
   c(
-    "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = 1))",
+    "CFG <- list(scenarios = data.frame(scenario = c('real', 'null'), sims = 1))"
+  ),
+  file.path(home, "v001_functions", "_cfg.R")
+)
+writeLines(
+  c(
     "expect_null <- function(results) {",
     "  data.frame(assertion = 'one row', expected = 1,",
     "    observed = nrow(results$means), pass = nrow(results$means) == 1)",
     "}"
   ),
-  file.path(home, "v001_functions", "_cfg.R")
+  file.path(home, "v001_functions", "expect_null.R")
 )
 dir.create(file.path(home, "manuscript"))
 writeLines(

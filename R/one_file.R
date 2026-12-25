@@ -25,8 +25,8 @@
 #' 3. The run script as it is written, with three changes. Its call of
 #'    `pbn::initialize_project()` gets the paths of the server as `home` and
 #'    `folders`, and the argument `generated`. `generated` holds the code of
-#'    each `.R` file of the functions folder, in the order that org sources
-#'    them. The call has no `one_file_home`, `one_file_folders`,
+#'    each `.R` file of the functions folder, in the order that pbn sources
+#'    them: the analysis, and then the assertion files. The call has no `one_file_home`, `one_file_folders`,
 #'    `fake_real_data` or `packages_missing_ok`, so the server needs each
 #'    package. The call `pbn::scenarios(CFG)` becomes
 #'    `pbn::scenarios(CFG, only = "real")`. A line with only a comment such
@@ -179,14 +179,16 @@ one_file_lines <- function(version, home, folders) {
   for (f in files) {
     check_local_paths(sources[[f]], f)
   }
-  code <- unlist(lapply(files, function(f) {
+  kept <- lapply(files, function(f) {
     lines <- sources[[f]]
     for (ref in rev(dropped[[f]]$refs)) {
       ref <- with_comment_above(lines, ref, dropped[[f]]$tokens)
       lines <- replace_span(lines, ref, character(0))
     }
     return(c(paste0("# ---- ", f, " ----"), lines))
-  }))
+  })
+  own <- is_assertion_file(files)
+  code <- list(analysis = unlist(kept[!own]), assertions = unlist(kept[own]))
   bytes <- embedded_bytes(embedded_files())
   md5 <- vapply(bytes, bytes_md5, character(1))
   md5 <- c(state$source_md5[c(script_name, files)], md5)
@@ -331,8 +333,8 @@ fake_scenarios <- function() {
   return(setdiff(s, "real"))
 }
 
-# The .R files of the functions folder of `version` in `home` that org
-# sources, relative to `home`, in the order that org sources them. pbn calls
+# The .R files of the functions folder of `version` in `home` that pbn
+# sources, relative to `home`, in the order of org. pbn calls
 # the export of org for the rule and does not write a second copy of it.
 sourcing_order <- function(home, version) {
   folder <- paste0(version, "_functions")

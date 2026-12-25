@@ -1,9 +1,9 @@
-# docs_gitexclude/ of a project: the manual of pbn and the article of writeit.
+# docs/ of a project: the manual of pbn and the article of writeit.
 
 docs_of <- function(home) {
   return(file.path(
     home,
-    "docs_gitexclude",
+    "docs",
     c("pbn.md", "writing-a-manuscript.md")
   ))
 }
@@ -35,12 +35,12 @@ test_that("rules(), check_all() and initialize_project() write the two files onc
     }
   )
   for (name in names(calls)) {
-    unlink(file.path(p$home, "docs_gitexclude"), recursive = TRUE)
-    said <- grep("docs_gitexclude", messages_of(calls[[name]]()), value = TRUE)
+    unlink(file.path(p$home, "docs"), recursive = TRUE)
+    said <- grep("docs", messages_of(calls[[name]]()), value = TRUE)
     expect_length(said, 1)
     expect_match(
       said,
-      "^pbn: wrote docs_gitexclude/pbn.md \\(pbn .* and docs_gitexclude/writing",
+      "^pbn: wrote docs/pbn.md \\(pbn .* and docs/writing",
       label = name
     )
     first <- vapply(
@@ -52,48 +52,122 @@ test_that("rules(), check_all() and initialize_project() write the two files onc
     )
     expect_identical(first, top, label = name)
     # The files are there now.
-    expect_length(grep("docs_gitexclude", messages_of(calls[[name]]())), 0)
+    expect_length(grep("docs", messages_of(calls[[name]]())), 0)
   }
-  # Another version of one package writes its file only.
-  writeLines("pbn 2020.1.1: copied by pbn, do not edit.", docs_of(p$home)[1])
-  said <- messages_of(utils::capture.output(rules(p$home)))
-  expect_match(said, "pbn.md", fixed = TRUE)
-  expect_false(grepl("writing-a-manuscript.md", said, fixed = TRUE))
+})
+
+test_that("pbn replaces a file of an older version only, and leaves a file without a version with one message", {
+  p <- local_project()
+  file <- docs_of(p$home)[1]
+  utils::capture.output(suppressMessages(rules(p$home)))
+  current <- readLines(file, encoding = "UTF-8")
   expect_identical(
-    readLines(docs_of(p$home)[1], encoding = "UTF-8")[-(1:2)],
+    current[-(1:2)],
     readLines(system.file("docs/pbn.md", package = "pbn"), encoding = "UTF-8")
   )
+  after <- function(top) {
+    writeLines(c(top, "own text"), file)
+    said <- messages_of(utils::capture.output(rules(p$home)))
+    return(list(said = said, lines = readLines(file, encoding = "UTF-8")))
+  }
+  mark <- ": copied by pbn, do not edit."
+  installed <- unlist(utils::packageVersion("pbn"))
+  # Older, also where the text sorts after that of the installed version.
+  older <- c(paste0(installed[1] - 1, ".12.99"), "999.1.1")
+  for (top in paste0("pbn ", older, mark)) {
+    out <- after(top)
+    expect_length(out$said, 1)
+    expect_match(
+      out$said,
+      "^pbn: wrote docs/pbn.md \\(pbn [0-9.]+\\)\\.$",
+      label = top
+    )
+    expect_identical(out$lines, current, label = top)
+  }
+  # Equal, and newer, also where the text sorts before that of the installed version.
+  equal <- paste(installed, collapse = ".")
+  newer <- c(paste(installed + c(0, 0, 1), collapse = "."), "10000.1.1")
+  for (top in paste0("pbn ", c(equal, newer), mark)) {
+    out <- after(top)
+    expect_identical(out$said, character(0), label = top)
+    expect_identical(out$lines, c(top, "own text"), label = top)
+  }
+  # Not from pbn: another text, the line of another package, and a conflict of git.
+  for (top in c("# Notes", paste0("writeit 2020.1.1", mark), "<<<<<<< HEAD")) {
+    out <- after(top)
+    expect_length(out$said, 1)
+    expect_match(
+      out$said,
+      "^pbn: the first line of docs/pbn.md has no version",
+      label = top
+    )
+    expect_identical(out$lines, c(top, "own text"), label = top)
+  }
+  cat("", file = file)
+  expect_length(messages_of(utils::capture.output(rules(p$home))), 1)
+  expect_identical(file.size(file), 0)
 })
 
 test_that("a folder that pbn cannot write gives one message and no stop", {
   p <- local_project()
-  writeLines("a file", file.path(p$home, "docs_gitexclude"))
+  writeLines("a file", file.path(p$home, "docs"))
   table <- NULL
   said <- messages_of(expect_no_error(utils::capture.output(
     table <- rules(p$home)
   )))
-  expect_match(said, "^pbn could not write docs_gitexclude/: ")
+  expect_match(said, "^pbn could not write docs/: ")
   expect_length(said, 1)
   expect_identical(nrow(table), length(all_rules()))
 })
 
-test_that("no rule and no stamp reads docs_gitexclude/, with and without git, and the .gitignore of a new project covers it", {
+test_that("no rule and no stamp reads the two files of docs/, with and without git, and git tracks them", {
   p <- local_project()
   before <- source_md5(p$home, "v001")
   utils::capture.output(suppressMessages(rules(p$home)))
   # The stamp of the results does not cover the folder.
   expect_identical(source_md5(p$home, "v001"), before)
-  write_lines(p$home, "docs_gitexclude/Another.R", "setwd('/home/a')")
   expect_identical(open_findings(project_findings(p$home)), character(0))
-  expect_false(any(startsWith(project_entries(p$home), "docs_gitexclude")))
+  docs_entries <- function(home) {
+    return(grep("^docs", pbn_scope(home)$entries, value = TRUE))
+  }
+  expect_identical(docs_entries(p$home), "docs")
+  # Another file in docs/ is a file of the project.
+  write_lines(p$home, "docs/Notes.txt", "x")
+  open <- open_findings(project_findings(p$home))
+  expect_match(open, "docs/Notes.txt")
+  expect_false(any(grepl("unknown_path", open)))
   skip_if_not(nzchar(Sys.which("git")), "git is not installed")
   home <- withr::local_tempdir()
   suppressMessages(create_project(home))
   git_in(home, "init", "-q")
   utils::capture.output(suppressMessages(rules(home)))
   git_in(home, "add", "-A")
-  expect_true(all(file.exists(docs_of(home))))
-  expect_false(any(grepl("docs_gitexclude", git_in(home, "ls-files"))))
+  expect_setequal(
+    grep("^docs/", git_in(home, "ls-files"), value = TRUE),
+    c("docs/pbn.md", "docs/writing-a-manuscript.md")
+  )
+  expect_identical(docs_entries(home), "docs")
+  expect_false(any(grepl("docs/", open_findings(project_findings(home)))))
+})
+
+test_that("a changed file of docs/ keeps each result current", {
+  p <- local_project()
+  save_run(p)
+  results <- function() {
+    return(tools::md5sum(list.files(
+      file.path(p$home, "results"),
+      recursive = TRUE,
+      full.names = TRUE
+    )))
+  }
+  utils::capture.output(suppressMessages(rules(p$home)))
+  before <- results()
+  findings <- project_findings(p$home)
+  top <- "pbn 999.1.1: copied by pbn, do not edit."
+  writeLines(top, docs_of(p$home)[1])
+  expect_message(rows <- project_findings(p$home), "wrote docs/pbn.md")
+  expect_identical(rows, findings)
+  expect_identical(results(), before)
 })
 
 test_that("the file of to_one_file() writes no docs on the server", {

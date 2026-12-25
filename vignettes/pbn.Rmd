@@ -58,8 +58,10 @@ README.md                  what the project is and how to run it
 CHANGELOG.md               the changes of each version
 AGENTS.md                  the pointer to pbn::rules(), and what no rule checks
 .gitignore                 the files that git leaves out
-docs_gitexclude/           this manual and the article of writeit, which pbn copies
+docs/                      this manual and the article of writeit, which pbn copies
 ```
+
+Commit `docs/` after an update of pbn or writeit, so coworkers get the manuals. pbn never replaces a file there with an older one.
 
 The rest of this article builds a small fake project in a temporary folder, file by file, and runs it. The project compares a 0/1 outcome between two groups, `a` and `b`, adjusted for a covariate `x`.
 

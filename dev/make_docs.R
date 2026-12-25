@@ -1,5 +1,5 @@
 # Makes inst/docs/pbn.md, the manual vignettes/pbn.Rmd as Markdown with its output, for
-# docs_gitexclude/ of a project. Run it in the top folder of the package after a change of the
+# docs/ of a project. Run it in the top folder of the package after a change of the
 # manual, with this pbn installed, because the manual starts new R sessions:
 #
 #   Rscript dev/make_docs.R

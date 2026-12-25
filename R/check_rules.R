@@ -260,7 +260,7 @@ layout_patterns <- function() {
 # The rule unknown_path: a finding for each path that the house layout does not name,
 # at the top level, in results/ and in manuscript/.
 rule_unknown_path <- function(path, files) {
-  known <- layout_patterns()
+  known <- c(layout_patterns(), paste0("^", docs_folder, "$"))
   entries <- files$entries
   top <- unique(sub("/.*$", "", entries[!is_root_tool_file(path, entries)]))
   matched <- vapply(

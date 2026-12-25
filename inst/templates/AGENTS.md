@@ -2,7 +2,7 @@
 
 Before you write code, run `Rscript -e 'pbn::rules()'`, and before you report, run `Rscript -e 'pbn::check_all()'`. Each finding names its fix.
 
-Before you change code, read the section of your task in `docs_gitexclude/`, which `pbn::rules()` writes. Also on the website: https://www.rwhite.no/pbn/articles/pbn.md and https://www.rwhite.no/writeit/articles/writing-a-manuscript.html.
+Before you change code, read the section of your task in `docs/`. A person commits it after an update. Website: https://www.rwhite.no/pbn/articles/pbn.md and https://www.rwhite.no/writeit/articles/writing-a-manuscript.html.
 
 | For this task | Read this section |
 |---|---|

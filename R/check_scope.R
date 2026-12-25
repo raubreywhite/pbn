@@ -32,7 +32,7 @@ exempt_names <- c(
 )
 
 # The scope of check_all(), the list `files` of checkit::rule(). `entries` are those of
-# checkit::default_scope(), without archive_folder, docs_folder and the folders `ignore`.
+# checkit::default_scope(), without archive_folder, the folders `ignore` and the files of docs/.
 # - `code` holds each .R file of the newest version, but not its file of
 #   to_one_file(), and the .R files directly in manuscript/.
 # - `scripts` holds the run script, the .R files directly in the functions folder,
@@ -40,8 +40,9 @@ exempt_names <- c(
 # - `runs`, `versions` and `newest` are the run scripts, the versions and the newest
 #   version. `newest` is character(0) without a version.
 pbn_scope <- function(path, ignore = character(0)) {
-  scope <- checkit::default_scope(path, c(ignore, archive_folder, docs_folder))
-  entries <- scope$entries
+  scope <- checkit::default_scope(path, c(ignore, archive_folder))
+  entries <- setdiff(scope$entries, file.path(docs_folder, docs_files))
+  scope$entries <- entries
   is_dir <- dir.exists(file.path(path, entries))
   versions <- versions_of(path, entries)
   newest <- utils::tail(versions, 1)
@@ -76,9 +77,9 @@ pbn_scope <- function(path, ignore = character(0)) {
   return(scope)
 }
 
-# The files and folders that the rules read, relative to `path`.
+# The files and folders of the project in `path`, relative to it, without archive_folder.
 project_entries <- function(path) {
-  return(checkit::default_scope(path, c(archive_folder, docs_folder))$entries)
+  return(checkit::default_scope(path, archive_folder)$entries)
 }
 
 # The versions of the project in `path`: each vNNN of a vNNN_run.R or a

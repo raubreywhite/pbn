@@ -30,7 +30,7 @@
 #'   [freeze_version()] and each manifest of [writeit::freeze_built()] covers. Each version
 #'   but the newest needs its manifest.
 #' - No rule reads the folder `archive/`. Move an old version there. No rule reads
-#'   `docs_gitexclude/` either, see [initialize_project()].
+#'   the files that pbn writes into `docs/` either, see [initialize_project()].
 #'
 #' `results_pbn`, `results_contract`, `results_current`, `check_blocks` and
 #' `drawings_current` read each scenario folder `results/vNNN/<scenario>/` of the newest

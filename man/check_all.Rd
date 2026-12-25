@@ -42,7 +42,7 @@ read \code{vNNN_one_file.R} of \code{\link[=to_one_file]{to_one_file()}}, \verb{
 \code{\link[=freeze_version]{freeze_version()}} and each manifest of \code{\link[writeit:freeze_built]{writeit::freeze_built()}} covers. Each version
 but the newest needs its manifest.
 \item No rule reads the folder \verb{archive/}. Move an old version there. No rule reads
-\verb{docs_gitexclude/} either, see \code{\link[=initialize_project]{initialize_project()}}.
+the files that pbn writes into \verb{docs/} either, see \code{\link[=initialize_project]{initialize_project()}}.
 }
 
 \code{results_pbn}, \code{results_contract}, \code{results_current}, \code{check_blocks} and

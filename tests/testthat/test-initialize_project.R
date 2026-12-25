@@ -1,4 +1,4 @@
-test_that("initialize_project sources the functions folder, returns the paths and creates no folder but docs_gitexclude/", {
+test_that("initialize_project sources the functions folder, returns the paths and creates no folder but docs/", {
   p <- local_project()
   before <- sort(list.files(p$root, recursive = TRUE, include.dirs = TRUE))
   local_clean_state()
@@ -21,7 +21,7 @@ test_that("initialize_project sources the functions folder, returns the paths an
   # No results folder, no folder with today's date, no other folder.
   after <- sort(list.files(p$root, recursive = TRUE, include.dirs = TRUE))
   expect_identical(
-    grep("/docs_gitexclude", after, value = TRUE, invert = TRUE),
+    grep("/docs($|/)", after, value = TRUE, invert = TRUE),
     before
   )
   expect_false(dir.exists(file.path(p$home, "results/v001")))

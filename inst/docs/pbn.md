@@ -49,8 +49,10 @@ README.md                  what the project is and how to run it
 CHANGELOG.md               the changes of each version
 AGENTS.md                  the pointer to pbn::rules(), and what no rule checks
 .gitignore                 the files that git leaves out
-docs_gitexclude/           this manual and the article of writeit, which pbn copies
+docs/                      this manual and the article of writeit, which pbn copies
 ```
+
+Commit `docs/` after an update of pbn or writeit, so coworkers get the manuals. pbn never replaces a file there with an older one.
 
 The rest of this article builds a small fake project in a temporary folder, file by file, and runs it. The project compares a 0/1 outcome between two groups, `a` and `b`, adjusted for a covariate `x`.
 
@@ -450,7 +452,7 @@ Here `source()` with `chdir = TRUE` runs the script, so the plan stays in this R
 
 ``` r
 out <- utils::capture.output(source(file.path(home, "v001_run.R"), chdir = TRUE))
-#> pbn: wrote docs_gitexclude/pbn.md (pbn 2027.1.14) and docs_gitexclude/writing-a-manuscript.md (writeit 2027.1.7).
+#> pbn: wrote docs/pbn.md (pbn 2027.1.15) and docs/writing-a-manuscript.md (writeit 2027.1.7).
 data_lines <- grep("^pbn: data", out, value = TRUE)
 table(sub("^pbn: data d, [a-z]+ sim_[0-9]{4}: ", "", data_lines))
 #> 
@@ -473,7 +475,7 @@ head(names(p$analyses), 5)
 
 ``` r
 by_hand <- p$run_one("confounded__sim_0003__models__1")
-#> pbn: data d, confounded sim_0003: reused the cache of 2026-12-25 01:37.
+#> pbn: data d, confounded sim_0003: reused the cache of 2026-12-25 02:48.
 identical(by_hand, r[["confounded__sim_0003__models__1"]])
 #> [1] TRUE
 ```
@@ -667,7 +669,7 @@ cat(log[seq_len(grep("^## Exclusions", log) - 1)], sep = "\n")
 #> 
 #> ## When
 #> 
-#> The run started 2026-12-25 01:37:19 +0100. This section and the sections Timings and History change in every run. The other sections change when the code, the data, the cache, the packages or the files on the disk change.
+#> The run started 2026-12-25 02:48:39 +0100. This section and the sections Timings and History change in every run. The other sections change when the code, the data, the cache, the packages or the files on the disk change.
 #> 
 #> ## Run
 #> 
@@ -675,7 +677,7 @@ cat(log[seq_len(grep("^## Exclusions", log) - 1)], sep = "\n")
 #> - Scenarios of this run: real, known, null and confounded.
 #> - The scenario `real` ran on fake real data: the folders of this computer hold fake files in the formats of the real data.
 #> - R version 4.6.2 (2026-10-29).
-#> - Packages: pbn 2027.1.14, plnr 2026.11.19 and cohort 2026.11.18, and 45 other packages, listed in the manifest of each results file.
+#> - Packages: pbn 2027.1.15, plnr 2026.11.19 and cohort 2026.11.18, and 45 other packages, listed in the manifest of each results file.
 #> - Workers: 2.
 #> 
 #> ## Scenarios
@@ -722,13 +724,13 @@ cat(log[seq(grep("^## Timings", log), grep("^## History", log) - 1)], sep = "\n"
 #> 
 #> | Step                                               | Wall seconds |
 #> |----------------------------------------------------|-------------:|
-#> | run_plan()                                         |         6.86 |
-#> | save_results(): build, write and stack the results |         1.81 |
-#> | save_results(): the checks of the results          |         0.60 |
+#> | run_plan()                                         |        10.85 |
+#> | save_results(): build, write and stack the results |         2.08 |
+#> | save_results(): the checks of the results          |         0.78 |
 #> | save_results(): the expect_ functions              |         0.04 |
-#> | save_results() in total                            |         2.53 |
-#> | make_outputs(): real                               |         0.69 |
-#> | make_outputs(): known                              |         0.16 |
+#> | save_results() in total                            |         3.05 |
+#> | make_outputs(): real                               |         0.93 |
+#> | make_outputs(): known                              |         0.21 |
 #> 
 #> ### Scenarios
 #> 
@@ -736,51 +738,51 @@ cat(log[seq(grep("^## Timings", log), grep("^## History", log) - 1)], sep = "\n"
 #> 
 #> | Scenario   | Wall seconds |
 #> |------------|-------------:|
-#> | real       |         0.24 |
-#> | known      |         0.07 |
-#> | null       |         2.90 |
-#> | confounded |         3.19 |
+#> | real       |         0.30 |
+#> | known      |         0.09 |
+#> | null       |         5.18 |
+#> | confounded |         4.48 |
 #> 
 #> ### Data steps
 #> 
 #> | Data | Scenario   | Step         | Calls | Median | Maximum | Share |
 #> |------|------------|--------------|------:|-------:|--------:|------:|
-#> | d    | real       | raw          |     1 |   0.01 |    0.01 |  0.2% |
-#> | d    | real       | clean        |     1 |   0.13 |    0.13 |  2.2% |
-#> | d    | real       | cohort       |     1 |   0.01 |    0.01 |  0.2% |
+#> | d    | real       | raw          |     1 |   0.01 |    0.01 |  0.1% |
+#> | d    | real       | clean        |     1 |   0.17 |    0.17 |  2.0% |
+#> | d    | real       | cohort       |     1 |   0.01 |    0.01 |  0.1% |
 #> | d    | real       | after_cohort |     1 |   0.01 |    0.01 |  0.2% |
 #> | d    | known      | raw          |     1 |   0.00 |    0.00 |  0.0% |
 #> | d    | known      | clean        |     1 |   0.01 |    0.01 |  0.1% |
 #> | d    | known      | cohort       |     1 |   0.00 |    0.00 |  0.0% |
 #> | d    | known      | after_cohort |     1 |   0.00 |    0.00 |  0.0% |
-#> | d    | null       | raw          |   140 |   0.00 |    0.01 |  0.8% |
-#> | d    | null       | clean        |   140 |   0.00 |    0.12 |   13% |
-#> | d    | null       | cohort       |   140 |   0.00 |    0.01 |  1.8% |
-#> | d    | null       | after_cohort |   140 |   0.00 |    0.01 |  6.7% |
-#> | d    | confounded | raw          |   140 |   0.00 |    0.00 |  0.5% |
-#> | d    | confounded | clean        |   140 |   0.00 |    0.01 |   11% |
-#> | d    | confounded | cohort       |   140 |   0.00 |    0.01 |  1.8% |
-#> | d    | confounded | after_cohort |   140 |   0.00 |    0.01 |  6.6% |
+#> | d    | null       | raw          |   140 |   0.00 |    0.01 |  0.4% |
+#> | d    | null       | clean        |   140 |   0.01 |    0.14 |   14% |
+#> | d    | null       | cohort       |   140 |   0.00 |    0.01 |  1.9% |
+#> | d    | null       | after_cohort |   140 |   0.00 |    0.01 |  6.9% |
+#> | d    | confounded | raw          |   140 |   0.00 |    0.00 |  0.3% |
+#> | d    | confounded | clean        |   140 |   0.00 |    0.03 |   11% |
+#> | d    | confounded | cohort       |   140 |   0.00 |    0.01 |  1.6% |
+#> | d    | confounded | after_cohort |   140 |   0.00 |    0.02 |  6.1% |
 #> 
 #> ### Analysis kinds
 #> 
 #> | Scenario   | Kind      | Analyses | Median | Maximum | Share |
 #> |------------|-----------|---------:|-------:|--------:|------:|
-#> | real       | table1    |        1 |   0.00 |    0.00 |  0.1% |
-#> | real       | models    |        1 |   0.02 |    0.02 |  0.3% |
+#> | real       | table1    |        1 |   0.00 |    0.00 |  0.0% |
+#> | real       | models    |        1 |   0.02 |    0.02 |  0.2% |
 #> | real       | predicted |        1 |   0.00 |    0.00 |  0.0% |
 #> | known      | table1    |        1 |   0.00 |    0.00 |  0.0% |
-#> | known      | models    |        1 |   0.00 |    0.00 |  0.1% |
+#> | known      | models    |        1 |   0.00 |    0.00 |  0.0% |
 #> | known      | crude     |        1 |   0.00 |    0.00 |  0.0% |
 #> | known      | predicted |        1 |   0.00 |    0.00 |  0.0% |
-#> | null       | table1    |      140 |   0.00 |    0.02 |  5.1% |
-#> | null       | models    |      140 |   0.00 |    0.02 |   10% |
-#> | null       | crude     |      140 |   0.00 |    0.03 |  9.2% |
+#> | null       | table1    |      140 |   0.00 |    0.03 |  4.8% |
+#> | null       | models    |      140 |   0.01 |    0.02 |   11% |
+#> | null       | crude     |      140 |   0.00 |    0.03 |   10% |
 #> | null       | predicted |      140 |   0.00 |    0.01 |  3.0% |
-#> | confounded | table1    |      140 |   0.00 |    0.01 |  4.8% |
-#> | confounded | models    |      140 |   0.00 |    0.01 |   10% |
-#> | confounded | crude     |      140 |   0.00 |    0.01 |  9.0% |
-#> | confounded | predicted |      140 |   0.00 |    0.01 |  2.8% |
+#> | confounded | table1    |      140 |   0.00 |    0.01 |  4.4% |
+#> | confounded | models    |      140 |   0.00 |    0.02 |   10% |
+#> | confounded | crude     |      140 |   0.00 |    0.02 |  8.9% |
+#> | confounded | predicted |      140 |   0.00 |    0.01 |  2.3% |
 #> 
 #> Median and Maximum are the seconds of one call. Share is the part of the seconds of all data steps and analyses of the run.
 ```
@@ -891,8 +893,8 @@ writeLines(code, file)
 grep("rhs <-", readLines(file), value = TRUE)
 #> [1] "    rhs <- if (argset$adjust == \"none\") paste0(\"group + x_\", k) else \"group\""
 red <- run_lines(status = 1)
-#> pbn: data d, real sim_0001: reused the cache of 2026-12-25 01:37.
-#> pbn: data d, known sim_0001: reused the cache of 2026-12-25 01:37.
+#> pbn: data d, real sim_0001: reused the cache of 2026-12-25 02:48.
+#> pbn: data d, known sim_0001: reused the cache of 2026-12-25 02:48.
 cat(readLines(file.path(home, "results/v001", "known", "check.csv")), sep = "\n")
 #> "assertion","expected","observed","pass"
 #> "mean of x in group b",41.4,41.4,TRUE
@@ -923,8 +925,8 @@ Put the copy back, and run the script again. Its assertions pass.
 file.copy(file.path(root, "fit_models_copy.R"), file, overwrite = TRUE)
 #> [1] TRUE
 green <- run_lines()
-#> pbn: data d, real sim_0001: reused the cache of 2026-12-25 01:37.
-#> pbn: data d, known sim_0001: reused the cache of 2026-12-25 01:37.
+#> pbn: data d, real sim_0001: reused the cache of 2026-12-25 02:48.
+#> pbn: data d, known sim_0001: reused the cache of 2026-12-25 02:48.
 ```
 
 ### A cleaning step that drops a row
@@ -964,8 +966,8 @@ code <- readLines(file)
 code <- sub("upper = mean(est) + z * se)", "upper = mean(est) + z * se, n_imp = length(est))", code, fixed = TRUE)
 writeLines(code, file)
 third <- run_lines()
-#> pbn: data d, real sim_0001: reused the cache of 2026-12-25 01:37.
-#> pbn: data d, known sim_0001: reused the cache of 2026-12-25 01:37.
+#> pbn: data d, real sim_0001: reused the cache of 2026-12-25 02:48.
+#> pbn: data d, known sim_0001: reused the cache of 2026-12-25 02:48.
 pbn::read_results("v001", home = home)$models
 #>   adjust    term estimate        se     lower     upper n_imp
 #> 1      x group b 0.560694 0.2267864 0.1876635 0.9337245     3
@@ -989,12 +991,12 @@ log <- readLines(file.path(home, "results/v001", "run.md"))
 cat(log[seq(grep("^## History", log) + 4, length(log))], sep = "\n")
 #> | Started             | Result                                   | Scenarios   |   Workers | run_plan() | save_results() | make_outputs() | pbn       |
 #> |---------------------|------------------------------------------|-------------|----------:|-----------:|---------------:|---------------:|-----------|
-#> | 2026-12-25 01:37:19 | All 9 assertions passed, fake real data  | 4           |         2 |       6.86 |           2.53 |           0.84 | 2027.1.14 |
-#> | 2026-12-25 01:37:31 | 1 of 2 assertions failed, fake real data | real, known |         2 |       0.96 |           0.03 |                | 2027.1.14 |
-#> | 2026-12-25 01:37:33 | All 2 assertions passed, fake real data  | real, known |         2 |       1.02 |           0.04 |           0.01 | 2027.1.14 |
-#> | 2026-12-25 01:37:36 | 9 of 9 analyses failed, fake real data   | real, known |         2 |       1.17 |                |                | 2027.1.14 |
-#> | 2026-12-25 01:37:38 | All 2 assertions passed, fake real data  | real, known |         2 |       1.06 |           0.05 |           1.03 | 2027.1.14 |
-#> | 2026-12-25 01:37:42 | All 2 assertions passed, fake real data  | real, known |         2 |       1.18 |           0.04 |           1.08 | 2027.1.14 |
+#> | 2026-12-25 02:48:39 | All 9 assertions passed, fake real data  | 4           |         2 |      10.85 |           3.05 |           1.14 | 2027.1.15 |
+#> | 2026-12-25 02:48:57 | 1 of 2 assertions failed, fake real data | real, known |         2 |       1.69 |           0.06 |                | 2027.1.15 |
+#> | 2026-12-25 02:48:59 | All 2 assertions passed, fake real data  | real, known |         2 |       1.19 |           0.05 |           0.02 | 2027.1.15 |
+#> | 2026-12-25 02:49:03 | 9 of 9 analyses failed, fake real data   | real, known |         2 |       2.28 |                |                | 2027.1.15 |
+#> | 2026-12-25 02:49:06 | All 2 assertions passed, fake real data  | real, known |         2 |       1.83 |           0.08 |           1.81 | 2027.1.15 |
+#> | 2026-12-25 02:49:14 | All 2 assertions passed, fake real data  | real, known |         2 |       1.74 |           0.05 |           1.25 | 2027.1.15 |
 ```
 
 The cache key holds the md5 of each `data_*.R` file of `v001_functions/`, `CFG$data`, and each other element of `CFG` that the data code reads, such as `CFG$ncc`. A use of `CFG` in another form, such as `cfg = CFG`, puts every element of `CFG` in the key. It also holds the code of each step, and of each function of `v001_functions/` that a step calls, also through other functions. So a helper in `utils.R` counts. A function that only an analysis calls does not change the key. The key also holds the fingerprint of the raw data, the settings, the versions of R and pbn, and `RNGkind()`. Beside the key, pbn records the version of each package loaded when the data was computed. A new version of one of them computes the data again. `?add_data` gives the full rule. To compute every value again, delete `v001_cache_gitexclude/`.
@@ -1552,7 +1554,7 @@ cat(one[seq_len(grep("^pbn::initialize_project\\(", one) + 9)], sep = "\n")
 #> # v001_one_file.R: the run of the real data of the project project, version v001,
 #> # as one file for a computer without the project folder.
 #> #
-#> # pbn 2027.1.14 generated it on 2026-12-25 from the project folder project.
+#> # pbn 2027.1.15 generated it on 2026-12-25 from the project folder project.
 #> # Do not edit: change the project and generate again with pbn::to_one_file().
 #> #
 #> # The md5 of each file in this file, as pbn computes it for the manifest:
@@ -1690,12 +1692,12 @@ Each page has the line `v001, run <run date>`, so a screenshot shows its version
 ``` r
 pages <- utils::capture.output(pbn::export_blocks())
 cat(utils::head(pages, 6), sep = "\n")
-#> pbn-blocks v001 run 2026-12-25 export fadc967c block 1/4 page 1/1 md5 231867b2 fake
+#> pbn-blocks v001 run 2026-12-25 export 8d01f626 block 1/4 page 1/1 md5 231867b2 fake
 #> list(outcome = structure(list(group = c("a", "b"), pct = c(23.469387755102041,
 #> 34.895833333333336)), class = "data.frame", row.names = c(NA,
 #> -2L)))
 #> 
-#> pbn-blocks v001 run 2026-12-25 export fadc967c block 2/4 page 1/1 md5 1329ae00 fake
+#> pbn-blocks v001 run 2026-12-25 export 8d01f626 block 2/4 page 1/1 md5 1329ae00 fake
 ```
 
 On this computer, write the text of the screenshots into `results/v001/real/export_blocks.txt`. `pbn::import_blocks()` checks the md5 of each page, and writes `results/v001/real/blocks.qs2`:
@@ -1718,7 +1720,7 @@ When a person or OCR reads the pages from the screen, type `pbn::export_blocks(h
 ``` r
 hex <- utils::capture.output(pbn::export_blocks(hex = TRUE))
 cat(substr(utils::head(hex, 3), 1, 60), sep = "\n")
-#> pbn-hex v001 run 2026-12-25 bytes 1996 lines 58 md5 ec9f0659
+#> pbn-hex v001 run 2026-12-25 bytes 1996 lines 58 md5 f81a419b
 #> 0001 11820 fd377a585a0000016922de36020021011c00000010cf58cce
 #> 0002 18152 cfd8ba0e3f2b5c2b7239960caded720546ff0fa1b5baa8a70
 ```

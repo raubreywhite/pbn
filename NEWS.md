@@ -1,3 +1,8 @@
+# pbn 2027.1.15
+
+- The folder of the manuals in a project is `docs/`, in place of `docs_gitexclude/`, and git tracks it. Commit it after an update, so coworkers get the manuals. pbn does not remove the old folder: delete it by hand.
+- pbn replaces a manual only when the installed package is newer than the version in the first line of the file. So an older installed version keeps the newer copy of a coworker. pbn leaves a file without that line, with a message.
+
 # pbn 2027.1.14
 
 - `initialize_project()`, `rules()` and `check_all()` write the folder `docs_gitexclude/` of a project. It holds the manual of pbn and the article of writeit, copied from the installed packages, so they have the installed versions. The `.gitignore` of `create_project()` covers it.

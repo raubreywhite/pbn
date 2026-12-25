@@ -9,9 +9,9 @@
 #'
 #' @param home The project folder. It MUST hold the file `pbn.yml`.
 #' @details
-#' It runs the 18 rules of pbn below, then the 30 rules of [writeit::writeit_rules()], then
+#' It runs the 18 rules of pbn below, then the 31 rules of [writeit::writeit_rules()], then
 #' the 12 rules of [checkit::general_rules()], each rule once. The help pages of writeit
-#' and checkit give the details of their rules. [rules()] prints all 60 rules.
+#' and checkit give the details of their rules. [rules()] prints all 61 rules.
 #'
 #' The first line names the rule set of `pbn.yml`, and counts its changes and its allowed
 #' paths. Each finding prints `PASS|WARN|FAIL|SKIP|OFF  <rule>  <detail>`. The detail of a
@@ -29,7 +29,8 @@
 #' - `frozen_versions_unchanged` reads the files that each `vNNN.frozen.md5` of
 #'   [freeze_version()] and each manifest of [writeit::freeze_built()] covers. Each version
 #'   but the newest needs its manifest.
-#' - No rule reads the folder `archive/`. Move an old version there.
+#' - No rule reads the folder `archive/`. Move an old version there. No rule reads
+#'   `docs_gitexclude/` either, see [initialize_project()].
 #'
 #' `results_pbn`, `results_contract`, `results_current`, `check_blocks` and
 #' `drawings_current` read each scenario folder `results/vNNN/<scenario>/` of the newest
@@ -199,6 +200,7 @@
 #' @family checks
 #' @export
 check_all <- function(home = ".") {
+  write_docs(home)
   return(invisible(run_checks(home, quit = TRUE)))
 }
 

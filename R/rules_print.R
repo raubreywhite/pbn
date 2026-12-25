@@ -24,6 +24,7 @@
 #' pbn::rules(home)
 #' unlink(home, recursive = TRUE)
 rules <- function(home = ".") {
+  write_docs(home)
   table <- NULL
   # checkit prints each parameter too, and most of them are paths.
   printed <- utils::capture.output(

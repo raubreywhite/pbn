@@ -19,9 +19,9 @@ Invisibly, a data.frame of the findings with the columns \code{rule}, \code{stat
 not interactive, it quits R with status 1 when a rule fails.
 }
 \details{
-It runs the 18 rules of pbn below, then the 30 rules of \code{\link[writeit:writeit_rules]{writeit::writeit_rules()}}, then
+It runs the 18 rules of pbn below, then the 31 rules of \code{\link[writeit:writeit_rules]{writeit::writeit_rules()}}, then
 the 12 rules of \code{\link[checkit:general_rules]{checkit::general_rules()}}, each rule once. The help pages of writeit
-and checkit give the details of their rules. \code{\link[=rules]{rules()}} prints all 60 rules.
+and checkit give the details of their rules. \code{\link[=rules]{rules()}} prints all 61 rules.
 
 The first line names the rule set of \code{pbn.yml}, and counts its changes and its allowed
 paths. Each finding prints \verb{PASS|WARN|FAIL|SKIP|OFF  <rule>  <detail>}. The detail of a
@@ -41,7 +41,8 @@ read \code{vNNN_one_file.R} of \code{\link[=to_one_file]{to_one_file()}}, \verb{
 \item \code{frozen_versions_unchanged} reads the files that each \code{vNNN.frozen.md5} of
 \code{\link[=freeze_version]{freeze_version()}} and each manifest of \code{\link[writeit:freeze_built]{writeit::freeze_built()}} covers. Each version
 but the newest needs its manifest.
-\item No rule reads the folder \verb{archive/}. Move an old version there.
+\item No rule reads the folder \verb{archive/}. Move an old version there. No rule reads
+\verb{docs_gitexclude/} either, see \code{\link[=initialize_project]{initialize_project()}}.
 }
 
 \code{results_pbn}, \code{results_contract}, \code{results_current}, \code{check_blocks} and

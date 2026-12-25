@@ -95,6 +95,11 @@ state <- new.env(parent = emptyenv())
 #' there. Write `home = "."`. The paths of a server do not count. It does not see a copy that
 #' [source()] runs from a third folder.
 #'
+#' `initialize_project()`, [rules()] and [check_all()] write the folder `docs_gitexclude/` of
+#' the project, when it is absent or of another version. It holds `pbn.md`, the manual of
+#' pbn, and `writing-a-manuscript.md`, the article of writeit, from the installed packages.
+#' The file of [to_one_file()] does not write it.
+#'
 #' The results folder is `<home>/results/<version>`. [save_results()] creates
 #' it. `initialize_project()` creates no folder, also no folder with today's
 #' date. It stops when `<version>_functions/` does not exist.
@@ -430,6 +435,9 @@ initialize_project <- function(
     envir = state
   )
   done <- TRUE
+  if (is.null(generated)) {
+    write_docs(home)
+  }
   return(invisible(out))
 }
 

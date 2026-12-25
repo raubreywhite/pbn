@@ -1,4 +1,4 @@
-# The rule set pbn_2026_12_22 of pbn::check_all(). It holds the 18 rules of pbn, the 30
+# The rule set pbn_2026_12_22 of pbn::check_all(). It holds the 18 rules of pbn, the 31
 # rules of writeit::writeit_rules() and the 12 rules of checkit::general_rules(), in the
 # order that pbn::check_all() runs them.
 #
@@ -23,7 +23,7 @@
 # of each rule.
 
 # The packages that this set needs, each with its minimum version.
-packages: {checkit: 2026.12.22, writeit: 2027.1.5}
+packages: {checkit: 2026.12.22, writeit: 2027.1.7}
 
 # The rules of pbn ----------------------------------------------------------------
 
@@ -422,6 +422,18 @@ pointers_kept:
   si_pattern: _si\.docx$
   built_md: ^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\.md$
   rendered: true
+
+# The caption and the note of a table have at most table words together, and the legend of a
+# figure at most figure words.
+display_text_length:
+  level: warn
+  manual: manuscript/manual
+  manual_pattern: ^(v[0-9]{3}_m[0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\.docx$
+  si_pattern: _si\.docx$
+  built_md: ^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\.md$
+  rendered: true
+  table: 80
+  figure: 100
 
 # The general rules of checkit ------------------------------------------------------
 

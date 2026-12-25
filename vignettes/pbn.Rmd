@@ -13,6 +13,16 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 This article is the manual of pbn. It builds one small fake project file by file, and runs it.
 
+| For this task | Read this section |
+|---|---|
+| Start a project or a version | "Creating a project", "Starting a new version" |
+| Change the data or a fake scenario | "The data steps", "Traps in simulated data" |
+| Change an analysis or an assertion | "The analyses and the controls", "The checks" |
+| Change a figure or a table | "The figures and the tables", "The output" |
+| Correct a finding of `check_all()` | "Checking the project" |
+| Write or build a draft | "Manuscripts" |
+| Run the real data on a server | "Running on an air-gapped server" |
+
 ## What pbn is for
 
 Most analysis projects have a layout of their own. A number in a manuscript then often has no clear path back to the code and the data that made it. Tests on fake data, where they exist, run apart from the analysis. pbn gives each project one layout and one run script. The run script is a `plnr` plan, and the real data is one scenario among fake ones.
@@ -48,6 +58,7 @@ README.md                  what the project is and how to run it
 CHANGELOG.md               the changes of each version
 AGENTS.md                  the pointer to pbn::rules(), and what no rule checks
 .gitignore                 the files that git leaves out
+docs_gitexclude/           this manual and the article of writeit, which pbn copies
 ```
 
 The rest of this article builds a small fake project in a temporary folder, file by file, and runs it. The project compares a 0/1 outcome between two groups, `a` and `b`, adjusted for a covariate `x`.
@@ -137,7 +148,7 @@ pbn::make_outputs(scenarios)
 3. `pbn::add_data()` adds the four steps of the data, and `pbn::add_analyses()` adds each analysis kind.
 4. `pbn::run_plan()` runs the plan on 2 workers.
 5. `pbn::save_results()` saves the results, and checks each fake scenario.
-6. `pbn::make_outputs()` draws the figures and the tables of `manuscript/blocks.R`.
+6. `pbn::make_outputs()` draws the figures and the tables of `manuscript/blocks.R`. At the end of the run it prints the findings of `pbn::check_all()`, see "Checking the project".
 
 To look at the data at the console, run the script up to `pbn::add_data()`. Then get the data of one scenario and simulation, here simulation 1 of `real`:
 

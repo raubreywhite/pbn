@@ -52,7 +52,8 @@ writeit_names <- c(
   "no_list_lines",
   "no_internal_names",
   "cross_references_found",
-  "pointers_kept"
+  "pointers_kept",
+  "display_text_length"
 )
 
 checkit_names <- c(
@@ -98,6 +99,7 @@ test_that("inst/rules/ holds the one set, with every rule in the order of check_
       "word_pages_font",
       "draft_is_real",
       "guidelines_covered",
+      "display_text_length",
       "changelog_with_code",
       "comment_share",
       "no_escape_hatches"
@@ -270,7 +272,7 @@ test_that("each rule of pbn passes a project, and fails it after one damage", {
   checkit::expect_rules_covered(pbn_rules())
 })
 
-test_that("rules() prints one line for each of the 60 rules, with the level after pbn.yml, under the name of its package", {
+test_that("rules() prints one line for each of the 61 rules, with the level after pbn.yml, under the name of its package", {
   p <- local_project()
   write_pbn_yml(
     p$home,
@@ -293,11 +295,11 @@ test_that("rules() prints one line for each of the 60 rules, with the level afte
     character(0)
   )
   expect_true(all(lines %in% out))
-  expect_length(lines, 60)
+  expect_length(lines, 61)
   expect_identical(table$rule, names(all_rules()))
   expect_identical(
     table$package,
-    rep(c("pbn", "writeit", "checkit"), c(18, 30, 12))
+    rep(c("pbn", "writeit", "checkit"), c(18, 31, 12))
   )
   expect_true(any(startsWith(out, "comment_share (OFF)")))
   expect_true(any(startsWith(

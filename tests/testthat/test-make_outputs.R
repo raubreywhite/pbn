@@ -417,3 +417,63 @@ test_that("a new number for two figures and two tables needs make_outputs() only
   expect_rule_green("drawings_current", found)
   expect_rule_green("fake_displays", found)
 })
+
+test_that("make_outputs() with scenarios ends with the findings of check_all(), and does not stop", {
+  p <- output_project()
+  run <- save_run(p)
+  counts <- "^pbn: check_all\\(\\): [0-9]+ PASS, [0-9]+ WARN, [0-9]+ FAIL, [0-9]+ SKIP, 0 OFF$"
+  said <- utils::capture.output(out <- make_outputs(run$scenarios))
+  expect_match(utils::tail(said, 1), counts)
+  expect_false(any(grepl("^(FAIL|WARN)  ", said)))
+  expect_identical(nrow(out), 6L)
+
+  write_lines(p$home, "adhoc/Notes.txt", "x")
+  write_lines(p$home, "notes.txt", "x")
+  said <- utils::capture.output(out <- make_outputs(run$scenarios))
+  expect_length(
+    grep("^FAIL  lower_case_names  adhoc/Notes.txt: .* Fix: ", said),
+    1
+  )
+  expect_length(grep("^WARN  unknown_path  notes.txt: .* Fix: ", said), 1)
+  expect_match(utils::tail(said, 1), " 1 WARN, 1 FAIL, ")
+  expect_identical(nrow(out), 6L)
+  # Of one rule, it prints at most five WARN.
+  for (i in 1:7) {
+    write_lines(p$home, paste0("notes", i, ".txt"), "x")
+  }
+  said <- utils::capture.output(make_outputs(run$scenarios))
+  expect_length(grep("^WARN  unknown_path  notes", said), 5)
+  expect_length(grep("^WARN  unknown_path  3 more, see pbn::check_all\\(\\)$", said), 1)
+  expect_match(utils::tail(said, 1), " 8 WARN, 1 FAIL, ")
+  # By hand, without scenarios, there is no check.
+  expect_false(any(grepl("check_all()", draw_alone(p)$said, fixed = TRUE)))
+
+  # An error inside gives one message.
+  init(p)
+  write_pbn_yml(p$home, "rules: {no_such_rule: off}")
+  said <- NULL
+  told <- testthat::capture_messages(
+    said <- utils::capture.output(expect_no_error(
+      out <- make_outputs(run$scenarios)
+    ))
+  )
+  expect_length(grep("^pbn: check_all\\(\\) did not run: pbn.yml", told), 1)
+  expect_false(any(grepl(counts, said)))
+  expect_identical(nrow(out), 6L)
+})
+
+test_that("a run with a finding ends with status 0 and shows it, and verify() shows it once", {
+  skip_if_pbn_not_installed()
+  p <- output_project()
+  write_lines(p$home, "adhoc/Notes.txt", "x")
+  shown <- function(text) {
+    lines <- unlist(strsplit(text, "\r?\n"))
+    return(sum(startsWith(lines, "FAIL  lower_case_names")))
+  }
+  res <- run_script(p$home)
+  expect_identical(res$status, 0L)
+  expect_identical(shown(res$stdout), 1L)
+  out <- utils::capture.output(res <- verify_result("v001", p$home))
+  expect_identical(shown(out), 0L)
+  expect_identical(shown(attr(res, "lines")), 1L)
+})

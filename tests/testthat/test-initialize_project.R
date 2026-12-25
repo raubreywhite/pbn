@@ -1,4 +1,4 @@
-test_that("initialize_project sources the functions folder, returns the paths and creates no folder", {
+test_that("initialize_project sources the functions folder, returns the paths and creates no folder but docs_gitexclude/", {
   p <- local_project()
   before <- sort(list.files(p$root, recursive = TRUE, include.dirs = TRUE))
   local_clean_state()
@@ -20,7 +20,10 @@ test_that("initialize_project sources the functions folder, returns the paths an
   expect_identical(sourced$CFG$outcomes, c("y", "z"))
   # No results folder, no folder with today's date, no other folder.
   after <- sort(list.files(p$root, recursive = TRUE, include.dirs = TRUE))
-  expect_identical(after, before)
+  expect_identical(
+    grep("/docs_gitexclude", after, value = TRUE, invert = TRUE),
+    before
+  )
   expect_false(dir.exists(file.path(p$home, "results/v001")))
   # A data function finds the folder with pbn::folder(), and org::project
   # gets no folder of the project.

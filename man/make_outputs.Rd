@@ -72,6 +72,15 @@ same rule.
 
 When one scenario fails, \code{make_outputs()} stops with an error that names the
 scenario. The output of the scenarios before it stays.
+
+With \code{scenarios}, \code{make_outputs()} is the last step of a run. So it then runs the rules of
+\code{\link[=check_all]{check_all()}}, and prints each FAIL, at most five WARN of each rule and the count of each
+status. A finding does not stop the run or change its exit status, and an error of a rule
+gives one message.
+The rules took 1 to 30 seconds in seven projects. The slowest is \code{word_pages}, which counts
+the pages of each manuscript with LibreOffice: 6 to 11 seconds in a project with drafts.
+\code{make_outputs()} does not do this without an argument, in a run of \code{\link[=verify]{verify()}}, which runs the
+rules itself, and in the file of \code{\link[=to_one_file]{to_one_file()}}.
 }
 \examples{
 # See vignette("pbn"), which draws a figure and a table.

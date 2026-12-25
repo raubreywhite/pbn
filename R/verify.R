@@ -82,6 +82,9 @@ verify <- function(version, home = ".") {
   return(invisible(result))
 }
 
+# The argument of the run script that verify() gives.
+verify_mark <- "--pbn-verify"
+
 # The value of verify(), with the lines of its verdict as the attribute
 # `lines` and the verdict, PASS or FAIL, as the attribute `verdict`. The
 # tests read it without the quit().
@@ -103,7 +106,8 @@ verify_result <- function(version, home) {
   start <- wait_for_next_second()
   run <- callr::rscript(
     normalizePath(file.path(home, script)),
-    cmdargs = character(0),
+    # check_after_run() then leaves the findings to verify().
+    cmdargs = verify_mark,
     wd = home,
     show = TRUE,
     stderr = "2>&1",

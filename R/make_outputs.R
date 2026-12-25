@@ -59,6 +59,15 @@
 #'
 #' When one scenario fails, `make_outputs()` stops with an error that names the
 #' scenario. The output of the scenarios before it stays.
+#'
+#' With `scenarios`, `make_outputs()` is the last step of a run. So it then runs the rules of
+#' [check_all()], and prints each FAIL, at most five WARN of each rule and the count of each
+#' status. A finding does not stop the run or change its exit status, and an error of a rule
+#' gives one message.
+#' The rules took 1 to 30 seconds in seven projects. The slowest is `word_pages`, which counts
+#' the pages of each manuscript with LibreOffice: 6 to 11 seconds in a project with drafts.
+#' `make_outputs()` does not do this without an argument, in a run of [verify()], which runs the
+#' rules itself, and in the file of [to_one_file()].
 #' @return Invisibly, a data.frame with the columns `scenario` and `file`, one
 #'   row for each file of the output. `file` is relative to the project folder.
 #' @examples
@@ -76,7 +85,44 @@ make_outputs <- function(scenarios = NULL) {
   if (!is.null(done$error)) {
     stop(done$error)
   }
+  check_after_run()
   return(invisible(output_table(done)))
+}
+
+# Prints the findings of check_all() at the end of a run: each FAIL, at most five WARN of each
+# rule, and the count of each status. It never stops the run. A run of verify() leaves them to verify(), and the file
+# of to_one_file() has no project to check.
+check_after_run <- function() {
+  if (isTRUE(state$generated) || verify_mark %in% commandArgs(TRUE)) {
+    return(invisible(NULL))
+  }
+  found <- tryCatch(run_checks(state$home), error = function(e) return(e))
+  if (inherits(found, "error")) {
+    message("pbn: check_all() did not run: ", conditionMessage(found))
+    return(invisible(NULL))
+  }
+  warn <- found$status == "WARN"
+  nth <- stats::ave(seq_along(warn), found$rule, warn, FUN = seq_along)
+  open <- found[found$status == "FAIL" | (warn & nth <= 5), , drop = FALSE]
+  more <- table(found$rule[warn & nth > 5])
+  cat(
+    paste0(open$status, "  ", open$rule, "  ", open$detail, recycle0 = TRUE),
+    paste0(
+      "WARN  ",
+      names(more),
+      "  ",
+      more,
+      " more, see pbn::check_all()",
+      recycle0 = TRUE
+    ),
+    sep = "\n"
+  )
+  if (nrow(open) > 0) {
+    cat("\n")
+  }
+  n <- table(factor(found$status, c("PASS", "WARN", "FAIL", "SKIP", "OFF")))
+  cat("pbn: check_all(): ", paste(n, names(n), collapse = ", "), "\n", sep = "")
+  return(invisible(NULL))
 }
 
 # The name of the output folder of each scenario.

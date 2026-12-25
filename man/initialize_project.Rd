@@ -129,6 +129,11 @@ Such a script is a copy whose \code{home} is the full path of the original, and 
 there. Write \code{home = "."}. The paths of a server do not count. It does not see a copy that
 \code{\link[=source]{source()}} runs from a third folder.
 
+\code{initialize_project()}, \code{\link[=rules]{rules()}} and \code{\link[=check_all]{check_all()}} write the folder \verb{docs_gitexclude/} of
+the project, when it is absent or of another version. It holds \code{pbn.md}, the manual of
+pbn, and \code{writing-a-manuscript.md}, the article of writeit, from the installed packages.
+The file of \code{\link[=to_one_file]{to_one_file()}} does not write it.
+
 The results folder is \verb{<home>/results/<version>}. \code{\link[=save_results]{save_results()}} creates
 it. \code{initialize_project()} creates no folder, also no folder with today's
 date. It stops when \verb{<version>_functions/} does not exist.

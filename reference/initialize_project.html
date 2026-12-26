@@ -9,7 +9,7 @@ functions folder. It MUST be the first call in every vNNN_run.R."><meta property
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,7 +21,11 @@ functions folder. It MUST be the first call in every vNNN_run.R."><meta property
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/agents.html">pbn with AI agents</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/check-on-fake-data.html">Check an analysis on fake data</a></li>
+    <li><a class="dropdown-item" href="../articles/change-verify-freeze.html">Change, verify and freeze</a></li>
+    <li><a class="dropdown-item" href="../articles/manuscripts.html">Manuscripts in a pbn project</a></li>
+    <li><a class="dropdown-item" href="../articles/air-gapped-server.html">Running on an air-gapped server</a></li>
+    <li><a class="dropdown-item" href="../articles/agents.html">pbn with AI agents</a></li>
     <li><a class="dropdown-item" href="../articles/stack.html">The packages: checkit, writeit, pbn and swereg</a></li>
     <li><a class="dropdown-item" href="../articles/table1.html">Table 1 styles</a></li>
   </ul></li>
@@ -201,12 +205,22 @@ builds from it never holds <code>//</code>. A root keeps its separator: <code>"N
 Such a script is a copy whose <code>home</code> is the full path of the original, and it would write
 there. Write <code>home = "."</code>. The paths of a server do not count. It does not see a copy that
 <code><a href="https://rdrr.io/r/base/source.html" class="external-link">source()</a></code> runs from a third folder.</p>
-<p><code>initialize_project()</code>, <code><a href="rules.html">rules()</a></code> and <code><a href="check_all.html">check_all()</a></code> write two files into the folder <code>docs/</code>
-of the project: <code>pbn.md</code>, the manual of pbn, and <code>writing-a-manuscript.md</code>, the article of
-writeit, both from the installed packages. pbn writes a file when it is absent, or when the
-installed package is newer than the version in its first line. It leaves a file without
-that line, with a message. Commit the folder after an update, so coworkers get the
-manuals. The file of <code><a href="to_one_file.html">to_one_file()</a></code> does not write them.</p>
+<p><code>initialize_project()</code>, <code><a href="rules.html">rules()</a></code> and <code><a href="check_all.html">check_all()</a></code> download the articles of pbn into the
+folder <code>docs/pbn-&lt;version&gt;/</code> of the project, and those of writeit into
+<code>docs/writeit-&lt;version&gt;/</code>. They come from the website in the field <code>URL</code> of each package. These
+rules apply:</p><ul><li><p>pbn asks a website only when the installed version is newer than each folder of the package.
+It waits for at most 10 seconds for each file. After a failed connection, it asks no website
+again in the same R session.</p></li>
+<li><p>pbn writes nothing when a file of the website is missing, or when the website has another
+version than the installed one. One message says so, and the run goes on.</p></li>
+<li><p>These folders belong to pbn. After a download, it removes the older folders of the package
+with all their files. Every other file and folder in <code>docs/</code> stays.</p></li>
+<li><p>After a download, pbn also removes the file of an older pbn, <code>docs/pbn.md</code> or
+<code>docs/writing-a-manuscript.md</code>, when its first line names the version. While <code>AGENTS.md</code> names
+such a file, a message gives the new lines for it.</p></li>
+<li><p>A project in the temporary folder of the computer gets no articles.</p></li>
+</ul><p>Commit the folder <code>docs/</code> after an update, so coworkers get the articles. The file of
+<code><a href="to_one_file.html">to_one_file()</a></code> downloads nothing, and neither does a worker of <code><a href="run_plan.html">run_plan()</a></code>.</p>
 <p>The results folder is <code>&lt;home&gt;/results/&lt;version&gt;</code>. <code><a href="save_results.html">save_results()</a></code> creates
 it. <code>initialize_project()</code> creates no folder, also no folder with today's
 date. It stops when <code>&lt;version&gt;_functions/</code> does not exist.</p>
@@ -430,11 +444,10 @@ file.</p>
 <span class="r-in"><span>  folders <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"data"</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  env <span class="op">=</span> <span class="va">env</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> pbn: wrote docs/pbn.md (pbn 2027.1.15) and docs/writing-a-manuscript.md (writeit 2027.1.7).</span>
 <span class="r-in"><span><span class="va">p</span><span class="op">$</span><span class="va">results</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpMiY0xE/pbn_initialize_example/results/v001"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpjZc4co/pbn_initialize_example/results/v001"</span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="folder.html">folder</a></span><span class="op">(</span><span class="st">"main"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpMiY0xE/pbn_initialize_example/data"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpjZc4co/pbn_initialize_example/data"</span>
 <span class="r-in"><span><span class="va">env</span><span class="op">$</span><span class="va">CFG</span><span class="op">$</span><span class="va">scenarios</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   scenario sims</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     real    1</span>

@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,7 +36,11 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/agents.html">pbn with AI agents</a></li>
+<li><a class="dropdown-item" href="../articles/check-on-fake-data.html">Check an analysis on fake data</a></li>
+    <li><a class="dropdown-item" href="../articles/change-verify-freeze.html">Change, verify and freeze</a></li>
+    <li><a class="dropdown-item" href="../articles/manuscripts.html">Manuscripts in a pbn project</a></li>
+    <li><a class="dropdown-item" href="../articles/air-gapped-server.html">Running on an air-gapped server</a></li>
+    <li><a class="dropdown-item" href="../articles/agents.html">pbn with AI agents</a></li>
     <li><a class="dropdown-item" href="../articles/stack.html">The packages: checkit, writeit, pbn and swereg</a></li>
     <li><a class="dropdown-item" href="../articles/table1.html">Table 1 styles</a></li>
   </ul>
@@ -105,7 +109,7 @@ Four layers. The widest, at the top, is the layout and the API of pbn.
 Below it are the checks, then verification on fake data. The narrowest,
 at the bottom, is prose for the agent.
 </title>
-<g stroke="currentColor" stroke-width="1" fill-opacity="0.18"><polygon points="10,10 630,10 590,75 50,75" fill="#2166ac"></polygon><polygon points="50,80 590,80 550,145 90,145" fill="#2166ac" fill-opacity="0.13"></polygon><polygon points="90,150 550,150 510,215 130,215" fill="#4d9221"></polygon><polygon points="130,220 510,220 470,285 170,285" fill="#999999"></polygon></g><g fill="currentColor" text-anchor="middle" font-size="15"><text x="320" y="38" font-weight="bold">1. Layout and API: one way to do each thing</text><text x="320" y="60" font-size="13">one run script, four data steps, pbn::folder(), no assign()</text><text x="320" y="108" font-weight="bold">2. Checks: a correction that code can check becomes a check</text><text x="320" y="130" font-size="13">check_all(), the checks between the data steps</text><text x="320" y="178" font-weight="bold">3. Verification on fake data</text><text x="320" y="200" font-size="13">scenarios with expected values, check.csv, run.md</text><text x="320" y="248" font-weight="bold">4. Prose</text><text x="320" y="270" font-size="13">AGENTS.md, pbn.md</text></g></svg><figcaption>
+<g stroke="currentColor" stroke-width="1" fill-opacity="0.18"><polygon points="10,10 630,10 590,75 50,75" fill="#2166ac"></polygon><polygon points="50,80 590,80 550,145 90,145" fill="#2166ac" fill-opacity="0.13"></polygon><polygon points="90,150 550,150 510,215 130,215" fill="#4d9221"></polygon><polygon points="130,220 510,220 470,285 170,285" fill="#999999"></polygon></g><g fill="currentColor" text-anchor="middle" font-size="15"><text x="320" y="38" font-weight="bold">1. Layout and API: one way to do each thing</text><text x="320" y="60" font-size="13">one run script, four data steps, pbn::folder(), no assign()</text><text x="320" y="108" font-weight="bold">2. Checks: a correction that code can check becomes a check</text><text x="320" y="130" font-size="13">check_all(), the checks between the data steps</text><text x="320" y="178" font-weight="bold">3. Verification on fake data</text><text x="320" y="200" font-size="13">scenarios with expected values, check.csv, run.md</text><text x="320" y="248" font-weight="bold">4. Prose</text><text x="320" y="270" font-size="13">AGENTS.md, docs/</text></g></svg><figcaption>
 The layers of pbn, after Tan. pbn puts most of its code into layers 1
 and 2. Code enforces them. A project can turn a rule down to warn or off
 only in pbn.yml, where a person sees it.
@@ -340,10 +344,10 @@ a fake scenario with a failed assertion:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="../reference/read_results.html">read_results</a></span><span class="op">(</span><span class="st">"v001"</span>, scenario <span class="op">=</span> <span class="st">"confounded"</span>, home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> /tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/results.qs2").</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> /tmp/RtmpjmrYvu/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpjmrYvu/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpjmrYvu/pbn_agents/project/results/v001/confounded/results.qs2").</span></span>
 <span><span class="fu">pbn</span><span class="fu">::</span><span class="fu"><a href="../reference/read_results.html">read_results</a></span><span class="op">(</span><span class="st">"v001"</span>, home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> manifest$failed_fake_checks of /tmp/Rtmp462QXB/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp462QXB/pbn_agents/project/results/v001/real/results.qs2").</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> manifest$failed_fake_checks of /tmp/RtmpjmrYvu/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpjmrYvu/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpjmrYvu/pbn_agents/project/results/v001/real/results.qs2").</span></span></code></pre></div>
 <p><code><a href="../reference/check_all.html">check_all()</a></code> also fails the project. The run stopped
 before it wrote the blocks, so <code>check_blocks</code> fails too:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
@@ -392,16 +396,16 @@ pbn:</p>
 <span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a></span>
 <span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>Before you write code, run <span class="st">`</span><span class="at">Rscript -e 'pbn::rules()'</span><span class="st">`</span>, and before you report, run <span class="st">`</span><span class="at">Rscript -e 'pbn::check_all()'</span><span class="st">`</span>. Each finding names its fix.</span>
 <span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a></span>
-<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>Before you change code, read the section of your task <span class="cf">in</span> <span class="st">`</span><span class="at">docs/</span><span class="st">`</span>. A person commits it after an update. Website<span class="sc">:</span> https<span class="sc">:</span><span class="er">//</span>www.rwhite.no<span class="sc">/</span>pbn<span class="sc">/</span>articles<span class="sc">/</span>pbn.md and https<span class="sc">:</span><span class="er">//</span>www.rwhite.no<span class="sc">/</span>writeit<span class="sc">/</span>articles<span class="sc">/</span>writing<span class="sc">-</span>a<span class="sc">-</span>manuscript.html.</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>Before you change code, read the section of your task <span class="cf">in</span> the newest <span class="st">`</span><span class="at">docs/pbn-*/</span><span class="st">`</span> or <span class="st">`</span><span class="at">docs/writeit-*/</span><span class="st">`</span>. A person commits them after an update. Without them<span class="sc">:</span> https<span class="sc">:</span><span class="er">//</span>www.rwhite.no<span class="sc">/</span>pbn<span class="sc">/</span>, https<span class="sc">:</span><span class="er">//</span>www.rwhite.no<span class="sc">/</span>writeit<span class="sc">/</span>.</span>
 <span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a></span>
-<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="sc">|</span> For this task <span class="sc">|</span> Read this section <span class="sc">|</span></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="sc">|</span> Task <span class="sc">|</span> Section <span class="sc">|</span></span>
 <span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="er">|</span><span class="sc">---</span><span class="er">|</span><span class="sc">---</span><span class="er">|</span></span>
-<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="er">|</span> Data, fake scenarios <span class="sc">|</span> <span class="st">`</span><span class="at">pbn.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"The data steps"</span>, <span class="st">"Traps in simulated data"</span> <span class="sc">|</span></span>
-<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a><span class="er">|</span> Analyses, assertions <span class="sc">|</span> <span class="st">`</span><span class="at">pbn.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"The analyses and the controls"</span>, <span class="st">"The checks"</span> <span class="sc">|</span></span>
-<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a><span class="er">|</span> Figures, tables <span class="sc">|</span> <span class="st">`</span><span class="at">pbn.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"The figures and the tables"</span>. <span class="st">`</span><span class="at">writing-a-manuscript.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"Displays"</span> <span class="sc">|</span></span>
-<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a><span class="er">|</span> Text <span class="sc">|</span> <span class="st">`</span><span class="at">writing-a-manuscript.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"The fixed rules"</span>, <span class="st">"Prose patterns"</span> <span class="sc">|</span></span>
-<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a><span class="er">|</span> Drafts <span class="sc">|</span> <span class="st">`</span><span class="at">pbn.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"Manuscripts"</span>. <span class="st">`</span><span class="at">writing-a-manuscript.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"Check the draft"</span> <span class="sc">|</span></span>
-<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a><span class="er">|</span> A run on a server <span class="sc">|</span> <span class="st">`</span><span class="at">pbn.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"Running on an air-gapped server"</span> <span class="sc">|</span></span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="er">|</span> Data, fake scenarios <span class="sc">|</span> <span class="st">`</span><span class="at">pbn-*/pbn.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"The data steps"</span>. <span class="st">`</span><span class="at">pbn-*/check-on-fake-data.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"Traps in simulated data"</span> <span class="sc">|</span></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a><span class="er">|</span> Analyses, assertions <span class="sc">|</span> <span class="st">`</span><span class="at">pbn-*/pbn.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"The analyses and the controls"</span>. <span class="st">`</span><span class="at">pbn-*/check-on-fake-data.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"The checks"</span> <span class="sc">|</span></span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a><span class="er">|</span> Figures, tables <span class="sc">|</span> <span class="st">`</span><span class="at">pbn-*/manuscripts.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"The figures and the tables"</span>. <span class="st">`</span><span class="at">writeit-*/methods-results-and-displays.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"Displays"</span> <span class="sc">|</span></span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a><span class="er">|</span> Text <span class="sc">|</span> <span class="st">`</span><span class="at">writeit-*/writing-a-manuscript.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"The fixed rules"</span>. <span class="st">`</span><span class="at">writeit-*/prose-patterns.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"Prose patterns"</span> <span class="sc">|</span></span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a><span class="er">|</span> Drafts <span class="sc">|</span> <span class="st">`</span><span class="at">pbn-*/manuscripts.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"Manuscripts"</span>. <span class="st">`</span><span class="at">writeit-*/build-and-check-a-draft.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"Check the draft"</span> <span class="sc">|</span></span>
+<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a><span class="er">|</span> Server run <span class="sc">|</span> <span class="st">`</span><span class="at">pbn-*/air-gapped-server.md</span><span class="st">`</span><span class="sc">:</span> <span class="st">"Running on an air-gapped server"</span> <span class="sc">|</span></span>
 <span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a></span>
 <span id="cb12-17"><a href="#cb12-17" tabindex="-1"></a>Before you start, run <span class="st">`</span><span class="at">git pull</span><span class="st">`</span>. Then run <span class="st">`</span><span class="at">pbn::verify("vNNN")</span><span class="st">`</span> on the newest version, so you know which findings were there before you. Run it again after a change of the analysis, until the verdict is PASS.</span>
 <span id="cb12-18"><a href="#cb12-18" tabindex="-1"></a></span>
@@ -448,12 +452,14 @@ pbn:</p>
 <span id="cb12-59"><a href="#cb12-59" tabindex="-1"></a><span class="do">## Settled, do not reopen</span></span>
 <span id="cb12-60"><a href="#cb12-60" tabindex="-1"></a></span>
 <span id="cb12-61"><a href="#cb12-61" tabindex="-1"></a>Write here each decision, who took it, and the date. Agents do not reopen it.</span></code></pre></div>
-<p>The template points the agent to <a href="https://www.rwhite.no/pbn/articles/pbn.md">pbn.md</a>, the manual
-in plain Markdown, built to be read in one piece. <a href="https://www.rwhite.no/pbn/llms.txt">llms.txt</a> lists every other
-page. The question of the study goes into <code>README.md</code>. A
-project MAY add to <code>AGENTS.md</code> a decision of a person that is
-not a check yet. Each such decision is a candidate for a check in layer
-2.</p>
+<p>The template points the agent to the file and the section for each
+task. The folder <code>docs/</code> holds each article of pbn and of
+writeit as one file in plain Markdown, which pbn downloads from the two
+websites. <a href="https://www.rwhite.no/pbn/llms.txt">llms.txt</a>
+lists every other page. The question of the study goes into
+<code>README.md</code>. A project MAY add to <code>AGENTS.md</code> a
+decision of a person that is not a check yet. Each such decision is a
+candidate for a check in layer 2.</p>
 <p>pbn supports two more practices:</p>
 <ul>
 <li>
@@ -492,9 +498,9 @@ and an <code>expect_</code> function.</li>
 <div class="section level2">
 <h2 id="what-the-checks-do-not-catch">What the checks do not catch<a class="anchor" aria-label="anchor" href="#what-the-checks-do-not-catch"></a>
 </h2>
-<p>The checks find only the mistakes that they name. <a href="pbn.html#what-pbn-does-not-do-yet">What pbn does not do yet</a>
-lists the gaps. One of them applies to code that an agent writes. The
-cache key holds the code of each function of
+<p>The checks find only the mistakes that they name. <a href="change-verify-freeze.html#what-pbn-does-not-do-yet">What pbn does
+not do yet</a> lists the gaps. One of them applies to code that an agent
+writes. The cache key holds the code of each function of
 <code>v001_functions/</code> that the data code names, also in a string.
 A function whose name the code builds when it runs, for example
 <code>get(paste0("f", 1))</code>, can change, and the run then uses the

@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,11 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/agents.html">pbn with AI agents</a></li>
+<li><a class="dropdown-item" href="articles/check-on-fake-data.html">Check an analysis on fake data</a></li>
+    <li><a class="dropdown-item" href="articles/change-verify-freeze.html">Change, verify and freeze</a></li>
+    <li><a class="dropdown-item" href="articles/manuscripts.html">Manuscripts in a pbn project</a></li>
+    <li><a class="dropdown-item" href="articles/air-gapped-server.html">Running on an air-gapped server</a></li>
+    <li><a class="dropdown-item" href="articles/agents.html">pbn with AI agents</a></li>
     <li><a class="dropdown-item" href="articles/stack.html">The packages: checkit, writeit, pbn and swereg</a></li>
     <li><a class="dropdown-item" href="articles/table1.html">Table 1 styles</a></li>
   </ul>
@@ -112,7 +116,7 @@
 <div class="section level2">
 <h2 id="for-an-ai-agent">For an AI agent<a class="anchor" aria-label="anchor" href="#for-an-ai-agent"></a>
 </h2>
-<p>Read <a href="https://www.rwhite.no/pbn/articles/pbn.md" class="uri">https://www.rwhite.no/pbn/articles/pbn.md</a> before you write or change the run script of an analysis project. It is the manual of pbn as one worked example, in plain Markdown, written for an agent to read as one file. <a href="https://www.rwhite.no/pbn/llms.txt" class="uri">https://www.rwhite.no/pbn/llms.txt</a> lists every other page. <code><a href="reference/create_project.html">pbn::create_project()</a></code> writes <code>AGENTS.md</code> from the template <code>inst/templates/AGENTS.md</code>. It lists what to run before a report, and what a person decides.</p>
+<p>Read <a href="https://www.rwhite.no/pbn/articles/pbn.md" class="uri">https://www.rwhite.no/pbn/articles/pbn.md</a> before you write or change the run script of an analysis project. It is the first article of the manual, in plain Markdown, and its first table names the article and the section for each task. In a project, the newest <code>docs/pbn-*/</code> and <code>docs/writeit-*/</code> hold each article of the two packages as one file. pbn downloads them from the two websites, once for each version. <a href="https://www.rwhite.no/pbn/llms.txt" class="uri">https://www.rwhite.no/pbn/llms.txt</a> lists every other page. <code><a href="reference/create_project.html">pbn::create_project()</a></code> writes <code>AGENTS.md</code> from the template <code>inst/templates/AGENTS.md</code>. It lists what to run before a report, and what a person decides.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
@@ -135,7 +139,7 @@
 </h2>
 <p>Copy this prompt to the agent. Fill in the folder and the study:</p>
 <pre class="text"><code>Set up a new R analysis project with the R package pbn, in this folder.
-1. Read https://www.rwhite.no/pbn/articles/pbn.md, the manual of pbn.
+1. Read https://www.rwhite.no/pbn/articles/pbn.md, the first article of the manual of pbn, and the articles that its first table names for this work.
 2. If pbn and cohort are not installed, install them with pak::pak(c("raubreywhite/pbn", "raubreywhite/cohort")).
 3. Run pbn::create_project(folders = c(main = "&lt;folder of the real data&gt;")).
 4. Do not open, copy or print the real data.
@@ -150,7 +154,14 @@
 </h2>
 <ul>
 <li>
-<a href="https://www.rwhite.no/pbn/articles/pbn.html">Get started</a>: the manual. It builds a small fake project file by file, and runs it.</li>
+<a href="https://www.rwhite.no/pbn/articles/pbn.html">Get started with pbn</a>: the first article of the manual. It builds a small fake project file by file, and runs it. The manual has four more:
+<ul>
+<li><a href="https://www.rwhite.no/pbn/articles/check-on-fake-data.html">Check an analysis on fake data</a></li>
+<li><a href="https://www.rwhite.no/pbn/articles/change-verify-freeze.html">Change, verify and freeze</a></li>
+<li><a href="https://www.rwhite.no/pbn/articles/manuscripts.html">Manuscripts in a pbn project</a></li>
+<li><a href="https://www.rwhite.no/pbn/articles/air-gapped-server.html">Running on an air-gapped server</a></li>
+</ul>
+</li>
 <li>
 <a href="https://www.rwhite.no/pbn/articles/agents.html">pbn with AI agents</a>: the four layers of pbn, and three mistakes of an agent that pbn stops.</li>
 <li>

@@ -70,8 +70,8 @@ missing or infinite estimate, and when all estimates are equal.
 
 ## See also
 
-[`vignette("pbn")`](https://www.rwhite.no/pbn/articles/pbn.md), which
-checks a crude model in a scenario with a confounder.
+[`vignette("check-on-fake-data")`](https://www.rwhite.no/pbn/articles/check-on-fake-data.md),
+which checks a crude model in a scenario with a confounder.
 
 Other checks of fake scenarios:
 [`expect_recovers()`](https://www.rwhite.no/pbn/reference/expect_recovers.md),

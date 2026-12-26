@@ -110,5 +110,5 @@ runs the rules itself, and in the file of
 ## Examples
 
 ``` r
-# See vignette("pbn"), which draws a figure and a table.
+# See vignette("manuscripts"), which draws a figure and a table.
 ```

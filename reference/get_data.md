@@ -93,8 +93,8 @@ To step through an action function by hand, put these lines first in it:
 
 ## See also
 
-[`vignette("pbn")`](https://www.rwhite.no/pbn/articles/pbn.md), which
-steps through one analysis by hand.
+[`vignette("change-verify-freeze")`](https://www.rwhite.no/pbn/articles/change-verify-freeze.md),
+which steps through one analysis by hand.
 
 Other plan:
 [`add_analyses()`](https://www.rwhite.no/pbn/reference/add_analyses.md),

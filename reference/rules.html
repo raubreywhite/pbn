@@ -9,7 +9,7 @@ writeit and of checkit. It runs no rule, and it reads only pbn.yml."><meta prope
 
     <a class="navbar-brand me-2" href="../index.html">pbn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,7 +21,11 @@ writeit and of checkit. It runs no rule, and it reads only pbn.yml."><meta prope
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/agents.html">pbn with AI agents</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/check-on-fake-data.html">Check an analysis on fake data</a></li>
+    <li><a class="dropdown-item" href="../articles/change-verify-freeze.html">Change, verify and freeze</a></li>
+    <li><a class="dropdown-item" href="../articles/manuscripts.html">Manuscripts in a pbn project</a></li>
+    <li><a class="dropdown-item" href="../articles/air-gapped-server.html">Running on an air-gapped server</a></li>
+    <li><a class="dropdown-item" href="../articles/agents.html">pbn with AI agents</a></li>
     <li><a class="dropdown-item" href="../articles/stack.html">The packages: checkit, writeit, pbn and swereg</a></li>
     <li><a class="dropdown-item" href="../articles/table1.html">Table 1 styles</a></li>
   </ul></li>
@@ -101,7 +105,6 @@ the details of each rule.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">"extends: pbn_2026_12_22"</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"pbn.yml"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">pbn</span><span class="fu">::</span><span class="fu">rules</span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> pbn: wrote docs/pbn.md (pbn 2027.1.15) and docs/writing-a-manuscript.md (writeit 2027.1.7).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rules: pbn_2026_12_22, 0 overrides, 0 allowed paths (pbn.yml)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rules of pbn:</span>

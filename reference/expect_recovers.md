@@ -193,7 +193,7 @@ statistical methods. Statistics in Medicine. 2019;38:2074-2102.
 
 [`expect_biased()`](https://www.rwhite.no/pbn/reference/expect_biased.md)
 for a control analysis, and
-[`vignette("pbn")`](https://www.rwhite.no/pbn/articles/pbn.md).
+[`vignette("check-on-fake-data")`](https://www.rwhite.no/pbn/articles/check-on-fake-data.md).
 
 Other checks of fake scenarios:
 [`expect_biased()`](https://www.rwhite.no/pbn/reference/expect_biased.md),

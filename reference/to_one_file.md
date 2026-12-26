@@ -188,7 +188,7 @@ of the server by design.
 
 ## See also
 
-[`vignette("pbn")`](https://www.rwhite.no/pbn/articles/pbn.md), section
+[`vignette("air-gapped-server")`](https://www.rwhite.no/pbn/articles/air-gapped-server.md),
 "Running on an air-gapped server".
 
 Other one file:

@@ -78,11 +78,10 @@ pbn::initialize_project(
   folders = c(main = file.path(home, "data"), lookup = file.path(home, "codes")),
   env = new.env()
 )
-#> pbn: wrote docs/pbn.md (pbn 2027.1.15) and docs/writing-a-manuscript.md (writeit 2027.1.7).
 pbn::folder("lookup")
-#> [1] "/tmp/RtmpMiY0xE/pbn_folder_example/codes"
+#> [1] "/tmp/RtmpjZc4co/pbn_folder_example/codes"
 pbn::folder("main", "sub", "d.csv")
-#> [1] "/tmp/RtmpMiY0xE/pbn_folder_example/data/sub/d.csv"
+#> [1] "/tmp/RtmpjZc4co/pbn_folder_example/data/sub/d.csv"
 
 unlink(home, recursive = TRUE)
 ```

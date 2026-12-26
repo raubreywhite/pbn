@@ -76,8 +76,8 @@ worker needs pbn installed.
 
 ## See also
 
-[`vignette("pbn")`](https://www.rwhite.no/pbn/articles/pbn.md), which
-imputes after the cohort.
+[`vignette("change-verify-freeze")`](https://www.rwhite.no/pbn/articles/change-verify-freeze.md),
+which imputes after the cohort.
 
 Other plan:
 [`add_analyses()`](https://www.rwhite.no/pbn/reference/add_analyses.md),

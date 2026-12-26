@@ -19,7 +19,7 @@ pbn applies these rules to a statistical analysis project, in four
 layers. This article shows each layer, and three mistakes of an agent
 that pbn stops.
 
-![](data:image/svg+xml;base64,PHN2ZyB2aWV3Ym94PSIwIDAgNjQwIDMwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InB5ci10aXRsZSIgc3R5bGU9IndpZHRoOiAxMDAlOyBtYXgtd2lkdGg6IDY0MHB4OyBoZWlnaHQ6IGF1dG87IGRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsgZm9udC1mYW1pbHk6IGluaGVyaXQ7Ij48dGl0bGUgaWQ9InB5ci10aXRsZSI+CkZvdXIgbGF5ZXJzLiBUaGUgd2lkZXN0LCBhdCB0aGUgdG9wLCBpcyB0aGUgbGF5b3V0IGFuZCB0aGUgQVBJIG9mIHBibi4KQmVsb3cgaXQgYXJlIHRoZSBjaGVja3MsIHRoZW4gdmVyaWZpY2F0aW9uIG9uIGZha2UgZGF0YS4gVGhlIG5hcnJvd2VzdCwKYXQgdGhlIGJvdHRvbSwgaXMgcHJvc2UgZm9yIHRoZSBhZ2VudC4KPC90aXRsZT4KPGcgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMSIgZmlsbC1vcGFjaXR5PSIwLjE4Ij48cG9seWdvbiBwb2ludHM9IjEwLDEwIDYzMCwxMCA1OTAsNzUgNTAsNzUiIGZpbGw9IiMyMTY2YWMiPjwvcG9seWdvbj48cG9seWdvbiBwb2ludHM9IjUwLDgwIDU5MCw4MCA1NTAsMTQ1IDkwLDE0NSIgZmlsbD0iIzIxNjZhYyIgZmlsbC1vcGFjaXR5PSIwLjEzIj48L3BvbHlnb24+PHBvbHlnb24gcG9pbnRzPSI5MCwxNTAgNTUwLDE1MCA1MTAsMjE1IDEzMCwyMTUiIGZpbGw9IiM0ZDkyMjEiPjwvcG9seWdvbj48cG9seWdvbiBwb2ludHM9IjEzMCwyMjAgNTEwLDIyMCA0NzAsMjg1IDE3MCwyODUiIGZpbGw9IiM5OTk5OTkiPjwvcG9seWdvbj48L2c+PGcgZmlsbD0iY3VycmVudENvbG9yIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjE1Ij48dGV4dCB4PSIzMjAiIHk9IjM4IiBmb250LXdlaWdodD0iYm9sZCI+MS7CoExheW91dMKgYW5kwqBBUEk6wqBvbmXCoHdhecKgdG/CoGRvwqBlYWNowqB0aGluZzwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjYwIiBmb250LXNpemU9IjEzIj5vbmXCoHJ1bsKgc2NyaXB0LMKgZm91csKgZGF0YcKgc3RlcHMswqBwYm46OmZvbGRlcigpLMKgbm/CoGFzc2lnbigpPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMTA4IiBmb250LXdlaWdodD0iYm9sZCI+Mi7CoENoZWNrczrCoGHCoGNvcnJlY3Rpb27CoHRoYXTCoGNvZGXCoGNhbsKgY2hlY2vCoGJlY29tZXPCoGHCoGNoZWNrPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMTMwIiBmb250LXNpemU9IjEzIj5jaGVja19hbGwoKSzCoHRoZcKgY2hlY2tzwqBiZXR3ZWVuwqB0aGXCoGRhdGHCoHN0ZXBzPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMTc4IiBmb250LXdlaWdodD0iYm9sZCI+My7CoFZlcmlmaWNhdGlvbsKgb27CoGZha2XCoGRhdGE8L3RleHQ+PHRleHQgeD0iMzIwIiB5PSIyMDAiIGZvbnQtc2l6ZT0iMTMiPnNjZW5hcmlvc8Kgd2l0aMKgZXhwZWN0ZWTCoHZhbHVlcyzCoGNoZWNrLmNzdizCoHJ1bi5tZDwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjI0OCIgZm9udC13ZWlnaHQ9ImJvbGQiPjQuwqBQcm9zZTwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjI3MCIgZm9udC1zaXplPSIxMyI+QUdFTlRTLm1kLMKgcGJuLm1kPC90ZXh0PjwvZz48L3N2Zz4=)
+![](data:image/svg+xml;base64,PHN2ZyB2aWV3Ym94PSIwIDAgNjQwIDMwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InB5ci10aXRsZSIgc3R5bGU9IndpZHRoOiAxMDAlOyBtYXgtd2lkdGg6IDY0MHB4OyBoZWlnaHQ6IGF1dG87IGRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsgZm9udC1mYW1pbHk6IGluaGVyaXQ7Ij48dGl0bGUgaWQ9InB5ci10aXRsZSI+CkZvdXIgbGF5ZXJzLiBUaGUgd2lkZXN0LCBhdCB0aGUgdG9wLCBpcyB0aGUgbGF5b3V0IGFuZCB0aGUgQVBJIG9mIHBibi4KQmVsb3cgaXQgYXJlIHRoZSBjaGVja3MsIHRoZW4gdmVyaWZpY2F0aW9uIG9uIGZha2UgZGF0YS4gVGhlIG5hcnJvd2VzdCwKYXQgdGhlIGJvdHRvbSwgaXMgcHJvc2UgZm9yIHRoZSBhZ2VudC4KPC90aXRsZT4KPGcgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMSIgZmlsbC1vcGFjaXR5PSIwLjE4Ij48cG9seWdvbiBwb2ludHM9IjEwLDEwIDYzMCwxMCA1OTAsNzUgNTAsNzUiIGZpbGw9IiMyMTY2YWMiPjwvcG9seWdvbj48cG9seWdvbiBwb2ludHM9IjUwLDgwIDU5MCw4MCA1NTAsMTQ1IDkwLDE0NSIgZmlsbD0iIzIxNjZhYyIgZmlsbC1vcGFjaXR5PSIwLjEzIj48L3BvbHlnb24+PHBvbHlnb24gcG9pbnRzPSI5MCwxNTAgNTUwLDE1MCA1MTAsMjE1IDEzMCwyMTUiIGZpbGw9IiM0ZDkyMjEiPjwvcG9seWdvbj48cG9seWdvbiBwb2ludHM9IjEzMCwyMjAgNTEwLDIyMCA0NzAsMjg1IDE3MCwyODUiIGZpbGw9IiM5OTk5OTkiPjwvcG9seWdvbj48L2c+PGcgZmlsbD0iY3VycmVudENvbG9yIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjE1Ij48dGV4dCB4PSIzMjAiIHk9IjM4IiBmb250LXdlaWdodD0iYm9sZCI+MS7CoExheW91dMKgYW5kwqBBUEk6wqBvbmXCoHdhecKgdG/CoGRvwqBlYWNowqB0aGluZzwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjYwIiBmb250LXNpemU9IjEzIj5vbmXCoHJ1bsKgc2NyaXB0LMKgZm91csKgZGF0YcKgc3RlcHMswqBwYm46OmZvbGRlcigpLMKgbm/CoGFzc2lnbigpPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMTA4IiBmb250LXdlaWdodD0iYm9sZCI+Mi7CoENoZWNrczrCoGHCoGNvcnJlY3Rpb27CoHRoYXTCoGNvZGXCoGNhbsKgY2hlY2vCoGJlY29tZXPCoGHCoGNoZWNrPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMTMwIiBmb250LXNpemU9IjEzIj5jaGVja19hbGwoKSzCoHRoZcKgY2hlY2tzwqBiZXR3ZWVuwqB0aGXCoGRhdGHCoHN0ZXBzPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMTc4IiBmb250LXdlaWdodD0iYm9sZCI+My7CoFZlcmlmaWNhdGlvbsKgb27CoGZha2XCoGRhdGE8L3RleHQ+PHRleHQgeD0iMzIwIiB5PSIyMDAiIGZvbnQtc2l6ZT0iMTMiPnNjZW5hcmlvc8Kgd2l0aMKgZXhwZWN0ZWTCoHZhbHVlcyzCoGNoZWNrLmNzdizCoHJ1bi5tZDwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjI0OCIgZm9udC13ZWlnaHQ9ImJvbGQiPjQuwqBQcm9zZTwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjI3MCIgZm9udC1zaXplPSIxMyI+QUdFTlRTLm1kLMKgZG9jcy88L3RleHQ+PC9nPjwvc3ZnPg==)
 
 The layers of pbn, after Tan. pbn puts most of its code into layers 1
 and 2. Code enforces them. A project can turn a rule down to warn or off
@@ -238,10 +238,10 @@ failed assertion:
 ``` r
 pbn::read_results("v001", scenario = "confounded", home = home)
 #> Error:
-#> ! /tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/results.qs2").
+#> ! /tmp/RtmpjmrYvu/pbn_agents/project/results/v001/confounded/check.csv holds an assertion that did not pass, so read_results() does not read /tmp/RtmpjmrYvu/pbn_agents/project/results/v001/confounded/results.qs2. Fix the analysis and run it again. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpjmrYvu/pbn_agents/project/results/v001/confounded/results.qs2").
 pbn::read_results("v001", home = home)
 #> Error:
-#> ! manifest$failed_fake_checks of /tmp/Rtmp462QXB/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/Rtmp462QXB/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/Rtmp462QXB/pbn_agents/project/results/v001/real/results.qs2").
+#> ! manifest$failed_fake_checks of /tmp/RtmpjmrYvu/pbn_agents/project/results/v001/real/results.qs2 names a fake scenario with a failed assertion: "confounded". Its assertions are in /tmp/RtmpjmrYvu/pbn_agents/project/results/v001/confounded/check.csv. Correct the analysis, and run the scenario "real" again with the fake scenarios. To look at the results for debugging, read them with qs2::qs_read("/tmp/RtmpjmrYvu/pbn_agents/project/results/v001/real/results.qs2").
 ```
 
 [`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) also
@@ -298,16 +298,16 @@ cat(readLines(system.file("templates", "AGENTS.md", package = "pbn")), sep = "\n
 
 Before you write code, run `Rscript -e 'pbn::rules()'`, and before you report, run `Rscript -e 'pbn::check_all()'`. Each finding names its fix.
 
-Before you change code, read the section of your task in `docs/`. A person commits it after an update. Website: https://www.rwhite.no/pbn/articles/pbn.md and https://www.rwhite.no/writeit/articles/writing-a-manuscript.html.
+Before you change code, read the section of your task in the newest `docs/pbn-*/` or `docs/writeit-*/`. A person commits them after an update. Without them: https://www.rwhite.no/pbn/, https://www.rwhite.no/writeit/.
 
-| For this task | Read this section |
+| Task | Section |
 |---|---|
-| Data, fake scenarios | `pbn.md`: "The data steps", "Traps in simulated data" |
-| Analyses, assertions | `pbn.md`: "The analyses and the controls", "The checks" |
-| Figures, tables | `pbn.md`: "The figures and the tables". `writing-a-manuscript.md`: "Displays" |
-| Text | `writing-a-manuscript.md`: "The fixed rules", "Prose patterns" |
-| Drafts | `pbn.md`: "Manuscripts". `writing-a-manuscript.md`: "Check the draft" |
-| A run on a server | `pbn.md`: "Running on an air-gapped server" |
+| Data, fake scenarios | `pbn-*/pbn.md`: "The data steps". `pbn-*/check-on-fake-data.md`: "Traps in simulated data" |
+| Analyses, assertions | `pbn-*/pbn.md`: "The analyses and the controls". `pbn-*/check-on-fake-data.md`: "The checks" |
+| Figures, tables | `pbn-*/manuscripts.md`: "The figures and the tables". `writeit-*/methods-results-and-displays.md`: "Displays" |
+| Text | `writeit-*/writing-a-manuscript.md`: "The fixed rules". `writeit-*/prose-patterns.md`: "Prose patterns" |
+| Drafts | `pbn-*/manuscripts.md`: "Manuscripts". `writeit-*/build-and-check-a-draft.md`: "Check the draft" |
+| Server run | `pbn-*/air-gapped-server.md`: "Running on an air-gapped server" |
 
 Before you start, run `git pull`. Then run `pbn::verify("vNNN")` on the newest version, so you know which findings were there before you. Run it again after a change of the analysis, until the verdict is PASS.
 
@@ -356,9 +356,9 @@ Before you start, run `git pull`. Then run `pbn::verify("vNNN")` on the newest v
 Write here each decision, who took it, and the date. Agents do not reopen it.
 ```
 
-The template points the agent to
-[pbn.md](https://www.rwhite.no/pbn/articles/pbn.md), the manual in plain
-Markdown, built to be read in one piece.
+The template points the agent to the file and the section for each task.
+The folder `docs/` holds each article of pbn and of writeit as one file
+in plain Markdown, which pbn downloads from the two websites.
 [llms.txt](https://www.rwhite.no/pbn/llms.txt) lists every other page.
 The question of the study goes into `README.md`. A project MAY add to
 `AGENTS.md` a decision of a person that is not a check yet. Each such
@@ -394,7 +394,7 @@ Two folders keep the work of an agent apart from the numbers that count:
 ## What the checks do not catch
 
 The checks find only the mistakes that they name. [What pbn does not do
-yet](https://www.rwhite.no/pbn/articles/pbn.html#what-pbn-does-not-do-yet)
+yet](https://www.rwhite.no/pbn/articles/change-verify-freeze.html#what-pbn-does-not-do-yet)
 lists the gaps. One of them applies to code that an agent writes. The
 cache key holds the code of each function of `v001_functions/` that the
 data code names, also in a string. A function whose name the code builds

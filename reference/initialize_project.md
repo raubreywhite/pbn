@@ -184,15 +184,37 @@ folder.
 
 `initialize_project()`,
 [`rules()`](https://www.rwhite.no/pbn/reference/rules.md) and
-[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md) write
-two files into the folder `docs/` of the project: `pbn.md`, the manual
-of pbn, and `writing-a-manuscript.md`, the article of writeit, both from
-the installed packages. pbn writes a file when it is absent, or when the
-installed package is newer than the version in its first line. It leaves
-a file without that line, with a message. Commit the folder after an
-update, so coworkers get the manuals. The file of
+[`check_all()`](https://www.rwhite.no/pbn/reference/check_all.md)
+download the articles of pbn into the folder `docs/pbn-<version>/` of
+the project, and those of writeit into `docs/writeit-<version>/`. They
+come from the website in the field `URL` of each package. These rules
+apply:
+
+- pbn asks a website only when the installed version is newer than each
+  folder of the package. It waits for at most 10 seconds for each file.
+  After a failed connection, it asks no website again in the same R
+  session.
+
+- pbn writes nothing when a file of the website is missing, or when the
+  website has another version than the installed one. One message says
+  so, and the run goes on.
+
+- These folders belong to pbn. After a download, it removes the older
+  folders of the package with all their files. Every other file and
+  folder in `docs/` stays.
+
+- After a download, pbn also removes the file of an older pbn,
+  `docs/pbn.md` or `docs/writing-a-manuscript.md`, when its first line
+  names the version. While `AGENTS.md` names such a file, a message
+  gives the new lines for it.
+
+- A project in the temporary folder of the computer gets no articles.
+
+Commit the folder `docs/` after an update, so coworkers get the
+articles. The file of
 [`to_one_file()`](https://www.rwhite.no/pbn/reference/to_one_file.md)
-does not write them.
+downloads nothing, and neither does a worker of
+[`run_plan()`](https://www.rwhite.no/pbn/reference/run_plan.md).
 
 The results folder is `<home>/results/<version>`.
 [`save_results()`](https://www.rwhite.no/pbn/reference/save_results.md)
@@ -505,11 +527,10 @@ p <- pbn::initialize_project(
   folders = c(main = file.path(home, "data")),
   env = env
 )
-#> pbn: wrote docs/pbn.md (pbn 2027.1.15) and docs/writing-a-manuscript.md (writeit 2027.1.7).
 p$results
-#> [1] "/tmp/RtmpMiY0xE/pbn_initialize_example/results/v001"
+#> [1] "/tmp/RtmpjZc4co/pbn_initialize_example/results/v001"
 pbn::folder("main")
-#> [1] "/tmp/RtmpMiY0xE/pbn_initialize_example/data"
+#> [1] "/tmp/RtmpjZc4co/pbn_initialize_example/data"
 env$CFG$scenarios
 #>   scenario sims
 #> 1     real    1

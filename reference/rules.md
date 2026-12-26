@@ -54,7 +54,6 @@ home <- tempfile()
 dir.create(home)
 writeLines("extends: pbn_2026_12_22", file.path(home, "pbn.yml"))
 pbn::rules(home)
-#> pbn: wrote docs/pbn.md (pbn 2027.1.15) and docs/writing-a-manuscript.md (writeit 2027.1.7).
 #> Rules: pbn_2026_12_22, 0 overrides, 0 allowed paths (pbn.yml)
 #> 
 #> Rules of pbn:

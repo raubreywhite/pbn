@@ -575,8 +575,10 @@ These rules apply:
 
 ## See also
 
-[`vignette("pbn")`](https://www.rwhite.no/pbn/articles/pbn.md), which
-builds and runs a small fake project.
+[`vignette("manuscripts")`](https://www.rwhite.no/pbn/articles/manuscripts.md),
+section "The results", and
+[`vignette("check-on-fake-data")`](https://www.rwhite.no/pbn/articles/check-on-fake-data.md),
+sections "The run log" and "The checks".
 
 Other results:
 [`read_results()`](https://www.rwhite.no/pbn/reference/read_results.md)
@@ -618,7 +620,6 @@ writeLines(
 )
 env <- new.env()
 pbn::initialize_project("v001", home, c(main = file.path(home, "data")), env = env)
-#> pbn: wrote docs/pbn.md (pbn 2027.1.15) and docs/writing-a-manuscript.md (writeit 2027.1.7).
 
 scenarios <- pbn::scenarios(env$CFG)
 p <- plnr::Plan$new()

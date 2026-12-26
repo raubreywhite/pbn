@@ -71,7 +71,7 @@
 #' @return Invisibly, a data.frame with the columns `scenario` and `file`, one
 #'   row for each file of the output. `file` is relative to the project folder.
 #' @examples
-#' # See vignette("pbn"), which draws a figure and a table.
+#' # See vignette("manuscripts"), which draws a figure and a table.
 #' @family output
 #' @export
 make_outputs <- function(scenarios = NULL) {

@@ -176,7 +176,8 @@ evaluate statistical methods. Statistics in Medicine. 2019;38:2074-2102.
 \doi{10.1002/sim.8086}
 }
 \seealso{
-\code{\link[=expect_biased]{expect_biased()}} for a control analysis, and \code{vignette("pbn")}.
+\code{\link[=expect_biased]{expect_biased()}} for a control analysis, and
+\code{vignette("check-on-fake-data")}.
 
 Other checks of fake scenarios:
 \code{\link[=expect_biased]{expect_biased()}},

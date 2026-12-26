@@ -493,7 +493,8 @@ names(pbn::read_results("v001", home = home))
 unlink(home, recursive = TRUE)
 }
 \seealso{
-\code{vignette("pbn")}, which builds and runs a small fake project.
+\code{vignette("manuscripts")}, section "The results", and \code{vignette("check-on-fake-data")},
+sections "The run log" and "The checks".
 
 Other results:
 \code{\link[=read_results]{read_results()}}

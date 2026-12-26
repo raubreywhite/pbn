@@ -244,9 +244,10 @@ test_that("the manual says which functions need blocks_only = TRUE on imported b
   )
   expect_in_section(
     "Manuscripts",
-    paste(
-      "After `pbn::import_blocks()`, the draft and `make_checklists()` also take",
-      "`blocks_only = TRUE`, see \"The draft on imported blocks\"."
+    paste0(
+      "After `pbn::import_blocks()`, the draft and `make_checklists()` also take ",
+      "`blocks_only = TRUE`, see [\"The draft on imported blocks\"]",
+      "(air-gapped-server.html#the-draft-on-imported-blocks)."
     )
   )
   expect_true("#### The draft on imported blocks" %in% manual_section(title))

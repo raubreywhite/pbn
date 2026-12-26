@@ -146,7 +146,8 @@ max_missing <- 0.05
 #' x$upper <- x$estimate + 1.96 * x$se
 #' pbn::expect_recovers(x, truth = 0.5)
 #' @family checks of fake scenarios
-#' @seealso [expect_biased()] for a control analysis, and `vignette("pbn")`.
+#' @seealso [expect_biased()] for a control analysis, and
+#'   `vignette("check-on-fake-data")`.
 #' @export
 expect_recovers <- function(
   x,
@@ -241,7 +242,7 @@ expect_recovers <- function(
 #' x <- data.frame(sim = 1:300, estimate = rnorm(300, 0.9, 0.2))
 #' pbn::expect_biased(x, truth = 0.5)
 #' @family checks of fake scenarios
-#' @seealso `vignette("pbn")`, which checks a crude model in a scenario with a
+#' @seealso `vignette("check-on-fake-data")`, which checks a crude model in a scenario with a
 #'   confounder.
 #' @export
 expect_biased <- function(

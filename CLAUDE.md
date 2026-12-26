@@ -17,7 +17,7 @@ Each rule of pbn that `check_all()` runs and each check of a results file has on
 
 ## The manual in the package
 
-After a change of `vignettes/pbn.Rmd`, install pbn and run `Rscript dev/make_docs.R`. It writes `inst/docs/pbn.md`, which pbn copies into each project. The test that compares the two runs in the repository only, and not in `R CMD check`.
+The manual is five articles in `vignettes/`: `pbn.Rmd`, `check-on-fake-data.Rmd`, `change-verify-freeze.Rmd`, `manuscripts.Rmd` and `air-gapped-server.Rmd`. Each has one topic and at most 2,500 words. The set-up chunk of an article runs the chunks of the sections before it, with `vignettes/_build_project.R`. No package ships the articles as files. pkgdown writes `articles/<name>.md` for each article on the website, and pbn downloads these files into `docs/pbn-<version>/` of a project when the version in `news/index.md` of the website is the installed one. So an article reaches a project with the next version. The tests use a small website on the local computer, and never the internet.
 
 ## Licensing
 

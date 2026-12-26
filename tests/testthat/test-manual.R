@@ -1,18 +1,18 @@
-# The manual, vignettes/pbn.Rmd: the sentences that a new user needs, and that each one is true.
+# The manual, five articles in vignettes/: the sentences that a new user needs, and that each one is true.
 
 # The first paragraph of the section Manuscripts.
 manuscripts_text <- function() {
   return(manual_section("Manuscripts")[2])
 }
 
-test_that("the manual says what takes the place of the three names of the article of writeit, and each name exists", {
+test_that("the manual says what takes the place of the three names of the articles of writeit, and each name exists", {
   text <- manuscripts_text()
   expect_match(
     text,
     paste(
       "In a pbn project, `pbn.yml`, `pbn::check_all()` and `pbn::make_outputs()`",
       "take the place of `writeit.yml`, `writeit::check_all()` and",
-      "`writeit::draw_blocks()` in that article."
+      "`writeit::draw_blocks()` in those articles."
     ),
     fixed = TRUE
   )
@@ -31,7 +31,9 @@ test_that("the manual names the path that the first chunk of manuscript.qmd of w
   expect_match(
     text,
     paste0(
-      "In its `manuscript.qmd`, the first chunk holds the two paths once. ",
+      "In the `manuscript.qmd` of [Set up the files of a manuscript]",
+      "(https://www.rwhite.no/writeit/articles/set-up-the-files.html), ",
+      "the first chunk holds the two paths once. ",
       "Change `",
       old,
       "` there to `",

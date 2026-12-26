@@ -51,7 +51,7 @@
 #' imp <- list(adults, adults)
 #' attr(pbn::keep_exclusions(imp, cp), "pbn_exclusions")
 #' @family plan
-#' @seealso `vignette("pbn")`, which imputes after the cohort.
+#' @seealso `vignette("change-verify-freeze")`, which imputes after the cohort.
 #' @export
 cohort_data <- function(cp) {
   check_cohort(cp)

@@ -1,0 +1,286 @@
+---
+title: "Change, verify and freeze"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Change, verify and freeze}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r set-up, include = FALSE}
+.names_before <- ls(globalenv())
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+source("_build_project.R")
+build_project(c(sections_to("The checks"), "Creating a project"))
+```
+
+This article is for the person who changes an analysis and records its versions. It goes on with the project of [Get started with pbn](pbn.html) after the runs of [Check an analysis on fake data](check-on-fake-data.html). In the code, `home` is the folder of the project, `root` is the folder above it, `run_file` is `v001_run.R`, and `file` is `fit_models.R`. `run_lines()` runs the script and shows the lines of the data. `new_home` is the project of ["Creating a project"](pbn.html#creating-a-project).
+
+## Imputation is data
+
+A multiple imputation can take hours, and every analysis reads its result. So it belongs in the data, as the step `after_cohort`. With `cache = TRUE` in `add_data()`, `run_plan()` saves the data on disk for each scenario and simulation, in `v001_cache_gitexclude/`. The next run reads it again while the cache key is the same. A change of an analysis then runs the analyses only.
+
+`data_impute()` is the step after the cohort, so the imputation model uses the people of the cohort only. It draws `CFG$data$n_imp` values for each missing `x`, from a linear model of `x` on `group` and the outcome, with a normal error. It writes the draws to the columns `x_1`, `x_2` and `x_3`, and keeps one row for each person. This is stochastic regression imputation. It does not draw the parameters of the model, so it is not a proper multiple imputation.
+
+The two runs of the section ["A check that goes red"](check-on-fake-data.html#a-check-that-goes-red) read the cache. Change an analysis: `fit_models()` also reports the number of imputations. The data comes from the cache again:
+
+```{r}
+code <- readLines(file)
+code <- sub("upper = mean(est) + z * se)", "upper = mean(est) + z * se, n_imp = length(est))", code, fixed = TRUE)
+writeLines(code, file)
+third <- run_lines()
+pbn::read_results("v001", home = home)$models
+```
+
+```{r, include = FALSE}
+stopifnot(length(green) == 2, all(grepl(": reused the cache of ", green, fixed = TRUE)))
+stopifnot(length(third) == 2, all(grepl(": reused the cache of ", third, fixed = TRUE)))
+```
+
+Change the data code: `data_impute()` keeps one decimal of each draw. pbn computes the data again, and names the changed file and the changed step:
+
+```{r}
+code <- readLines(file.path(home, "v001_functions", "data_impute.R"))
+code <- sub("round(mu + ", "round(digits = 1, mu + ", code, fixed = TRUE)
+writeLines(code, file.path(home, "v001_functions", "data_impute.R"))
+fourth <- run_lines()
+```
+
+```{r, include = FALSE}
+if (!(length(fourth) == 2 && all(endsWith(fourth, ": computed, because v001_functions/data_impute.R, the function given as `after_cohort` changed.")))) stop(paste(c("unexpected cache lines:", fourth), collapse = " | "))
+```
+
+The section History of ["The run log"](check-on-fake-data.html#the-run-log) now has one line for each run of the project. The runs with `only = c("real", "known")` name their scenarios:
+
+```{r}
+log <- readLines(file.path(home, "results/v001", "run.md"))
+cat(log[seq(grep("^## History", log) + 4, length(log))], sep = "\n")
+```
+
+```{r, include = FALSE}
+rows <- grep("^\\| 20", log, value = TRUE)
+stopifnot(length(rows) == 6, grepl(" analyses failed", rows[4], fixed = TRUE), grepl("| real, known ", rows[2], fixed = TRUE))
+```
+
+The cache key holds the md5 of each `data_*.R` file of `v001_functions/`, `CFG$data`, and each other element of `CFG` that the data code reads, such as `CFG$ncc`. A use of `CFG` in another form, such as `cfg = CFG`, puts every element of `CFG` in the key. It also holds the code of each step, and of each function of `v001_functions/` that a step calls, also through other functions. So a helper in `utils.R` counts. A function that only an analysis calls does not change the key. The key also holds the fingerprint of the raw data, the settings, the versions of R and pbn, and `RNGkind()`. Beside the key, pbn records the version of each package loaded when the data was computed. A new version of one of them computes the data again. `?add_data` gives the full rule. To compute every value again, delete `v001_cache_gitexclude/`.
+
+## Stepping through one analysis by hand
+
+The names of the analyses are `<scenario>__sim_<kkkk>__<name>__<i>`. `<i>` counts the values of the extra dimensions. `pbn::get_argset(p, "confounded", 3, "models", 1)` gives the argset of `confounded__sim_0003__models__1`, and `pbn::get_data(p, "confounded", 3)` gives its data. The last argument of `get_argset()`, `<i>`, is 1 by default. Put back the line of `pbn::scenarios()` in `v001_run.R`, so that the plan has every scenario:
+
+```{r}
+script <- sub('pbn::scenarios(CFG, only = c("real", "known"))', "pbn::scenarios(CFG)", readLines(run_file), fixed = TRUE)
+writeLines(script, run_file)
+```
+
+To step through one analysis of `fit_models()` by hand, run the script up to `pbn::run_plan()`. Then run the body of the function line by line. At the top level of the console, `plnr::is_run_directly()` is `TRUE`, so the first lines load that analysis:
+
+```{r}
+upto <- script[seq_len(grep("run_plan", script) - 1)]
+withr::with_dir(home, eval(parse(text = upto)))
+argset <- pbn::get_argset(p, "confounded", 3, "models")
+data <- pbn::get_data(p, "confounded", 3)
+argset$adjust
+nrow(data$d)
+```
+
+```{r, include = FALSE}
+hand <- utils::capture.output(again <- pbn::get_data(p, "confounded", 3))
+stopifnot(length(hand) == 1, grepl("confounded sim_0003: reused the cache of ", hand, fixed = TRUE))
+stopifnot(identical(again$d, p$get_data("confounded__sim_0003__models__1")$d))
+stopifnot(identical(argset, p$get_argset("confounded__sim_0003__models__1")))
+real_d <- utils::capture.output(d <- pbn::get_data(p, "real")$d)
+stopifnot(identical(nrow(d), 388L))
+```
+
+`pbn::get_data()` uses the cache, as `p$get_data()` does. The data code changed after the first run, so it computed the data again, and it gave the reason. When the plan runs `fit_models()`, `plnr::is_run_directly()` is `FALSE`, and the first lines do nothing. The plan calls `set.seed(argset$seed)` before each analysis. Run that line too before you step through a function that draws random numbers. `?add_analyses` says how pbn derives the seed from the kind, its counter and the simulation.
+
+## Checking the project
+
+The sections above changed the code after the last run, so run it again first:
+
+```{r}
+out <- callr::rscript(run_file, wd = home, show = FALSE, fail_on_status = FALSE)
+out$status
+```
+
+```{r, include = FALSE}
+stopifnot(out$status == 0)
+```
+
+`pbn::check_all()` checks a project folder against the rules of `pbn.yml`. The set `pbn_2026_12_22` holds the rules of pbn, of writeit and of checkit, and `pbn::rules()` prints each one. `check_all()` prints one line for each rule that passes, one line for each finding, and a count. Each WARN and FAIL line ends with the fix. The rule `cyclomatic_complexity` fails a function that scores above 15 in `cyclocomp`, as the lint gate of the house packages does. The rule `no_local_assign` fails `local()`, `assign()`, `<<-` and similar constructs. Each object then gets its value on the line that names it. The rules `no_plot_title`, `no_plot_subtitle` and `no_plot_caption` fail a figure with a title, a subtitle or a caption, such as `ggplot2::labs(title = "Risk")`, because the legend of a figure belongs in the manuscript.
+
+```{r}
+pbn::check_all(home)
+```
+
+In a non-interactive R session, `check_all()` quits R with status 1 when a rule fails. Add a file with a capital letter in its name, and run `check_all()` in a new R session, as `Rscript -e 'pbn::check_all()'` does:
+
+```{r}
+check_file <- file.path(root, "check.R")
+writeLines("pbn::check_all()", check_file)
+dir.create(file.path(home, "adhoc"))
+writeLines("notes", file.path(home, "adhoc", "Notes.txt"))
+out <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
+out$status
+cat(grep("FAIL", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
+unlink(file.path(home, "adhoc"), recursive = TRUE)
+```
+
+```{r, include = FALSE}
+stopifnot(out$status == 1, any(startsWith(strsplit(out$stdout, "\r?\n")[[1]], "FAIL  lower_case_names  adhoc/Notes.txt")))
+```
+
+`pbn.yml` MAY change the set. Under `rules`, it changes the level or a parameter of a rule. Under `allow`, it lists the paths that a rule allows. This file raises the limit of `cyclomatic_complexity` to 25, turns `unknown_path` off, and allows one name with a capital letter:
+
+```{cat, engine.opts = list(file = file.path(home, "pbn.yml"), lang = "yaml")}
+extends: pbn_2026_12_22
+rules:
+  cyclomatic_complexity: {limit: 25}
+  unknown_path: off
+  estimates_checked:
+    without_check:
+      predicted: "It holds the fitted risk of each person, and the paper does not report it."
+allow:
+  lower_case_names: [adhoc/Notes.txt]
+```
+
+```{r}
+dir.create(file.path(home, "adhoc"))
+writeLines("notes", file.path(home, "adhoc", "Notes.txt"))
+pbn::check_all(home)
+```
+
+The allowed file is now a WARN, and `unknown_path` is OFF. An entry covers its path and each path under it, with or without a final `/`. So `lower_case_names: [adhoc]` allows each finding in `adhoc/` at any depth, and no finding in `adhoc2/`. `initialize_project()` applies `loc_per_file` in the same way to each `.R` file at the top of `v001_functions/`. It stops on a FAIL, so an allowed long file does not stop it. `?check_all` lists the levels, the parameters, and the locked rules that `pbn.yml` cannot change.
+
+`pbn.yml` and its set hold every rule of `check_all()`. In the tests of pbn, each rule has a fixture that makes it fail and a fixture that makes it pass. `AGENTS.md` holds none of them. It holds the line that points to `pbn::rules()`, and what no rule can check in full, such as what a person decides.
+
+Old versions, and old work that nothing runs, go in the folder `archive/`. No rule reads it, except that `gitexclude_not_tracked` still fails a tracked file with `gitexclude` in its name there.
+
+```{r, include = FALSE}
+found <- pbn::check_all(home)
+stopifnot(
+  identical(found$status[found$rule == "lower_case_names"], "WARN"),
+  identical(found$status[found$rule == "unknown_path"], "OFF"),
+  !any(found$status == "FAIL")
+)
+yml <- readLines(file.path(home, "pbn.yml"))
+writeLines(yml[!grepl("cyclomatic|unknown_path|^allow|lower_case", yml)], file.path(home, "pbn.yml"))
+unlink(file.path(home, "adhoc"), recursive = TRUE)
+```
+
+The rule `results_current` fails each `results.qs2` of the newest version whose manifest names other code than the files on the disk now. Here a comment goes into `analyses.R` after the run:
+
+```{r}
+fit_file <- file.path(home, "v001_functions", "analyses.R")
+fit_bytes <- readBin(fit_file, "raw", file.size(fit_file))
+cat("# A new comment\n", file = fit_file, append = TRUE)
+out <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
+stale <- grep("^FAIL", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE)
+cat(stale, sep = "\n")
+```
+
+```{r, include = FALSE}
+stopifnot(out$status == 1, length(stale) > 0, all(grepl("v001_functions/analyses.R", stale, fixed = TRUE)))
+writeBin(fit_bytes, fit_file)
+```
+
+The fix is to run `v001_run.R` again. The rule reads the manifest only, and never `results_gitexclude.qs2`. `results_pbn` fails the real results in the same way when the content of a data file changed. It computes an md5 only for a file with another time and the same size.
+
+## Verifying a version
+
+`pbn::verify("v001")` runs `v001_run.R` in a new R session, as `Rscript v001_run.R` does from the project folder. Then it checks the project as `check_all()` does. It prints the output of the run, and then a short verdict. These are the last lines:
+
+```{r}
+out <- utils::capture.output(res <- pbn::verify("v001", home = home))
+cat(utils::tail(out, 7), sep = "\n")
+```
+
+```{r, include = FALSE}
+stopifnot(res$status == 0, all(res$scenarios$result == "checked"), nrow(res$assertions) == 0, !any(res$findings$status == "FAIL"), identical(utils::tail(out, 1), "Verdict: PASS on fake data only. The scenario `real` ran on fake real data."))
+```
+
+The verdict reads only the `check.csv` files of this run, and lists each failed assertion in them. It also lists each FAIL and WARN finding. The verdict is FAIL in each of these cases:
+
+- the run ends with a status other than 0.
+- the run wrote no `check.csv`.
+- a scenario is missing: the run wrote no `check.csv` for it, or R cannot read the file, or the file has no column `pass` or no row. Each fake scenario of `CFG$scenarios` with an `expect_<scenario>()` MUST have one, also when the run script leaves it out with `only`. When the run includes `real`, an `expect_real()` needs one too.
+- the run stopped before `pbn::scenarios()`, which records the scenarios of `CFG$scenarios` in `results/v001/scenarios.csv` for `verify()`.
+- an assertion failed.
+- a rule fails.
+
+Each case but the last holds also when `pbn.yml` turns `scenario_checks` off. A fake scenario without an `expect_<scenario>()` does not change the verdict, and `verify()` names it on its own line.
+
+A PASS of a run without the scenario `real` covers the fake data only, and so does a run on fake real data. The verdict line says so. In a non-interactive R session, `verify()` quits R with status 1 after a FAIL. Its value holds the exit status, the failed assertions, the result of each scenario and the findings.
+
+## Freezing a version
+
+Freeze a version when its results go into a manuscript. `pbn::freeze_version("v001")` calls `checkit::freeze()`, which writes `v001.frozen.md5`, with the md5 of `v001_run.R` and of each file under `v001_functions/`:
+
+```{r}
+pbn::freeze_version("v001", home = home)
+cat(readLines(file.path(home, "v001.frozen.md5"))[1:3], sep = "\n")
+```
+
+The rule `frozen_versions_unchanged` then fails when one of these files changes, comes or goes. It also fails each version older than the newest without its `vNNN.frozen.md5`. So when `v002_run.R` exists, `v001` MUST be frozen. Change a file of the frozen version:
+
+```{r}
+cfg_file <- file.path(home, "v001_functions", "_cfg.R")
+file.copy(cfg_file, file.path(root, "cfg_copy.R"))
+cat("# a late change\n", file = cfg_file, append = TRUE)
+out <- callr::rscript(check_file, wd = home, show = FALSE, fail_on_status = FALSE)
+cat(grep("^FAIL  frozen", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE), sep = "\n")
+file.copy(file.path(root, "cfg_copy.R"), cfg_file, overwrite = TRUE)
+```
+
+```{r, include = FALSE}
+stopifnot(out$status == 1, identical(length(grep("^FAIL  frozen", strsplit(out$stdout, "\r?\n")[[1]])), 1L), any(startsWith(strsplit(out$stdout, "\r?\n")[[1]], "FAIL  frozen_versions_unchanged  v001_functions/_cfg.R: changed after")))
+# The sections below change v001 again.
+unlink(file.path(home, "v001.frozen.md5"))
+```
+
+Make a change to a frozen version in a new version, such as `v002`. Run `freeze_version()` again only to record a change as intended. It then prints each file whose md5 it changes.
+
+## Starting a new version
+
+`pbn::new_version("v001")` freezes v001, and copies `v001_run.R` and `v001_functions/` to v002. It changes the version in the call `pbn::initialize_project()` of `v002_run.R`, and adds the section `## v002` to `CHANGELOG.md`. Here it starts v002 of the project of the section ["Creating a project"](pbn.html#creating-a-project):
+
+```{r}
+pbn::new_version("v001", home = new_home)
+readLines(file.path(new_home, "v002_run.R"))[1]
+cat(readLines(file.path(new_home, "CHANGELOG.md")), sep = "\n")
+utils::tail(utils::capture.output(found <- pbn::check_all(new_home)), 1)
+```
+
+```{r, include = FALSE}
+stopifnot(!any(found$status %in% c("WARN", "FAIL")), file.exists(file.path(new_home, "v001.frozen.md5")))
+```
+
+`new_version()` writes no file that is already there, and it stops when a file of the frozen version changed after `freeze_version()`.
+
+A path of `v001_functions/` under `allow:` in `pbn.yml` gets a copy for `v002_functions/`, so the copied file stays allowed. `new_version()` prints each entry that it adds. It changes no other line of `pbn.yml`, so each comment stays. When it cannot edit the list, it stops and gives the entries to add by hand.
+
+## What pbn does not do yet
+
+Some limits are in the section of their topic: the threads and the processes of a worker in ["Running the plan"](pbn.html#running-the-plan), and tracked changes in ["Manuscripts"](manuscripts.html#manuscripts). The limits of the checks are in ["The checks"](check-on-fake-data.html#the-checks) and ["The results"](manuscripts.html#the-results). These are the others:
+
+- A run always runs every selected scenario and simulation. pbn keeps no results of an earlier run to resume from.
+- `table1()` formats a table only through a style, as the article [Table 1 styles](table1.html) shows. It gives no p-value for a continuous variable.
+- When `run_plan()` stops on a failed analysis, the results files of an earlier run stay as they are. `read_results()` reads them.
+- pbn does not check a data element that is a function or an environment, for example an R6 object, for a change in place. In an element that is not a data.frame, the check leaves out each function and each environment, such as that of a formula.
+- pbn finds an analysis that changes an object of `v001_functions/`, such as `CFG`. It does not find a change of a function inside the object, a change inside an environment of the object, or a change by a data function.
+- The cache stores the whole value of one data element for each scenario and simulation. A change of the code of one imputation computes every imputation again.
+- The cache key holds the code of each function of `v001_functions/` that the data code names, also in a string such as `do.call("f", args)`. A function whose name the code builds when it runs, for example `get(paste0("f", 1))`, is not in the key. Nor is an object that is neither a function nor an element of `CFG`, for example a lookup vector in `utils.R`. A change of either then leaves the old data in use.
+- `fake_md5` holds the code of the same functions as the cache key, and of no other object. A change of `CFG` or of a lookup vector in `utils.R` does not change `fake_md5`. `source_md5` holds the md5 of their files.
+- No argument computes the cached data again. Delete `v001_cache_gitexclude/` to do that.
+- A use of the cache stops when a `data_*.R` file changed after `initialize_project()`. Run `initialize_project()` again.
+- Do not run one scenario of one version in two R sessions at the same time. The two runs can mix the files of their results.
+- pbn does not stop an analysis that runs. With workers, the stop of the run waits for the analyses that run at the time of the first failure.
+
+```{r clean-up, include = FALSE}
+unlink(root, recursive = TRUE)
+# R CMD build knits the articles in one R session, and run_plan() gives each object of the
+# workspace to the workers. So remove the objects of this article, and no other.
+rm(list = setdiff(ls(globalenv()), .names_before), envir = globalenv())
+rm(.names_before)
+```

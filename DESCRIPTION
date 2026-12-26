@@ -1,6 +1,6 @@
 Package: pbn
 Title: House Layout and Checks for Analysis Projects
-Version: 2027.1.15
+Version: 2027.1.16
 Authors@R:
     c(
       person(

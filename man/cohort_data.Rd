@@ -69,7 +69,7 @@ attr(pbn::keep_exclusions(imp, cp), "pbn_exclusions")
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{vignette("pbn")}, which imputes after the cohort.
+\code{vignette("change-verify-freeze")}, which imputes after the cohort.
 
 Other plan:
 \code{\link[=add_analyses]{add_analyses()}},

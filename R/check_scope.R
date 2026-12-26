@@ -32,7 +32,7 @@ exempt_names <- c(
 )
 
 # The scope of check_all(), the list `files` of checkit::rule(). `entries` are those of
-# checkit::default_scope(), without archive_folder, the folders `ignore` and the files of docs/.
+# checkit::default_scope(), without archive_folder, the folders `ignore` and docs_entries().
 # - `code` holds each .R file of the newest version, but not its file of
 #   to_one_file(), and the .R files directly in manuscript/.
 # - `scripts` holds the run script, the .R files directly in the functions folder,
@@ -41,7 +41,7 @@ exempt_names <- c(
 #   version. `newest` is character(0) without a version.
 pbn_scope <- function(path, ignore = character(0)) {
   scope <- checkit::default_scope(path, c(ignore, archive_folder))
-  entries <- setdiff(scope$entries, file.path(docs_folder, docs_files))
+  entries <- setdiff(scope$entries, docs_entries(path, scope$entries))
   scope$entries <- entries
   is_dir <- dir.exists(file.path(path, entries))
   versions <- versions_of(path, entries)

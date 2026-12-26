@@ -1,0 +1,268 @@
+---
+title: "Check an analysis on fake data"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Check an analysis on fake data}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r set-up, include = FALSE}
+.names_before <- ls(globalenv())
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+source("_build_project.R")
+build_project(sections_to("The results"))
+```
+
+This article is for the person who checks that an analysis gives the right numbers. It uses the project of [Get started with pbn](pbn.html) after the first run. `home` is the folder of that project, and `root` is the folder above it. `confounded` holds the results of that scenario, from ["The results"](manuscripts.html#the-results).
+
+## The checks of the fake scenarios
+
+Each fake scenario needs a function `expect_<scenario>(results)`. It gets the results of the scenario, with one element for each analysis kind, and returns the assertions on them. `expect_real()` is optional. The section The checks explains the three below.
+
+`AGENTS.md` has the rules for the fake scenarios. The reason for them is that a real result has no known answer to compare with. Only fake data can show that a formula is wrong, and only when an assertion can fail.
+
+The functions go in `expect.R`, or in files `expect_*.R`, directly in `v001_functions/`. pbn keeps these files apart: an assertion sees `CFG` and the functions of the analysis, and the analysis sees nothing of these files. So a number that is there only for a check cannot reach a result by mistake: the analysis stops with an error. The top level of such a file holds functions and constants only:
+
+```{cat, engine.opts = list(file = file.path(home, "v001_functions", "expect.R"), lang = "r")}
+expect_known <- function(results) {
+  t1 <- results$table1
+  observed <- c(
+    t1$mean[t1$var == "x" & t1$grp == "b"],
+    exp(results$crude$estimate)
+  )
+  expected <- c(41.4, 6)
+  data.frame(
+    assertion = c("mean of x in group b", "crude odds ratio of b against a"),
+    expected = expected,
+    observed = observed,
+    pass = abs(observed - expected) < 1e-6
+  )
+}
+
+expect_null <- function(results) {
+  pbn::expect_recovers(results$models, truth = 0, level = CFG$level, label = "adjusted model")
+}
+
+expect_confounded <- function(results) {
+  rbind(
+    pbn::expect_recovers(results$models, truth = 0.5, level = CFG$level, label = "adjusted model"),
+    pbn::expect_biased(results$crude, truth = 0.5, label = "crude model")
+  )
+}
+```
+
+### Traps in simulated data
+
+Each of these gives fake data that do not hold what their author planted, or a design that looks better than it is:
+
+- **An effect that is standardised away.** To standardise the outcome after you plant the effect divides the effect by the standard deviation too. Standardise first, and then add the effect.
+- **A share with noise on the logit scale.** With symmetric noise around 0, the mean of `plogis(qlogis(p) + noise)` is `p` only when `p` is 0.5. The reason is that `plogis()` is not linear. Find the intercept that gives the mean `p` with `stats::uniroot()`.
+- **Equal group sizes.** When the outcome varies as much in each group, equal sizes give the smallest standard error for a number of persons. So they can flatter a design whose real groups differ in size. Take the sizes from what you expect in the real data.
+- **Power from a formula with the mean standard error.** A model with a wrong standard error, such as one that ignores clusters, then gives a wrong power. The power is the share of simulations in which the planned test rejects. Do the same in `null`: a share there that is above the level of the test by more than, for example, four Monte Carlo standard errors means that the test rejects too often, and the power is then too high. The spread of the estimates over the simulations shows whether the standard error is right.
+
+## The run log
+
+`save_results()` writes the log of the run to `results/v001/run.md`, and `make_outputs()` adds its files to it. Each run replaces the file. The log holds these items:
+
+- the result of the run, and the failures first
+- the scenarios, the cache and the rows of the data, and the exclusion tables
+- the assertions, the output files and the results files
+- the timings
+- the history, one line for each run of this version
+
+It holds counts and assertions only, as `check.csv` does. It never holds the text of an error, because an error message can hold a value of the data. It gives each error a number, and `results/v001/run_errors_gitexclude.md` holds the text, out of git. `?save_results` lists the errors. These are the first sections of the log of the first run:
+
+```{r}
+log <- readLines(file.path(home, "results/v001", "run.md"))
+cat(log[seq_len(grep("^## Exclusions", log) - 1)], sep = "\n")
+```
+
+```{r, include = FALSE}
+stopifnot(identical(log[1], "# Run log of `project`, version v001"), any(log == "- Result: All 9 assertions passed."))
+```
+
+The log is Markdown, so it reads well as plain text and on GitHub. Put it in git. Only the sections When, Timings and History change in every run, so `git diff` on the log shows the real changes of a run. The sections Timings and History come last.
+
+The timings are seconds on the clock. pbn measures each data step and each analysis where it runs, also on a worker. A scenario runs from the start of its first data step or analysis to the end of its last one. With 2 workers the scenarios overlap, so their seconds do not add up to those of `run_plan()`. Each data step and analysis kind gets the median and the maximum seconds of one call, and its share of all the seconds:
+
+```{r}
+cat(log[seq(grep("^## Timings", log), grep("^## History", log) - 1)], sep = "\n")
+```
+
+The section History has one line for each run of this version, oldest first, with its result and the wall seconds of its steps. At its start, `run_plan()` adds the line "did not finish", and the full log replaces it. A run that R stops thus keeps that line. The history is in `run.md` only, so a deleted `run.md` starts it again. The section A check that goes red below adds lines to it.
+
+## The checks
+
+`save_results()` calls `expect_<scenario>()` on the results of each fake scenario, and writes the assertions to `check.csv`. It stops when one did not pass.
+
+`expect_known()` tests two outputs against numbers that a person computed by hand. It does not test how the analysis behaves on data as large or as untidy as the real data. To check an adjusted model by hand, give `known` two strata of the covariate with the same odds ratio in each: the model returns it.
+
+`expect_null()` and `expect_confounded()` are recovery checks. `pbn::expect_recovers()` checks the bias, the standard error and the coverage of the estimate over the simulations. Each limit comes from the Monte Carlo standard error of the measure. `pbn::expect_biased()` checks that the control is biased. These are the assertions of `confounded`:
+
+```{r}
+knitr::kable(utils::read.csv(file.path(home, "results/v001", "confounded", "check.csv")))
+```
+
+```{r, include = FALSE}
+check <- utils::read.csv(file.path(home, "results/v001", "confounded", "check.csv"))
+stopifnot(nrow(check) == 4, all(check$pass), all(grepl("can detect", check$expected, fixed = TRUE)))
+```
+
+The limit of the bias is 3.89 Monte Carlo standard errors, a number that pbn fixes before any run. The Monte Carlo standard error is the standard deviation of the estimates, divided by the square root of the number of simulations:
+
+```{r}
+est <- confounded$models$estimate
+mcse <- stats::sd(est) / sqrt(length(est))
+c(bias = mean(est) - 0.5, mcse = mcse, limit = 3.89 * mcse)
+```
+
+```{r, include = FALSE}
+stopifnot(
+  abs(mean(est) - 0.5) < 3.89 * mcse,
+  startsWith(check$expected[1], paste0("|bias| <= ", trimws(formatC(3.89 * mcse, digits = 3, format = "fg")), " (3.89 MCSE)"))
+)
+```
+
+"can detect" is the smallest error that the check finds with a probability of 80% at this number of simulations. A row passes when `observed` is inside the limit in `expected`, and a large "can detect" means that the row passes almost anything.
+
+Give the checks the estimate on the scale where it is near normal: a log odds ratio, with a truth on the log scale. Below 100 simulations, or 137 for the coverage at the level 0.9, each assertion fails with "too few simulations to check". `expect_recovers(coverage = FALSE)` makes no coverage assertion, so 100 simulations are enough, and `x` needs no `lower` and `upper`. `?expect_recovers` gives the formulas, the rule for missing estimates and the probability of a false alarm. The SE of the relative error of the model SE assumes a normal estimate, and an `se` independent of the estimate.
+
+The crude model does not recover the truth of `confounded`. These are the assertions that a wrong analysis gets:
+
+```{r}
+pbn::expect_recovers(confounded$crude, truth = 0.5, level = CFG$level, label = "crude model")[, c("assertion", "observed", "pass")]
+```
+
+### An analysis kind without a check
+
+A new analysis kind can have a wrong formula and no assertion on its numbers. So `save_results()` tests the assertions of each fake scenario after they pass. It changes numbers of one kind at a time, in memory, and calls `expect_<scenario>()` again. A kind is checked when an assertion then fails in one scenario or more. An assertion on the number of rows or on the names of the columns does not fail, so it is no check of an estimate. When a column of a kind has decimals, such as an estimate, only such columns change. An assertion on a year or a count alone is then no check either. So `expect_known()` checks the mean of `x` in `table1`, and no count. The manifest records the result for each kind without `control = TRUE`:
+
+```{r}
+pbn::read_results("v001", scenario = "known", home = home)$manifest$estimates_checked
+pbn::read_results("v001", scenario = "null", home = home)$manifest$estimates_checked
+```
+
+```{r, include = FALSE}
+stopifnot(
+  identical(
+    pbn::read_results("v001", scenario = "known", home = home)$manifest$estimates_checked,
+    c(table1 = "checked", models = "not_checked", predicted = "not_checked")
+  ),
+  identical(
+    pbn::read_results("v001", scenario = "null", home = home)$manifest$estimates_checked,
+    c(table1 = "not_checked", models = "checked", predicted = "not_checked")
+  )
+)
+```
+
+The rule `estimates_checked` of `check_all()` fails a kind that no fake scenario checks. Here that is `predicted`. There are two ways to correct it:
+
+- Add an assertion on the numbers of the kind to an `expect_` function, and run the script again.
+- Write in `pbn.yml` why the kind needs no check, as this project does for `predicted`. A person decides the reason, and no run is necessary. An empty reason stops `check_all()`.
+
+A good reason says what the kind holds, and why a wrong number there does not reach the paper or fails somewhere else. A kind without a number, such as a table of formatted text, needs a reason too. The rule does not show that an expected value is right: a person confirms the expected values. `?save_results` describes the test.
+
+### A check that goes red
+
+The runs below need the scenarios `real` and `known` only. Change the line of `pbn::scenarios()` in `v001_run.R`, so that each run takes a few seconds:
+
+```{r}
+run_file <- file.path(home, "v001_run.R")
+script <- readLines(run_file)
+script <- sub("pbn::scenarios(CFG)", 'pbn::scenarios(CFG, only = c("real", "known"))', script, fixed = TRUE)
+writeLines(script, run_file)
+grep("pbn::scenarios", script, value = TRUE)
+```
+
+`run_lines()` runs the script in a new R session, and shows the lines of the data:
+
+```{r}
+run_lines <- function(status = 0) {
+  out <- callr::rscript(run_file, wd = home, show = FALSE, fail_on_status = FALSE)
+  stopifnot(out$status == status)
+  lines <- grep("^pbn: data", strsplit(out$stdout, "\r?\n")[[1]], value = TRUE)
+  cat(lines, sep = "\n")
+  invisible(lines)
+}
+```
+
+An assertion that never failed shows nothing. So make one small error in the analysis on purpose: swap the two branches of the `if` in `fit_models()`. The crude model is then adjusted for `x`, and the adjusted model is crude. Keep a copy of the file first.
+
+```{r}
+file <- file.path(home, "v001_functions", "fit_models.R")
+file.copy(file, file.path(root, "fit_models_copy.R"))
+code <- readLines(file)
+code <- sub('"group" else paste0("group + x_", k)', 'paste0("group + x_", k) else "group"', code, fixed = TRUE)
+writeLines(code, file)
+grep("rhs <-", readLines(file), value = TRUE)
+red <- run_lines(status = 1)
+cat(readLines(file.path(home, "results/v001", "known", "check.csv")), sep = "\n")
+```
+
+```{r, include = FALSE}
+stopifnot(identical(utils::read.csv(file.path(home, "results/v001", "known", "check.csv"))$pass, c(TRUE, FALSE)))
+```
+
+The real data runs through the same functions as the fake data. A fake scenario with expected values thus tests the analysis that gives the real results. On the real data, the swapped models give plausible odds ratios and no error. Only the planted odds ratio shows the mistake. The results files stay, so that you can find the fault, but `read_results()` stops on them:
+
+```{r, error = TRUE}
+pbn::read_results("v001", scenario = "known", home = home)
+```
+
+The same code gave the real results of this run, so `read_results()` stops on them too. `save_results()` records each fake scenario with a failed assertion in `manifest$failed_fake_checks` of the real results:
+
+```{r, error = TRUE}
+pbn::read_results("v001", home = home)
+```
+
+```{r, include = FALSE}
+stopifnot(inherits(try(pbn::read_results("v001", home = home), silent = TRUE), "try-error"))
+```
+
+To call an assertion by hand at the console, take it with `pbn::get_expect("known")`, after `pbn::initialize_project()`. `?get_expect` shows the call.
+
+Put the copy back, and run the script again. Its assertions pass.
+
+```{r}
+file.copy(file.path(root, "fit_models_copy.R"), file, overwrite = TRUE)
+green <- run_lines()
+```
+
+```{r, include = FALSE}
+stopifnot(all(utils::read.csv(file.path(home, "results/v001", "known", "check.csv"))$pass))
+```
+
+### A cleaning step that drops a row
+
+Make `data_clean()` drop the rows with a missing outcome. That is an exclusion, and it belongs in `data_cohort()`, where it is already. Keep a copy of the file first, and show the first failed analysis:
+
+```{r}
+clean_file <- file.path(home, "v001_functions", "data_clean.R")
+file.copy(clean_file, file.path(root, "data_clean_copy.R"))
+code <- sub("^  d$", "  d[!is.na(outcome)]", readLines(clean_file))
+writeLines(code, clean_file)
+out <- callr::rscript(run_file, wd = home, show = FALSE, fail_on_status = FALSE)
+lines <- strsplit(out$stdout, "\r?\n")[[1]]
+cat(lines[grep(" failed:$", lines)[1] + 0:1], sep = "\n")
+```
+
+```{r, include = FALSE}
+stopifnot(out$status == 1, any(grepl("returned 388 rows, but the step raw returned 400 rows.", lines, fixed = TRUE)))
+```
+
+Each analysis gets the failed data, so each one fails, and `save_results()` does not run. In a longer run, the first failed analysis stops the run, and the analyses after it do not run. `?run_plan` gives the rules of the stop. Put the copy back:
+
+```{r}
+file.copy(file.path(root, "data_clean_copy.R"), clean_file, overwrite = TRUE)
+```
+
+The checks between the steps compare the number of rows, not which rows. A `data_clean()`, or a `data_cohort()` before `$new()`, that drops one row and repeats another passes. pbn does not check the rows of the step `after_cohort`.
+
+```{r clean-up, include = FALSE}
+unlink(root, recursive = TRUE)
+# R CMD build knits the articles in one R session, and run_plan() gives each object of the
+# workspace to the workers. So remove the objects of this article, and no other.
+rm(list = setdiff(ls(globalenv()), .names_before), envir = globalenv())
+rm(.names_before)
+```

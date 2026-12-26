@@ -125,7 +125,7 @@
 #'   its modification time.
 #' @return Invisibly, `TRUE`. It stops when the check does not pass.
 #' @family one file
-#' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
+#' @seealso `vignette("air-gapped-server")`, "Running on an air-gapped server".
 #' @export
 check_one_file <- function(...) {
   check_one_file_call("check_one_file", ...length())

@@ -2,16 +2,16 @@
 
 Before you write code, run `Rscript -e 'pbn::rules()'`, and before you report, run `Rscript -e 'pbn::check_all()'`. Each finding names its fix.
 
-Before you change code, read the section of your task in `docs/`. A person commits it after an update. Website: https://www.rwhite.no/pbn/articles/pbn.md and https://www.rwhite.no/writeit/articles/writing-a-manuscript.html.
+Before you change code, read the section of your task in the newest `docs/pbn-*/` or `docs/writeit-*/`. A person commits them after an update. Without them: https://www.rwhite.no/pbn/, https://www.rwhite.no/writeit/.
 
-| For this task | Read this section |
+| Task | Section |
 |---|---|
-| Data, fake scenarios | `pbn.md`: "The data steps", "Traps in simulated data" |
-| Analyses, assertions | `pbn.md`: "The analyses and the controls", "The checks" |
-| Figures, tables | `pbn.md`: "The figures and the tables". `writing-a-manuscript.md`: "Displays" |
-| Text | `writing-a-manuscript.md`: "The fixed rules", "Prose patterns" |
-| Drafts | `pbn.md`: "Manuscripts". `writing-a-manuscript.md`: "Check the draft" |
-| A run on a server | `pbn.md`: "Running on an air-gapped server" |
+| Data, fake scenarios | `pbn-*/pbn.md`: "The data steps". `pbn-*/check-on-fake-data.md`: "Traps in simulated data" |
+| Analyses, assertions | `pbn-*/pbn.md`: "The analyses and the controls". `pbn-*/check-on-fake-data.md`: "The checks" |
+| Figures, tables | `pbn-*/manuscripts.md`: "The figures and the tables". `writeit-*/methods-results-and-displays.md`: "Displays" |
+| Text | `writeit-*/writing-a-manuscript.md`: "The fixed rules". `writeit-*/prose-patterns.md`: "Prose patterns" |
+| Drafts | `pbn-*/manuscripts.md`: "Manuscripts". `writeit-*/build-and-check-a-draft.md`: "Check the draft" |
+| Server run | `pbn-*/air-gapped-server.md`: "Running on an air-gapped server" |
 
 Before you start, run `git pull`. Then run `pbn::verify("vNNN")` on the newest version, so you know which findings were there before you. Run it again after a change of the analysis, until the verdict is PASS.
 

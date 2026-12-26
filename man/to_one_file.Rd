@@ -151,7 +151,7 @@ knows its name, and its code rules do not read it, because it holds the
 paths of the server by design.
 }
 \seealso{
-\code{vignette("pbn")}, section "Running on an air-gapped server".
+\code{vignette("air-gapped-server")}, "Running on an air-gapped server".
 
 Other one file:
 \code{\link[=check_one_file]{check_one_file()}},

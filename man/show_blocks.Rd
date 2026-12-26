@@ -86,7 +86,7 @@ table wraps its columns. Both functions set the options back at the end of
 the call.
 }
 \seealso{
-\code{vignette("pbn")}, section "Running on an air-gapped server".
+\code{vignette("air-gapped-server")}, "Running on an air-gapped server".
 
 Other one file:
 \code{\link[=check_one_file]{check_one_file()}},

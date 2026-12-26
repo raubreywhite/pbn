@@ -144,7 +144,7 @@
 #' @return `export_blocks()`: invisibly, the printed lines. `import_blocks()`:
 #'   invisibly, the path of the `blocks.qs2` that it wrote.
 #' @family one file
-#' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
+#' @seealso `vignette("air-gapped-server")`, "Running on an air-gapped server".
 #' @export
 export_blocks <- function(
   version = NULL,

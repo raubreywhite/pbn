@@ -33,7 +33,7 @@ pbn applies these rules to a statistical analysis project, in four layers. This 
 <text x="320" y="178" font-weight="bold">3.&#160;Verification&#160;on&#160;fake&#160;data</text>
 <text x="320" y="200" font-size="13">scenarios&#160;with&#160;expected&#160;values,&#160;check.csv,&#160;run.md</text>
 <text x="320" y="248" font-weight="bold">4.&#160;Prose</text>
-<text x="320" y="270" font-size="13">AGENTS.md,&#160;pbn.md</text>
+<text x="320" y="270" font-size="13">AGENTS.md,&#160;docs/</text>
 </g>
 </svg>
 <figcaption>The layers of pbn, after Tan. pbn puts most of its code into layers 1 and 2. Code enforces them. A project can turn a rule down to warn or off only in pbn.yml, where a person sees it.</figcaption>
@@ -348,7 +348,7 @@ The layout of pbn has the file `AGENTS.md`. It holds no rule of `check_all()`: t
 cat(readLines(system.file("templates", "AGENTS.md", package = "pbn")), sep = "\n")
 ```
 
-The template points the agent to [pbn.md](https://www.rwhite.no/pbn/articles/pbn.md), the manual in plain Markdown, built to be read in one piece. [llms.txt](https://www.rwhite.no/pbn/llms.txt) lists every other page. The question of the study goes into `README.md`. A project MAY add to `AGENTS.md` a decision of a person that is not a check yet. Each such decision is a candidate for a check in layer 2.
+The template points the agent to the file and the section for each task. The folder `docs/` holds each article of pbn and of writeit as one file in plain Markdown, which pbn downloads from the two websites. [llms.txt](https://www.rwhite.no/pbn/llms.txt) lists every other page. The question of the study goes into `README.md`. A project MAY add to `AGENTS.md` a decision of a person that is not a check yet. Each such decision is a candidate for a check in layer 2.
 
 pbn supports two more practices:
 
@@ -362,7 +362,7 @@ Two folders keep the work of an agent apart from the numbers that count:
 
 ## What the checks do not catch
 
-The checks find only the mistakes that they name. [What pbn does not do yet](pbn.html#what-pbn-does-not-do-yet) lists the gaps. One of them applies to code that an agent writes. The cache key holds the code of each function of `v001_functions/` that the data code names, also in a string. A function whose name the code builds when it runs, for example `get(paste0("f", 1))`, can change, and the run then uses the old data.
+The checks find only the mistakes that they name. [What pbn does not do yet](change-verify-freeze.html#what-pbn-does-not-do-yet) lists the gaps. One of them applies to code that an agent writes. The cache key holds the code of each function of `v001_functions/` that the data code names, also in a string. A function whose name the code builds when it runs, for example `get(paste0("f", 1))`, can change, and the run then uses the old data.
 
 ```{r, include = FALSE}
 unlink(root, recursive = TRUE)

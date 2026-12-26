@@ -443,7 +443,8 @@
 #'
 #' unlink(home, recursive = TRUE)
 #' @family results
-#' @seealso `vignette("pbn")`, which builds and runs a small fake project.
+#' @seealso `vignette("manuscripts")`, section "The results", and `vignette("check-on-fake-data")`,
+#'   sections "The run log" and "The checks".
 #' @export
 save_results <- function(r, p, scenarios, gitexclude = NULL) {
   start <- proc.time()[["elapsed"]]

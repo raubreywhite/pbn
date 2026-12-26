@@ -23,6 +23,10 @@ articles:
   navbar: ~
   contents:
   - pbn
+  - check-on-fake-data
+  - change-verify-freeze
+  - manuscripts
+  - air-gapped-server
   - articles/agents
   - articles/stack
   - articles/table1

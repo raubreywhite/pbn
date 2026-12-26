@@ -16,7 +16,7 @@ pbn runs on [checkit](https://www.rwhite.no/checkit/), which runs the rules, and
 
 ## For an AI agent
 
-Read <https://www.rwhite.no/pbn/articles/pbn.md> before you write or change the run script of an analysis project. It is the manual of pbn as one worked example, in plain Markdown, written for an agent to read as one file. <https://www.rwhite.no/pbn/llms.txt> lists every other page. `pbn::create_project()` writes `AGENTS.md` from the template `inst/templates/AGENTS.md`. It lists what to run before a report, and what a person decides.
+Read <https://www.rwhite.no/pbn/articles/pbn.md> before you write or change the run script of an analysis project. It is the first article of the manual, in plain Markdown, and its first table names the article and the section for each task. In a project, the newest `docs/pbn-*/` and `docs/writeit-*/` hold each article of the two packages as one file. pbn downloads them from the two websites, once for each version. <https://www.rwhite.no/pbn/llms.txt> lists every other page. `pbn::create_project()` writes `AGENTS.md` from the template `inst/templates/AGENTS.md`. It lists what to run before a report, and what a person decides.
 
 ## Installation
 
@@ -43,7 +43,7 @@ Copy this prompt to the agent. Fill in the folder and the study:
 
 ```text
 Set up a new R analysis project with the R package pbn, in this folder.
-1. Read https://www.rwhite.no/pbn/articles/pbn.md, the manual of pbn.
+1. Read https://www.rwhite.no/pbn/articles/pbn.md, the first article of the manual of pbn, and the articles that its first table names for this work.
 2. If pbn and cohort are not installed, install them with pak::pak(c("raubreywhite/pbn", "raubreywhite/cohort")).
 3. Run pbn::create_project(folders = c(main = "<folder of the real data>")).
 4. Do not open, copy or print the real data.
@@ -56,7 +56,11 @@ Set up a new R analysis project with the R package pbn, in this folder.
 
 ## Read next
 
-- [Get started](https://www.rwhite.no/pbn/articles/pbn.html): the manual. It builds a small fake project file by file, and runs it.
+- [Get started with pbn](https://www.rwhite.no/pbn/articles/pbn.html): the first article of the manual. It builds a small fake project file by file, and runs it. The manual has four more:
+  - [Check an analysis on fake data](https://www.rwhite.no/pbn/articles/check-on-fake-data.html)
+  - [Change, verify and freeze](https://www.rwhite.no/pbn/articles/change-verify-freeze.html)
+  - [Manuscripts in a pbn project](https://www.rwhite.no/pbn/articles/manuscripts.html)
+  - [Running on an air-gapped server](https://www.rwhite.no/pbn/articles/air-gapped-server.html)
 - [pbn with AI agents](https://www.rwhite.no/pbn/articles/agents.html): the four layers of pbn, and three mistakes of an agent that pbn stops.
 - [The packages](https://www.rwhite.no/pbn/articles/stack.html): what checkit, writeit, pbn and swereg each do.
 - [Reference](https://www.rwhite.no/pbn/reference/index.html): every function. The help page of each function gives its rules.

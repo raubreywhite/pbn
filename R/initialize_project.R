@@ -95,12 +95,25 @@ state <- new.env(parent = emptyenv())
 #' there. Write `home = "."`. The paths of a server do not count. It does not see a copy that
 #' [source()] runs from a third folder.
 #'
-#' `initialize_project()`, [rules()] and [check_all()] write two files into the folder `docs/`
-#' of the project: `pbn.md`, the manual of pbn, and `writing-a-manuscript.md`, the article of
-#' writeit, both from the installed packages. pbn writes a file when it is absent, or when the
-#' installed package is newer than the version in its first line. It leaves a file without
-#' that line, with a message. Commit the folder after an update, so coworkers get the
-#' manuals. The file of [to_one_file()] does not write them.
+#' `initialize_project()`, [rules()] and [check_all()] download the articles of pbn into the
+#' folder `docs/pbn-<version>/` of the project, and those of writeit into
+#' `docs/writeit-<version>/`. They come from the website in the field `URL` of each package. These
+#' rules apply:
+#'
+#' - pbn asks a website only when the installed version is newer than each folder of the package.
+#'   It waits for at most 10 seconds for each file. After a failed connection, it asks no website
+#'   again in the same R session.
+#' - pbn writes nothing when a file of the website is missing, or when the website has another
+#'   version than the installed one. One message says so, and the run goes on.
+#' - These folders belong to pbn. After a download, it removes the older folders of the package
+#'   with all their files. Every other file and folder in `docs/` stays.
+#' - After a download, pbn also removes the file of an older pbn, `docs/pbn.md` or
+#'   `docs/writing-a-manuscript.md`, when its first line names the version. While `AGENTS.md` names
+#'   such a file, a message gives the new lines for it.
+#' - A project in the temporary folder of the computer gets no articles.
+#'
+#' Commit the folder `docs/` after an update, so coworkers get the articles. The file of
+#' [to_one_file()] downloads nothing, and neither does a worker of [run_plan()].
 #'
 #' The results folder is `<home>/results/<version>`. [save_results()] creates
 #' it. `initialize_project()` creates no folder, also no folder with today's

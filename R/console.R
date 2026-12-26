@@ -65,7 +65,7 @@
 #' pbn::get_data(p, "null", 2)$d
 #' pbn::get_argset(p, "null", 2, "means", 2)$outcome
 #' @family plan
-#' @seealso `vignette("pbn")`, which steps through one analysis by hand.
+#' @seealso `vignette("change-verify-freeze")`, which steps through one analysis by hand.
 #' @export
 get_data <- function(p, scenario = "real", sim = 1) {
   check_plan(p)

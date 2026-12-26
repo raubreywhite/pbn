@@ -131,7 +131,7 @@
 #' @return Invisibly, the path of the file. It prints the path, the number of
 #'   lines, the size in bytes and the length of the longest line.
 #' @family one file
-#' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
+#' @seealso `vignette("air-gapped-server")`, "Running on an air-gapped server".
 #' @export
 to_one_file <- function(...) {
   check_one_file_call("to_one_file", ...length())

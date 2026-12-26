@@ -85,7 +85,7 @@ pbn::get_data(p, "null", 2)$d
 pbn::get_argset(p, "null", 2, "means", 2)$outcome
 }
 \seealso{
-\code{vignette("pbn")}, which steps through one analysis by hand.
+\code{vignette("change-verify-freeze")}, which steps through one analysis by hand.
 
 Other plan:
 \code{\link[=add_analyses]{add_analyses()}},

@@ -64,7 +64,7 @@
 #'   `block`, `name`, `rows`, `pages` and `error`. `show_block()`: invisibly,
 #'   the whole value that it shows.
 #' @family one file
-#' @seealso `vignette("pbn")`, section "Running on an air-gapped server".
+#' @seealso `vignette("air-gapped-server")`, "Running on an air-gapped server".
 #' @export
 show_blocks <- function(version = NULL, home = NULL, max_numbers = 1000) {
   check_max_numbers(max_numbers)

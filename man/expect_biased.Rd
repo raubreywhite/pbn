@@ -59,7 +59,7 @@ x <- data.frame(sim = 1:300, estimate = rnorm(300, 0.9, 0.2))
 pbn::expect_biased(x, truth = 0.5)
 }
 \seealso{
-\code{vignette("pbn")}, which checks a crude model in a scenario with a
+\code{vignette("check-on-fake-data")}, which checks a crude model in a scenario with a
 confounder.
 
 Other checks of fake scenarios:

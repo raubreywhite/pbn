@@ -83,6 +83,6 @@ the pages of each manuscript with LibreOffice: 6 to 11 seconds in a project with
 rules itself, and in the file of \code{\link[=to_one_file]{to_one_file()}}.
 }
 \examples{
-# See vignette("pbn"), which draws a figure and a table.
+# See vignette("manuscripts"), which draws a figure and a table.
 }
 \concept{output}

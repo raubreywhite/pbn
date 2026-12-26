@@ -143,7 +143,7 @@ its modification time.
 }
 }
 \seealso{
-\code{vignette("pbn")}, section "Running on an air-gapped server".
+\code{vignette("air-gapped-server")}, "Running on an air-gapped server".
 
 Other one file:
 \code{\link[=export_blocks]{export_blocks()}},

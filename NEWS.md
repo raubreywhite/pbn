@@ -1,3 +1,12 @@
+# pbn 2027.1.16
+
+- pbn now downloads the articles of pbn and writeit from their websites into `docs/pbn-<version>/` and `docs/writeit-<version>/` of a project, one file for each article. Before, it copied one long file for each package. It asks a website only when the installed version is newer than the newest folder, and it waits at most 10 seconds for a file. Without a connection, or when the website has another version, the files stay as they are, and one message says so.
+- After a download, pbn removes the older folders of the package, and `docs/pbn.md` or `docs/writing-a-manuscript.md` of an older pbn. A file without the version line of pbn stays. Commit `docs/` after the update.
+- `AGENTS.md` of a project still names the two old files. pbn prints the new lines for it until a person puts them in.
+- An older pbn writes the old files again, so update pbn on each computer of a project.
+- A project in the temporary folder of the computer gets no articles.
+- The manual is now five articles, each with one topic. "Get started with pbn" links to the other four: "Check an analysis on fake data", "Change, verify and freeze", "Manuscripts in a pbn project" and "Running on an air-gapped server".
+
 # pbn 2027.1.15
 
 - The folder of the manuals in a project is `docs/`, in place of `docs_gitexclude/`, and git tracks it. Commit it after an update, so coworkers get the manuals. pbn does not remove the old folder: delete it by hand.
